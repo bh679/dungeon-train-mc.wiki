@@ -134,6 +134,26 @@ public final class TrainTransformProvider implements ServerShipTransformProvider
 
 **Trade-off:** the train is now fully gravity-immune and orientation-locked, matching "train on rails" semantics. If you ever want the train to respond to terrain (tilt into a turn, sink on one side if the track is uneven), remove the rotation lock and let VS's physics drive orientation.
 
+### Shipyard blocks can be added and removed at runtime
+
+**Symptom (non-issue):** You want to mutate an assembled ship's block composition without destroying and re-creating the ship — for example, to extend or shrink a train as a player walks along it.
+
+**Finding:** `level.setBlock(shipyardPos, state, 3)` at a ship's shipyard coordinates Just Works in VS 2.4.11. Blocks added this way become part of the ship immediately — they render attached, collide with entities riding the ship, and move with the ship's transform on every physics tick. Blocks set to air are removed from the ship the same way. No explicit "refresh AABB" call is required; VS observes the chunk mutations and recomputes what it needs.
+
+**How to find the shipyard coordinate of a given world position:**
+
+```java
+Vector3d shipyardPos = new Vector3d(world.x, world.y, world.z);
+ship.getTransform().getWorldToShip().transformPosition(shipyardPos);
+// shipyardPos is now in ship-local space (= shipyard coords in the world)
+```
+
+Conversely, `getShipToWorld()` maps the other way. For a newly assembled ship, you can capture the shipyard origin by transforming the world origin you passed to `ShipAssembler.assembleToShip` through `worldToShip` immediately after assembly — VS moves the blocks to a shipyard chunk claim during assembly, so the shipyard coordinates are not the world coordinates you placed them at.
+
+**Used by:** [`TrainWindowManager`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainWindowManager.java) (v0.6.0+) — the rolling-window driver that keeps a constant carriage count around each player by adding carriages ahead and erasing them behind. Adds/erases happen in place on the existing ship; the kinematic `TrainTransformProvider` and entity carry-along are untouched.
+
+**Caveat:** If you erase the carriage a player is currently standing inside, they will fall through. The manager guards against this by never erasing a carriage whose ship-local X bracket contains any player on that tick — a stale carriage may hang around one extra tick until the player moves off it, which is the right trade-off.
+
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
 **Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.
