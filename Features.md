@@ -2,9 +2,10 @@
 
 ## Train — `/dungeontrain spawn [count]`
 
-**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) — [PR #6](https://github.com/bh679/dungeon-train-mc/pull/6) (supersedes the single-carriage MVP shipped in [v0.2.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.2.0), [PR #5](https://github.com/bh679/dungeon-train-mc/pull/5))
+**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) — [PR #6](https://github.com/bh679/dungeon-train-mc/pull/6) — linked carriages, kinematic drive (supersedes the single-carriage MVP shipped in [v0.2.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.2.0), [PR #5](https://github.com/bh679/dungeon-train-mc/pull/5))
+**[v0.5.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.5.0)** — [PR #8](https://github.com/bh679/dungeon-train-mc/pull/8) — four carriage types (standard, windowed, solid-roof, flatbed)
 
-Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted. The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
+Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
 
 ### Usage
 
@@ -21,16 +22,22 @@ Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyr
 
 ### Carriage blueprint
 
-Each carriage is a hardcoded 9 × 5 × 4 (length × width × height) hollow box:
+Every carriage is 9 × 5 × 4 (length × width × height) and sits end-to-end with its neighbours along +X at X-offsets of `i * 9` — end walls touch and door gaps align, so the interior is one continuous corridor (except where a flatbed interrupts the walls).
 
-| Part | Blocks | Notes |
-|---|---|---|
-| Floor | `minecraft:stone_bricks` | 9 × 5 = 45 blocks |
-| Walls | `minecraft:stone_bricks` | Perimeter at y=1, y=2 |
-| Ceiling | `minecraft:glass` | 9 × 5 = 45 blocks |
-| Door gap | air | Middle column of each end wall, y=1–2 (1 × 2 opening) |
+The block layout inside that 9 × 5 × 4 footprint varies by carriage type — see [Carriage types](#carriage-types).
 
-An N-carriage train places N copies end-to-end along +X at X-offsets of `i * 9` — end walls touch and door gaps align, so the interior is one continuous corridor.
+### Carriage types
+
+| # | Type | Floor | Walls | Roof | Door gaps |
+|---|---|---|---|---|---|
+| 0 | `STANDARD` | stone bricks | stone bricks | glass | yes |
+| 1 | `WINDOWED` | stone bricks | stone bricks with a **glass strip** on each long wall at y=2 | glass | yes |
+| 2 | `SOLID_ROOF` | stone bricks | stone bricks | **stone bricks** (opaque) | yes |
+| 3 | `FLATBED` | stone bricks | none | none | n/a — no walls to gap |
+
+An N-carriage train deterministically cycles through the types as `CarriageType.values()[i % 4]`, so any train of length ≥ 4 shows one of each, and the order is stable for a given spawn: standard → windowed → solid-roof → flatbed → standard → …
+
+Door gaps (on Standard, Windowed, Solid-roof) sit at the middle column of each end wall, y=1–2 — a 1 × 2 opening. They align across carriages so you can walk the full length of any run of walled types. Flatbeds have no end walls, so walk-through is trivial.
 
 ### How it moves
 
@@ -64,7 +71,9 @@ Supporting files use only vanilla MC + Forge types:
 - **Kinematic drive cannot be bumped.** External collisions don't push the train — desired for "train on rails" but means you can't TNT-bump it.
 - **Single rigid body.** Cannot destroy or decouple a single carriage — the whole train is one VS ship.
 - **Hardcoded velocity and direction.** No `speed` / `direction` args on the command yet.
-- **Identical carriages only.** No per-carriage procgen variation.
+- **Fixed type distribution.** Carriage type cycles deterministically by position; no command arg yet to force a specific type or a custom sequence.
+- **No per-carriage procgen interior.** Carriages differ only in walls/roof shape — no furniture, mobs, or procgen content inside yet.
+- **Flatbed has no safety rails.** Players and mobs can fall off a moving flatbed. Intentional for the "open car" look.
 - **Spawn location uses horizontal look direction only.** Looking straight up or down still spawns at your own Y level.
 
 ## Versioning
