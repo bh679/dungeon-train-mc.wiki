@@ -6,7 +6,7 @@ Minecraft Forge 1.20.1 port of [Dungeon Train](https://brennanhatton.itch.io/dun
 
 - [Features](Features) — what ships and how to use it (commands, content, versioning)
 - [Compatibility](Compatibility) — Valkyrien Skies interactions and gotchas
-- [Development](Development) — building and running the dev client _(not yet written)_
+- [Development](Development) — building and running the dev client, version HUD overlay
 
 ## Dependencies
 
