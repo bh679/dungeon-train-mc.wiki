@@ -1,0 +1,76 @@
+# Compatibility
+
+Notes on interactions with Valkyrien Skies 2 and any quirks we've hit during development. This page is a running log — add an entry each time a non-obvious VS behavior bites us.
+
+## Valkyrien Skies 2.4.11
+
+All entries below apply to `valkyrienskies-120-forge:2.4.11` with `org.valkyrienskies.core:api:1.1.0+cf208d8b56`.
+
+### Attachment registration is mandatory
+
+**Symptom:** `IllegalArgumentException: setAttachment: attempted to set an attachment with unregistered class <YourClass>. Please register the attachment class.` — server tick loop crashes when trying to attach anything implementing `ShipPhysicsListener` / `ShipForcesInducer`.
+
+**Cause:** VS 2.4+ requires every attachment class to be registered via `VsCoreApi.registerAttachment(...)` before `LoadedServerShip.setAttachment` is called. The attachment registry is new in the 2.4 migration (see the [VS 2.4 migration guide](https://github.com/ValkyrienSkies/ValkyrienSkiesDocs/blob/main/Writerside/topics/How-to-migrate-to-VS-2.4.md)).
+
+**Fix:** register during `FMLCommonSetupEvent.enqueueWork(...)`:
+
+```java
+VsCoreApi core = ValkyrienSkiesMod.getVsCore();
+AttachmentRegistration<TrainForcesInducer> reg = core
+    .newAttachmentRegistrationBuilder(TrainForcesInducer.class)
+    .useTransientSerializer()   // or useJacksonSerializer() / useLegacySerializer()
+    .build();
+core.registerAttachment(reg);
+```
+
+Transient attachments are dropped on world reload; Jackson/Legacy serializers persist them. MVP uses transient.
+
+### `ShipAssembler.assembleToShip` returns `ShipData`, not `LoadedServerShip`
+
+**Symptom:** `(LoadedServerShip) ship` throws `ClassCastException` right after assembly, and `ship instanceof LoadedServerShip` returns `false`.
+
+**Cause:** `ShipAssembler.assembleToShip(level, blocks, scale)` returns the cold-storage form (`org.valkyrienskies.core.impl.game.ships.ShipData`). The live `LoadedServerShip` only becomes available after VS finishes the async chunk load at the ship's shipyard coordinates — typically on the next server tick, but potentially later.
+
+**Fix:** defer the attachment. Queue the attach by ship id and resolve it from a `TickEvent.ServerTickEvent` handler that retries each tick until the ship shows up in `getLoadedShips()`:
+
+```java
+LoadedServerShip loaded = VSGameUtilsKt.getShipObjectWorld(level)
+    .getLoadedShips()
+    .getById(shipId);
+if (loaded != null) {
+    loaded.setAttachment(MyAttachment.class, new MyAttachment(...));
+}
+```
+
+### `applyWorldForce(force, pos)` from Java applies force at **world origin** by default
+
+**Symptom:** Ship spins violently and flies away after physics starts driving it.
+
+**Cause:** In Kotlin, `PhysShip.applyWorldForce(force)` is 1-arg because `pos` has a default of null meaning "center of mass." From Java, only the 2-arg form `applyWorldForce(force, pos)` is visible — passing `new Vector3d()` for `pos` is NOT "zero offset from COM"; it's literally world origin `(0, 0, 0)`. With the ship typically tens of thousands of blocks away at its shipyard coordinates, the lever arm is enormous and every tick injects massive torque.
+
+**Fix:** use one of:
+
+- `applyInvariantForce(force)` — 1-arg, applies at COM. Marked `@Deprecated` in VS 2.4 but still works and is the simplest option.
+- `applyWorldForceToBodyPos(force, new Vector3d())` — explicit "at body origin (COM in body frame)."
+
+Same pitfall applies to `applyWorldForceToModelPos`, `applyBodyForce`, etc. when given a zero Vector3d.
+
+### `ServerShip.saveAttachment(...)` is not callable from Java
+
+**Symptom:** `error: cannot find symbol method saveAttachment(Class<X>, X)` even though `javap -p` shows the method exists on `ServerShip`.
+
+**Cause:** The method is marked `ACC_SYNTHETIC` and `@Deprecated` with the message "Since VS 2.5, attachments can only be saved to a LoadedServerShip." Kotlin generated it as a synthetic bridge, so the Java compiler refuses to bind to it.
+
+**Fix:** cast to `LoadedServerShip` (after timing the attach correctly per the previous entry) and call `setAttachment` instead.
+
+### `ShipForcesInducer` is an empty marker interface in VS 2.4
+
+**Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.
+
+**Cause:** In VS 2.4 the public `ShipForcesInducer` interface was demoted to an empty marker (no methods). The actual per-tick callback now lives on `ShipPhysicsListener.physTick(PhysShip, PhysLevel)`. `applyForces` only works on older VS versions (or on the internal `org.valkyrienskies.core.impl.api.ShipForcesInducer`, which may not be present in this version).
+
+**Fix:** implement `org.valkyrienskies.core.api.ships.ShipPhysicsListener` instead and override `physTick`.
+
+## General testing guidance
+
+Per project `CLAUDE.md`: **any change touching block physics, entity collision, or world interaction must be verified while the player is standing on a moving VS ship.** VS rewrites collision via mixins and many vanilla assumptions break on ships. Record the result in every Gate 2 report.
