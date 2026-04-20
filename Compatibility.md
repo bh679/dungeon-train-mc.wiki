@@ -86,6 +86,54 @@ Trade-off: kinematic ships don't respond to external impulses (TNT pushes, ramme
 
 **Also useful:** `ShipAssembler.INSTANCE.deleteShip(level, ship, true, false)` removes an assembled ship (mirrors what the in-game Ship Remover item does).
 
+### Kinematic `ServerShipTransformProvider` still drifts if you only prescribe position
+
+**Symptom:** A train driven by a `ServerShipTransformProvider` that prescribes only the next position (`current.toBuilder().position(nextPos).build()`) visibly **tips and falls** when its blocks are not supported by terrain — e.g. spawned mid-air or crossing a pit. Angular velocity is set to zero on every returned `NextTransformAndVelocityData`, yet the ship still rotates over time.
+
+**Cause:** Two compounding leaks when the provider only overrides `position` on the builder:
+
+1. `current.getRotation()` is passed through the builder unchanged. Any rotation VS's physics introduced between ticks (from collision impulses against uneven block support, or from gravity acting on mass elements of the compound body) is carried forward and compounds each frame — zero angular velocity on the return value does not retroactively undo a rotation that was already applied.
+2. `nextPos = current.getPosition() + targetVelocity·dt` re-reads VS's current position on every call, so any tiny Y-drift from gravity between ticks is baked into the next target and the train sinks.
+
+The kinematic provider is only authoritative for the fields you explicitly set on the builder. Everything else is whatever VS's physics left behind.
+
+**Fix:** prescribe the **full** transform, and track the canonical position internally instead of reading it from VS each tick. Lazily capture the spawn-time rotation and position on the first call:
+
+```java
+public final class TrainTransformProvider implements ServerShipTransformProvider {
+    private static final double PHYSICS_DT = 1.0 / 60.0;
+    private static final Vector3dc ZERO_OMEGA = new Vector3d();
+
+    private final Vector3d targetVelocity;
+    private Quaterniondc lockedRotation;   // captured on first tick
+    private Vector3d canonicalPos;         // advanced by velocity·dt each tick
+
+    @Override
+    public NextTransformAndVelocityData provideNextTransformAndVelocity(
+        ShipTransform prev, ShipTransform current
+    ) {
+        if (lockedRotation == null) {
+            lockedRotation = new Quaterniond(current.getRotation());
+            canonicalPos = new Vector3d(current.getPosition());
+        }
+        canonicalPos.add(
+            targetVelocity.x() * PHYSICS_DT,
+            targetVelocity.y() * PHYSICS_DT,
+            targetVelocity.z() * PHYSICS_DT
+        );
+        BodyTransform next = current.toBuilder()
+            .position(canonicalPos)
+            .rotation(lockedRotation)
+            .build();
+        return new NextTransformAndVelocityData(next, targetVelocity, ZERO_OMEGA);
+    }
+}
+```
+
+`BodyTransform.Builder.rotation(Quaterniondc)` is the correct API (confirmed present in VS 2.4.11). `setStatic(true)` is not a substitute — it freezes the ship entirely. Entity ride-along continues to work because we still return `targetVelocity` as `nextVel`.
+
+**Trade-off:** the train is now fully gravity-immune and orientation-locked, matching "train on rails" semantics. If you ever want the train to respond to terrain (tilt into a turn, sink on one side if the track is uneven), remove the rotation lock and let VS's physics drive orientation.
+
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
 **Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.
