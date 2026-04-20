@@ -1,24 +1,27 @@
 # Features
 
-## Train carriage MVP — `/dungeontrain spawn`
+## Train — `/dungeontrain spawn [count]`
 
-**Since:** [v0.2.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.2.0) — [PR #5](https://github.com/bh679/dungeon-train-mc/pull/5)
+**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) — [PR #6](https://github.com/bh679/dungeon-train-mc/pull/6) (supersedes the single-carriage MVP shipped in [v0.2.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.2.0), [PR #5](https://github.com/bh679/dungeon-train-mc/pull/5))
 
-Spawns a single train-carriage-shaped Valkyrien Skies ship 10 blocks in front of the player, moving at a constant 2 m/s along the +X world axis. The player can step through either end-door and walk around inside while it moves.
+Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted. The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
 
 ### Usage
 
 ```
-/dungeontrain spawn
+/dungeontrain spawn           # default count = 5
+/dungeontrain spawn <count>   # count ∈ [1, 20]
 ```
 
 - Requires permission level 2 (OP or singleplayer cheats on).
 - Must be run by a player (uses the player's look direction for spawn placement).
-- Works in single-player creative. Dedicated server and multiplayer are untested (deferred to a follow-up item).
+- **Respawning replaces any existing Dungeon Train in the same level.** Every `/dungeontrain spawn` deletes prior trains before placing the new one — you never have to clean up by hand.
+- **The bounding volume of the new train is cleared to air before placement** so terrain inside the carriage box cannot wedge the ship.
+- Tested in single-player creative. Dedicated server and multiplayer are untested.
 
 ### Carriage blueprint
 
-Hardcoded 9 × 5 × 4 (length × width × height) hollow box:
+Each carriage is a hardcoded 9 × 5 × 4 (length × width × height) hollow box:
 
 | Part | Blocks | Notes |
 |---|---|---|
@@ -27,40 +30,42 @@ Hardcoded 9 × 5 × 4 (length × width × height) hollow box:
 | Ceiling | `minecraft:glass` | 9 × 5 = 45 blocks |
 | Door gap | air | Middle column of each end wall, y=1–2 (1 × 2 opening) |
 
-Total: 134 blocks.
+An N-carriage train places N copies end-to-end along +X at X-offsets of `i * 9` — end walls touch and door gaps align, so the interior is one continuous corridor.
 
 ### How it moves
 
-The carriage is a Valkyrien Skies ship with a registered `TrainForcesInducer` attachment (`ShipPhysicsListener`). On every physics tick (~60 Hz) the inducer:
+The whole train is one VS ship driven kinematically: a `TrainTransformProvider` implementing `ServerShipTransformProvider` is attached to the ship at assembly time. On every physics tick (60 Hz) the provider computes:
 
-1. Reads the ship's current world-space velocity and mass.
-2. Applies a proportional corrective force toward the target velocity `(2, 0, 0)`.
-3. Adds `mass × 9.81 N` upward to cancel gravity.
-4. Applies an angular-damping torque proportional to `-ω × mass` so the train cannot roll, pitch, or yaw.
+```
+nextPos = currentPos + velocity × (1/60)
+```
 
-All forces are applied at the center of mass via `applyInvariantForce` / `applyInvariantTorque` (see [Compatibility](Compatibility) for why this matters).
+and returns a new `BodyTransform` with that position plus the target velocity and zero angular velocity. VS uses the returned velocity to carry ride-along entities.
+
+Kinematic drive (prescribe the transform) replaced force-based drive (`applyInvariantForce` with a PD controller) after the force-based variant silently froze at count=20 — see [Compatibility § Force-based drive silently gates above ~3–6M kg](Compatibility) for the finding.
 
 ### Internal layout
 
-All VS API usage is confined to two files so future VS version bumps touch minimal surface area:
+All VS API usage is confined to two files so a future VS version bump touches a minimal surface area:
 
-- [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — places the blueprint and calls `ShipAssembler.assembleToShip`
-- [`TrainForcesInducer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainForcesInducer.java) — the physics-tick driver
+- [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — deletes existing Dungeon Train ships, clears the footprint, places blocks, calls `ShipAssembler.assembleToShip`, attaches the transform provider
+- [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — the per-tick kinematic driver; also the marker class used by `deleteExistingTrains` to identify our ships
 
 Supporting files use only vanilla MC + Forge types:
 
-- `CarriageTemplate` — the blueprint
+- `CarriageTemplate` — the blueprint (`placeAt` for one carriage, `placeTrainAt` for N)
 - `TrainCommand` — Brigadier registration
-- `TrainRegistry` — deferred-attach queue (see [Compatibility](Compatibility))
 - `CommandEvents` — Forge `RegisterCommandsEvent` subscriber
-- `DungeonTrain` — attachment registration in `commonSetup`
+- `DungeonTrain` — Forge mod entry point
 
 ### Known limitations
 
-- **Does not persist across world reload.** The `TrainForcesInducer` attachment is registered with `useTransientSerializer()` — a restarted world will see the ship blocks but no driver, so the train stops. Future board item: proper persistence.
-- **Hardcoded velocity.** No `speed`/`direction` args on the command yet.
-- **Single carriage only.** No coupling, no procgen interior, no enemies.
-- **Spawn location uses look direction but only the horizontal component** — looking straight up or down still spawns in front of you at your own Y level.
+- **Does not persist across world reload.** The transform provider is not serialized; a restarted world sees the ship blocks but no driver, so the train stops. Future board item: proper persistence.
+- **Kinematic drive cannot be bumped.** External collisions don't push the train — desired for "train on rails" but means you can't TNT-bump it.
+- **Single rigid body.** Cannot destroy or decouple a single carriage — the whole train is one VS ship.
+- **Hardcoded velocity and direction.** No `speed` / `direction` args on the command yet.
+- **Identical carriages only.** No per-carriage procgen variation.
+- **Spawn location uses horizontal look direction only.** Looking straight up or down still spawns at your own Y level.
 
 ## Versioning
 
@@ -68,8 +73,8 @@ Supporting files use only vanilla MC + Forge types:
 
 | Change | Example |
 |---|---|
-| Dev commits on a branch | PATCH (`0.2.1`, `0.2.2`, …) |
-| Feature merged via Gate 3 | MINOR, reset PATCH (`0.2.x` → `0.3.0`) |
+| Dev commits on a branch | PATCH (`0.3.1`, `0.3.2`, …) |
+| Feature merged via Gate 3 | MINOR, reset PATCH (`0.3.x` → `0.4.0`) |
 | Breaking save format | MAJOR (`0.x.x` → `1.0.0`) |
 
 Every MINOR/MAJOR bump gets a `v<version>` tag on the merge commit.

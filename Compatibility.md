@@ -63,6 +63,29 @@ Same pitfall applies to `applyWorldForceToModelPos`, `applyBodyForce`, etc. when
 
 **Fix:** cast to `LoadedServerShip` (after timing the attach correctly per the previous entry) and call `setAttachment` instead.
 
+### Force-based drive silently gates above mass ~3–6M kg
+
+**Symptom:** A VS ship built from `ShipAssembler.assembleToShip` with ~1600+ blocks (e.g. a 20-carriage Dungeon Train, mass 6.25 M kg) sits at `vel=(0, 0, 0)` on every physics tick despite forces being applied from `ShipPhysicsListener.physTick` via `applyInvariantForce`. Smaller ships of the same shape (1, 2, 5, 10 carriages — mass up to ~3.1 M kg) accelerate to target velocity within a second.
+
+**Rules out:**
+- `PhysShip.isStatic()` is `false`.
+- `PhysShip.isSleeping()` is `false`.
+- `PhysShipImpl.canApplyWrenches(...)` returns `true` (forces do get queued, not rejected at the API boundary).
+- The ship is not terrain-wedged — the behaviour persists with a fully-cleared bounding volume.
+
+**Cause:** The gating happens inside the Bullet integration that VS layers on top of `applyQueuedForces`. Exact threshold unknown; observed: works at 3.125 M kg, fails at 6.25 M kg.
+
+**Fix:** Don't drive heavy ships with forces. Use `ServerShip.setTransformProvider(ServerShipTransformProvider)` and prescribe the next transform directly. The provider returns a `NextTransformAndVelocityData(nextTransform, nextVel, nextOmega)` each physics tick; VS uses the returned `nextVel` to carry ride-along entities correctly, so passengers still work.
+
+```java
+ServerShip ship = ShipAssembler.assembleToShip(level, blocks, 1.0);
+ship.setTransformProvider(new MyTransformProvider(velocity));
+```
+
+Trade-off: kinematic ships don't respond to external impulses (TNT pushes, rammed by a mob). For a "train on rails" this is desired; for free-moving vehicles it is not.
+
+**Also useful:** `ShipAssembler.INSTANCE.deleteShip(level, ship, true, false)` removes an assembled ship (mirrors what the in-game Ship Remover item does).
+
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
 **Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.
