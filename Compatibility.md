@@ -225,6 +225,29 @@ The math: with `world(S) = position + rot · (S − currentPIM)` and our `positi
 - `ShipInertiaData.getCenterOfMassInShipSpace()` tracks COM explicitly but we don't need it; `current.getPositionInModel()` is already the effective pivot VS uses and is the right signal to compensate against.
 - The drift accumulates without bound as the rolling window moves through ship-local space. After ~50 window shifts our observed compensation delta was ~430 blocks in ship-local X. Voxel-to-world is still correct because `canonicalPos − lockedPIM` is stable modulo rotation; only the reported components are large.
 
+### Round-to-nearest, not floor, when computing shipyard origin
+
+**Symptom:** Every initial carriage of a Dungeon Train retained a 1-block-wide vertical wall of leftover blocks along its +Z face after the rolling-window manager erased it. The wall travelled with the train (ship-attached, not world-attached) and only appeared on carriages placed at initial assembly — rolling-window-added carriages looked clean on that axis. `/dungeontrain debug scan` (v0.13.0+) reported strays at offset `[+dx, +dy, +5]` for every initial carriage, i.e. 1 block past `shipyardOrigin.z + WIDTH`.
+
+**Cause:** `TrainAssembler` computed `shipyardOrigin` via `BlockPos.containing(shipyardOriginVec)` which uses `Mth.floor` on each axis. VS's `ShipAssembler.assembleToShip` internally stores each block at the integer shipyard position closest to its transformed coordinate — **round-to-nearest**, not floor. When the world→shipyard translation landed a block's fractional shipyard coord just below an integer (observed: `z = 12290044.9999978`, fractional `−3·10⁻⁵`), floor gave `12290044` while VS stored the block at `12290045`. The rolling-window `eraseAt` loop then swept `[shipyardOrigin.z, shipyardOrigin.z + WIDTH)` and missed the +Z face of every initial carriage.
+
+The mismatch only becomes visible when the transform's fractional component on an axis is very close to (but not past) `0.5` — floor and round-half-up disagree by 1 there. For Dungeon Train this happened on Z reliably because the ship's Y and Z velocity are zero, so the initial fractional values VS picks during assembly persist for the ship's lifetime.
+
+**Fix:** Use `Math.round` (matching VS's convention) on all three axes when computing a ship-local integer block position that will later be used for `level.setBlock` or `eraseAt`:
+
+```java
+Vector3d shipyardOriginVec = new Vector3d(worldOrigin.getX(), worldOrigin.getY(), worldOrigin.getZ());
+ship.getTransform().getWorldToShip().transformPosition(shipyardOriginVec);
+BlockPos shipyardOrigin = new BlockPos(
+    (int) Math.round(shipyardOriginVec.x),
+    (int) Math.round(shipyardOriginVec.y),
+    (int) Math.round(shipyardOriginVec.z));
+```
+
+**Debug tool:** `/dungeontrain debug scan` (see [Features § `/dungeontrain debug scan`](Features#dungeontrain-debug-scan)) enumerates non-air blocks sitting outside a carriage's expected footprint — the fastest way to spot residual 1-block offsets after any future shipyard-coord math change.
+
+**Used by:** [`TrainAssembler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) (v0.13.0+).
+
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
 **Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.

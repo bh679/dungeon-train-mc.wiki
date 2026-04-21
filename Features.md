@@ -162,6 +162,78 @@ Each world has its own file — changing speed in World A does **not** affect Wo
 - **Settings screen live-update only runs on the integrated server.** A dedicated-server client opening Esc → Mods → Config will see and edit the values, but the live-update call finds no trains because `Minecraft.getInstance().getSingleplayerServer()` returns null. The `/dungeontrain speed` command works from a dedicated server console.
 - **Direction is still hardcoded to +X.** Speed is just a scalar multiplier on the velocity vector `(speed, 0, 0)`.
 
+## In-world carriage template editor
+
+**Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) — [PR #17](https://github.com/bh679/dungeon-train-mc/pull/17)
+
+Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each of the four [carriage types](#carriage-types) gets its own editor plot in the overworld; the mod stamps your saved template whenever that type spawns (initial spawn or rolling-window addition). If no template is saved for a type, the hardcoded geometry is used — the editor is purely additive.
+
+### Usage
+
+```
+/dungeontrain editor enter [variant]    # teleport to plot (default STANDARD)
+/dungeontrain editor save               # capture the 9×5×4 footprint as NBT
+/dungeontrain editor exit               # return to pre-enter position
+/dungeontrain editor list               # show which variants have saved templates
+/dungeontrain editor reset <variant>    # delete the saved template (fall back to hardcoded)
+```
+
+- Requires permission level 2 (same as `spawn` / `speed`).
+- `variant` ∈ `{standard, windowed, solid_roof, flatbed}` (tab-complete).
+- `enter` saves the player's previous dimension + position in RAM; `exit` restores it. Session is lost on server restart.
+
+### Editor plots
+
+Four plots sit along the overworld +X axis at y=250:
+
+| Variant | Plot origin |
+|---|---|
+| `STANDARD` | `(0, 250, 0)` |
+| `WINDOWED` | `(20, 250, 0)` |
+| `SOLID_ROOF` | `(40, 250, 0)` |
+| `FLATBED` | `(60, 250, 0)` |
+
+On `enter` the mod clears the 9×5×4 footprint at the plot origin, pre-populates it with the variant's current content (saved template if present, otherwise hardcoded geometry), wraps it in a barrier-block cage (visible in creative, invisible in survival), and teleports the player into the middle. Anything you place or break inside the 9×5×4 becomes part of the saved template — the cage itself sits 1 block outside the footprint and is not captured.
+
+### Storage
+
+Templates are saved as vanilla Minecraft structure NBT under Forge's config directory:
+
+```
+config/dungeontrain/templates/standard.nbt
+config/dungeontrain/templates/windowed.nbt
+config/dungeontrain/templates/solid_roof.nbt
+config/dungeontrain/templates/flatbed.nbt
+```
+
+**Global, not per-world** — one set of templates shared across every world. The format is standard `StructureTemplate` NBT (same as structure blocks and `/place`), so you can copy files in/out manually. Block entities (chests, signs, banners) are preserved through save and load.
+
+### How spawning uses templates
+
+On every `CarriageTemplate.placeAt` call — both the initial spawn and every rolling-window addition — the mod looks up the variant's `StructureTemplate` in `CarriageTemplateStore` (cached after first read). If present and its bounds match 9×5×4, the template is stamped via `StructureTemplate.placeInWorld`. Otherwise it falls back to the legacy `stateAt()` hardcoded generator.
+
+Templates with non-matching bounds are rejected with a warning — variable carriage sizes are noted as future work, and the loader refuses to silently rescale.
+
+### `/dungeontrain debug scan`
+
+Diagnostic command that walks every active carriage of every loaded Dungeon Train and enumerates any non-air block inside a padded scan region but outside the canonical 9×5×4 footprint. Prints a count to chat (green if clean, yellow if strays found) and logs each stray's offset to the server console. Introduced alongside the editor to catch sliver bugs — see [Compatibility § Round-to-nearest, not floor, when computing shipyard origin](Compatibility).
+
+### Files
+
+- [`CarriageTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageTemplateStore.java) — NBT I/O + in-memory cache keyed by `CarriageType`
+- [`CarriageEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageEditor.java) — plot coordinates, enter/save/exit session, barrier cage
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` Brigadier subtree
+- [`DebugCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/DebugCommand.java) — `/dungeontrain debug scan` subtree
+- [`CarriageDebug.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/debug/CarriageDebug.java) — the scan utility
+
+### Known limitations
+
+- **Fixed size.** Templates must be exactly 9×5×4. Variable carriage sizes are future work; the loader rejects mismatched bounds rather than stretching or cropping.
+- **Session state in RAM only.** `/dungeontrain editor exit` requires the same session the `enter` was issued in; a server restart orphans the barrier cage and the player must manually fly out.
+- **Variants are the four enum values only** — no custom named templates.
+- **Connected-block side effects.** Saving a block with neighbour-update behaviour (water, redstone, pistons) can cause `placeInWorld` to propagate changes beyond the 9×5×4 footprint when the template is stamped. Stick to inert blocks for reliable results.
+- **Two open sliver-adjacent issues** (tracked as future work): a "door frame" phantom occasionally appears at the front end of the train on initial assembly, and client-side ghost blocks (server collision, no client render) appear occasionally on rolling-window additions. The `Math.round` shipyard-origin fix in v0.13.0 eliminated the primary sliver but these secondary artifacts remain.
+
 ## Version + branch overlay
 
 **[v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0)** — [PR #11](https://github.com/bh679/dungeon-train-mc/pull/11) — in-game HUD overlay (top-left)
