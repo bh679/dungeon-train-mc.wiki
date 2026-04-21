@@ -21,7 +21,7 @@ export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
 ./gradlew build           # compile and package the mod jar
 ./gradlew runClient       # launch dev Minecraft client with the mod loaded
 ./gradlew runServer       # launch dev dedicated server
-./gradlew test            # run JUnit tests (none yet)
+./gradlew test            # run JUnit 5 unit tests
 ./gradlew --stop          # stop the gradle daemon if the dev client hangs
 ```
 
