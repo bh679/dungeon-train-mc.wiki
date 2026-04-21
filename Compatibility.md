@@ -130,7 +130,9 @@ public final class TrainTransformProvider implements ServerShipTransformProvider
 }
 ```
 
-`BodyTransform.Builder.rotation(Quaterniondc)` is the correct API (confirmed present in VS 2.4.11). `setStatic(true)` is not a substitute — it freezes the ship entirely. Entity ride-along continues to work because we still return `targetVelocity` as `nextVel`.
+`BodyTransform.Builder.rotation(Quaterniondc)` is the correct API (confirmed present in VS 2.4.11). Entity ride-along continues to work because we still return `targetVelocity` as `nextVel`.
+
+> **Update (v0.9.0):** `setStatic(true)` is **not** an alternative to locking rotation in the provider — it is a complement to it. It can be applied **alongside** the kinematic `ServerShipTransformProvider`: VS still calls `provideNextTransformAndVelocity` on the ship each physics tick, so translation and ride-along keep working, but VS skips the dynamics pipeline (no Bullet integration, no COM/inertia recompute). See the next entry for why we now set it on every spawned train.
 
 **Trade-off:** the train is now fully gravity-immune and orientation-locked, matching "train on rails" semantics. If you ever want the train to respond to terrain (tilt into a turn, sink on one side if the track is uneven), remove the rotation lock and let VS's physics drive orientation.
 
@@ -153,6 +155,33 @@ Conversely, `getShipToWorld()` maps the other way. For a newly assembled ship, y
 **Used by:** [`TrainWindowManager`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainWindowManager.java) (v0.6.0+) — the rolling-window driver that keeps a constant carriage count around each player by adding carriages ahead and erasing them behind. Adds/erases happen in place on the existing ship; the kinematic `TrainTransformProvider` and entity carry-along are untouched.
 
 **Caveat:** If you erase the carriage a player is currently standing inside, they will fall through. The manager guards against this by never erasing a carriage whose ship-local X bracket contains any player on that tick — a stale carriage may hang around one extra tick until the player moves off it, which is the right trade-off.
+
+### Rolling-window block churn moves the COM every tick — mark the ship static
+
+**Symptom:** A kinematically-driven train (`ServerShipTransformProvider`, rotation and position locked per the entry above) visibly **jitters** during motion once the rolling-window manager is active. The jitter is not in the prescribed position — it is a sub-block oscillation around it.
+
+**Cause:** `level.setBlock(shipyardPos, ...)` at ship coordinates causes VS to recompute the ship's `ShipInertiaData` — mass, center of mass, and inertia tensor — every time blocks are added or removed. The rolling-window manager places and erases carriage blocks at the ship's ends every time a player crosses a carriage boundary. For a long, asymmetric body like a 10-carriage train, the COM shifts by several blocks between ticks. VS's client-side interpolation between tick snapshots then fights the moving body origin and the result is visible jitter.
+
+This happens even though the transform provider explicitly prescribes rotation and velocity — the drift is not in the provider's output, it's in the inertia/COM data VS uses downstream of the provider for collision resolution and client sync.
+
+**Fix:** Mark the ship as static right after attaching the transform provider:
+
+```java
+ServerShip ship = ShipAssembler.assembleToShip(level, blocks, 1.0);
+ship.setTransformProvider(new TrainTransformProvider(velocity, ...));
+ship.setStatic(true);
+```
+
+Empirical findings in VS 2.4.11:
+
+- `ServerShip.setStatic(true)` does **not** suppress the `ServerShipTransformProvider` callback. `provideNextTransformAndVelocity` is still invoked every physics tick, so the train still translates.
+- Entity ride-along (passengers being carried forward) still works — VS uses the `nextVel` returned by the provider, not the body's integrated velocity.
+- Rolling-window block add/erase still works — `level.setBlock` on shipyard coords still mutates the ship's blockstates and re-renders them.
+- VS skips the Bullet dynamics step for the body, which means no COM/inertia recompute cost and no downstream interpolation fight.
+
+Trade-off: the ship now acts as an infinite-mass collider. For a train that tunnels through terrain via `TrainTickEvents.clearBlocksAhead` and deletes entities in its AABB each tick, this matches the desired "train cannot be stopped" semantics. Free-moving vehicles that should respond to impulses should leave `isStatic=false`.
+
+**Used by:** [`TrainAssembler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) (v0.9.0+).
 
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
