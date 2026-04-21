@@ -183,6 +183,48 @@ Trade-off: the ship now acts as an infinite-mass collider. For a train that tunn
 
 **Used by:** [`TrainAssembler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) (v0.9.0+).
 
+> **Update (v0.10.0):** `setStatic(true)` is **necessary but not sufficient** — see the next entry. It suppresses the Bullet dynamics step, but VS still re-derives `ShipTransform.positionInModel` from the voxel COM when blocks change, which still teleports the voxel-to-world mapping. The compensation entry below is needed on top of this one.
+
+### `ShipTransform.positionInModel` silently re-centers on voxel COM — compensate in the provider
+
+**Symptom:** With a kinematic `ServerShipTransformProvider` and `setStatic(true)` both active (per the two entries above), a train with a rolling-window manager that mutates voxels every server tick still exhibits a **whole-ship teleport** every time a carriage is added or erased. It feels like occasional jumps during normal walking, and becomes continuous if the player stands still in certain spots. Worse, the teleport shifts the player's ship-local X, which changes the window's `pIdx`, which triggers another mutation — a feedback loop.
+
+**Cause:** `BodyTransform.positionInModel` — the ship-space pivot that VS uses to map voxel coordinates to world coordinates via `world = position + rot · (S − positionInModel)` — is re-derived from the ship's centre of mass every time the voxel set changes. This happens even when `setStatic(true)` is set, and even when the transform provider explicitly passes `builder.positionInModel(lockedPositionInModel)` — VS ignores or re-overrides it. The result is that between the tick where voxels change and the tick where the provider writes a new transform, the `position` stays at its last value but the `positionInModel` has shifted to a different ship-space point, so every voxel renders at a different world position.
+
+For a ten-carriage train where carriage types alternate STANDARD/WINDOWED/SOLID_ROOF/FLATBED (flatbeds have ~45 blocks vs ~200 for the others), a single window shift swings the COM by ~7 blocks for like-for-like carriage swaps and ~11 blocks when a flatbed crosses the window boundary. That 11-block swing is what the user sees as the "teleport."
+
+**Fix:** Compensate for the `positionInModel` drift on the provider's side every physics tick, so the voxel-to-world mapping stays anchored to the originally-captured pivot regardless of what VS does with `positionInModel`:
+
+```java
+private Vector3dc lockedPositionInModel;  // captured on first tick
+
+public BodyTransform computeCompensatedTransform(ShipTransform current) {
+    Vector3d comDelta = new Vector3d(current.getPositionInModel()).sub(lockedPositionInModel);
+    lockedRotation.transform(comDelta);                          // rotate into world frame
+    Vector3d effectivePos = new Vector3d(canonicalPos).add(comDelta);
+    return current.toBuilder()
+        .position(effectivePos)
+        .rotation(lockedRotation)
+        .build();
+}
+```
+
+The math: with `world(S) = position + rot · (S − currentPIM)` and our `position = canonicalPos + rot · (currentPIM − lockedPIM)`, the `currentPIM` terms cancel and `world(S) = canonicalPos + rot · (S − lockedPIM)` — independent of whatever VS chose for `positionInModel` this tick.
+
+**This alone is not quite enough — two additional fixes are required** for the teleports to be fully gone:
+
+1. **Push the compensated transform synchronously with voxel mutations.** The provider callback runs on the physics thread (60 Hz), while voxel mutations from the rolling-window manager run on the server thread (20 Hz). There is a gap of up to one server tick where the client can receive the new voxel data against the old transform. After any `level.setBlock` in the rolling-window manager, call `ship.unsafeSetTransform(provider.computeCompensatedTransform(ship.getTransform()))` so the block change and the corrective transform leave the server in the same tick. Most visible with flatbeds because of their larger COM swing.
+
+2. **Debounce pIdx reversals in the window manager.** Even with the above, a single-tick oscillation in the player's `pIdx` (caused by the block-change/transform-sync race, or by the player hovering right at a carriage boundary) triggers a "shift forward, then shift back" pattern that costs an add + erase per tick in each direction. Track the last committed shift direction and its tick; suppress reversals that arrive within ~6 ticks of the last shift. Steady directional walking is unaffected.
+
+**Used by:** [`TrainTransformProvider`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) and [`TrainWindowManager`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainWindowManager.java) (v0.10.0+).
+
+**Empirical findings in VS 2.4.11:**
+
+- Setting `builder.positionInModel(lockedValue)` in the transform the provider returns does **not** stick — the next tick's `current.getPositionInModel()` still reflects the new COM.
+- `ShipInertiaData.getCenterOfMassInShipSpace()` tracks COM explicitly but we don't need it; `current.getPositionInModel()` is already the effective pivot VS uses and is the right signal to compensate against.
+- The drift accumulates without bound as the rolling window moves through ship-local space. After ~50 window shifts our observed compensation delta was ~430 blocks in ship-local X. Voxel-to-world is still correct because `canonicalPos − lockedPIM` is stable modulo rotation; only the reported components are large.
+
 ### `ShipForcesInducer` is an empty marker interface in VS 2.4
 
 **Symptom:** You implement `org.valkyrienskies.core.api.ships.ShipForcesInducer`, override `applyForces(PhysShip)`, and the override is never called — but no error either.
