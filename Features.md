@@ -223,6 +223,55 @@ The existing `/dungeontrain spawn [count]` command keeps working — it still sp
 - **Placement randomness uses `level.getRandom()`.** Two players joining near-simultaneously may end up at the same spot by coincidence — rare and harmless.
 - **Does not re-aim after world tick drift.** The initial `player.lookAt` fires once on login; by the time the client renders, the train may have moved a block or two. The offset is tiny (≤ 0.1 block at 2 m/s) but strictly the camera lags a frame behind the ship's current position.
 
+## "Dungeon Train" world type (raised y=32 floor)
+
+**Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) — [PR #20](https://github.com/bh679/dungeon-train-mc/pull/20)
+
+Adds a custom world preset, **Dungeon Train**, selectable from the **Create New World → More → World Type** dropdown. It maps the overworld to a custom dimension whose floor sits at **y=32** instead of vanilla's y=-64. Build height stays at y=320, so only the unused basement is removed — about 6 of 24 sub-chunk sections per chunk are eliminated.
+
+### Why
+
+For a train-on-rails game where players spend their time on the surface or aboard a moving Valkyrien Skies ship, the deep underground is wasted simulation. Removing it gives:
+
+- **CPU:** ~24% fewer noise samples per chunk-gen — the preset ships its own `noise_settings` with `noise.min_y=32`, so the noise pipeline stops sampling discarded layers (not just the chunk dropping empty sections after the fact).
+- **Disk + RAM:** ~15-20% smaller region files; fewer non-empty sections in memory.
+
+### Usage
+
+1. Singleplayer → **Create New World** → **More** tab → **World Type** dropdown
+2. Cycle through to **Dungeon Train** and create the world
+3. Bedrock floor sits at y=32; everything above behaves like a vanilla overworld
+
+For dedicated servers, set `level-type=dungeontrain:dungeon_train` in `server.properties` before first launch.
+
+### What you keep, what you lose
+
+| Kept | Lost |
+|---|---|
+| Surface terrain (mountains, rivers, oceans) | Deepslate ore zone (y=-64..0) — including diamonds and ancient-debris-equivalent ores |
+| Iron, coal, copper, redstone (surface ore zones) | Lush + dripstone caves below y=32 |
+| All vanilla biomes (multi_noise) | Strongholds and mineshafts anchored below y=32 |
+| Vanilla nether and end (unchanged) | A small amount of cave detail near the new floor — hidden by the bedrock layer |
+
+### Files (datapack-only)
+
+| File | Purpose |
+|---|---|
+| `data/dungeontrain/dimension_type/overworld.json` | Custom DimensionType with `min_y=32`, `height=288` |
+| `data/dungeontrain/worldgen/noise_settings/overworld.json` | Verbatim copy of vanilla overworld noise_settings with `noise.min_y=32`, `noise.height=288` |
+| `data/dungeontrain/worldgen/world_preset/dungeon_train.json` | Maps `minecraft:overworld` to our DimensionType + noise; nether/end reference vanilla |
+| `data/minecraft/tags/worldgen/world_preset/normal.json` | Adds the preset to the `normal` tag so it appears in the UI dropdown |
+| `assets/dungeontrain/lang/en_us.json` | `generator.dungeontrain.dungeon_train` → "Dungeon Train" |
+
+No Java code — Forge auto-loads these registry JSONs at world creation.
+
+### Known limitations / follow-ups
+
+- **Manual selection** — preset is not pre-selected in the UI. Tracked as a follow-up board item ([#16-default-select](https://github.com/users/bh679/projects/16)).
+- **Fixed floor at y=32** — no per-world dropdown to choose a different floor height. Tracked as a follow-up board item.
+- **Vanilla density functions** still reference absolute Y, so the new floor may produce small swiss-cheese caves just above bedrock — visually hidden, no gameplay impact.
+- **Existing worlds are unaffected.** Only new worlds created with the Dungeon Train preset get the raised floor. Vanilla saves continue to work normally.
+
 ## In-world carriage template editor
 
 **Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) — [PR #17](https://github.com/bh679/dungeon-train-mc/pull/17)
