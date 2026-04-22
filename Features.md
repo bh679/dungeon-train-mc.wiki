@@ -284,7 +284,8 @@ Dedicated servers never show the Create World UI. The entire `WorldLifecycleEven
 
 ## "Dungeon Train" world type (raised y=32 floor)
 
-**Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) — [PR #20](https://github.com/bh679/dungeon-train-mc/pull/20)
+**Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) — [PR #20](https://github.com/bh679/dungeon-train-mc/pull/20) — custom preset with raised y=32 floor
+**[v0.19.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.19.0)** — [PR #25](https://github.com/bh679/dungeon-train-mc/pull/25) — preset is now default-selected when the Create World screen opens (via a client mixin into `CreateWorldScreen.<init>`)
 
 Adds a custom world preset, **Dungeon Train**, selectable from the **Create New World → More → World Type** dropdown. It maps the overworld to a custom dimension whose floor sits at **y=32** instead of vanilla's y=-64. Build height stays at y=320, so only the unused basement is removed — about 6 of 24 sub-chunk sections per chunk are eliminated.
 
@@ -326,7 +327,6 @@ No Java code — Forge auto-loads these registry JSONs at world creation.
 
 ### Known limitations / follow-ups
 
-- **Manual selection** — preset is not pre-selected in the UI. Tracked as a follow-up board item ([#16-default-select](https://github.com/users/bh679/projects/16)).
 - **Fixed floor at y=32** — no per-world dropdown to choose a different floor height. Tracked as a follow-up board item.
 - **Vanilla density functions** still reference absolute Y, so the new floor may produce small swiss-cheese caves just above bedrock — visually hidden, no gameplay impact.
 - **Existing worlds are unaffected.** Only new worlds created with the Dungeon Train preset get the raised floor. Vanilla saves continue to work normally.
