@@ -352,6 +352,10 @@ Notes on mixin and screen-API interactions with vanilla Minecraft 1.20.1 (separa
 
 **Used by:** [`CreateWorldScreenMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreateWorldScreenMixin.java) (v0.17.0+, [PR #23](https://github.com/bh679/dungeon-train-mc/pull/23)).
 
+**Alternative used by the Floor-Y dropdown ([PR #24](https://github.com/bh679/dungeon-train-mc/pull/24), v0.18.0):** [`CreateWorldScreenWorldTabMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/CreateWorldScreenWorldTabMixin.java) targets the same inner class but skips `LocalCapture` in favor of calling `this.layout.addChild(button, row=5, col=0, rowspan=1, colspan=2, settings.alignHorizontallyCenter())` directly. This works in 1.20.1 because vanilla's WorldTab constructor fills rows 0..4 via its RowHelper (World Type + Customize, Seed label, Seed edit, Generate Structures, Bonus Chest) and then stops — a known layout. The upside is no dependency on `LocalCapture`'s fragility (which silently no-ops on local-table mismatch); the downside is the row index is a 1.20.1-specific magic number and would need revisiting if vanilla adds or removes a row on future MC versions. If PR #23's row is ever removed, renumber or migrate to `LocalCapture`. Tracked as tech-debt.
+
+**Coexistence note:** Both PR #23's `mixin/client/CreateWorldScreenMixin` (Options button) and PR #24's `mixin/CreateWorldScreenWorldTabMixin` (Floor-Y dropdown) are active at the same time. Both `@Inject` at `<init>` TAIL of `WorldTab`. Ordering is default priority (1000) — whichever mixin the mixin framework applies first gets the lower row (no hard dependency on order). Verified in-game at v0.18.0: Options button and Floor-Y dropdown render on consecutive rows beneath Bonus Chest without overlap.
+
 ### Client-side world-creation choices reach the server via `ServerStartedEvent`
 
 **Use case:** Capture per-world choices on the Create World screen (a client-side UI) and persist them to a server-side Forge `SavedData` file in the new world's directory.
