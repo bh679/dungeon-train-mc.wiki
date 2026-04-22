@@ -303,6 +303,69 @@ BlockPos shipyardOrigin = new BlockPos(
 
 **Fix:** implement `org.valkyrienskies.core.api.ships.ShipPhysicsListener` instead and override `physTick`.
 
+## Vanilla Minecraft
+
+Notes on mixin and screen-API interactions with vanilla Minecraft 1.20.1 (separate from VS).
+
+### `CreateWorldScreen$WorldTab` inner-class mixin via LocalCapture
+
+**Use case:** Add a custom button as a row in the World tab of vanilla's Create New World screen, matching the visual style of the surrounding "Generate Structures" / "Bonus Chest" rows. The button must sit inside the tab's `GridLayout` (not floating over the screen) so it lays out correctly across resizes and tab switches.
+
+**Constraint:** The World tab is a package-private inner class — `net.minecraft.client.gui.screens.worldselection.CreateWorldScreen$WorldTab` — built on top of `GridLayoutTab`. The `GridLayout.RowHelper` that vanilla uses to add its own widgets is a **local variable** in the constructor, not a field, so there's no public accessor.
+
+**Approach that works:**
+
+1. Mixin into the inner class via `targets = "..."` (the `Class<?>` form can't reference package-private inner classes):
+
+   ```java
+   @Mixin(targets = "net.minecraft.client.gui.screens.worldselection.CreateWorldScreen$WorldTab")
+   public abstract class CreateWorldScreenMixin { ... }
+   ```
+
+2. `@Inject` at TAIL of `<init>` and capture the `RowHelper` local using SpongePowered Mixin's `LocalCapture`:
+
+   ```java
+   @Inject(
+       method = "<init>",
+       at = @At("TAIL"),
+       locals = LocalCapture.CAPTURE_FAILEXCEPTION
+   )
+   private void dungeontrain$addOptionsRow(
+       CreateWorldScreen createWorldScreen,
+       CallbackInfo ci,
+       GridLayout.RowHelper rowHelper
+   ) {
+       Button button = Button.builder(...).width(308).build();
+       rowHelper.addChild(button, 2);
+   }
+   ```
+
+   The first parameter (`CreateWorldScreen createWorldScreen`) is the explicit outer-class reference passed to the inner-class constructor (stored as field `f_267438_` after the `super(...)` call) — not a synthetic `this$0`. The constructor signature in bytecode is `WorldTab(LCreateWorldScreen;)V`.
+
+3. `rowHelper.addChild(button, 2)` adds the button as a new full-width row using vanilla's own auto-incrementing row index. `arrangeElements()` runs automatically via `GridLayoutTab.doLayout` — no need to call it explicitly.
+
+**Why not hardcode a row index?** Calling `layout.createRowHelper(2)` from the mixin creates a *new* RowHelper with index=0, which would collide with vanilla's existing rows (0..N). Calling `layout.addChild(button, row, col, rowSpan, colSpan)` directly requires knowing the next free row, which is not exposed and depends on the exact mix of `addChild(..., colSpan)` calls vanilla made. Capturing the live RowHelper sidesteps both problems and is the only approach that survives a rearrangement of vanilla's tab layout in a future MC patch (as long as the local is still a `RowHelper`).
+
+**Why not float a button over the whole screen?** Initial implementation used `@Inject` into `CreateWorldScreen.init()` and added a button at `bounds(width - 160, 6, 150, 20)`. Visually it overlapped the "More" tab title in the top-right corner (tabs occupy that area in 1.20.1). Moving the button into the World tab's grid keeps it tab-scoped (only visible when the World tab is active) and respects vanilla layout.
+
+**`LocalCapture.CAPTURE_FAILEXCEPTION` over `CAPTURE_FAILSOFT`:** failsoft silently no-ops the inject if locals don't match — bad, because the button just disappears. Failexception throws loudly so the issue surfaces immediately (build verifies at compile time; runtime mismatch is a hard error rather than silent failure).
+
+**Used by:** [`CreateWorldScreenMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreateWorldScreenMixin.java) (v0.17.0+, [PR #23](https://github.com/bh679/dungeon-train-mc/pull/23)).
+
+### Client-side world-creation choices reach the server via `ServerStartedEvent`
+
+**Use case:** Capture per-world choices on the Create World screen (a client-side UI) and persist them to a server-side Forge `SavedData` file in the new world's directory.
+
+**Approach:** A static client-only holder class (`PendingWorldChoices`) stores the values when the user clicks Done on the sub-screen. On `ServerStartedEvent` for the integrated server, a `Dist.CLIENT`-gated event subscriber reads the holder, writes to `DungeonTrainWorldData.get(server.overworld()).apply(...)`, and clears the holder.
+
+**Why this is race-safe:** `ServerStartedEvent` fires after the integrated server has fully started and is accepting connections, but **before** any player can log in. The `PlayerLoggedInEvent` handler that reads the SavedData therefore always sees the committed value, never the pre-commit defaults.
+
+**Dedicated server fallback:** the `WorldLifecycleEvents` class is `@Mod.EventBusSubscriber(value = Dist.CLIENT)`, so it is never loaded on a dedicated server. The SavedData loader's defaults (sourced from the legacy TOML config) are used instead, preserving the dedicated-server admin workflow.
+
+**Trade-off:** stale values from a cancelled-out world creation can persist in the static holder until the JVM exits. Mitigation: re-opening the sub-screen pre-fills with the previous choice, so the user sees what's there and can change it. We deliberately don't clear on `ScreenEvent.Closing` for `CreateWorldScreen` because that event also fires when our sub-screen opens (CreateWorldScreen "closes" in favor of the sub-screen) — clearing there would wipe the values mid-flow.
+
+**Used by:** [`PendingWorldChoices`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/PendingWorldChoices.java) and [`WorldLifecycleEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) (v0.17.0+, [PR #23](https://github.com/bh679/dungeon-train-mc/pull/23)).
+
 ## General testing guidance
 
 Per project `CLAUDE.md`: **any change touching block physics, entity collision, or world interaction must be verified while the player is standing on a moving VS ship.** VS rewrites collision via mixins and many vanilla assumptions break on ships. Record the result in every Gate 2 report.
