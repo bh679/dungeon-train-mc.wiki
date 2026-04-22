@@ -225,6 +225,53 @@ The math: with `world(S) = position + rot · (S − currentPIM)` and our `positi
 - `ShipInertiaData.getCenterOfMassInShipSpace()` tracks COM explicitly but we don't need it; `current.getPositionInModel()` is already the effective pivot VS uses and is the right signal to compensate against.
 - The drift accumulates without bound as the rolling window moves through ship-local space. After ~50 window shifts our observed compensation delta was ~430 blocks in ship-local X. Voxel-to-world is still correct because `canonicalPos − lockedPIM` is stable modulo rotation; only the reported components are large.
 
+> **Update (v0.14.0):** The compensation above keeps **voxels** world-stable but shifts the ship's **rendered origin** by `rotation·Δ` on every mutation. On the client this presents as a visible whole-train hop — the two outcomes (voxel-stable vs origin-smooth) are conjugate and both cannot hold while VS is moving the pivot. The real fix is to stop the pivot moving in the first place; see the next entry.
+
+### `ShipInertiaDataImpl.onSetBlock` moves the COM on every mutation — pin the inertia
+
+**Symptom:** Even with the `positionInModel` compensation above active, a rolling-window train still exhibits a visible forwards/backwards hop of the entire ship every time the window adds or erases a carriage. The hop is most visible around flatbed carriages (flatbeds have ~5× less mass than full-walled carriages, so a flatbed entering/leaving the window swings the COM by ~11 blocks versus ~3–5 blocks for like-for-like swaps) but it happens for every carriage type. Direction of the hop tracks the direction the player is walking.
+
+**Cause:** VS 2.4.11's `org.valkyrienskies.core.impl.game.ships.ShipInertiaDataImpl.onSetBlock` mutates three private fields on every `level.setBlock` call at ship coordinates: `_centerOfMassInShip`, `_mass`, and `_momentOfInertiaTensor`. On the next physics tick VS's rigid-body step calls `getCenterOfMass()` and writes the result into the ship's `positionInModel`. For a rolling-window driver that adds one carriage and erases another per player-boundary-cross, this produces ~10–11 blocks of `positionInModel` drift per mutation. The existing rotation-based compensation translates that drift into an equal-and-opposite shift of the ship's world `position`, which the client renders as a hop. Voxels stay world-stable mathematically, but the ship's anchor point and AABB visibly jump.
+
+`setStatic(true)` does **not** suppress this path. The inertia recompute runs regardless — empirically observed by logging `positionInModel.x()` at full precision (the default `Vector3d.toString()` uses scientific notation and hid 10-block drifts because the magnitudes sit at ~1×10⁷).
+
+**Fix:** After every rolling-window mutation, overwrite `ShipInertiaDataImpl._centerOfMassInShip`, `_mass`, and `_momentOfInertiaTensor` with the snapshot taken at ship spawn, before the next physics tick reads them. Because the private fields are final references to mutable `Vector3d` / `Matrix3d` instances, reflection only needs to mutate the contained objects in place — no `Field.set(..., newInstance)` required.
+
+A small reflection helper ([`ShipInertiaLocker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ShipInertiaLocker.java)) handles the class lookup once at class init and caches the `Field` handles. On first window tick for a given ship, call `ShipInertiaLocker.capture(ship)` to take the snapshot. After every mutation in `TrainWindowManager.updateWindow`, call `ShipInertiaLocker.restore(ship, snapshot)` before leaving the server tick. Graceful degradation: if VS renames any of `ShipInertiaDataImpl`, `_centerOfMassInShip`, `_mass`, or `_momentOfInertiaTensor`, class init logs an `ERROR` and every `capture`/`restore` call is a no-op — the train hops again exactly as it did without the helper, but nothing else breaks.
+
+With the pin in place, `positionInModel` stays constant and the compensation in the previous entry becomes effectively `effectivePos = canonicalPos`. Voxels and the ship's rendered origin both stay smooth; no hop.
+
+**Related fix — `NEAR_RADIUS` check must use the ship's AABB, not `ship.getTransform().getPosition()`:** The original window-manager distance guard compared the player's world position to `ship.getTransform().getPosition()`, which sits at one end of a 180-block-long carriage set. Before the pin this was masked because the compensation yanked the ship's rendered origin forward by ~11 blocks on every mutation, effectively tracking the player — players were never filtered out. With the pin, the origin only advances at train velocity (`~2 m/s`) while a walking player advances at train + walk (~6 m/s), so a player walking toward the front of a long train can exceed the 128-block `NEAR_RADIUS` while still standing on a carriage. The window manager then silently stops adding new carriages because no player passes the near-filter. Switch the guard to "distance from player to the nearest face of `ship.getWorldAABB()`": zero if inside, otherwise the shortest face-normal distance. The `aabbPreMutate` snapshot already captured for the jitter probe can be reused.
+
+```java
+double cdx = Math.max(0, Math.max(aabb.minX() - px, px - aabb.maxX()));
+double cdy = Math.max(0, Math.max(aabb.minY() - py, py - aabb.maxY()));
+double cdz = Math.max(0, Math.max(aabb.minZ() - pz, pz - aabb.maxZ()));
+if (cdx * cdx + cdy * cdy + cdz * cdz > NEAR_RADIUS_SQ) continue;
+```
+
+**Debugging methodology (how we actually found this):**
+
+The fix above is one line of reflection; the hard part was knowing where to aim. A six-stage diagnostic workflow built up as a branch-local pattern:
+
+1. **Hypotheses first.** Before writing any instrumentation, enumerate the plausible failure modes (server-thread read of a stale pivot; cross-thread race on `canonicalPos`; drifting `worldToShip` matrix used for `pIdx`; entity-carry timing under the player). Each becomes a specific signal to look for.
+2. **One log namespace.** Every probe goes under `games.brennan.dungeontrain.jitter` and is raised to DEBUG programmatically via `Configurator.setLevel(...)` in the mod constructor so Forge's default INFO root doesn't swallow them.
+3. **Full-precision formatting matters.** VS ships sit at shipyard coordinates around `(−2.867×10⁷, 128, 1.229×10⁷)`. `Vector3d.toString()` prints `(-2.867e7, 1.278e2, 1.229e7)` — a 10-block drift looks identical to a 0-block drift. Use `String.format("(%.6f, %.6f, %.6f)", v.x(), v.y(), v.z())` or the bug will hide inside your own log lines.
+4. **Separate server-side and client-side probes.** A server-internal oscillation may or may not reach the client — never assume. Log the server's "next transform to send" on the physics thread and a client-tick event that reads `ClientShip.getRenderTransform()` with the same tick number so `grep [physics]` and `grep [client]` let you diff the two views.
+5. **Every-change probes, not every-N-ticks.** A rate-limited `[physics]` sampler misses the moment the pivot moves. Track `lastPivotXYZ` as a field and emit `[pivotMoved]` whenever the delta exceeds machine epsilon. Pair each with `msSinceLastMutation` (timestamp via `System.nanoTime()` recorded on the server thread, read on the physics thread) so you can tell "mutation-driven" (small ms) from "spontaneous VS recalc" (large ms).
+6. **A WARN tripwire as a regression alarm.** The probes themselves are chatty; a loud single-line WARN that fires only when a physics-tick position delta exceeds `|velocity|·dt·2`, with a 10-tick cooldown, is a cheap forever-on regression detector. Once the fix landed and tripwires went silent, the probes were demoted from DEBUG to TRACE but the WARN stayed — any future VS update that reintroduces the hop will fire it immediately.
+
+The decisive datum, once the full-precision `[pivotMoved]` probe was in place, was seeing `rawComDeltaX` jump by `-11.156502` at physics tick 92 — exactly 7ms after the server-thread `[windowManager]` line showed `pivotPre == pivotPost` (VS had not re-centered yet on the server tick). That 7ms gap told us VS does its COM recompute on its own clock, not synchronously with `level.setBlock`. From there it was a straight line: find what changed the COM (`ShipInertiaDataImpl.onSetBlock`), pin the fields it mutates, done.
+
+**Used by:** [`ShipInertiaLocker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ShipInertiaLocker.java), [`TrainWindowManager`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainWindowManager.java), [`TrainTransformProvider`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) (v0.14.0+, PR [#18](https://github.com/bh679/dungeon-train-mc/pull/18)).
+
+**Empirical findings in VS 2.4.11:**
+
+- `ShipInertiaDataImpl` is at `org.valkyrienskies.core.impl.game.ships.ShipInertiaDataImpl` — impl package, not API.
+- The three mutable fields are named `_centerOfMassInShip` (Vector3d), `_mass` (double), `_momentOfInertiaTensor` (Matrix3d). All private, non-final references but mutable contents.
+- `LoadedServerShip.getInertiaData()` returns the live `ShipInertiaDataImpl` instance. Accessible by reflection without needing to compile against the impl class.
+- Setting `builder.positionInModel(lockedValue)` on the returned `BodyTransform` causes VS to oscillate: honored on some physics ticks, re-derived on others, giving a ~11-block hop every 1–2 ticks — strictly worse than the pre-fix behaviour. Do not try to override at the builder level; pin the inertia instead.
+
 ### Round-to-nearest, not floor, when computing shipyard origin
 
 **Symptom:** Every initial carriage of a Dungeon Train retained a 1-block-wide vertical wall of leftover blocks along its +Z face after the rolling-window manager erased it. The wall travelled with the train (ship-attached, not world-attached) and only appeared on carriages placed at initial assembly — rolling-window-added carriages looked clean on that axis. `/dungeontrain debug scan` (v0.13.0+) reported strays at offset `[+dx, +dy, +5]` for every initial carriage, i.e. 1 block past `shipyardOrigin.z + WIDTH`.
