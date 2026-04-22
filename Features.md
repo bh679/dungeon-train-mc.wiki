@@ -443,6 +443,72 @@ Diagnostic command that walks every active carriage of every loaded Dungeon Trai
 - **Connected-block side effects.** Saving a block with neighbour-update behaviour (water, redstone, pistons) can cause `placeInWorld` to propagate changes beyond the 9×5×4 footprint when the template is stamped. Stick to inert blocks for reliable results.
 - **Two open sliver-adjacent issues** (tracked as future work): a "door frame" phantom occasionally appears at the front end of the train on initial assembly, and client-side ghost blocks (server collision, no client render) appear occasionally on rolling-window additions. The `Math.round` shipyard-origin fix in v0.13.0 eliminated the primary sliver but these secondary artifacts remain.
 
+## Auto-generating static tracks beneath the train
+
+**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) — [PR #26](https://github.com/bh679/dungeon-train-mc/pull/26)
+
+A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars every 8 blocks dropping to solid terrain wherever the bed floats over air, water, or forest canopy. The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
+
+### Layout
+
+Anchored off the train carriage footprint (9×5×4), captured once at spawn:
+
+| Layer | World Y | World Z | Block |
+|---|---|---|---|
+| Bed / bridge deck | `origin.y − 2` | full 5-wide carriage Z range | `minecraft:stone_bricks` |
+| Rails (×2) | `origin.y − 1` | `trackZMin + 1`, `trackZMax − 1` (2-block gauge) | `minecraft:rail` with `SHAPE = east_west` |
+| Pillars | descend from `origin.y − 2` to first motion-blocking terrain | every X row of the bed, where `worldX % 8 == 0` | `minecraft:stone_bricks` |
+
+Both bed and rails sit **below** the ship's world AABB, so the per-tick forward-clear pass in `TrainTickEvents.clearBlocksAhead` never destroys them as the train passes overhead.
+
+### Pillar descent — why not a heightmap
+
+Pillars scan downward manually from the bed, passing through `isAir`, any fluid state (so pillars reach the seafloor through ocean water), leaves, and vines; stopping at the first truly motion-blocking block. Every MC heightmap fails at least one biome:
+
+- `MOTION_BLOCKING_NO_LEAVES` counts water surface as "ground" → pillars terminate 13 blocks above the seafloor in oceans.
+- `OCEAN_FLOOR` counts leaves as ground → pillars sit on tree canopies in forests.
+
+A single downward scan with the correct passable predicate handles both. "Bed sits on solid ground" is covered implicitly: first iteration finds non-passable terrain, returns without placing — no separate guard needed.
+
+### Two async paths feed one FIFO queue
+
+Synchronous `setBlock` on the `ChunkEvent.Load` tick was observed to wedge the server thread for 17+ seconds while VS was still settling a freshly-spawned ship (see [Compatibility § Deferring chunk-modification off the ChunkEvent.Load tick](Compatibility)). Both triggers now only **enqueue** — the actual block writes happen on a separate tick:
+
+- **`TrackChunkEvents.onChunkLoad`** — for chunks loading after spawn. Prefilters out shipyard chunks (VS voxel coords) and chunks outside the Z corridor, then `offer()`s the chunk key onto the train's pending deque.
+- **Spawn-time bootstrap** — `TrackGenerator.bootstrapPendingChunks`, called from `TrainAssembler.spawnTrain` right after `TrackGeometry` attaches. Walks all currently-loaded chunks in the corridor and enqueues them. Necessary because chunks loaded *before* the train existed already fired `ChunkEvent.Load` while no train was registered; without bootstrap they stay permanently unpainted as gaps in the bed.
+- **`TrainTickEvents` drain** — every 10 ticks (phase-offset +5 from `clearBlocksAhead` so the two heavy ops never collide on the same tick), drains up to 4 chunks from the pending deque via `TrackGenerator.fillRenderDistance`. `ConcurrentLinkedDeque` so drain order matches load order → bed appears spatially contiguous outward from the player, not the hash-scattered patchwork a HashSet iteration produced.
+
+Per-chunk work is ~80 bed + ~32 rail + up to ~240 pillar setBlocks (flag `UPDATE_CLIENTS` only — no neighbor cascades, which otherwise trigger `RailBlock.neighborChanged` → O(N²) rail-state rewrites). At budget 4 chunks × 2 calls/sec = 8 chunks/sec fill rate, averaging ~100 setBlocks/tick — well under the 50 ms tick budget.
+
+### Idempotency and VS skip
+
+- `filledChunks` set (ConcurrentHashMap-backed) on each `TrainTransformProvider` caches processed chunk keys; re-entering is O(1).
+- Per-column: first check `level.getBlockState(bedPos).is(TrackPalette.BED)` — if already stone brick (neighbouring train, previous cache-cleared scan), skip the whole column.
+- Per-setBlock: `VSGameUtilsKt.getShipObjectManagingPos(level, pos)` → if non-null, skip. Never overwrite voxels owned by our train or any other VS ship in the dimension.
+- Shipyard chunks (|worldX| or |worldZ| > 10M blocks, which is where VS stores ship voxel data in the same dimension) are filtered by a coordinate cutoff before the drain even considers them.
+
+### Usage
+
+Per-world server config: `<save>/serverconfig/dungeontrain-server.toml` → `generateTracks = true|false` (default `true`). Turning the toggle off stops new generation; already-placed tracks stay in the world until the player breaks them.
+
+### Files
+
+- [`TrackGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — bed/rail/pillar placement, pending drain, spawn bootstrap, shipyard filter, manual pillar descent
+- [`TrackGeometry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGeometry.java) — per-train layout record (bedY, railY, Z corridor)
+- [`TrackPalette.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackPalette.java) — block-state constants
+- [`TrackChunkEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrackChunkEvents.java) — `ChunkEvent.Load` enqueue
+- [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — tick drain (off-phase from `clearBlocksAhead`)
+- [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — `TrackGeometry`, `filledChunks` cache, `pendingChunks` deque
+- [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — attach geometry + bootstrap call on spawn
+- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTracks` toggle
+
+### Known limitations
+
+- **Fill rate vs. flight speed.** A player flying faster than ~8 chunks/sec (creative flight) can outpace generation; tracks catch up as the FIFO drain processes the backlog. Walking or boat speed never sees a gap.
+- **Natural terrain variation is honest.** Pillars over underwater hills are genuinely shorter than pillars over deep basins — that's the real terrain, not a bug. No aesthetic "minimum pillar depth" is enforced.
+- **Z corridor is captured at spawn.** The axis-locked train (velocity hardcoded +X in `TrainCommand`) doesn't need re-capture. A future turning train would need `TrackGeometry` to become a function rather than a snapshot.
+- **Bed is a terrain-replacer.** When the train flies through a mountain, the bed overwrites the mountain slice at `bedY`. That's intentional (the train is supposed to carve through the world), consistent with `clearBlocksAhead`, and the pillar's "stop at solid" guard prevents unnecessary stone-brick columns inside mountains.
+
 ## Version + branch overlay
 
 **[v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0)** — [PR #11](https://github.com/bh679/dungeon-train-mc/pull/11) — in-game HUD overlay (top-left)

@@ -303,6 +303,42 @@ BlockPos shipyardOrigin = new BlockPos(
 
 **Fix:** implement `org.valkyrienskies.core.api.ships.ShipPhysicsListener` instead and override `physTick`.
 
+### Deferring chunk modification off the `ChunkEvent.Load` tick
+
+**Symptom:** A Forge mod that listens for `ChunkEvent.Load` and writes blocks synchronously (`level.setBlock`) into newly-loaded chunks near a freshly-spawned VS ship wedges the server thread for 10–20 seconds. Observed: `ChunkEvent.Load painting tracks: chunk=[-11, 0]` followed by 17 seconds of no server-thread log output, then `Too many physics frames in the physics frame queue` warnings from VS. Player client shows `Dev moved while colliding with unloaded ships!` snap-backs — every movement packet rejected, movement effectively locked.
+
+**Cause:** The server thread's chunk-load path is already busy registering the chunk in `ChunkMap`, firing `SeamlessChunksManager` packet deferral, and running the train's own `TrainTickEvents.clearBlocksAhead` pass on the same tick. Adding a few hundred extra `setBlock` calls pushes the tick so far over budget that VS's physics frame queue backs up; VS's chunk-watch tasks can't drain; the ship never fully registers on the client; every client movement collides with the "unloaded" ship's AABB.
+
+**Fix:** `ChunkEvent.Load` listeners that need to write blocks must **enqueue** the work (chunk-pos long) and drain it on a later tick at a bounded budget. Three structural requirements:
+
+1. **FIFO ordering, not hash order.** A `HashSet`-backed queue iterates in hash order, producing a visually patchwork bed — random chunks painted in random order, with huge gaps between them. Use `ConcurrentLinkedDeque` so `poll()` returns chunks in insertion order (≈ spatial proximity as chunks stream outward from players).
+2. **Off-phase from `clearBlocksAhead`.** The train's forward-clear pass also runs on the server tick. Schedule the drain at a different phase offset (e.g. `tickCounter % 10 == 5` when `clearBlocksAhead` runs at `% 10 == 0`) so the two heavy block-write ops never collide.
+3. **Bootstrap for chunks loaded before the ship existed.** `ChunkEvent.Load` fires once per chunk per load cycle; chunks loaded during login (before `PlayerJoinEvents` spawns the train) already fired `Load` with no train present and will never re-fire. A one-time `bootstrapPendingChunks(level, ship, provider)` at train-spawn time walks `level.getChunkSource().hasChunk(cx, cz)` over the target corridor and enqueues every currently-loaded chunk. Without it, world-spawn chunks remain permanent gaps — the view-distance scan fallback gets starved when `ChunkEvent.Load` traffic keeps pending non-empty.
+
+**Block-update flag matters too.** Use `Block.UPDATE_CLIENTS` (flag 2) alone — adding `UPDATE_NEIGHBORS` causes rails to cascade through `RailBlock.neighborChanged` → `RailState.create` → O(N²) shape rewrites across the bed, stalling the tick on its own.
+
+**Used by:** [`TrackChunkEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrackChunkEvents.java) (enqueue only), [`TrackGenerator.fillRenderDistance`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) (rate-limited drain + bootstrap), [`TrainTickEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) (drain caller, off-phase from `clearBlocksAhead`). v0.20.0+, [PR #26](https://github.com/bh679/dungeon-train-mc/pull/26).
+
+### VS stores ship voxels at |x|, |z| > ~10M in the same dimension
+
+**Symptom:** A `ChunkEvent.Load` handler that doesn't coordinate-filter sees chunk positions like `[-1791873, 768129]` fire alongside normal world chunks like `[-11, 0]`. Passing these to a corridor-intersection check spends CPU computing Z-range overlaps with world Z ranges on the order of 12,290,000, which always miss by 12M — correct but wasteful, and any buggy filter would cause visible ship-voxel corruption.
+
+**Cause:** VS stores every ship's voxel data in the same `ServerLevel` as the world it belongs to, but at very large shipyard-space coordinates (|x|, |z| on the order of 10⁷). Those chunks fire the same `ChunkEvent.Load`. Mutating them from outside the ship assembly path corrupts the ship's block storage.
+
+**Fix:** Hard coordinate cutoff before any world-chunk logic. VS shipyard chunks live at |worldX| > 10M or |worldZ| > 10M; normal gameplay never reaches that far, so `Math.abs(chunkX << 4) > 10_000_000L || Math.abs(chunkZ << 4) > 10_000_000L` is a safe filter. Never mutate a chunk that fails the test.
+
+**Used by:** [`TrackGenerator.isShipyardChunk`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java), checked at every entry point into the generation pipeline. v0.20.0+.
+
+### `MOTION_BLOCKING_NO_LEAVES` treats water surface as "ground"
+
+**Symptom:** A feature that asks MC where the ground is, then draws a pillar from ground up to some target Y, produces pillars that terminate 13 blocks above the actual seafloor over ocean biomes — a stub hanging above the water surface, visually disconnected from the terrain below.
+
+**Cause:** `Heightmap.Types.MOTION_BLOCKING_NO_LEAVES` predicate is `(state.blocksMotion() || !state.getFluidState().isEmpty()) && !state.is(BlockTags.LEAVES)` — water has a non-empty fluid state, so it counts as "ground" for this heightmap. `OCEAN_FLOOR` doesn't have this bug but counts leaves as ground instead, so forest biomes then sit pillars on tree canopies.
+
+**Fix:** If you need "real terrain that a pillar can stand on" across all biomes, don't use a heightmap. Scan down manually from the target Y, treating air, any fluid, leaves (`BlockTags.LEAVES`), and vines (`Blocks.VINE`) as passable; stop at the first block that fails all four. One loop handles ocean, forest, and mountain correctly.
+
+**Used by:** [`TrackGenerator.placePillar`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) (v0.20.0+).
+
 ## Vanilla Minecraft
 
 Notes on mixin and screen-API interactions with vanilla Minecraft 1.20.1 (separate from VS).
