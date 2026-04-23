@@ -3,6 +3,7 @@
 **Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) — [PR #17](https://github.com/bh679/dungeon-train-mc/pull/17)
 **[v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0)** — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33) — three-tier loader (config → bundled jar resource → hardcoded), `/editor devmode` + `/editor promote` for shipping authored templates with the mod, four canonical carriage NBTs bundled by default
 **[v0.26.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.26.0)** — [PR #34](https://github.com/bh679/dungeon-train-mc/pull/34) — custom named variants via `/editor new <name> [source]`, rename-on-save via `/editor save [new_name]` (`standard`/`flatbed` protected), dynamic plot allocation, `variantForIndex` rolling cycle spans built-ins + customs
+**[v0.31.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.31.0)** — [PR #41](https://github.com/bh679/dungeon-train-mc/pull/41) — [variant blocks](#variant-blocks-v0310): mark a position in a plot with N candidate block states and every generated carriage rolls one of them in, seeded deterministically on *(world seed, carriage index, local pos)*. Shift-right-click authoring, particle outlines on flagged blocks, client-side icon HUD on hover.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -20,6 +21,9 @@ Beyond the four built-in [carriage types](Feature-Train#carriage-types), you can
 /dungeontrain editor devmode <on|off>          # session flag — when on, /editor save also writes to the source tree
 /dungeontrain editor promote <variant>         # explicit copy: config-dir → src/main/resources (built-ins only)
 /dungeontrain editor promote all               # explicit copy for every built-in with a saved config copy
+/dungeontrain editor variant clear             # remove the variant entry at the block you're looking at (v0.31.0)
+/dungeontrain editor variant list              # dump every variant entry for the current plot (v0.31.0)
+/dungeontrain editor variant overlay <on|off>  # toggle the END_ROD particle outline on flagged blocks (v0.31.0)
 ```
 
 - Requires permission level 2 (same as `spawn` / `speed`).
@@ -91,6 +95,77 @@ The mod:
 
 `/dungeontrain editor reset <custom_name>` deletes the `.nbt` file AND unregisters the variant. The plot goes away on the next lookup. There is no "reset a custom to fallback" — customs have no fallback tier.
 
+## Variant blocks (v0.31.0)
+
+Mark individual positions inside a plot with a list of candidate block states. Every generated carriage rolls one of those states deterministically at spawn time, so position `(3, 1, 2)` on `standard` might be stone in carriage 5, oak planks in carriage 6, and spruce planks in carriage 7 — but walking back shows the identical blocks, because the pick is seeded on *(world seed, carriage index, local pos)* and is re-computed, not stored.
+
+Authoring lives **in-world**: no typing coordinates or block ids on the command line. Point at the block you want to vary, sneak-right-click with a different block in your main hand, and that block is appended to the variants list at that position. The first time you append, the list is seeded with `[base_block, added_block]` — the block currently placed in the plot becomes the default candidate — so you never lose what you already built.
+
+### Authoring with shift-right-click
+
+Inside any editor plot:
+
+1. **Place** the base block you want at the position (normal creative placement).
+2. **Switch hotbar** to a candidate block.
+3. **Sneak + right-click** the base block.
+
+The action bar shows `+ minecraft:<block> → N variants @ x,y,z`, an END_ROD particle cage starts outlining the flagged block (visible up to 24 blocks away, ~3 Hz), and the client HUD above the hotbar updates with a row of item icons showing every candidate. Shift-right-click again with a third block to append it. Duplicates are allowed and **double that state's weight** in the random pick — `[stone, stone, oak_planks]` picks stone 2⁄3 of the time.
+
+No command is needed for the happy path — only `/editor save` to persist the entries beside the NBT template.
+
+### Inspection + reset
+
+| Command | Effect |
+|---|---|
+| `/dungeontrain editor variant list` | Chat dump of every flagged position and its candidate list for the current plot. |
+| `/dungeontrain editor variant clear` | Remove the variant entry at the block the player is looking at (within 8-block reach, inside plot footprint). |
+| `/dungeontrain editor variant overlay on\|off` | Toggle the particle cage for this player. Default: on whenever in an editor plot. |
+
+To reset *all* entries for a variant, delete the sidecar JSON (below) and re-enter the plot — the cache is invalidated on `enter`.
+
+### Icon HUD on hover
+
+When the player's crosshair lands on a flagged block inside an editor plot, the client draws a centered row of `ItemStack` icons just above the hotbar, one per candidate state, with a translucent dark backdrop. Hover state is server-authoritative and flows over a small S2C packet on the `dungeontrain:main` channel — only transmitted when the crosshair transitions between blocks, so a stationary gaze is zero network traffic. A shift-right-click push-refreshes the HUD in the same tick as the mutation so the new candidate shows up immediately.
+
+### Storage — sidecar JSON
+
+Variant metadata lives in a sidecar JSON file next to the `.nbt` template: `config/dungeontrain/templates/<id>.variants.json`. It follows the same three-tier lookup as the NBT template (config-dir override → bundled resource → empty). Devmode writes to the source tree just like NBT saves. Missing sidecar = no variants — full backward compat.
+
+Schema v1:
+
+```json
+{
+  "schemaVersion": 1,
+  "variants": {
+    "3,1,2": ["minecraft:stone", "minecraft:oak_planks"],
+    "4,1,2": ["minecraft:stone", "minecraft:oak_planks", "minecraft:spruce_planks[axis=y]"]
+  }
+}
+```
+
+- **Keys** are carriage-local `"x,y,z"` coords (same basis as `StructureTemplate` block infos).
+- **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties round-trip.
+- Each entry requires ≥ 2 states. Out-of-bounds keys are dropped with a warn log on load.
+- Entries surviving load that reference block entities are rejected — silent placement can't preserve their NBT, so v1 forbids them.
+
+### How the random pick is seeded
+
+Per-position, inside `CarriageVariantBlocks.pickIndex`:
+
+```java
+long posHash = (((long) localPos.getX() * 31L + localPos.getY()) * 31L + localPos.getZ());
+long seed = worldSeed
+    ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L)  // carriage id in train — golden-ratio mix
+    ^ (posHash * 0xBF58476D1CE4E5B9L);              // block position inside the carriage
+int pick = new Random(seed).nextInt(states.size());
+```
+
+Same world, same carriage index, same local position → same block, always. Walk back 300 blocks and the carriage you saw before has the same blocks. Different carriages at different indices along the track pick independently so the visible variety grows with train length. The seed comes from `DungeonTrainWorldData` (fixed per-world at creation); the index is the train-relative carriage number from `TrainAssembler` / `TrainWindowManager`.
+
+### Only applies to NBT-backed variants
+
+Built-ins using the hardcoded `legacyPlaceAt` fallback (never edited → no config-dir NBT, no bundled NBT) log a warn and skip their sidecar — the procedural geometry has no stable local-position basis for authors to target. To use variants on a built-in, edit it once (move a block, `/editor save`) so a tier-1 NBT exists, then author variants against that.
+
 ## Storage — three-tier loader (v0.25.0)
 
 Templates are resolved by walking three tiers in order; the first hit wins:
@@ -156,7 +231,13 @@ Diagnostic command that walks every active carriage of every loaded Dungeon Trai
 - [`CarriageTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageTemplateStore.java) — three-tier loader, NBT I/O for config-dir + source-tree + classpath, `promote`, `bundled`, `sourceTreeAvailable`, `rename`, in-memory cache
 - [`CarriageEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageEditor.java) — dynamic plot allocation, enter/save/exit session, `duplicate` + `saveAs`, barrier cage, `SaveResult` (config + optional source-write outcome)
 - [`EditorDevMode.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) — session-only flag toggled by `/editor devmode on|off` (resets on server restart)
-- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` Brigadier subtree (enter/save/exit/list/reset/new/devmode/promote)
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` Brigadier subtree (enter/save/exit/list/reset/new/devmode/promote/variant — v0.31.0)
+- [`CarriageVariantBlocks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantBlocks.java) — sidecar JSON load/save, 3-tier lookup, seeded `pickIndex` + `resolve` for random picks (v0.31.0)
+- [`VariantBlockInteractions.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockInteractions.java) — shift-right-click `PlayerInteractEvent.RightClickBlock` handler that appends candidate blocks to the sidecar (v0.31.0)
+- [`VariantOverlayRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — per-tick particle outline + hover-packet driver; per-player overlay toggle (v0.31.0)
+- [`VariantHoverPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/VariantHoverPacket.java) — S2C packet carrying candidate block ids for the hovered position (v0.31.0)
+- [`VariantHoverHudOverlay.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VariantHoverHudOverlay.java) — client-side `IGuiOverlay` rendering the item-icon row above the hotbar (v0.31.0)
+- [`DungeonTrainNet.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DungeonTrainNet.java) — `dungeontrain:main` `SimpleChannel` registration (v0.31.0)
 - [`DebugCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/DebugCommand.java) — `/dungeontrain debug scan` subtree
 - [`CarriageDebug.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/debug/CarriageDebug.java) — the scan utility
 - [`src/main/resources/data/dungeontrain/templates/`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/templates) — the bundled defaults shipped with each release

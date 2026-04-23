@@ -44,9 +44,9 @@ A custom world preset whose overworld floor sits at y=32 instead of vanilla y=-6
 
 ## [In-world carriage template editor](Feature-Carriage-Editor)
 
-**Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) · latest: [v0.26.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.26.0)
+**Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) · latest: [v0.31.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.31.0)
 
-Build your own carriage variants directly in Minecraft and save them as structure NBT. `/dungeontrain editor enter <variant>` teleports you to a dedicated plot wrapped in a barrier cage; whatever you build inside is captured on `save` and stamped whenever that variant spawns. v0.25.0 adds a three-tier loader (config override → bundled jar resource → hardcoded), plus `/editor devmode` and `/editor promote` to ship authored templates with the mod. v0.26.0 adds unlimited custom named variants via `/editor new <name> [source]` (seeded from an existing variant) and rename-on-save via `/editor save [new_name]` (`standard`/`flatbed` protected), with all variants joining the rolling-cycle so long trains show every registered one.
+Build your own carriage variants directly in Minecraft and save them as structure NBT. `/dungeontrain editor enter <variant>` teleports you to a dedicated plot wrapped in a barrier cage; whatever you build inside is captured on `save` and stamped whenever that variant spawns. v0.25.0 adds a three-tier loader (config override → bundled jar resource → hardcoded), plus `/editor devmode` and `/editor promote` to ship authored templates with the mod. v0.26.0 adds unlimited custom named variants via `/editor new <name> [source]` (seeded from an existing variant) and rename-on-save via `/editor save [new_name]` (`standard`/`flatbed` protected), with all variants joining the rolling-cycle so long trains show every registered one. v0.31.0 adds **variant blocks** — shift-right-click a block in the plot with another block in hand to mark that position as random across the held candidates; every spawned carriage rolls a different one deterministically. Particle outlines on flagged blocks, client-side item-icon HUD on hover.
 
 → [Read more](Feature-Carriage-Editor)
 
