@@ -5,6 +5,7 @@
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — bed / rail / pillar placement is silent: no container spill when the generator replaces block-entities from natural structures
 **[v0.30.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.30.0)** — [PR #40](https://github.com/bh679/dungeon-train-mc/pull/40) — bridge pillars split into three editable `StructureTemplate` sections (top cap / middle slab / bottom base) authored via `/dungeontrain editor pillar enter|save`; each section is `1 × H × dims.width()` so the full track-width front face is designable
 **[v0.32.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.32.0)** — [PR #42](https://github.com/bh679/dungeon-train-mc/pull/42) — pillar NBTs moved into their own `config/dungeontrain/pillars/` directory (and `/data/dungeontrain/pillars/` inside the jar) so the carriage-variant registry's `*.nbt` scan can't register them as custom carriages and leave holes in the train. Legacy `pillar_*.nbt` under `config/dungeontrain/templates/` are migrated automatically on first boot
+**[v0.33.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.33.0)** — [PR #43](https://github.com/bh679/dungeon-train-mc/pull/43) — bed + rail rows become an editable 4×2×W `StructureTemplate` **tile** that tiles every 4 blocks along the train axis, authored via `/dungeontrain editor track enter|save`. Same feature also clamps `TrainTickEvents.clearBlocksAhead` to the carriage floor so VS-AABB float precision can no longer floor `minY` down to `railY` and destroy the authored rail layer ahead of the train
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -18,7 +19,7 @@ Anchored off the train carriage footprint (9×5×4), captured once at spawn:
 | Rails (×2) | `origin.y − 1` | `trackZMin + 1`, `trackZMax − 1` (2-block gauge) | `minecraft:rail` with `SHAPE = east_west` |
 | Pillars | descend from `origin.y − 2` to first motion-blocking terrain (per column) | every X row of the bed; spacing and thickness adapt to pillar height (see [below](#height-scaled-pillars-v0220)) | `minecraft:stone_bricks` |
 
-Both bed and rails sit **below** the ship's world AABB, so the per-tick forward-clear pass in `TrainTickEvents.clearBlocksAhead` never destroys them as the train passes overhead.
+Both bed and rails sit **below** the ship's world AABB. From v0.33.0 the per-tick forward-clear pass in `TrainTickEvents.clearBlocksAhead` also clamps its lower Y bound to the carriage floor (`bedY + 2 = origin.y`) via `TrainTransformProvider.getTrackGeometry()` — so VS's world-AABB reporting `minY` a sub-pixel below `origin.y` can no longer floor down to `railY` and destroy the authored rail layer 8 blocks ahead.
 
 ## Pillar descent — why not a heightmap
 
@@ -144,6 +145,74 @@ git add src/main/resources/data/dungeontrain/pillars/pillar_*.nbt   # v0.32.0+ p
 ```
 
 v0.30.0 shipped bundled defaults for all three sections authored this way; v0.32.0 relocated the bundled copy to its own `pillars/` subdirectory.
+
+## Editable track tile template (v0.33.0)
+
+The bed + rail rows are stamped from an in-world-editable `StructureTemplate` **tile** that repeats every 4 blocks along the train axis. Authoring uses the same editor plumbing as the pillar sections — same `/editor devmode`, same three-tier storage, same barrier-cage plot. Design the rails, sleepers, decorative bed strips once; the generator replays the tile at every `worldX mod 4`.
+
+### Tile shape
+
+| Dim | Value | Role |
+|---|---|---|
+| X | `TrackTemplate.TILE_LENGTH = 4` | Blocks along the train axis before the tile repeats. Per-column lookup is `cells[worldX mod 4][y][zOff]`, so the tile tiles without seams. |
+| Y | `HEIGHT = 2` | `y = 0` at `bedY`, `y = 1` at `railY` (= `bedY + 1`). |
+| Z | `dims.width()` (default 7) | Full track corridor, same convention as the pillar template. |
+
+Air cells in the saved template are **skipped** (left passable) at paint time — a missing cell means "leave the terrain alone", useful for viaduct gaps, mid-tile holes, or partial-width decking. Non-air cells are placed with `SilentBlockOps.setBlockSilent` (flag `UPDATE_CLIENTS` only), idempotent against re-scans and ship-owned voxels.
+
+### Usage
+
+```
+/dungeontrain editor track enter       # teleport to the 4x2xW plot
+/dungeontrain editor track save         # capture plot footprint as NBT
+/dungeontrain editor exit               # return to pre-enter position
+/dungeontrain editor track list         # show tier status (config / bundled / fallback)
+/dungeontrain editor track reset        # delete the config override
+/dungeontrain editor track promote      # copy config → source tree (dev checkout only)
+```
+
+- Requires permission level 2 (same as `spawn` / `speed`).
+- `/dungeontrain editor devmode on|off` is global — toggling it on makes track `save` also write the NBT into `src/main/resources/data/dungeontrain/tracks/track.nbt` alongside the other editor templates.
+- `/dungeontrain editor exit` restores your pre-enter position regardless of which editor plot you entered.
+
+### Editor plot
+
+Track plot sits at `(0, 250, 60)` — `z = 60` is past the pillar row at `z = 40` (which extends to `z ≈ 47` at default carriage width), so all three editor rows are visible from a single vantage point.
+
+| Plot origin | Footprint |
+|---|---|
+| `(0, 250, 60)` | `4 × 2 × dims.width()` |
+
+On `enter` the mod clears the 4×2×W footprint, stamps the current saved template (or the hardcoded fallback — `TrackPalette.BED` at every Z on `y = 0`, `TrackPalette.RAIL` at `z = 1` and `z = W − 2` on `y = 1`), wraps it in a barrier cage, and teleports the player to the plot center. Anything placed or removed inside the footprint becomes part of the saved template on `save`.
+
+### Storage — three-tier loader
+
+Same mechanism as the carriage editor — see [Feature-Carriage-Editor § Storage](Feature-Carriage-Editor#storage--three-tier-loader-v0250).
+
+| Tier | Location | Written by |
+|---|---|---|
+| 1 — per-install override | `config/dungeontrain/tracks/track.nbt` | `/dungeontrain editor track save` |
+| 2 — bundled mod default | `/data/dungeontrain/tracks/track.nbt` inside the jar | `/editor track save` while `devmode on`, or `/editor track promote` |
+| 3 — hardcoded fallback | `TrackPalette.BED` at every Z on `y = 0`, `TrackPalette.RAIL` at `trackZMin + 1` and `trackZMax − 1` on `y = 1` | Implicit — worlds with no template render identical to pre-v0.33.0 behavior |
+
+Separate config directory from carriages (`config/dungeontrain/templates/`) and pillars (`config/dungeontrain/pillars/`) so the carriage-variant registry's `*.nbt` scan can't misregister the 4×2×W track tile as a custom carriage. Mirrors the v0.32.0 pillar directory move.
+
+Tier filter: if the loaded template's recorded `Z` size doesn't match the current world's `dims.width()`, it's rejected with a log warning and the next tier is tried. A 7-wide template saved in a default world is silently ignored when loaded on a 5-wide custom-dims world; the fallback bed + rails paint instead.
+
+**Cache invalidation:** both the parsed `StructureTemplate` and the unpacked `BlockState[4][2][W]` cells array drop on `ServerStoppedEvent` via `WorldLifecycleEvents.onServerStopped`. The cells array uses reflection to reach `StructureTemplate.palettes` (no access transformer shipped) — fail-soft: on any reflection error the logger emits an `ERROR` and every column falls back to the hardcoded bed + rails.
+
+### `clearBlocksAhead` floor clamp
+
+The same release adds a safety clamp to `TrainTickEvents.clearBlocksAhead`: the lower Y bound of the 8-block forward-clear sweep is now `max(minY, bedY + 2)` via `TrainTransformProvider.getTrackGeometry()`. Without the clamp, VS's `worldAABB.minY()` can report one sub-pixel below `origin.y` (the carriage floor), which `Math.floor` would round down to `railY` and destroy the authored rail layer within the look-ahead. Vanilla rails hid this bug because they're sparse (two Z rows) and visually similar to clean terrain; a dense authored tile makes the missing layer obvious. The clamp protects both the rail row (`y = railY`) and the bed row (`y = bedY`) regardless of AABB precision.
+
+### Files
+
+- [`TrackTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackTemplate.java) — `TILE_LENGTH`, `HEIGHT` constants
+- [`TrackTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackTemplateStore.java) — three-tier loader, `getCells(level, dims) → BlockState[4][2][W]`, save/promote/reset, dim-filter, reflection-based palette unpack
+- [`TrackEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackEditor.java) — plot at `(0, 250, 60)`, `enter`/`save`/`plotContaining`, barrier cage, fallback stamp
+- [`TrackGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — `placeTrackColumn(tile)` per-column lookup; fallback branch preserves pre-v0.33.0 behavior exactly
+- [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — `clearBlocksAhead` floor clamp via `TrackGeometry`
+- [`src/main/resources/data/dungeontrain/tracks/track.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/tracks) — bundled default tile
 
 ## Two async paths feed one FIFO queue
 

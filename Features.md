@@ -52,9 +52,9 @@ Build your own carriage variants directly in Minecraft and save them as structur
 
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
-**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.30.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.30.0)
+**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.33.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.33.0)
 
-A 5-wide stone-brick bridge deck with two east-west rails auto-generates in world space below every Dungeon Train, with stone-brick pillars descending to solid terrain wherever the bed floats over air, water, or forest canopy. Tall pillars get wider spacing and thickness so deep terrain reads as a viaduct instead of toothpicks. v0.30.0 splits pillars into three editable `StructureTemplate` sections — top cap, repeating middle, ground base — each designable across the full track width via `/dungeontrain editor pillar enter <section>`. Placed blocks are plain world state, so the bridge stays behind the train forever.
+A 5-wide stone-brick bridge deck with two east-west rails auto-generates in world space below every Dungeon Train, with stone-brick pillars descending to solid terrain wherever the bed floats over air, water, or forest canopy. Tall pillars get wider spacing and thickness so deep terrain reads as a viaduct instead of toothpicks. v0.30.0 splits pillars into three editable `StructureTemplate` sections — top cap, repeating middle, ground base — each designable across the full track width via `/dungeontrain editor pillar enter <section>`. v0.33.0 makes the **bed + rail rows** editable too — a 4×2×W tile authored via `/dungeontrain editor track enter` that tiles every 4 blocks along the train axis, plus a `clearBlocksAhead` floor clamp so the authored rail layer can't be destroyed by VS-AABB float precision. Placed blocks are plain world state, so the bridge stays behind the train forever.
 
 → [Read more](Feature-Track-Generation)
 
