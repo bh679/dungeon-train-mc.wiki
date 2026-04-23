@@ -2,52 +2,95 @@
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) — [PR #29](https://github.com/bh679/dungeon-train-mc/pull/29) — stone-brick tunnel with stepped arched roof, stepped pyramid portals at each entrance/exit, 20-block open-trench approach cutting so portals frame against sky, and sea-lantern lamp stations every 10 blocks on the walls
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — tunnel overwrites are silent: no container spill when the generator replaces mineshaft / village / stronghold block-entities
+**v0.29.0** — [PR #38](https://github.com/bh679/dungeon-train-mc/pull/38) — **tunnel geometry is now NBT-backed and editable in-world.** Two `StructureTemplate` models (`tunnel_section`, `tunnel_portal`) replace the per-column hardcoded paint; players edit them via `/dungeontrain editor enter tunnel_section|tunnel_portal` and save them to `config/dungeontrain/tunnels/`. Procedural paint is preserved as the fallback when no template is saved, and used for partial (< 10 col) tunnel runs. Qualification samples raised from `ceilingY + 1/+2` to `ceilingY + 5/+6` so the train's forward-clearing AABB can't false-disqualify columns for taller carriages
 
-Wherever the train's +X corridor runs under **2+ blocks of natural underground material**, a proper stone-brick tunnel auto-generates: walls, arched ceiling, floor extension. Each entrance and exit gets a stepped pyramid portal on top and a 20-block open cutting on the non-tunnel side so the portal always reads against open sky instead of being buried in the hillside. Mirrors the [track-gen](Feature-Track-Generation) chunk-driven async pattern — per-train cache, deferred paint, 1 chunk/tick budget, phase-offset from `clearBlocksAhead` and the track drain.
+Wherever the train's +X corridor runs under **enough natural underground material**, a proper stone-brick tunnel auto-generates: walls, arched ceiling, floor extension. Each entrance and exit gets a stepped pyramid portal on top and a 20-block open cutting on the non-tunnel side so the portal always reads against open sky instead of being buried in the hillside. Mirrors the [track-gen](Feature-Track-Generation) chunk-driven async pattern — per-train cache, deferred paint, 1 chunk/tick budget, phase-offset from `clearBlocksAhead` and the track drain.
+
+Since v0.29.0 the actual block placement is a [`StructureTemplate`](#nbt-templates--in-world-editor) stamp, so the tunnel's shape is no longer hardcoded — see the editor section below.
 
 ## Detection — "is this column underground?"
 
-For every X column the tunnel corridor crosses, the generator samples **6 blocks directly above the would-be tunnel ceiling** (`y = ceilingY + 1` and `y = ceilingY + 2`, at `z = trackZMin`, `trackCenterZ`, `trackZMax`). All 6 must be [natural underground material](#underground-material-qualification). If any is air / water / plant / wood, the column is disqualified and the tunnel falls back to the pre-tunnel rough carve.
+For every X column the tunnel corridor crosses, the generator samples **6 blocks well above the tunnel's arched apex** (`y = ceilingY + 5` and `y = ceilingY + 6`, at `z = trackZMin`, `trackCenterZ`, `trackZMax`). All 6 must be [natural underground material](#underground-material-qualification). If any is air / water / plant / wood, the column is disqualified and the tunnel falls back to the pre-tunnel rough carve.
 
-This implements the "at least 2 blocks overhead deep (after digging)" rule — the check is against the *post-dig* ceiling, so a column qualifies only when the rock column is thick enough that cutting the tunnel leaves 2+ blocks of ceiling above.
+The samples sit two rows above the arch apex (`ceilingY + 4`) for two reasons:
 
-## Layout (per qualified X column)
+1. **Train-clearing clearance.** The train's `clearBlocksAhead` forward-slab clear in `TrainTickEvents` sweeps up to `aabb.maxY`. For a default 7-tall carriage that's `ceilingY`; taller carriages reach `ceilingY + (HEIGHT - 7)`. Sampling above the clearing envelope keeps qualification correct for carriages up to `HEIGHT ≈ 12` — the original `+1/+2` samples were falsely cleared to air for anything taller.
+2. **Arch roof containment.** A 3-block-thick mountain roof used to qualify but the tunnel's arched silhouette (apex at `ceilingY + 4`) would poke out the top. Requiring rock at `+5/+6` guarantees the entire arch is buried.
+
+## Layout (per 10-block tunnel run)
 
 Anchored off the existing `TrackGeometry`; derived in `TunnelGeometry.from(g)`.
 
+Templates are 10×14×13 (X×Y×Z) — aligned with `LAMP_SPACING = 10` so a single section contains exactly one lamp station on its left edge. Stamped end-to-end along a qualified run, with portals replacing the first + last sections:
+
 | Layer | World Y | World Z | Block |
 |---|---|---|---|
-| Floor extension | `bedY` (= `origin.y − 2`) | `[trackZMin − 3, trackZMax + 3]` (excluding existing 5-wide bed) | `minecraft:stone_bricks` |
-| Air interior | `[railY, ceilingY − 1]` | `[airMinZ, airMaxZ]` — 11 wide | `minecraft:air` (rails at `z ∈ {trackZMin+1, trackZMax−1}` preserved) |
+| Floor + track bed | `bedY` (= `origin.y − 2`) | `[wallMinZ + 1, wallMaxZ − 1]` — 11 wide | `minecraft:stone_bricks` |
+| Rails | `railY` (= `bedY + 1`) | `railZMin`, `railZMax` (2 blocks apart) | `minecraft:rail` facing east-west |
+| Air interior | `[railY, ceilingY]` | `[airMinZ, airMaxZ]` — 11 wide | `minecraft:air` (rails preserved) |
 | Walls (×2) | `[floorY, ceilingY]` | `wallMinZ = trackZMin − 4`, `wallMaxZ = trackZMax + 4` | `minecraft:stone_bricks` |
-| Arched roof | `[ceilingY + 1, ceilingY + 4]` | stepped inward 1 per tier + stair-smoothed outer edges + 5-wide stone-brick apex cap | `minecraft:stone_bricks` + `minecraft:stone_brick_stairs` |
+| Arched roof | `[ceilingY + 1, ceilingY + 3]` | stepped inward 1 per tier + stair-smoothed outer edges | `minecraft:stone_bricks` + `minecraft:stone_brick_stairs` |
+| Apex cap | `ceilingY + 4` | 5-wide stone-brick | `minecraft:stone_bricks` |
+| Corner wedges above arch | `[ceilingY + 2, ceilingY + 4]` outside the arch profile | | `minecraft:structure_void` in the editor → stripped from NBT on save |
 
-`ceilingY = bedY + 9` — total tunnel depth is 10 blocks floor-to-wall-top, then the arch rises 4 more rows above that. Interior air column in the center is 11 wide × up to 11 tall (8 rectangular + 3 stepped arched).
+`ceilingY = bedY + 9` — total tunnel depth is 10 blocks floor-to-wall-top, then the arch rises 4 more rows above that. Interior air column in the center is 11 wide × up to 11 tall (8 rectangular + 3 stepped arched). The **corner wedges** above the walls but outside the arch silhouette are marked `STRUCTURE_VOID` in the editor plot so they're stripped from the saved NBT and the stamp leaves whatever's at those positions (mountain rock) untouched — without that guard the 10×14×13 bounding-box stamp would carve rectangular gashes through the rock above the arch.
 
-## Stepped portal pyramid at entrance + exit
+## Run detection + portal stamping
 
-The first tunnel-qualified X whose predecessor is non-tunnel gets an **entrance portal**; the last qualified X whose successor is non-tunnel gets an **exit portal**. Both are the same 4-tier stone-brick pyramid sitting on top of the arched roof, overriding the arch's central air at just that column with a solid facade:
+A *run* is a contiguous block of qualified X columns. Per chunk, the generator scans its 16-column chunk plus a 20-column approach margin on each side (56 columns total), detects runs in that window, and classifies each:
 
-| Tier | Y | Half-width | Z span | Outer stairs (facing inward) |
-|---|---|---|---|---|
-| 0 | `ceilingY + 1` | 5 | `[centerZ − 5, centerZ + 5]` (11 wide) | `centerZ − 6`, `centerZ + 6` |
-| 1 | `ceilingY + 2` | 4 | `[centerZ − 4, centerZ + 4]` (9 wide) | `centerZ − 5`, `centerZ + 5` |
-| 2 | `ceilingY + 3` | 3 | `[centerZ − 3, centerZ + 3]` (7 wide) | `centerZ − 4`, `centerZ + 4` |
-| 3 | `ceilingY + 4` | 2 | `[centerZ − 2, centerZ + 2]` (5 wide apex) | `centerZ − 3`, `centerZ + 3` |
+| Condition | Action |
+|---|---|
+| `runLength < 10` | Fall back to the pre-v0.29 per-column procedural paint (procedural pyramid at run edges) |
+| `runLength >= 10`, run's left end visible (`!extendsLeft`) | Stamp `tunnel_portal` unmirrored at `runStart` (pyramid facade on the `−X` side) |
+| `runLength >= 11`, run's right end visible (`!extendsRight`) | Stamp `tunnel_portal` mirrored via `Mirror.FRONT_BACK` at `runEnd − 9` (pyramid facade on the `+X` side) |
+| Middle region `[runStart + 10, runEnd − 10]` | Stamp `tunnel_section` at every `runStart + 10 + 10·k` that fits, packed tight against the entrance |
 
-Stairs face **inward** (toward `centerZ`) — same convention used for the arched roof. The pyramid placement runs *after* the arched-roof pass, so the pyramid's solid stonebrick overwrites the arch's middle air at just the portal column. Train passes through the solid portal wall and emerges into the vaulted arched interior.
+**Alignment is relative to `runStart`**, not world-absolute `worldX % 10 == 0`. For a 30-col run starting at `worldX = 53` this gives entrance `[53..62]`, section `[63..72]`, exit `[73..82]` with zero procedural gap; world-absolute alignment would have produced zero sections (`firstSx = 70`, `sx + 9 = 79 > middleEnd = 72`). Runs 11–19 cols long have entrance and exit overlap — exit wins the overlap since it stamps second — so both ends get a pyramid facade. Runs exactly 10 cols long get entrance only (pyramid at left, plain wall at right).
+
+## NBT templates + in-world editor
+
+Each tunnel section + portal is a `StructureTemplate` saved to `config/dungeontrain/tunnels/{section,portal}.nbt` — a **separate directory** from `config/dungeontrain/templates/` (carriages) so `CarriageVariantRegistry`'s `*.nbt` scan doesn't register tunnels as custom carriages.
+
+Two editor plots at `(x=80, y=250)` and `(x=100, y=250)` — past the carriage plots at `x=0/20/40/60` so all variants are visible from one vantage point:
+
+```
+/dungeontrain editor enter tunnel_section    # teleport to (85, 251, 6), 10×14×13 plot in barrier cage
+<edit blocks freely>
+/dungeontrain editor save                    # writes tunnel_section.nbt (with STRUCTURE_VOID ignore filter)
+/dungeontrain editor exit                    # return to pre-enter position
+
+/dungeontrain editor enter tunnel_portal     # separate plot at (105, 251, 6)
+<edit — same model used for entrance AND exit; pyramid lives at x=0>
+/dungeontrain editor save
+
+/dungeontrain editor list                    # shows all carriage + tunnel variants with config/bundled status
+/dungeontrain editor reset tunnel_section    # deletes the saved NBT, reverts to procedural fallback
+```
+
+The editor plot is painted procedurally on `enter` including the track bed and rails, so what you see in-world is exactly what stamps at a real tunnel.
+
+### Why STRUCTURE_VOID for corners
+
+`fillFromWorld(..., Blocks.STRUCTURE_VOID)` strips void positions from the captured template. The editor's `fillCornersWithVoid` pass marks the triangular wedges above the walls (outside the arch silhouette) with void only at positions currently air — user edits in a corner override the void and are captured normally. Result: the saved NBT only covers the arch profile itself, and stamping leaves mountain rock in the corners alone. Interior air inside the arch *is* captured, so the stamp still carves the walkable volume when placed underground.
+
+### Why a ship filter
+
+`StructureTemplate.placeInWorld` calls `level.setBlock` directly, which VS mixins route to the ship's voxel storage when the position lands inside an active ship. If `TunnelGenerator.fillRenderDistance` processes the chunk the train is currently in, the stamp's air cells would wipe carriage wall/floor voxels — manifesting as missing carriages after the train rolls on. `VSShipFilterProcessor` is a `StructureProcessor` registered on the `StructurePlaceSettings` that drops any template block whose target world position is currently ship-managed, matching the `VSGameUtilsKt.getShipObjectManagingPos` guard the procedural paint already has.
+
+### Fallback chain
+
+Both `TunnelTemplate.placeSectionAt` and `TunnelTemplate.placePortalAt` try `TunnelTemplateStore.get` first; on miss they call into `LegacyTunnelPaint.paintSection` / `paintPortal`, which run the v0.23.0 procedural code path column-by-column. Missing or malformed NBT never leaves a hole — you get the default stone-brick tunnel unchanged.
 
 ## Approach cutting — 20-block open trench
 
 For every non-tunnel X column within `APPROACH_MARGIN = 20` of a tunnel column (on either side), the generator paints an **open cutting**: floor extension + 13-wide × 15-tall air clear from `floorY + 1` up through `ceilingY + 4`. No walls, no roof — the trench is meant to read as "the train carved its way out of the hillside right up to the portal face". Pyramid portals always have open sky over them regardless of hill shape.
 
-Qualification is precomputed once per chunk over `[chunkMinX − 20, chunkMaxX + 20]` (56 X columns, 6 block reads each) then consulted via array lookup per column — avoids redundant underground checks.
+Approach paint remains procedural — never templated, never stamped. Qualification is precomputed once per chunk over `[chunkMinX − 20, chunkMaxX + 20]` (56 X columns, 6 block reads each) then consulted via array lookup per column.
 
 ## Sea-lantern wall lamps
 
-Every `LAMP_SPACING = 10` X columns (globally aligned via `Math.floorMod(worldX, 10) == 0`, same convention as track pillars), a pair of `minecraft:sea_lantern` blocks replace the stone-brick wall at `y = railY + 2` (walking eye height, ~2 blocks above the rails) — one per wall, on both `wallMinZ` and `wallMaxZ`. Light level 15 carries through the whole 11-wide interior. Adjacent tunnels share a unified global grid so lamp X positions don't shift between portals.
-
-Portals and the approach cutting get no lamps — tunnel interior only.
+Baked into the default `tunnel_section` model — every 10-block section has a lantern pair at `y = railY + 2` (walking eye height) on both `wallMinZ` and `wallMaxZ` at its leftmost column. Stamping sections end-to-end gives the original "lantern every 10 world blocks" cadence automatically. Players who save a custom section template without lanterns lose them; players who add extra lights at other Y/Z positions get those too. Portal and approach cutting get no lamps — tunnel section only.
 
 ## Underground-material qualification
 
@@ -59,7 +102,7 @@ Portals and the approach cutting get no lamps — tunnel interior only.
 - **Clay-based biomes** (via `isClayFamilyMaterial` helper) — `minecraft:terracotta` + all 16 colored variants (badlands layers), `minecraft:red_sand`, `minecraft:mud`, `minecraft:packed_mud` (mangrove swamps)
 - **Ores** — coal / iron / copper / gold / redstone / lapis / diamond / emerald tags
 
-Any air, fluid state, leaves, wood, plants, or un-recognised block disqualifies. Modded biomes with custom surface blocks aren't covered in v0.23.0 — a future `dungeontrain:underground_material` tag will let datapacks inject their own.
+Any air, fluid state, leaves, wood, plants, or un-recognised block disqualifies. Modded biomes with custom surface blocks aren't covered — a future `dungeontrain:underground_material` tag will let datapacks inject their own.
 
 ## Chunk scheduling
 
@@ -69,7 +112,7 @@ Same deferred pattern as [track-gen](Feature-Track-Generation#two-async-paths-fe
 - **`TrainTickEvents` tunnel drain** — every 10 ticks at phase offset 2 (track-fill uses 5, block-clear uses 0 — three heavy passes never collide on a single 10-tick cycle), drains up to `CHUNKS_PER_SCAN_BUDGET = 1` chunk via `TunnelGenerator.fillRenderDistance`
 - **View-distance sweep fallback** — catches chunks loaded at spawn time that never re-fire `ChunkEvent.Load`; `Z_CHUNK_MARGIN = 2` covers the wider tunnel corridor (track corridor only needed 1)
 
-Per-chunk cost worst case: 16 columns × (up to ~2000 tunnel writes OR ~3100 approach writes) = a few thousand `setBlock` calls at `UPDATE_CLIENTS` — comparable to a heavy track-gen chunk. `hasChunkAt` guards on every read/write mean neighbour-chunk work during approach clearing never force-loads an unloaded chunk.
+Per-chunk cost worst case after v0.29.0: a handful of `StructureTemplate.placeInWorld` stamps (each ~1800 `setBlock` calls for a 10×14×13 template) plus procedural approach paint. Comparable to the pre-v0.29 per-column path. `hasChunkAt` guards and the `sectionChunksLoaded` 2×2 loaded-chunks check prevent force-loading neighbours.
 
 ## Config
 
@@ -77,18 +120,24 @@ Per-world server config: `<save>/serverconfig/dungeontrain-server.toml` → `gen
 
 ## Files
 
-- [`TunnelGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGenerator.java) — qualification, per-column paint, arched roof, portal pyramid, approach cutting, tick-drained fill loop
+- [`TunnelGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGenerator.java) — qualification, run detection, template stamp dispatch, tick-drained fill loop
+- [`TunnelTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelTemplate.java) — `placeSectionAt` / `placePortalAt` with mirror handling + procedural fallback
+- [`TunnelTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelTemplateStore.java) — NBT read/write cache under `config/dungeontrain/tunnels/`
+- [`TunnelEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelEditor.java) — editor plots, `enter` / `save` / `exit` / `plotContaining`
+- [`VSShipFilterProcessor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/VSShipFilterProcessor.java) — `StructureProcessor` that drops ship-managed positions during stamping
+- [`LegacyTunnelPaint.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/LegacyTunnelPaint.java) — the v0.23.0 per-column paint, now the fallback path + editor preview painter
 - [`TunnelGeometry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGeometry.java) — derived layout record (`floorY`, `ceilingY`, `airMinZ/MaxZ`, `wallMinZ/MaxZ`, `centerZ`, `railY/ZMin/ZMax`)
 - [`TunnelPalette.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelPalette.java) — block-state constants + `isUndergroundMaterial` + `isClayFamilyMaterial`
 - [`TunnelChunkEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TunnelChunkEvents.java) — `ChunkEvent.Load` enqueue
 - [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — tunnel-fill drain at phase offset 2
 - [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — `tunnelFilledChunks` + `pendingTunnelChunks` sets
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` subtree; routes `tunnel_` prefix to `TunnelEditor`
 - [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTunnels` toggle
 
 ## Known concerns / follow-ups
 
-- **`ConcurrentModificationException` on chunk save under heavy paint load.** Non-fatal — one chunk fails to save per occurrence and re-paints on next load. Stack trace lands inside `CompoundTag.write` / `IOWorker.runStore`, suggesting an NBT-serialization race between the server thread's paint writes and the IO-worker thread's snapshot iteration. Surfaces sporadically when the tunnel paint volume coincides with the autosave cadence. Tracked as a follow-up investigation.
+- **`ConcurrentModificationException` on chunk save under heavy paint load.** Non-fatal — one chunk fails to save per occurrence and re-paints on next load. Stack trace lands inside `CompoundTag.write` / `IOWorker.runStore`, suggesting an NBT-serialization race between the server thread's paint writes and the IO-worker thread's snapshot iteration. Surfaces sporadically when the tunnel paint volume coincides with the autosave cadence. Pre-dates v0.29.0.
 - **"Can't keep up!" server-thread stalls** (2–4 s) during initial chunk burst on fresh train spawn over heavy-rock terrain. Mitigated by the 1 chunk / tick budget but still visible.
-- **Procedural paint, not model-stamped.** Every tunnel looks the same — the portal pyramid, arched roof, and wall lamps are all hardcoded geometry. Follow-up session will refactor into two editable NBT `StructureTemplate` models (entrance/exit + 10-block tunnel section) managed by the existing `CarriageTemplateStore` pattern, so players can customise tunnel appearance in the in-world editor the same way they already customise carriages.
+- **Cross-chunk section misalignment for runs > 56 cols.** Runs wider than the qualified window straddle multiple chunks; chunks that don't see `runStart` derive section alignment from the window edge, so section boundaries can misalign at chunk crossings for very long tunnels. Visible but rare.
 - **No clearing ahead of train past entrance.** If the train is spawned *inside* a mountain, the initial carve uses `clearBlocksAhead`'s narrow 5-wide AABB while the tunnel paint catches up. Tunnel fill rate is 1 chunk/tick; creative-flight can outpace it briefly.
 - **Modded biomes unsupported.** Only vanilla surface blocks qualify. A modded "crystal caverns" biome with custom stone would need its blocks added to `TunnelPalette` or (future) a `dungeontrain:underground_material` block tag.

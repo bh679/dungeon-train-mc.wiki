@@ -60,9 +60,9 @@ A 5-wide stone-brick bridge deck with two east-west rails auto-generates in worl
 
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
-**Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0)
+**Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.29.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.29.0)
 
-Wherever the train's corridor runs under 2+ blocks of natural rock or dirt, a full stone-brick tunnel auto-generates: walls, arched roof, floor extension, stepped pyramid portals at each entrance/exit, a 20-block open-trench approach on the outside so portals frame against sky, and sea-lantern wall lamps every 10 blocks. Shares the async chunk-driven fill pattern with track generation.
+Wherever the train's corridor runs through thick enough rock or dirt, a full stone-brick tunnel auto-generates: walls, arched roof, floor extension, stepped pyramid portals at each entrance/exit, a 20-block open-trench approach on the outside so portals frame against sky, and sea-lantern wall lamps every 10 blocks. v0.29.0 turns the tunnel geometry into **editable NBT templates** — `/dungeontrain editor enter tunnel_section|tunnel_portal` lets you redesign the section + portal models in-world the same way you already customise carriages; the v0.23.0 procedural paint remains as the fallback.
 
 → [Read more](Feature-Tunnel-Generation)
 

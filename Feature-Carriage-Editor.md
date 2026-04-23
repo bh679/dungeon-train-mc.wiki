@@ -23,7 +23,7 @@ Beyond the four built-in [carriage types](Feature-Train#carriage-types), you can
 ```
 
 - Requires permission level 2 (same as `spawn` / `speed`).
-- `variant` tab-completes against every registered id — the four built-ins (`standard`, `windowed`, `solid_roof`, `flatbed`) plus any custom variants currently on disk.
+- `variant` tab-completes against every registered id — the four built-ins (`standard`, `windowed`, `solid_roof`, `flatbed`) plus any custom variants currently on disk, **plus** `tunnel_section` and `tunnel_portal` (tunnel variants share the same `enter` / `save` / `exit` / `list` / `reset` subcommands — see [Feature-Tunnel-Generation § NBT templates + in-world editor](Feature-Tunnel-Generation#nbt-templates--in-world-editor); `new` / `devmode` / `promote` are carriage-only).
 - `name` for `new` / `save <new_name>` must match `^[a-z0-9_]{1,32}$` and cannot collide with a reserved built-in name.
 - `enter` saves the player's previous dimension + position in RAM; `exit` restores it. Session is lost on server restart.
 
