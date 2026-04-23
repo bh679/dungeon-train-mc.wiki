@@ -445,9 +445,10 @@ Diagnostic command that walks every active carriage of every loaded Dungeon Trai
 
 ## Auto-generating static tracks beneath the train
 
-**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) — [PR #26](https://github.com/bh679/dungeon-train-mc/pull/26)
+**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) — [PR #26](https://github.com/bh679/dungeon-train-mc/pull/26) — initial 5-wide stone-brick deck + uniform-spaced pillars
+**[v0.22.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.22.0)** — [PR #28](https://github.com/bh679/dungeon-train-mc/pull/28) — height-scaled pillar spacing and thickness; each column in a thick pillar descends to its own terrain
 
-A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars every 8 blocks dropping to solid terrain wherever the bed floats over air, water, or forest canopy. The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
+A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
 ### Layout
 
@@ -457,7 +458,7 @@ Anchored off the train carriage footprint (9×5×4), captured once at spawn:
 |---|---|---|---|
 | Bed / bridge deck | `origin.y − 2` | full 5-wide carriage Z range | `minecraft:stone_bricks` |
 | Rails (×2) | `origin.y − 1` | `trackZMin + 1`, `trackZMax − 1` (2-block gauge) | `minecraft:rail` with `SHAPE = east_west` |
-| Pillars | descend from `origin.y − 2` to first motion-blocking terrain | every X row of the bed, where `worldX % 8 == 0` | `minecraft:stone_bricks` |
+| Pillars | descend from `origin.y − 2` to first motion-blocking terrain (per column) | every X row of the bed; spacing and thickness adapt to pillar height (see [below](#height-scaled-pillars-v0220)) | `minecraft:stone_bricks` |
 
 Both bed and rails sit **below** the ship's world AABB, so the per-tick forward-clear pass in `TrainTickEvents.clearBlocksAhead` never destroys them as the train passes overhead.
 
@@ -469,6 +470,37 @@ Pillars scan downward manually from the bed, passing through `isAir`, any fluid 
 - `OCEAN_FLOOR` counts leaves as ground → pillars sit on tree canopies in forests.
 
 A single downward scan with the correct passable predicate handles both. "Bed sits on solid ground" is covered implicitly: first iteration finds non-passable terrain, returns without placing — no separate guard needed.
+
+### Height-scaled pillars (v0.22.0)
+
+Before v0.22.0 every pillar was 1 block thick on every base-grid X — fine over flat ground, spindly over ravines. v0.22.0 keeps the legacy shape for short pillars and scales spacing + thickness with pillar height for tall ones, so deep terrain reads as a proper viaduct instead of a row of toothpicks.
+
+**Spacing (X between adjacent pillars):**
+
+| Pillar height | Spacing |
+|---|---|
+| `< 5` blocks | `8` (base grid — unchanged from v0.20.0) |
+| `≥ 5` blocks | `min(40, height + 8)` |
+
+Examples: height 4 → 8, height 5 → 13, height 10 → 18, height 20 → 28. Clamped at 40 to match the per-chunk precompute scan margin.
+
+**Thickness (X blocks occupied by a single pillar):**
+
+| Spacing | Thickness |
+|---|---|
+| `8` | `1` |
+| `13` | `2` |
+| `18` | `3` |
+| `24` | `4` |
+| `30` | `5` |
+
+Formula: `thickness = max(1, spacing / 6)`. Thickness grows along the X axis (train direction); Z stays the full 5-block corridor. Even-thickness pillars bias one block to the right of the centerline; odd-thickness pillars are symmetric around it.
+
+**Per-column terrain descent.** Each column in a thick pillar's footprint descends independently to *its own* ground. On sloped or uneven terrain the whole footprint follows the slope — no more corner columns floating above the real ground. Height input to the spacing/thickness formulas is still the center-column probe, so the "tall pillar → wider spacing" rule stays deterministic per anchor X.
+
+**How placement decisions are made.** `TrackGenerator.ensureTracksForChunk` precomputes a `NavigableMap<centerX, PillarSpec>` over `[chunkMinX − 40, chunkMaxX + 40]` — probing ground depth at every X in the expanded range and emitting a pillar entry wherever `worldX % spacing(height) == 0`. Column rendering then does O(log n) containment lookups against the map to decide whether a given (X, Z) is inside a pillar's footprint. The ±40-block margin is essential — it ensures thick pillars whose center sits just outside the current chunk still paint into this chunk.
+
+Arches between tall pillars were scaffolded and deliberately removed in the same branch — the precompute + `PillarSpec` infrastructure stays in place so arches can be re-layered cleanly in a future iteration.
 
 ### Two async paths feed one FIFO queue
 
