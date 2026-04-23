@@ -3,6 +3,7 @@
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) — [PR #26](https://github.com/bh679/dungeon-train-mc/pull/26) — initial 5-wide stone-brick deck + uniform-spaced pillars
 **[v0.22.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.22.0)** — [PR #28](https://github.com/bh679/dungeon-train-mc/pull/28) — height-scaled pillar spacing and thickness; each column in a thick pillar descends to its own terrain
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — bed / rail / pillar placement is silent: no container spill when the generator replaces block-entities from natural structures
+**[v0.30.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.30.0)** — [PR #40](https://github.com/bh679/dungeon-train-mc/pull/40) — bridge pillars split into three editable `StructureTemplate` sections (top cap / middle slab / bottom base) authored via `/dungeontrain editor pillar enter|save`; each section is `1 × H × dims.width()` so the full track-width front face is designable
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -58,6 +59,89 @@ Formula: `thickness = max(1, spacing / 6)`. Thickness grows along the X axis (tr
 
 Arches between tall pillars were scaffolded and deliberately removed in the same branch — the precompute + `PillarSpec` infrastructure stays in place so arches can be re-layered cleanly in a future iteration.
 
+## Editable pillar section templates (v0.30.0)
+
+Each pillar column is stamped from three in-world-editable `StructureTemplate` sections — the decorative cap below the bed, the repeating middle slab, and the base that sits on the ground — authored via the same editor plumbing that backs the carriage variants. Customise the full track-width front face once; the generator replays it under every pillar in every chunk.
+
+### Sections
+
+| Section | Height (Y blocks) | Width (Z blocks) | Role |
+|---|---|---|---|
+| `top` | 4 | `dims.width()` (default 7) | Decorative cap — top row sits at `bedY − 1`, just under the bridge deck |
+| `middle` | 1 | `dims.width()` | Repeats N times to fill the middle of a pillar; N scales with column height |
+| `bottom` | 3 | `dims.width()` | Base that sits on the ground; bottom row lands on `groundY` |
+
+All three share the same `1 × H × dims.width()` footprint — thin on the train axis (`X = 1`), full track-corridor span on Z. A thick pillar (multi-X) stamps the same template at every `X` column in its footprint; the Z axis carries the editable design.
+
+For a column of total height `H`:
+
+- **`H ≥ 7`** — bottom(3) + middle × (`H − 7`) + top(4), stacked from the ground up.
+- **`H < 7`** — short-pillar rule: the bottom template is placed first up to 3 rows, and whatever space remains (0–3 rows) is filled with the top template's **highest** rows — its lowest rows are truncated so the decorative cap stays at the column's top.
+
+### Slope rule
+
+Each Z column in the track span is probed independently for its own ground; the slice anchors at the **minimum** (deepest) of the probes. Shallower Z columns have their lower rows simply skip the template (terrain is already solid there — the non-passable check wins), so the pillar tucks into one-sided slopes naturally and the cap stays horizontally aligned across the full W-block face.
+
+### Usage
+
+```
+/dungeontrain editor pillar enter <top|middle|bottom>   # teleport to the section's plot
+/dungeontrain editor pillar save                         # capture plot footprint as NBT
+/dungeontrain editor exit                                # return to pre-enter position (shared with carriage editor)
+/dungeontrain editor pillar list                         # show per-section tier status (config / bundled / fallback)
+/dungeontrain editor pillar reset <top|middle|bottom>    # delete the config override
+/dungeontrain editor pillar promote <top|middle|bottom>  # copy config → source tree (dev checkout only)
+/dungeontrain editor pillar promote all                  # same for every section with a saved config copy
+```
+
+- Requires permission level 2 (same as `spawn` / `speed`).
+- The shared `/dungeontrain editor exit` restores the player's pre-`enter` position whether they entered via a carriage or pillar plot.
+- `/dungeontrain editor devmode on|off` is global — toggling it on makes pillar `save` also write the NBT into `src/main/resources/...` alongside carriage templates.
+
+### Editor plots
+
+Pillar plots sit alongside the carriage row at `y = 250` but offset to `z = 40` so even a max-width (32-block) carriage row at `z = 0` stays clear:
+
+| Section | Plot origin | Footprint |
+|---|---|---|
+| `top` | `(0, 250, 40)` | `1 × 4 × dims.width()` |
+| `middle` | `(20, 250, 40)` | `1 × 1 × dims.width()` |
+| `bottom` | `(40, 250, 40)` | `1 × 3 × dims.width()` |
+
+On `enter` the mod clears the footprint, pre-populates it with the section's current content (saved template if present, else stone brick across the full width), wraps it in a barrier cage (visible in creative, invisible in survival), and teleports the player to the plot center. Anything you place or break inside the footprint becomes part of the saved template on `save`.
+
+### Storage — three-tier loader
+
+Same mechanism as the carriage editor — see [Feature-Carriage-Editor § Storage](Feature-Carriage-Editor#storage--three-tier-loader-v0250) for the full pattern.
+
+| Tier | Location | Written by |
+|---|---|---|
+| 1 — per-install override | `config/dungeontrain/templates/pillar_<section>.nbt` | `/dungeontrain editor pillar save` |
+| 2 — bundled mod default | `/data/dungeontrain/templates/pillar_<section>.nbt` inside the jar | `/editor pillar save` while `devmode on`, or `/editor pillar promote` |
+| 3 — hardcoded fallback | `TrackPalette.PILLAR` (stone brick) per row | Implicit — every row without a resolved template gets plain stone brick |
+
+Tier filter: if the loaded template's recorded `Z` size doesn't match the current world's `dims.width()`, it's rejected with a log warning and the next tier is tried. Saves a 7-wide template from a default world, then loads the same install on a 5-wide custom-dims world → the 7-wide file is ignored and the fallback stone brick paints instead.
+
+**Cache invalidation:** the in-memory cache drops on `ServerStoppedEvent`, same as the carriage cache (`WorldLifecycleEvents.onServerStopped`). The `BlockState[][]` unpacking uses reflection to reach the private `StructureTemplate.palettes` field — no access transformer is shipped, and the reflection lookup is fail-soft: on any reflection error the logger emits an `ERROR` and every row falls back to stone brick.
+
+### Designing cut-outs
+
+Breaking a block inside the plot leaves AIR at that cell; on save the template captures the air explicitly (the editor uses `fillFromWorld(..., ignoredBlock = null)` so nothing is skipped). When the pillar is painted, those air cells are left as passable air — you can design deliberate holes or hollow-centre pillars.
+
+### Authoring pillars that ship with the mod
+
+Same flow as the carriage editor — see [Feature-Carriage-Editor § Authoring](Feature-Carriage-Editor#authoring-templates-that-ship-with-the-mod-v0250). Quick version:
+
+```
+/dungeontrain editor devmode on
+/dungeontrain editor pillar enter top
+... build ...
+/dungeontrain editor pillar save   # writes config-dir + src/main/resources/
+git add src/main/resources/data/dungeontrain/templates/pillar_*.nbt
+```
+
+v0.30.0 ships bundled defaults for all three sections authored this way.
+
 ## Two async paths feed one FIFO queue
 
 Synchronous `setBlock` on the `ChunkEvent.Load` tick was observed to wedge the server thread for 17+ seconds while VS was still settling a freshly-spawned ship (see [Compatibility § Deferring chunk-modification off the ChunkEvent.Load tick](Compatibility)). Both triggers now only **enqueue** — the actual block writes happen on a separate tick:
@@ -90,9 +174,18 @@ Per-world server config: `<save>/serverconfig/dungeontrain-server.toml` → `gen
 - [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — attach geometry + bootstrap call on spawn
 - [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTracks` toggle
 
+Pillar-editor files (v0.30.0):
+
+- [`PillarSection.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/PillarSection.java) — `TOP(4) / MIDDLE(1) / BOTTOM(3)` enum + `id()`
+- [`PillarTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarTemplateStore.java) — three-tier loader, `getColumn(level, section, dims)` → `BlockState[height][width]`, save/promote/reset, dim-filter, reflection-based palette unpack
+- [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — plot allocation at `z = 40`, `enter`/`save`/`plotContaining`, barrier cage
+- [`src/main/resources/data/dungeontrain/templates/pillar_*.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/templates) — bundled default NBTs for the three sections
+
 ## Known limitations
 
 - **Fill rate vs. flight speed.** A player flying faster than ~8 chunks/sec (creative flight) can outpace generation; tracks catch up as the FIFO drain processes the backlog. Walking or boat speed never sees a gap.
 - **Natural terrain variation is honest.** Pillars over underwater hills are genuinely shorter than pillars over deep basins — that's the real terrain, not a bug. No aesthetic "minimum pillar depth" is enforced.
 - **Z corridor is captured at spawn.** The axis-locked train (velocity hardcoded +X in `TrainCommand`) doesn't need re-capture. A future turning train would need `TrackGeometry` to become a function rather than a snapshot.
 - **Bed is a terrain-replacer.** When the train flies through a mountain, the bed overwrites the mountain slice at `bedY`. That's intentional (the train is supposed to carve through the world), consistent with `clearBlocksAhead`, and the pillar's "stop at solid" guard prevents unnecessary stone-brick columns inside mountains.
+- **Pillar templates are per-dim.** The template store validates `size.getZ() == dims.width()`. A template saved in a default 7-wide world is silently ignored (log warn, fallback paints) when the install is later loaded on a 5-wide custom-dims world. Mirrors `CarriageTemplateStore.filterForDims`.
+- **Pillar slopes prioritise cap alignment.** The slice anchors at the deepest of the N Z probes, so on extreme one-sided slopes the pillar face can appear to hang on one side. Acceptable for typical terrain; revisit if real play reveals ugly cases.
