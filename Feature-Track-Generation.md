@@ -4,6 +4,7 @@
 **[v0.22.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.22.0)** — [PR #28](https://github.com/bh679/dungeon-train-mc/pull/28) — height-scaled pillar spacing and thickness; each column in a thick pillar descends to its own terrain
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — bed / rail / pillar placement is silent: no container spill when the generator replaces block-entities from natural structures
 **[v0.30.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.30.0)** — [PR #40](https://github.com/bh679/dungeon-train-mc/pull/40) — bridge pillars split into three editable `StructureTemplate` sections (top cap / middle slab / bottom base) authored via `/dungeontrain editor pillar enter|save`; each section is `1 × H × dims.width()` so the full track-width front face is designable
+**[v0.32.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.32.0)** — [PR #42](https://github.com/bh679/dungeon-train-mc/pull/42) — pillar NBTs moved into their own `config/dungeontrain/pillars/` directory (and `/data/dungeontrain/pillars/` inside the jar) so the carriage-variant registry's `*.nbt` scan can't register them as custom carriages and leave holes in the train. Legacy `pillar_*.nbt` under `config/dungeontrain/templates/` are migrated automatically on first boot
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -116,9 +117,11 @@ Same mechanism as the carriage editor — see [Feature-Carriage-Editor § Storag
 
 | Tier | Location | Written by |
 |---|---|---|
-| 1 — per-install override | `config/dungeontrain/templates/pillar_<section>.nbt` | `/dungeontrain editor pillar save` |
-| 2 — bundled mod default | `/data/dungeontrain/templates/pillar_<section>.nbt` inside the jar | `/editor pillar save` while `devmode on`, or `/editor pillar promote` |
+| 1 — per-install override | `config/dungeontrain/pillars/pillar_<section>.nbt` (v0.32.0+) | `/dungeontrain editor pillar save` |
+| 2 — bundled mod default | `/data/dungeontrain/pillars/pillar_<section>.nbt` inside the jar (v0.32.0+) | `/editor pillar save` while `devmode on`, or `/editor pillar promote` |
 | 3 — hardcoded fallback | `TrackPalette.PILLAR` (stone brick) per row | Implicit — every row without a resolved template gets plain stone brick |
+
+> **v0.32.0 directory move.** Pillar templates previously lived under `config/dungeontrain/templates/` alongside the carriage NBTs. The carriage-variant registry's on-disk scan misread pillar basenames as custom carriage variants, and their `1 × H × dims.width()` footprints failed the carriage dims check — producing occasional empty carriages in the train. `PillarTemplateStore.migrateFromLegacyDirectory()` runs at every `CarriageVariantRegistry.reload()` (server start) and moves any legacy `pillar_*.nbt` into the new location before the scan. Safe to run repeatedly — no-op on subsequent boots.
 
 Tier filter: if the loaded template's recorded `Z` size doesn't match the current world's `dims.width()`, it's rejected with a log warning and the next tier is tried. Saves a 7-wide template from a default world, then loads the same install on a 5-wide custom-dims world → the 7-wide file is ignored and the fallback stone brick paints instead.
 
@@ -137,10 +140,10 @@ Same flow as the carriage editor — see [Feature-Carriage-Editor § Authoring](
 /dungeontrain editor pillar enter top
 ... build ...
 /dungeontrain editor pillar save   # writes config-dir + src/main/resources/
-git add src/main/resources/data/dungeontrain/templates/pillar_*.nbt
+git add src/main/resources/data/dungeontrain/pillars/pillar_*.nbt   # v0.32.0+ path
 ```
 
-v0.30.0 ships bundled defaults for all three sections authored this way.
+v0.30.0 shipped bundled defaults for all three sections authored this way; v0.32.0 relocated the bundled copy to its own `pillars/` subdirectory.
 
 ## Two async paths feed one FIFO queue
 
@@ -179,7 +182,7 @@ Pillar-editor files (v0.30.0):
 - [`PillarSection.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/PillarSection.java) — `TOP(4) / MIDDLE(1) / BOTTOM(3)` enum + `id()`
 - [`PillarTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarTemplateStore.java) — three-tier loader, `getColumn(level, section, dims)` → `BlockState[height][width]`, save/promote/reset, dim-filter, reflection-based palette unpack
 - [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — plot allocation at `z = 40`, `enter`/`save`/`plotContaining`, barrier cage
-- [`src/main/resources/data/dungeontrain/templates/pillar_*.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/templates) — bundled default NBTs for the three sections
+- [`src/main/resources/data/dungeontrain/pillars/pillar_*.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/pillars) — bundled default NBTs for the three sections (moved here in v0.32.0 to avoid a scan collision with custom carriage variants; migration shim in `PillarTemplateStore.migrateFromLegacyDirectory()`)
 
 ## Known limitations
 
