@@ -15,7 +15,7 @@ Promotes the auto-spawn behavior and `trainY` from server-wide TOML config to **
    | Train Y (integer) | `78` | `[-64, 320]` |
 
 3. **Done** captures the values into a static client-side holder; **Cancel** returns without changing them.
-4. Click **Create New World**. On integrated-server start, the choices are committed to the world's `data/dungeontrain_world.dat` file. On player login, `PlayerJoinEvents` reads them and either auto-spawns at the chosen Y or skips auto-spawn entirely.
+4. Click **Create New World**. On integrated-server start, the choices are committed to the world's `data/dungeontrain_world.dat` file. `TrainBootstrapEvents` (at `ServerStartedEvent` with `EventPriority.LOW`, so the commit runs first) reads the values and either auto-assembles a train at the chosen Y or skips assembly entirely — all before any player joins. Since v0.27.0, login-time auto-spawn has been replaced by server-start assembly.
 
 Applies to ALL world types — vanilla, Dungeon Train preset, custom — not just our preset.
 
@@ -48,8 +48,9 @@ Dedicated servers never show the Create World UI. The entire `WorldLifecycleEven
 - [`CreateWorldScreenMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreateWorldScreenMixin.java) — `@Inject` into `CreateWorldScreen$WorldTab.<init>` that adds the button row (see [Compatibility § CreateWorldScreen$WorldTab inner-class mixin via LocalCapture](Compatibility))
 - [`DungeonTrainOptionsScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DungeonTrainOptionsScreen.java) — the sub-screen
 - [`PendingWorldChoices.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/PendingWorldChoices.java) — client-only static holder
-- [`WorldLifecycleEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) — `ServerStartedEvent` handler that commits the holder into SavedData
-- [`PlayerJoinEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java) — reads from SavedData; early-returns when `startsWithTrain` is false
+- [`WorldLifecycleEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) — `ServerStartedEvent` handler (NORMAL priority) that commits the holder into SavedData
+- [`TrainBootstrapEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainBootstrapEvents.java) — `ServerStartedEvent` handler (LOW priority) that reads the SavedData and assembles the starter train (since v0.27.0)
+- [`PlayerJoinEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java) — on `PlayerLoggedInEvent`, places the player alongside any existing train; no-op if no train exists
 
 ## Known limitations
 

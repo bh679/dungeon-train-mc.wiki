@@ -22,7 +22,7 @@ Carriage count, target speed, and spawn Y are editable from an in-game settings 
 
 **Since:** [v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0)
 
-The mod starts itself — no `/dungeontrain spawn` needed. The first overworld login with no existing Dungeon Train auto-spawns a 10-carriage train at `(0, trainY, 0)`, and every joining player is teleported to a random position alongside it with the camera aimed at the carriages. Spawn altitude is configurable via `trainY` (`[-64, 320]`, default 78).
+The mod starts itself — no `/dungeontrain spawn` needed. On server start, if no Dungeon Train ship is present, a 10-carriage train is auto-assembled at `(0, trainY, 0)` *before any player joins* — so the world's first frame already contains the train. Every joining player is teleported to a random position alongside it on genuinely dry ground (the ground probe skips water, leaves, and the void), camera aimed at the carriages. Spawn altitude is configurable via `trainY` (`[-64, 320]`, default 78).
 
 → [Read more](Feature-Starter-Train)
 
