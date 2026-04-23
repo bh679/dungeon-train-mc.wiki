@@ -1,6 +1,7 @@
 # Auto-generating stone-brick tunnels through thick terrain
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) — [PR #29](https://github.com/bh679/dungeon-train-mc/pull/29) — stone-brick tunnel with stepped arched roof, stepped pyramid portals at each entrance/exit, 20-block open-trench approach cutting so portals frame against sky, and sea-lantern lamp stations every 10 blocks on the walls
+**v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — tunnel overwrites are silent: no container spill when the generator replaces mineshaft / village / stronghold block-entities
 
 Wherever the train's +X corridor runs under **2+ blocks of natural underground material**, a proper stone-brick tunnel auto-generates: walls, arched ceiling, floor extension. Each entrance and exit gets a stepped pyramid portal on top and a 20-block open cutting on the non-tunnel side so the portal always reads against open sky instead of being buried in the hillside. Mirrors the [track-gen](Feature-Track-Generation) chunk-driven async pattern — per-train cache, deferred paint, 1 chunk/tick budget, phase-offset from `clearBlocksAhead` and the track drain.
 

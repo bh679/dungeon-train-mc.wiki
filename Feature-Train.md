@@ -7,6 +7,7 @@
 **[v0.6.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.6.0)** — [PR #10](https://github.com/bh679/dungeon-train-mc/pull/10) — rolling-window carriages: the train follows the player and stays the same length forever
 **[v0.11.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.11.0)** — [PR #16](https://github.com/bh679/dungeon-train-mc/pull/16) — settings page and `/dungeontrain speed` command (configurable carriages + speed)
 **[v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0)** — [PR #19](https://github.com/bh679/dungeon-train-mc/pull/19) — auto-spawn starter train on login + configurable spawn Y (default 78)
+**v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — forward-clear and track / tunnel generation carve silently: no break particles, no break sound, no item drops, no container spill
 
 Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
 
