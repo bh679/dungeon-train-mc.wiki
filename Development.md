@@ -71,6 +71,22 @@ The resolver runs at gradle configuration time, so `./gradlew build` on a
 fresh branch stamps the correct branch into the jar without any extra
 steps.
 
+## Authoring carriage templates that ship with the mod
+
+**Since:** [v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0) — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33)
+
+The in-world editor can write directly into `src/main/resources/data/dungeontrain/templates/` so author-built carriages get committed and shipped as the mod's bundled defaults. See the [Features wiki](Features#in-world-carriage-template-editor) for the full feature description; the workflow you'll typically follow on a checkout:
+
+1. **Launch the dev client** — `./gradlew runClient`. The source-tree write paths only resolve when the game directory is `<project>/run`, which is what the dev gradle task uses.
+2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on`. Confirms the source tree is writable. The flag is session-only — resets to `off` on server stop.
+3. **Build a carriage** — `/dungeontrain editor enter <variant>`, edit blocks inside the barrier-cage footprint, `/dungeontrain editor save`. With dev mode on, each save writes BOTH `config/dungeontrain/templates/<variant>.nbt` (your local override) AND `src/main/resources/data/dungeontrain/templates/<variant>.nbt` (the bundled default for the next build).
+4. **Verify** — `/dungeontrain editor list` shows `bundled: yes` for any variant whose source-tree NBT exists. The mod logs `Wrote bundled template <TYPE> to .../src/main/resources/...` on every successful source write.
+5. **Commit the NBTs** — `git add src/main/resources/data/dungeontrain/templates/*.nbt && git commit`. Use the editor only for blueprint changes; the four `.nbt` files belong in the same PR as any code changes that depend on them.
+
+If you didn't have dev mode on while saving, run `/dungeontrain editor promote <variant>` (or `promote all`) afterwards to copy from config-dir into the source tree. Same checkout-only requirement.
+
+The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
