@@ -1,0 +1,143 @@
+# Weighted carriage selection
+
+**[v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)** — [PR #48](https://github.com/bh679/dungeon-train-mc/pull/48) — per-variant integer weights bias the seeded random pick in `RANDOM` + `RANDOM_GROUPED` modes, `/dungeontrain editor weight` in-game subcommand writing `config/dungeontrain/weights.json`, `weight = N` line on the editor status HUD with orange "excluded" tint when zero.
+
+Before v0.37.0, the carriage variant at index `i` was a uniform seeded pick across every registered variant — adding a custom to the registry diluted every other variant equally and there was no way to say "`standard` twice as often" or "never `flatbed` in the random pool". Weighting keeps the selection deterministic (same `(seed, index, weights)` → same variant) while letting you bias the distribution per-variant. Weight 0 excludes a variant; the default weight (1) matches the pre-feature uniform behaviour exactly, so worlds saved on 0.36.x with no `weights.json` are unchanged.
+
+## Usage
+
+### Edit weights in-game
+
+```
+/dungeontrain editor weight <variant> <n>   # 0..100; 0 excludes the variant, 1 is the default
+```
+
+Tab-completes against every registered carriage id (built-ins + customs). The subcommand writes the full weights map to `config/dungeontrain/weights.json` (keys sorted, pretty-printed) and reloads the in-memory map immediately — no restart needed. Existing carriages in the rolling window keep their variant until they scroll out; the new mix appears as you ride forward.
+
+```
+/dungeontrain editor list                   # now shows weight=N per variant
+```
+
+### Edit the JSON directly
+
+```jsonc
+// config/dungeontrain/weights.json
+{
+  "standard":   5,
+  "windowed":   0,
+  "oneside":    3,
+  "flatbed":    1
+}
+```
+
+- Non-negative integers, clamped to `[0, 100]` on load.
+- Missing entries default to `1` — no need to list every variant.
+- Unknown ids (no registered variant) are kept in the map silently with a warn log, so you can pre-register weights for customs that aren't installed yet.
+- Malformed entries (non-numeric, NaN) fall back to `1` with a warn log.
+
+After a file edit, restart the server (close → reopen the world) so `ServerStartingEvent` reloads the overlay. In-game command edits don't require a restart.
+
+### Editor HUD
+
+While standing in any carriage plot (built-in or custom), the centred status bar at the top shows:
+
+```
+Editor: Carriages / <variant>
+weight = 1
+```
+
+- The second line only renders for carriage models (pillars, tunnels, track omit it — weight isn't meaningful there).
+- Weight `0` renders in orange as a visual cue for "excluded from the random pool".
+- Updates live on `/editor weight <variant> <n>` because the server includes the weight in the status-packet dedup key.
+
+## How the weighted pick is computed
+
+All modes remain pure functions of `(seed, index, registry state, weights state)` — no `Random` state escapes the call, so walking back along the track re-places the identical carriages so long as nothing mutates.
+
+### `RANDOM` mode
+
+```java
+// CarriageTemplate.weightedSeededPick
+int total = 0;
+int[] cumulative = new int[pool.size()];
+for (int i = 0; i < pool.size(); i++) {
+    total += weights.weightFor(pool.get(i).id());   // clamped to [0, 100]
+    cumulative[i] = total;
+}
+long mixed = seed ^ ((long) index * 0x9E3779B97F4A7C15L);
+int r = new Random(mixed).nextInt(total);
+// linear scan: return pool[i] where r < cumulative[i]
+```
+
+The `(seed, index)` mixing is the same golden-ratio constant used by the unweighted seeded pick, so with every weight at the default `1`, `total == pool.size()` and `Random.nextInt(total)` produces an identical output sequence — bit-for-bit backward compatibility, pinned by `CarriageTemplateTest#weighted_emptyWeightsMatchUniformSequence`.
+
+### `RANDOM_GROUPED` mode
+
+The separator slot (every `groupSize + 1`th index) stays fixed flatbed regardless of weight — the grouped mode exists specifically for that visual rhythm, and letting weights override it would break the point. Only the group slots pick from the weighted non-flatbed pool.
+
+Setting `"flatbed": 0` in the weights map excludes flatbed from the `RANDOM` pool but has **no effect on the `RANDOM_GROUPED` separator slot** — the separator is always flatbed. This is documented in `CarriageTemplateTest#weighted_groupedSeparatorIgnoresFlatbedWeight`.
+
+### All-zero fallback
+
+If every variant in the pool has weight `0`, the selector falls back to a uniform pick across the same pool and emits one warn log per server session via `CarriageTemplate.warnAllZeroOnce`. Prevents an empty train from a bad `weights.json`.
+
+### `LOOPING` mode
+
+Unchanged. Cycles through `CarriageVariantRegistry.allVariants()` in order and ignores weights entirely — the deterministic cycle doesn't apply to a random distribution.
+
+## Loader — two-tier overlay
+
+Mirrors the [`CarriageTemplateStore`](Feature-Carriage-Editor#storage--three-tier-loader-v0250) pattern, minus the hardcoded fallback tier:
+
+| Tier | Location | Who writes here |
+|---|---|---|
+| 1 — per-install override | `config/dungeontrain/weights.json` | `/dungeontrain editor weight`, hand-edits |
+| 2 — bundled default | `/data/dungeontrain/templates/weights.json` (inside the jar) | The mod build (ships empty `{}`) |
+
+Config-dir entries override bundled entries for the same id. Missing files at either tier are silently accepted — both are optional. Loaded on `ServerStartingEvent`, cleared on `ServerStoppedEvent`.
+
+## Editor status HUD — data flow
+
+The weight line on the HUD is pushed from server to client via the existing editor status packet, now carrying an extra `int weight` field:
+
+```
+VariantOverlayRenderer.updateEditorStatus  (per player, per server tick)
+  → resolve (category, model) via EditorCategory.locate
+  → if model is CarriageModel: weight = CarriageWeights.current().weightFor(variant.id())
+  → key = "<category>|<model>|<devmode>|<weight>"
+  → if key changed since last push: send EditorStatusPacket(category, model, devmode, weight)
+
+EditorStatusPacket.handle  (client)
+  → EditorStatusHudOverlay.setStatus(category, model, devmode, weight)
+
+EditorStatusHudOverlay (client, per frame)
+  → drawBar renders "Editor: <category> / <model>"
+  → when weight >= 0: second centred line "weight = N" (orange if 0, else muted white)
+```
+
+Including the weight in the dedup key is what makes `/editor weight <n>` push an immediate update — the next tick after the command sees a changed key and fires a packet. Without it the HUD would only refresh when the player left and re-entered the plot.
+
+`EditorStatusPacket.NO_WEIGHT` (= -1) is the sentinel for "weight not applicable to this model" — pillars, tunnels, track. The client draws the weight line only when `weight >= 0`.
+
+## Backward compatibility
+
+- **Existing worlds** on 0.36.x open on 0.37.0 unchanged. No `weights.json` = all defaults = same uniform variant sequence for the same `(seed, index)`. Pinned by `weighted_emptyWeightsMatchUniformSequence` in the test suite.
+- **Multiplayer** — the `EditorStatusPacket` wire format grew a `writeVarInt` field. Client and server must both be on 0.37.0+, which matches standard Minecraft mod practice.
+- **File layout** — `config/dungeontrain/weights.json` is new and optional. Removing it reverts to defaults; the mod does not recreate it unless you run `/editor weight`.
+
+## Files
+
+- [`CarriageWeights.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageWeights.java) — immutable record, two-tier loader, `set` / `unset` / `writeConfig`, `ServerStarting`/`Stopped` hooks
+- [`CarriageTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) — new `variantForIndex(i, cfg, weights)` overload + `weightedSeededPick`
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor weight <variant> <n>` subcommand + `weight=N` column in `editor list`
+- [`EditorStatusPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/EditorStatusPacket.java) — `int weight` field + `NO_WEIGHT = -1` sentinel
+- [`EditorStatusHudOverlay.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorStatusHudOverlay.java) — second centred line "weight = N" below the status bar
+- [`VariantOverlayRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — compute + include weight in the status-packet dedup key
+- [`src/main/resources/data/dungeontrain/templates/weights.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/templates/weights.json) — bundled default (ships `{}`)
+
+## Known limitations
+
+- **Only `RANDOM` and `RANDOM_GROUPED`.** `LOOPING` mode ignores weights by design — its whole purpose is a deterministic cycle through the registry.
+- **Integer weights.** `[0, 100]` range. Floats would let `0.5` mean "half as often" but would risk seeded-pick drift across JDK versions; integers keep the distribution byte-stable.
+- **Weight drift mid-session.** Editing `weights.json` while a train is rolling replaces the in-memory map on the next `ServerStartingEvent` (or on `/editor weight`). The rolling-window erase + redraw produces the new mix only for carriages that scroll in after the change; carriages already placed keep their old variant until they scroll out.
+- **Unknown ids are kept silently.** A `weights.json` with `{"ghost": 50}` and no registered `ghost` variant logs a warn and keeps the entry in the map — useful for pre-registering customs, but can mask a typo. Check `/editor list` to see which ids are actually registered.

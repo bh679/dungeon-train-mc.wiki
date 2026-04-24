@@ -58,6 +58,14 @@ A second catalogue of NBT templates — this time *inside* the carriage shell. `
 
 → [Read more](Feature-Carriage-Contents)
 
+## [Weighted carriage selection](Feature-Carriage-Weighting)
+
+**Since:** [v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)
+
+Per-variant integer weights (0..100) bias the seeded random carriage pick in `RANDOM` + `RANDOM_GROUPED` modes — set `standard=5, windowed=0` to make one variant dominate and another never appear, without changing `LOOPING` or the fixed-flatbed separator rhythm. `/dungeontrain editor weight <variant> <n>` edits live from in-game (writes `config/dungeontrain/weights.json`, reloads immediately); the editor status HUD grows a second centred line `weight = N` for carriage plots, orange when zero. Default weight is `1`, so worlds with no `weights.json` produce the pre-feature uniform distribution byte-for-byte.
+
+→ [Read more](Feature-Carriage-Weighting)
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.33.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.33.0)
