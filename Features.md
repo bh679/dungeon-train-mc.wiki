@@ -50,6 +50,14 @@ Build your own carriage variants directly in Minecraft and save them as structur
 
 → [Read more](Feature-Carriage-Editor)
 
+## [Carriage contents variants (editable interiors)](Feature-Carriage-Contents)
+
+**Since:** [v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0)
+
+A second catalogue of NBT templates — this time *inside* the carriage shell. `/dungeontrain editor contents enter <name> [shell]` teleports you to a plot at y=250 z=80 where the chosen shell is stamped as non-editable context and the contents fill the interior. Every spawned carriage rolls a contents variant deterministically from `(world seed, carriage index)` — same math as the shell pick, independent catalogue — so walking back over the same stretch always shows the same mix. The `default` built-in fallback places a single `stone_pressure_plate` at the floor centre, so every pre-existing world gets a minimal default without authoring. Flatbed carriages are skipped (no walls → any interior would float visibly). Decorative entities (armor stands, paintings, item frames) save and load in the editor plot; ship-side render is blocked by a VS limitation documented in [Compatibility](Compatibility).
+
+→ [Read more](Feature-Carriage-Contents)
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.33.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.33.0)

@@ -1,0 +1,122 @@
+# Carriage contents variants — editable interiors
+
+**Since:** [v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0) — [PR #47](https://github.com/bh679/dungeon-train-mc/pull/47)
+
+Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
+
+Contents are **independent of shells** — any shell variant can pair with any contents variant. Picks happen independently, so a rolling train of 10 carriages might show `standard/bedroom`, `windowed/maze`, `solid_roof/workspace`, … each combination rolled from world seed + carriage index.
+
+## Usage
+
+```
+/dungeontrain editor contents enter <name> [shell_variant]     # teleport to plot (default shell: standard)
+/dungeontrain editor contents save [new_name]                  # capture interior as NBT; with new_name, also rename
+/dungeontrain editor contents list                             # show contents kind + config/bundled status
+/dungeontrain editor contents reset <name>                     # delete the config copy; for customs also unregister
+/dungeontrain editor contents new <name> [source]              # new custom contents seeded from source (default: default)
+/dungeontrain editor exit                                      # return to pre-enter position (shared session map)
+```
+
+The `/dt` alias works for all of the above (`/dt editor contents enter <name>`, etc.) per the [v0.36.0 editor categories refactor](Feature-Carriage-Editor#editor-categories--dt-alias--status-hud-v0360).
+
+- Requires permission level 2 (same as other editor subcommands).
+- `name` tab-completes against every registered contents id — `default` plus any customs currently on disk.
+- `shell_variant` (optional 2nd arg to `enter`) tab-completes against every registered *carriage* variant. Defaults to `standard`.
+- `name` for `new` / `save <new_name>` must match `^[a-z0-9_]{1,32}$` and cannot collide with the reserved `default` name.
+
+## Contents editor plots
+
+Plots sit at y=250 along +X, **z=80** so they're offset from the shell editor row (z=0, tunnels at x≥80) and the pillar row (z=40). The `default` built-in comes first; customs follow in alphabetical order:
+
+| Contents | Plot origin |
+|---|---|
+| `default` | `(0, 250, 80)` |
+| *first custom (alphabetically)* | `(20, 250, 80)` |
+| *second custom* | `(40, 250, 80)` |
+| *…* | *…* |
+
+On `enter`, the mod:
+
+1. Clears the full carriage footprint at the plot origin.
+2. Stamps the chosen **shell** (parameter or default `standard`) as non-editable context — floor, walls, ceiling so the author can see how the contents fit inside.
+3. Stamps the current contents template on top of the interior air.
+4. Wraps the whole plot in a barrier cage (visible in creative, invisible in survival).
+5. Teleports the player inside.
+
+Shell blocks are **not protected** from edits — if the author breaks a wall mid-session it doesn't affect the saved template. Save captures only the interior volume `(dx 1..length-2, dy 1..height-2, dz 1..width-2)`, so shell blocks are naturally excluded.
+
+Re-entering re-stamps the shell from scratch, so any accidental wall damage is repaired. The contents editor also discards any non-player entities in the interior volume before re-stamping so armor stands / item frames don't accumulate across edit sessions.
+
+## Deterministic per-carriage pick
+
+Contents selection at spawn time uses the same mixing scheme as [variant blocks](Feature-Carriage-Editor#variant-blocks-v0310), but at the contents-variant granularity rather than per-block:
+
+```java
+long seed = worldSeed ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L);
+int idx = Math.floorMod(new Random(seed).nextInt(), allContents().size());
+return allContents().get(idx);  // built-ins first, then customs alphabetical
+```
+
+Same world + same carriage index → same contents on reload. Different indices along the train vary independently. Walking back over a previously-visited stretch shows the same mix because the pick is pure-function of `(seed, index)` — nothing is stored.
+
+The carriage index is the train-relative number from `TrainAssembler` / `TrainWindowManager`, so the contents mix shifts consistently as the rolling window extends forward or backward.
+
+## Flatbed exclusion
+
+The **`flatbed` built-in shell skips the contents pick entirely** — flatbeds are floor-only, so any interior content would render as floating blocks visible from every side. `CarriageTemplate.applyContents` checks for `CarriageVariant.Builtin(FLATBED)` at the top and returns before calling `CarriageContentsRegistry.pick`. Flatbeds stay empty as train separators between enclosed carriages.
+
+This check is built into the spawn path, not the registry, so the flatbed constraint applies regardless of which contents are registered.
+
+## Partial entity support
+
+`CarriageContentsTemplate.captureTemplate` passes `includeEntities=true` to `StructureTemplate.fillFromWorld`, and `stampTemplate` uses `StructurePlaceSettings.setIgnoreEntities(false)` on `placeInWorld`. So **decorative entities** placed during authoring (armor stands, paintings, item frames, glow item frames) are saved in the NBT and re-spawn when the contents stamps at an editor plot.
+
+The mod also ships four `data/minecraft/vs_entities/*.json` handler files pairing those entity types with VS's `valkyrienskies:shipyard` handler, so they're registered to ride ships when VS's rendering pipeline supports them.
+
+**However: those entities do NOT render correctly on moving VS ships as of VS 2.4.11.** They spawn at the correct shipyard coordinates server-side and sync to clients, but the client-side render pipeline doesn't apply the ship's transform matrix to them — they appear stuck in world space even though VS mirrors their positions through the shipyard. Manually placing an armor stand in a moving carriage hits the same limitation, so this is a VS constraint, not a mod bug. See [Compatibility § Non-registered entity types don't render with ship transforms](Compatibility#non-registered-entity-types-dont-render-with-ship-transforms-vs-2411) for the full writeup.
+
+Contents that consist only of blocks (pressure plates, chests, carpets, beds, furnaces, etc.) work perfectly on moving ships.
+
+## Storage — three-tier loader
+
+Contents NBTs are resolved via the same three-tier fallback as shell templates, but in a separate directory:
+
+| Tier | Location | Applies to | Who writes here |
+|---|---|---|---|
+| 1 — per-install override | `config/dungeontrain/contents/<id>.nbt` | `default` + customs | `/editor contents save` (always), `/editor contents new` (seeds), `/editor contents reset` (deletes) |
+| 2 — bundled mod default | `/data/dungeontrain/contents/<id>.nbt` (inside the jar) | `default` + manifest-listed customs | `/editor contents save` while `devmode on`, OR `CarriageContentsStore.promote(...)` |
+| 3 — hardcoded fallback | `CarriageContentsTemplate.legacyPlaceDefault` | `default` only | The mod itself — writes one stone pressure plate at floor centre when both above miss |
+
+The cache invalidates on `ServerStoppedEvent` so a world switch with different [`CarriageDims`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageDims.java) doesn't return stale templates.
+
+## Spawn-time apply
+
+`CarriageTemplate.applyContents` runs at the end of every 6-arg `placeAt` call — both initial train assembly and every rolling-window addition. It:
+
+1. Checks the variant isn't flatbed → early return if so.
+2. Calls `CarriageContentsRegistry.pick(config.seed(), carriageIndex)` → a deterministic `CarriageContents`.
+3. Calls `CarriageContentsTemplate.discardEntitiesAt` to clean up leftover entities from the previous carriage at this shipyard position (so decorative entities don't pile up each rolling-window cycle).
+4. Calls `CarriageContentsTemplate.placeAt` → stamps the interior NBT (or the hardcoded fallback for `default`).
+
+The whole `applyContents` call is wrapped in `try/catch` so a contents-load failure can't abort the spawn — worst case the interior is empty with a log warning.
+
+Contents blocks are picked up by `collectFootprint` after placement, so they're part of the `Set<BlockPos>` passed to `ShipAssembler.assembleToShip` — they ride the VS ship like the shell blocks do.
+
+## Files
+
+- [`CarriageContents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContents.java) — sealed `Builtin(DEFAULT) | Custom(name)` identifier
+- [`CarriageContentsRegistry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsRegistry.java) — built-ins + customs, scans `config/dungeontrain/contents/` on server start, deterministic `pick(seed, index)`
+- [`CarriageContentsTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsTemplate.java) — `placeAt` / `captureTemplate` / `eraseAt` / `discardEntitiesAt` / hardcoded `legacyPlaceDefault`
+- [`CarriageContentsStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsStore.java) — three-tier loader, NBT I/O, per-id cache
+- [`CarriageContentsEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsEditor.java) — enter / save / exit / duplicate / saveAs, plot layout at z=80, shell-as-context stamp
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor contents` Brigadier sub-tree, root `save` dispatch that routes contents-plot sessions here
+- [`CarriageTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) — `applyContents` in the 6-arg `placeAt`, with the flatbed guard
+- [`src/main/resources/data/minecraft/vs_entities/`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/minecraft/vs_entities) — four `{"handler": "valkyrienskies:shipyard"}` files for `armor_stand`, `painting`, `item_frame`, `glow_item_frame`
+
+## Known limitations
+
+- **Decorative entities don't visually ride VS ships.** Save/load through the editor plot works; placement at shipyard coords works; render transform doesn't. See [Compatibility § Non-registered entity types don't render with ship transforms](Compatibility#non-registered-entity-types-dont-render-with-ship-transforms-vs-2411). Block-only contents work fine.
+- **Customs live in `config/` only.** They cannot be promoted into the bundled jar resource tier via a command — to ship a custom with the mod, save it once in `devmode on` so it writes to the source tree, then commit the resulting `.nbt`. Bundled customs also need an entry added to a `/data/dungeontrain/contents/customs.json` manifest (parallel to the shell registry) before they register automatically; otherwise only config-dir copies are picked up. Manifest-generation is a followup.
+- **Footprint is per-world.** Contents templates must match the interior of the world's [`CarriageDims`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageDims.java). A contents template authored against a 9×7×7 carriage (interior 7×5×5) won't stamp in a world running 5×5×5 dims — the loader rejects size mismatches and falls through to the next tier.
+- **Block-entity NBT.** Chests preserve inventory contents through save/load. Signs preserve text. Command blocks: untested — avoid if possible. Pistons with in-flight state: untested.
+- **Connected-block side effects.** Same caveat as shell templates — water, redstone, and pistons can propagate beyond the captured region when `placeInWorld` stamps them at spawn. Stick to inert decorative blocks for reliable results.
