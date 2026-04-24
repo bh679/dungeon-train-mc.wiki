@@ -6,6 +6,7 @@
 **[v0.31.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.31.0)** — [PR #41](https://github.com/bh679/dungeon-train-mc/pull/41) — [variant blocks](#variant-blocks-v0310): mark a position in a plot with N candidate block states and every generated carriage rolls one of them in, seeded deterministically on *(world seed, carriage index, local pos)*. Shift-right-click authoring, particle outlines on flagged blocks, client-side icon HUD on hover.
 **[v0.32.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.32.0)** — [PR #42](https://github.com/bh679/dungeon-train-mc/pull/42) — diagnostic logging for empty carriages (INFO per placement with variant + source + block count, WARN with reason tag per empty result) and the pillar-directory fix that stops `pillar_*.nbt` from being misregistered as custom carriages — see [Feature-Track-Generation § Editable pillar section templates](Feature-Track-Generation#editable-pillar-section-templates-v0300) for the directory move + migration.
 **[v0.35.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.35.0)** — [PR #45](https://github.com/bh679/dungeon-train-mc/pull/45) — [empty-space placeholder](#empty-space-placeholder-v0350): a command block added as a variant acts as a sentinel meaning "render as air at spawn time," enabling windows/gaps and "sometimes nothing" effects without authoring a second variant.
+**[v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0)** — [PR #46](https://github.com/bh679/dungeon-train-mc/pull/46) — [editor categories + /dt alias + status HUD + unified /save /reset](#editor-categories--dt-alias--status-hud-v0360): group the carriage / pillar / tunnel / track editors into **Carriages** / **Tracks** / **Architecture** (coming soon), shorten every `/dungeontrain` command to `/dt`, show a top-centre `Editor: <Category> / <Model>` bar (with a yellow `[DEV]` badge while devmode is on), and add context-aware `/dt save [default]` / `/dt save all [default]` / `/dt reset [default]` that dispatch to whichever plot the player is standing in.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -32,6 +33,72 @@ Beyond the four built-in [carriage types](Feature-Train#carriage-types), you can
 - `variant` tab-completes against every registered id — the four built-ins (`standard`, `windowed`, `solid_roof`, `flatbed`) plus any custom variants currently on disk, **plus** `tunnel_section` and `tunnel_portal` (tunnel variants share the same `enter` / `save` / `exit` / `list` / `reset` subcommands — see [Feature-Tunnel-Generation § NBT templates + in-world editor](Feature-Tunnel-Generation#nbt-templates--in-world-editor); `new` / `devmode` / `promote` are carriage-only).
 - `name` for `new` / `save <new_name>` must match `^[a-z0-9_]{1,32}$` and cannot collide with a reserved built-in name.
 - `enter` saves the player's previous dimension + position in RAM; `exit` restores it. Session is lost on server restart.
+
+## Editor categories + /dt alias + status HUD (v0.36.0)
+
+The editor commands are unified under a **category** abstraction so a player thinks about Carriages, Tracks, or Architecture rather than about "which NBT subdirectory do I need?" Every `/dungeontrain` subcommand is also reachable under the shorter `/dt` alias, and a top-centre HUD bar tracks which model the player is currently standing in.
+
+### Categories
+
+| Category | Models it iterates |
+|---|---|
+| **Carriages** | Every registered carriage variant (built-ins + customs), in registry order (`standard`, `windowed`, `solid_roof`, `flatbed`, then customs alphabetical). |
+| **Tracks** | Open-air track tile first, then pillar_bottom → pillar_middle → pillar_top (ground-up), then tunnel_section → tunnel_portal. |
+| **Architecture** | Empty placeholder — walls, floor, roof templates are planned. `/dt editor architecture` returns a "coming soon" message. |
+
+`/dt editor` (no args) defaults to Carriages. `/dt editor <category>` stamps every plot in that category in one pass so the full list is visible at once, then teleports the player to the first model. Switching categories (and `/dt editor exit`) clears every plot in every category back to air so stale models don't pile up at `y=250`.
+
+### /dt alias
+
+Every command under `/dungeontrain` is also reachable under `/dt` via a Brigadier redirect on the root node. One registration, no duplicated subcommand wiring. Existing scripts and videos using `/dungeontrain` still work — nothing was removed.
+
+```
+/dt editor carriages                     # = /dungeontrain editor carriages
+/dt save                                 # = /dungeontrain save
+/dt spawn 10                             # = /dungeontrain spawn 10
+```
+
+### Status HUD
+
+A centred bar at the top of the screen reads `Editor: <Category> / <Model>` whenever the player is inside any editor plot. When [`EditorDevMode`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) is enabled, a yellow **`[DEV]`** badge is drawn to the right of the bar so saves that will write through to the source tree are visually obvious.
+
+The server detects which plot the player is in via `EditorCategory.locate(player, dims)` once per tick and sends an `EditorStatusPacket` only when the `(category, model, devmode)` triple changes — stationary play is zero network traffic. On editor exit or player disconnect the packet clears.
+
+The existing [version/carriage-index overlay](Feature-Version-Overlay) in the top-left steps aside while the editor HUD is active so the top-of-screen area stays uncluttered.
+
+### Unified `/save` and `/reset`
+
+Two new top-level subcommands replace the per-editor `save` plumbing and add a gap that didn't exist before (pillar `save` was buried under `/dungeontrain editor pillar save` — now `/dt save` dispatches to it automatically):
+
+```
+/dt save                       # save whichever plot you're standing in
+/dt save default               # save + promote to source tree (dev env only; tunnels error)
+/dt save all                   # save every model in the current category; skip empty plots
+/dt save all default           # save + promote every model in the category
+/dt reset                      # re-stamp the current plot from disk (revert un-saved edits)
+/dt reset default              # re-stamp from the bundled tier only (ignore config-dir override)
+/dt editor devmode             # toggle devmode (on/off literals still work explicitly)
+```
+
+Notes:
+
+- `/dt save` inspects the player's position via [`EditorCategory.locate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorCategory.java) and dispatches to `CarriageEditor.save` / `PillarEditor.save` / `TunnelEditor.save` / `TrackEditor.save` based on which plot the player is standing in.
+- `/dt save all` iterates every model in the current category and skips plots with fewer than 5 non-air blocks, so untouched plots never overwrite their templates with empty geometry. Reports `"Saved N, skipped M empty"`.
+- `/dt save default` calls the store's `promote(...)` after saving. Only works in a `./gradlew runClient` dev environment (the packaged jar has no source tree to write to). Tunnels have no bundled tier so `save default` in a tunnel errors cleanly instead of silently no-op'ing.
+- `/dt reset` reloads the template via the normal tier chain (config → bundled → fallback) and re-stamps — effectively "revert to last save." `/dt reset default` forces the bundled tier only, ignoring any config-dir override (for snapping back to the shipped default after experimenting). Both use the new `*Editor.stampPlot` helpers extracted from `enter`.
+- The existing `/dungeontrain editor save [new_name]` rename-on-save path still works through `EditorCommand` — use it when you need the rename; use `/dt save` for the common case.
+
+### Files (v0.36.0)
+
+- [`EditorCategory.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorCategory.java) — `CARRIAGES` / `TRACKS` / `ARCHITECTURE` enum, `models()`, `locate()`, `clearAllPlots()`
+- [`EditorModel.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorModel.java) — sealed interface with `CarriageModel | PillarModel | TunnelModel | TrackModel` records for exhaustive dispatch
+- [`SaveCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/SaveCommand.java) — `/dt save [default]` + `/dt save all [default]`
+- [`ResetCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/ResetCommand.java) — `/dt reset [default]`
+- [`EditorStatusPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/EditorStatusPacket.java) — S2C `(category, model, devmode)`
+- [`EditorStatusHudOverlay.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorStatusHudOverlay.java) — client-side top-centre bar + `[DEV]` badge
+- `stampPlot(...)` / `clearPlot(...)` helpers added to [`CarriageEditor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageEditor.java), [`PillarEditor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java), [`TunnelEditor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelEditor.java), [`TrackEditor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackEditor.java) — shared between the existing `enter` paths and the new category-wide stamps
+- `getBundled(...)` added to `CarriageTemplateStore`, `PillarTemplateStore`, `TrackTemplateStore` for `/dt reset default`
+- [`DungeonTrainNet.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DungeonTrainNet.java) — `PROTOCOL_VERSION` bumped to `"3"` (new `EditorStatusPacket`); clients on older jars cannot connect to a v0.36.0 server and vice versa.
 
 ## Editor plots
 
