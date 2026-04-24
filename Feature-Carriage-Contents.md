@@ -40,7 +40,7 @@ On `enter`, the mod:
 1. Clears the full carriage footprint at the plot origin.
 2. Stamps the chosen **shell** (parameter or default `standard`) as non-editable context — floor, walls, ceiling so the author can see how the contents fit inside.
 3. Stamps the current contents template on top of the interior air.
-4. Wraps the whole plot in a barrier cage (visible in creative, invisible in survival).
+4. Wraps the whole plot in a bedrock cage (always visible; unbreakable in survival). _(v0.40.0 — previously invisible barrier blocks.)_
 5. Teleports the player inside.
 
 Shell blocks are **not protected** from edits — if the author breaks a wall mid-session it doesn't affect the saved template. Save captures only the interior volume `(dx 1..length-2, dy 1..height-2, dz 1..width-2)`, so shell blocks are naturally excluded.

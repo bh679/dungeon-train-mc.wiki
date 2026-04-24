@@ -55,7 +55,7 @@ Each tunnel section + portal is a `StructureTemplate` saved to `config/dungeontr
 Two editor plots at `(x=80, y=250)` and `(x=100, y=250)` — past the carriage plots at `x=0/20/40/60` so all variants are visible from one vantage point:
 
 ```
-/dungeontrain editor enter tunnel_section    # teleport to (85, 251, 6), 10×14×13 plot in barrier cage
+/dungeontrain editor enter tunnel_section    # teleport to (85, 251, 6), 10×14×13 plot in bedrock cage
 <edit blocks freely>
 /dungeontrain editor save                    # writes tunnel_section.nbt (with STRUCTURE_VOID ignore filter)
 /dungeontrain editor exit                    # return to pre-enter position

@@ -112,7 +112,7 @@ Pillar plots sit alongside the carriage row at `y = 250` but offset to `z = 40` 
 | `middle` | `(20, 250, 40)` | `1 × 1 × dims.width()` |
 | `bottom` | `(40, 250, 40)` | `1 × 3 × dims.width()` |
 
-On `enter` the mod clears the footprint, pre-populates it with the section's current content (saved template if present, else stone brick across the full width), wraps it in a barrier cage (visible in creative, invisible in survival), and teleports the player to the plot center. Anything you place or break inside the footprint becomes part of the saved template on `save`.
+On `enter` the mod clears the footprint, pre-populates it with the section's current content (saved template if present, else stone brick across the full width), wraps it in a bedrock cage (always visible; unbreakable in survival — v0.40.0), and teleports the player to the plot center. Anything you place or break inside the footprint becomes part of the saved template on `save`.
 
 ### Storage — three-tier loader
 
@@ -150,7 +150,7 @@ v0.30.0 shipped bundled defaults for all three sections authored this way; v0.32
 
 ## Editable track tile template (v0.33.0)
 
-The bed + rail rows are stamped from an in-world-editable `StructureTemplate` **tile** that repeats every 4 blocks along the train axis. Authoring uses the same editor plumbing as the pillar sections — same `/editor devmode`, same three-tier storage, same barrier-cage plot. Design the rails, sleepers, decorative bed strips once; the generator replays the tile at every `worldX mod 4`.
+The bed + rail rows are stamped from an in-world-editable `StructureTemplate` **tile** that repeats every 4 blocks along the train axis. Authoring uses the same editor plumbing as the pillar sections — same `/editor devmode`, same three-tier storage, same bedrock-cage plot. Design the rails, sleepers, decorative bed strips once; the generator replays the tile at every `worldX mod 4`.
 
 ### Tile shape
 
@@ -185,7 +185,7 @@ Track plot sits at `(0, 250, 60)` — `z = 60` is past the pillar row at `z = 40
 |---|---|
 | `(0, 250, 60)` | `4 × 2 × dims.width()` |
 
-On `enter` the mod clears the 4×2×W footprint, stamps the current saved template (or the hardcoded fallback — `TrackPalette.BED` at every Z on `y = 0`, `TrackPalette.RAIL` at `z = 1` and `z = W − 2` on `y = 1`), wraps it in a barrier cage, and teleports the player to the plot center. Anything placed or removed inside the footprint becomes part of the saved template on `save`.
+On `enter` the mod clears the 4×2×W footprint, stamps the current saved template (or the hardcoded fallback — `TrackPalette.BED` at every Z on `y = 0`, `TrackPalette.RAIL` at `z = 1` and `z = W − 2` on `y = 1`), wraps it in a bedrock cage, and teleports the player to the plot center. Anything placed or removed inside the footprint becomes part of the saved template on `save`.
 
 ### Storage — three-tier loader
 
@@ -211,7 +211,7 @@ The same release adds a safety clamp to `TrainTickEvents.clearBlocksAhead`: the 
 
 - [`TrackTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackTemplate.java) — `TILE_LENGTH`, `HEIGHT` constants
 - [`TrackTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackTemplateStore.java) — three-tier loader, `getCells(level, dims) → BlockState[4][2][W]`, save/promote/reset, dim-filter, reflection-based palette unpack
-- [`TrackEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackEditor.java) — plot at `(0, 250, 60)`, `enter`/`save`/`plotContaining`, barrier cage, fallback stamp
+- [`TrackEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackEditor.java) — plot at `(0, 250, 60)`, `enter`/`save`/`plotContaining`, bedrock cage (v0.40.0), fallback stamp
 - [`TrackGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — `placeTrackColumn(tile)` per-column lookup; fallback branch preserves pre-v0.33.0 behavior exactly
 - [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — `clearBlocksAhead` floor clamp via `TrackGeometry`
 - [`src/main/resources/data/dungeontrain/tracks/track.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/tracks) — bundled default tile
@@ -261,7 +261,7 @@ The same `pillar` subtree now accepts `top | middle | bottom | stairs` as a unif
 |---|---|---|
 | `stairs` | `(60, 250, 40)` | `3 × 8 × 3` |
 
-Adjunct plots sit on the pillar row (`z = 40`) but step past the existing section plots (X=0, 20, 40) to `X = 60`. On `enter` the mod clears the footprint, stamps the saved template if present, and falls back to a procedurally-generated stone-brick staircase (one step per Y level, ascending in +Z) so the author has a sensible starting point to edit. The barrier cage wraps the 3×8×3 footprint the same way the section plots do.
+Adjunct plots sit on the pillar row (`z = 40`) but step past the existing section plots (X=0, 20, 40) to `X = 60`. On `enter` the mod clears the footprint, stamps the saved template if present, and falls back to a procedurally-generated stone-brick staircase (one step per Y level, ascending in +Z) so the author has a sensible starting point to edit. The bedrock cage wraps the 3×8×3 footprint the same way the section plots do.
 
 ### Storage — three-tier loader
 
@@ -331,7 +331,7 @@ Pillar-editor files (v0.30.0):
 
 - [`PillarSection.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/PillarSection.java) — `TOP(4) / MIDDLE(1) / BOTTOM(3)` enum + `id()`
 - [`PillarTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarTemplateStore.java) — three-tier loader, `getColumn(level, section, dims)` → `BlockState[height][width]`, save/promote/reset, dim-filter, reflection-based palette unpack
-- [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — plot allocation at `z = 40`, `enter`/`save`/`plotContaining`, barrier cage
+- [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — plot allocation at `z = 40`, `enter`/`save`/`plotContaining`, bedrock cage (v0.40.0)
 - [`src/main/resources/data/dungeontrain/pillars/pillar_*.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/pillars) — bundled default NBTs for the three sections (moved here in v0.32.0 to avoid a scan collision with custom carriage variants; migration shim in `PillarTemplateStore.migrateFromLegacyDirectory()`)
 
 ## Known limitations

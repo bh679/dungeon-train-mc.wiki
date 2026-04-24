@@ -79,7 +79,7 @@ The in-world editor can write directly into `src/main/resources/data/dungeontrai
 
 1. **Launch the dev client** — `./gradlew runClient`. The source-tree write paths only resolve when the game directory is `<project>/run`, which is what the dev gradle task uses.
 2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on`. Confirms the source tree is writable. The flag is session-only — resets to `off` on server stop.
-3. **Build a carriage** — `/dungeontrain editor enter <variant>`, edit blocks inside the barrier-cage footprint, `/dungeontrain editor save`. With dev mode on, each save writes BOTH `config/dungeontrain/templates/<variant>.nbt` (your local override) AND `src/main/resources/data/dungeontrain/templates/<variant>.nbt` (the bundled default for the next build).
+3. **Build a carriage** — `/dungeontrain editor enter <variant>`, edit blocks inside the bedrock-cage footprint, `/dungeontrain editor save`. With dev mode on, each save writes BOTH `config/dungeontrain/templates/<variant>.nbt` (your local override) AND `src/main/resources/data/dungeontrain/templates/<variant>.nbt` (the bundled default for the next build).
 4. **Verify** — `/dungeontrain editor list` shows `bundled: yes` for any variant whose source-tree NBT exists. The mod logs `Wrote bundled template <TYPE> to .../src/main/resources/...` on every successful source write.
 5. **Commit the NBTs** — `git add src/main/resources/data/dungeontrain/templates/*.nbt && git commit`. Use the editor only for blueprint changes; the four `.nbt` files belong in the same PR as any code changes that depend on them.
 
