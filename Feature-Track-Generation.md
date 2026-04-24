@@ -6,6 +6,7 @@
 **[v0.30.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.30.0)** — [PR #40](https://github.com/bh679/dungeon-train-mc/pull/40) — bridge pillars split into three editable `StructureTemplate` sections (top cap / middle slab / bottom base) authored via `/dungeontrain editor pillar enter|save`; each section is `1 × H × dims.width()` so the full track-width front face is designable
 **[v0.32.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.32.0)** — [PR #42](https://github.com/bh679/dungeon-train-mc/pull/42) — pillar NBTs moved into their own `config/dungeontrain/pillars/` directory (and `/data/dungeontrain/pillars/` inside the jar) so the carriage-variant registry's `*.nbt` scan can't register them as custom carriages and leave holes in the train. Legacy `pillar_*.nbt` under `config/dungeontrain/templates/` are migrated automatically on first boot
 **[v0.33.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.33.0)** — [PR #43](https://github.com/bh679/dungeon-train-mc/pull/43) — bed + rail rows become an editable 4×2×W `StructureTemplate` **tile** that tiles every 4 blocks along the train axis, authored via `/dungeontrain editor track enter|save`. Same feature also clamps `TrainTickEvents.clearBlocksAhead` to the carriage floor so VS-AABB float precision can no longer floor `minY` down to `railY` and destroy the authored rail layer ahead of the train
+**[v0.38.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.38.0)** — [PR #49](https://github.com/bh679/dungeon-train-mc/pull/49) — new **stair adjunct** template (3×8×3) spawns alongside roughly every 40 blocks of track, alternating +Z / −Z sides via `Mirror.LEFT_RIGHT`; authored via `/dungeontrain editor pillar enter stairs`. Distinct from `PillarSection` — adjuncts decorate the pillar rather than being part of its vertical slab
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -213,6 +214,83 @@ The same release adds a safety clamp to `TrainTickEvents.clearBlocksAhead`: the 
 - [`TrackGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — `placeTrackColumn(tile)` per-column lookup; fallback branch preserves pre-v0.33.0 behavior exactly
 - [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — `clearBlocksAhead` floor clamp via `TrackGeometry`
 - [`src/main/resources/data/dungeontrain/tracks/track.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/tracks) — bundled default tile
+
+## Stair adjuncts alongside pillars (v0.38.0)
+
+A fourth editable template — `PillarAdjunct.STAIRS` — spawns a 3×8×3 prism alongside the pillar, outside the track corridor, with its top row anchored to `bedY + 2` so the staircase cap sits one block above the rail. Stairs alternate sides every ~40 blocks of track, so a player walking forward sees a staircase on the right, then a plain pillar stretch, then a staircase on the left, and so on.
+
+Adjuncts are deliberately **separate from `PillarSection`**: sections describe the stacking of the pillar column itself (`top` + repeating `middle` + `bottom`, 1×H×W), while adjuncts decorate a pillar with an arbitrary 3-axis footprint outside the corridor. The same three-tier NBT store backs both — same `/editor pillar ...` subtree, same `config/dungeontrain/pillars/` directory, distinguished on disk by an `adjunct_` filename prefix vs. the `pillar_` prefix used for sections.
+
+### Footprint
+
+| Axis | Size | World placement |
+|---|---|---|
+| X (along train axis) | 3 | Centered on `pillar.centerX()` → `[centerX − 1 .. centerX + 1]` |
+| Y (vertical) | 8 | Top row at `bedY + 2`, descends to `bedY − 5` on flat ground; clipped against terrain otherwise |
+| Z (outward from track) | 3 | +Z side: `[trackZMax + 1 .. trackZMax + 3]`  /  −Z side: `[trackZMin − 3 .. trackZMin − 1]` |
+
+### Side selection and mirroring
+
+`TrackGenerator.placeStairsBesidePillar` runs once per pillar (gated on `worldX == centerX` inside the per-chunk fill loop). It picks:
+
+- **Which pillars** get stairs — "first pillar in each 40-block window," with a distance check against the previous window's first pillar so two stairs can never land closer than `MIN_STAIRS_SPACING = 40`. On flat terrain with 8-block pillar spacing this produces exactly `centerX = 0, 40, 80, 120, …`; on variable terrain the window rule adapts so stairs don't disappear entirely when pillar spacing drifts off 40-multiples.
+- **Which side** — alternates based on `floorMod(floorDiv(centerX, MIN_STAIRS_SPACING), 2)`. Derived purely from the window index, so placement is stable across chunk-load order.
+
+The saved template is authored in its **−Z-side orientation**. When stamped on the +Z side (non-flipped), the code applies `Mirror.LEFT_RIGHT` and shifts the stamp origin by `+(STAIRS_Z − 1) = +2` blocks. Without the shift, the mirrored template would extend in `−Z` from the origin, landing 2 columns *inside* the track. The shift is the same trick `TunnelTemplate` uses for its `FRONT_BACK`-mirrored exit portals.
+
+### Top-anchored vertical duplication
+
+For a column whose ground sits far below `bedY`, the 8-tall template is duplicated downward as many full copies as fit. The loop walks from `currentTop = bedY + 2` and places one copy at `[currentTop − 7 .. currentTop]` per iteration, decrementing by 8 each pass. The last (bottom-most) copy is clipped via a `BoundingBox` on the `StructurePlaceSettings` so only its top rows render — the template's bottom rows that would fall below ground are discarded. The invariant: the **top of the template always lines up with the top of that copy**, so the decorative landing at the top of every duplicate stays coherent even when a partial bottom copy is truncated.
+
+### Usage
+
+```
+/dungeontrain editor pillar enter stairs    # teleport to the 3×8×3 plot at (60, 250, 40)
+/dungeontrain editor pillar save             # capture plot footprint as adjunct_stairs.nbt
+/dungeontrain editor pillar list             # now reports pillar sections AND adjuncts
+/dungeontrain editor pillar reset stairs     # delete the config override
+/dungeontrain editor pillar promote stairs   # copy config → source tree (dev checkout only)
+```
+
+The same `pillar` subtree now accepts `top | middle | bottom | stairs` as a unified target list — `PILLAR_TARGET_SUGGESTIONS` feeds autocomplete for all four.
+
+### Editor plot
+
+| Adjunct | Plot origin | Footprint |
+|---|---|---|
+| `stairs` | `(60, 250, 40)` | `3 × 8 × 3` |
+
+Adjunct plots sit on the pillar row (`z = 40`) but step past the existing section plots (X=0, 20, 40) to `X = 60`. On `enter` the mod clears the footprint, stamps the saved template if present, and falls back to a procedurally-generated stone-brick staircase (one step per Y level, ascending in +Z) so the author has a sensible starting point to edit. The barrier cage wraps the 3×8×3 footprint the same way the section plots do.
+
+### Storage — three-tier loader
+
+Same three-tier pattern as pillar sections and everywhere else. The adjunct cache lives in a separate `EnumMap<PillarAdjunct, Optional<StructureTemplate>>` inside `PillarTemplateStore` — dropped on `ServerStoppedEvent` alongside the section cache.
+
+| Tier | Location | Written by |
+|---|---|---|
+| 1 — per-install override | `config/dungeontrain/pillars/adjunct_<id>.nbt` | `/dungeontrain editor pillar save` while standing in an adjunct plot |
+| 2 — bundled mod default | `/data/dungeontrain/pillars/adjunct_<id>.nbt` inside the jar | `/editor pillar save` while `devmode on`, or `/editor pillar promote <id>` |
+| 3 — no-op fallback | *none* | If no template is resolved, the adjunct simply doesn't paint — unlike pillar sections, there's no hardcoded stone-brick fallback because adjuncts are decorative (missing them leaves the pillar looking pre-v0.38 rather than broken) |
+
+The loader rejects any template whose recorded size doesn't match the adjunct's declared `xSize × ySize × zSize` (3×8×3 for `STAIRS`) — same defensive check the section loader uses against `dims.width()` changes. An out-of-size template logs a warning and the next tier is tried.
+
+### VS compatibility
+
+`placeStairsBesidePillar` routes its `StructureTemplate.placeInWorld` call through `VSShipFilterProcessor.INSTANCE` — the same processor the tunnel stamps use — so any position currently owned by a VS ship is dropped from the stamp. The `placeInWorld` path doesn't go through `SilentBlockOps.setBlockSilent`; instead the processor pre-filters ship positions, and vanilla's `placeInWorld` writes with `UPDATE_CLIENTS` flags that don't cascade into neighbour-notification storms.
+
+### Files
+
+- [`PillarAdjunct.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/PillarAdjunct.java) — enum with `STAIRS(3, 8, 3)`; one extension point for future adjuncts (railings, lanterns)
+- [`PillarTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarTemplateStore.java) — parallel adjunct cache + `getAdjunct` / `saveAdjunct` / `promoteAdjunct` / `deleteAdjunct` methods alongside the section ones
+- [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — `plotOriginAdjunct`, `plotContainingAdjunct`, `enter(player, adjunct)`, `save(player, adjunct)`, procedural stair fallback stamp
+- [`TrackGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — `placeStairsBesidePillar`, `MIN_STAIRS_SPACING = 40`, first-pillar-in-window + distance-check selection, `Mirror.LEFT_RIGHT` shift, top-anchored duplication
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `PILLAR_TARGET_SUGGESTIONS` (sections + adjuncts), unified `tryParseSection` / `tryParseAdjunct` dispatch in `enter` / `save` / `reset` / `promote`
+
+### Known limitations
+
+- **Occasional long gaps.** When the previous window's first pillar is itself too close to *its* prior window's first, the distance check rejects the current pillar; the next window retries. In the worst case this produces a ~80-block gap instead of 40. Acceptable — the constraint is a minimum, not a fixed spacing.
+- **Sparse on deep-ravine runs.** If pillar spacing climbs past 40 (ravines taller than 32 blocks), whole 40-block windows can end up empty, stretching visible stair intervals to 80+ blocks. The track is still navigable; the first pillar that lands in a populated window gets stairs again.
+- **Adjunct plot does not integrate with the v0.36.0 editor categories yet.** `/dt editor tracks` scrolls through carriage → track → pillar sections → tunnels; the stairs plot is reachable only via the explicit `/dungeontrain editor pillar enter stairs` path. Follow-up item.
 
 ## Two async paths feed one FIFO queue
 
