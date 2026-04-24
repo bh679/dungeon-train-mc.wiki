@@ -10,6 +10,14 @@ The core feature — `/dungeontrain spawn [count]` builds an N-carriage train as
 
 → [Read more](Feature-Train)
 
+## [Successor-train chain (infinite travel)](Feature-Train-Chain)
+
+**Since:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)
+
+Spawns a successor train ahead of the current one once the player's local pIdx passes 100, so rides can continue past Valkyrien Skies' 128-chunk per-ship shipyard allocation. The old stuck-at-carriage-228 freeze is gone — each successor carries its own fresh runway. Includes `CarriageFootprint` (bounded per-tick AABB so the server no longer falls behind on long rides) and per-ship carriage persistence so block edits survive rolling-window eviction and chain handoffs.
+
+→ [Read more](Feature-Train-Chain)
+
 ## [Settings page and `/dungeontrain speed`](Feature-Settings-and-Speed)
 
 **Since:** [v0.11.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.11.0)
