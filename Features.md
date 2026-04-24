@@ -74,6 +74,14 @@ A 5-wide stone-brick bridge deck with two east-west rails auto-generates in worl
 
 → [Read more](Feature-Track-Generation)
 
+## [In-world command menu](Feature-Command-Menu)
+
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0)
+
+A worldspace point-and-click menu toggled by the `X` key that mirrors a curated slice of `/dungeontrain` commands. A flat, billboarded panel floats 2.5 blocks in front of the player; crosshair-raycast hover, left-click to select, world keeps ticking. Automatically switches between a main menu (Editor / Train ▸ / Debug Scan) and an editor menu (DevMode toggle, Enter category picker, Save ‖ All, Reset, New ‖ Remove with a confirmation screen) based on whether the player is standing in an editor plot. Also promotes Contents to a first-class editor category so `/dt editor contents` loads every content plot at once and `/dt save` / `/dt reset` dispatch correctly inside them.
+
+→ [Read more](Feature-Command-Menu)
+
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.29.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.29.0)
