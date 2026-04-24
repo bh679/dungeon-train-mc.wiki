@@ -5,6 +5,7 @@
 **[v0.26.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.26.0)** — [PR #34](https://github.com/bh679/dungeon-train-mc/pull/34) — custom named variants via `/editor new <name> [source]`, rename-on-save via `/editor save [new_name]` (`standard`/`flatbed` protected), dynamic plot allocation, `variantForIndex` rolling cycle spans built-ins + customs
 **[v0.31.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.31.0)** — [PR #41](https://github.com/bh679/dungeon-train-mc/pull/41) — [variant blocks](#variant-blocks-v0310): mark a position in a plot with N candidate block states and every generated carriage rolls one of them in, seeded deterministically on *(world seed, carriage index, local pos)*. Shift-right-click authoring, particle outlines on flagged blocks, client-side icon HUD on hover.
 **[v0.32.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.32.0)** — [PR #42](https://github.com/bh679/dungeon-train-mc/pull/42) — diagnostic logging for empty carriages (INFO per placement with variant + source + block count, WARN with reason tag per empty result) and the pillar-directory fix that stops `pillar_*.nbt` from being misregistered as custom carriages — see [Feature-Track-Generation § Editable pillar section templates](Feature-Track-Generation#editable-pillar-section-templates-v0300) for the directory move + migration.
+**[v0.35.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.35.0)** — [PR #45](https://github.com/bh679/dungeon-train-mc/pull/45) — [empty-space placeholder](#empty-space-placeholder-v0350): a command block added as a variant acts as a sentinel meaning "render as air at spawn time," enabling windows/gaps and "sometimes nothing" effects without authoring a second variant.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -114,6 +115,26 @@ The action bar shows `+ minecraft:<block> → N variants @ x,y,z`, an END_ROD pa
 
 No command is needed for the happy path — only `/editor save` to persist the entries beside the NBT template.
 
+### Empty-space placeholder (v0.35.0)
+
+A **command block** added as a variant is a sentinel meaning "leave this position air at spawn time." When the seeded pick lands on the sentinel, [`CarriageTemplate.applyVariantBlocks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) writes `Blocks.AIR` in place of the command block — enabling random windows, gaps, and "sometimes nothing" effects without authoring a second template variant.
+
+Authoring is the same shift-right-click flow as any other variant: hold a command block, aim at a base block inside the plot, sneak-right-click. The action bar confirmation switches to aqua and adds an `(empty-space)` label so the special meaning is visible:
+
+```
++ minecraft:command_block (empty-space)  →  3 variants @ 3,1,2
+```
+
+All three command-block kinds count — `minecraft:command_block`, `minecraft:chain_command_block`, `minecraft:repeating_command_block` — so whichever is in your hotbar works. Mix with normal blocks freely; e.g. `[oak_planks, oak_planks, command_block]` picks a plank 2⁄3 of the time and air 1⁄3 of the time. Duplicates still double weight.
+
+The sidecar JSON stores the state verbatim (e.g. `"minecraft:command_block[conditional=false,facing=north]"`); the translation to air happens only on apply, so existing tooling and the particle overlay stay unaware of the sentinel meaning.
+
+**Determinism** — picks are still seeded on *(world seed, carriage index, local pos)*, so a position that rolls empty for a given carriage rolls empty on every reload. Adjacent carriages along the train can differ independently because the carriage index feeds the seed.
+
+**Overlay** — the overlay renderer draws sentinels as command-block item icons in the HUD row, which reads as a visual cue that a slot is "possibly empty" during authoring. No special UI required.
+
+**Re-entry note** — if the sentinel was picked at a live carriage, the position is air; the standard "target is air" guard rejects shift-right-click on air. Author variants from the empty editor plot, not on rolling carriages.
+
 ### Inspection + reset
 
 | Command | Effect |
@@ -147,7 +168,7 @@ Schema v1:
 - **Keys** are carriage-local `"x,y,z"` coords (same basis as `StructureTemplate` block infos).
 - **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties round-trip.
 - Each entry requires ≥ 2 states. Out-of-bounds keys are dropped with a warn log on load.
-- Entries surviving load that reference block entities are rejected — silent placement can't preserve their NBT, so v1 forbids them.
+- Entries surviving load that reference block entities are rejected — silent placement can't preserve their NBT, so v1 forbids them. **Exception:** command blocks are allowed as [empty-space sentinels](#empty-space-placeholder-v0350) — they never place as command blocks at spawn, so no BE NBT is ever lost (v0.35.0).
 
 ### How the random pick is seeded
 
