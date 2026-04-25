@@ -3,6 +3,7 @@
 **Since:** [v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0) — [PR #47](https://github.com/bh679/dungeon-train-mc/pull/47)
 **[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [contents-editor variants](#per-cell-variants-v0440): shift-right-click inside a contents plot now appends to a per-contents `<id>.variants.json` sidecar, identical authoring flow to the shell + parts editors. Runtime overlays the picks on top of the base contents stamp using the same `(seed, carriageIndex, localPos)` deterministic mixer. v2 schema means BE NBT (sign text, banner patterns, lectern books) and directional placement (stairs, doors, pistons) round-trip. Also bundles 13 author-content templates (`2ndlevel`, `barrel`, `books`, `chest`, `craft`, `enchant`, `ender`, `kitchen`, `maze`, `sand`, `smelt`, `upgrade`, `vase`) with the `contents/customs.json` manifest that registers them at server start (closing the followup item that prevented the existing `books.nbt` from loading).
 **[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). The contents-plot variant authoring flow described below now uses **Hold Z + right-click** instead of sneak + right-click; sneak no longer triggers variant placement so authors can move-while-clicking inside the editor.
+**[v0.51.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.51.0)** — [PR #65](https://github.com/bh679/dungeon-train-mc/pull/65) — [weighted contents pick](#weighted-contents-pick-v0510) replaces the old uniform-modulo selection. New `CarriageContentsWeights` storage at `config/dungeontrain/contents/weights.json` (mirror of [carriage weights](Feature-Carriage-Weighting)); `weight 0` excludes a contents from the spawn pool. The editor command menu now shows a [`[-] Weight (N) [+]` Triple row](Feature-Command-Menu#weight-nudge-row-v0450) over contents plots, and a new CLI verb `/dungeontrain editor contents weight <id> <inc|dec|0..100>` parallels the existing carriage `editor weight` subcommand. **Behaviour change:** existing worlds will see different concrete contents at the same `(seed, carriageIndex)` than before this version even with all weights at the default `1`, because the seeded RNG draw shape changed.
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -51,17 +52,60 @@ Re-entering re-stamps the shell from scratch, so any accidental wall damage is r
 
 ## Deterministic per-carriage pick
 
-Contents selection at spawn time uses the same mixing scheme as [variant blocks](Feature-Carriage-Editor#variant-blocks-v0310), but at the contents-variant granularity rather than per-block:
+Contents selection at spawn time uses the same mixing scheme as [variant blocks](Feature-Carriage-Editor#variant-blocks-v0310), but at the contents-variant granularity rather than per-block. Since [v0.51.0](#weighted-contents-pick-v0510) the pick is **weighted** rather than uniform:
 
 ```java
+// CarriageContentsRegistry.pick (v0.51.0+)
+int total = 0;
+int[] cumulative = new int[allContents().size()];
+for (int i = 0; i < allContents().size(); i++) {
+    total += CarriageContentsWeights.current().weightFor(allContents().get(i).id());
+    cumulative[i] = total;
+}
 long seed = worldSeed ^ ((long) carriageIndex * 0x9E3779B97F4A7C15L);
-int idx = Math.floorMod(new Random(seed).nextInt(), allContents().size());
-return allContents().get(idx);  // built-ins first, then customs alphabetical
+int r = new Random(seed).nextInt(total);
+// linear scan: return allContents().get(i) where r < cumulative[i]
 ```
 
-Same world + same carriage index → same contents on reload. Different indices along the train vary independently. Walking back over a previously-visited stretch shows the same mix because the pick is pure-function of `(seed, index)` — nothing is stored.
+Same world + same carriage index + same weights → same contents on reload. Different indices along the train vary independently. Walking back over a previously-visited stretch shows the same mix because the pick is pure-function of `(seed, index, weights)` — nothing is stored.
 
 The carriage index is the train-relative number from `TrainAssembler` / `TrainWindowManager`, so the contents mix shifts consistently as the rolling window extends forward or backward.
+
+### Weighted contents pick (v0.51.0)
+
+Before v0.51.0 the pick was a uniform `Math.floorMod(rng.nextInt(), n)` over `allContents()`. v0.51.0 reshapes it to a cumulative-weight pick (mirroring [`CarriageTemplate.weightedSeededPick`](Feature-Carriage-Weighting#how-the-weighted-pick-is-computed)), with one once-per-server warning and a uniform fallback if every contents has weight 0.
+
+**Behaviour change**: even with every weight at the default `1`, the seeded RNG draw shape differs (`nextInt(n)` vs `nextInt(total)` followed by a cumulative scan), so existing worlds upgrading past v0.51.0 will see different concrete contents at the same `(seed, carriageIndex)` than they did on v0.50.x. The mix is just as deterministic going forward — same `(seed, index, weights)` always yields the same id — but the absolute mapping shifts.
+
+#### Edit weights in-game
+
+```
+/dungeontrain editor contents weight <id> <n>     # 0..100; 0 excludes the contents, 1 is the default
+/dungeontrain editor contents weight <id> inc     # +1 (clamped to 100)
+/dungeontrain editor contents weight <id> dec     # -1 (clamped to 0)
+```
+
+Tab-completes against every registered contents id. Writes the full weights map to `config/dungeontrain/contents/weights.json` (sorted, pretty-printed) and reloads the in-memory map immediately. Existing carriages in the rolling window keep their contents until they scroll out.
+
+The [editor command menu](Feature-Command-Menu#weight-nudge-row-v0450) renders the same `[-] Weight (N) [+]` Triple row over contents plots that it does over carriage plots — side cells run `inc` / `dec` and stay open, middle cell drops into typing mode for an exact value.
+
+#### Edit the JSON directly
+
+```jsonc
+// config/dungeontrain/contents/weights.json
+{
+  "default":  3,
+  "books":    1,
+  "barrel":   0,
+  "kitchen":  5
+}
+```
+
+Same schema as carriage weights — non-negative integers clamped to `[0, 100]`, missing entries default to `1`, malformed entries fall back to `1` with a warn log. After a hand-edit, restart the server so `ServerStartingEvent` reloads the overlay.
+
+#### All-zero fallback
+
+If every contents has weight `0`, `CarriageContentsRegistry.pick` falls back to a uniform pick over the full registry and emits one warn log per server session. Prevents an empty interior from a misconfigured weights file.
 
 ## Flatbed exclusion
 

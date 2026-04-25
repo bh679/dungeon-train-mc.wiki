@@ -2,6 +2,7 @@
 
 **Since:** [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0) — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60)
 **[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Track-side per-block variant authoring now uses **Hold Z + right-click** instead of sneak + right-click; sneak no longer triggers variant placement.
+**[v0.51.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.51.0)** — [PR #65](https://github.com/bh679/dungeon-train-mc/pull/65) — the [editor command menu](Feature-Command-Menu#weight-nudge-row-v0450) now exposes a `[-] Weight (N) [+]` Triple row over track-side plots (track tile, pillar sections, tunnel sections/portals). The underlying [`TrackVariantWeights`](#storage) storage existed since v0.46.0 — only the menu and a CLI verb were missing. New verb: `/dungeontrain editor tracks weight <kind> <name> <inc|dec|0..100>`.
 
 Every track-side template — the open-air track tile, the three pillar sections (top / middle / bottom), the stairs adjunct, and the two tunnel kinds (section / portal) — supports **two layers of authorable variation** that mirror the carriage system:
 
