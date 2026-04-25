@@ -3,6 +3,7 @@
 **Since:** [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0) — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60)
 **[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Track-side per-block variant authoring now uses **Hold Z + right-click** instead of sneak + right-click; sneak no longer triggers variant placement.
 **[v0.51.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.51.0)** — [PR #65](https://github.com/bh679/dungeon-train-mc/pull/65) — the [editor command menu](Feature-Command-Menu#weight-nudge-row-v0450) now exposes a `[-] Weight (N) [+]` Triple row over track-side plots (track tile, pillar sections, tunnel sections/portals). The underlying [`TrackVariantWeights`](#storage) storage existed since v0.46.0 — only the menu and a CLI verb were missing. New verb: `/dungeontrain editor tracks weight <kind> <name> <inc|dec|0..100>`.
+**[v0.52.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.52.0)** — [PR #66](https://github.com/bh679/dungeon-train-mc/pull/66) — stair adjunct is now a first-class row in the Tracks category. `/dt editor tracks` stamps the stair plot alongside pillars / tunnels, the HUD recognises the plot, the editor menu exposes Save / Reset / New for stairs, and `/dt save all` iterates the stair row.
 
 Every track-side template — the open-air track tile, the three pillar sections (top / middle / bottom), the stairs adjunct, and the two tunnel kinds (section / portal) — supports **two layers of authorable variation** that mirror the carriage system:
 
@@ -38,7 +39,7 @@ The status overlay shows the kind and variant name of whatever plot the player i
 - Track tile → `Tracks / track / default`
 - Pillar bottom → `Tracks / pillar / bottom / stone`
 - Tunnel portal → `Tracks / tunnel / portal / default`
-- Stairs adjunct → `Tracks / adjunct / stairs / default`
+- Stairs adjunct → `Tracks / stairs / default`
 
 Weight line works for every track-side kind (reads `TrackVariantWeights.weightFor(kind, name)`); `Hold Z + right-click` adds per-block variants in any track-side plot, same end-rod outline particles + hover candidates as the carriage editor.
 
@@ -106,6 +107,6 @@ Idempotent — runs every server start, no-ops once migration is complete. The b
 
 ## Known limitations
 
-- **Stairs adjunct has no Y-stack with pillars** — adjunct stairs lives at its own `X = 24` column rather than under any pillar section. The editor menu's New / Remove buttons therefore only surface for the player's current plot kind; switching between adjunct and pillar parts requires walking to the other column.
+- **Stairs adjunct has no Y-stack with pillars** — adjunct stairs lives at its own `X = 24` column rather than under any pillar section. Since v0.52.0 stairs participates as a first-class row in `/dt editor tracks` and the editor menu (Save / Reset / New / Remove all work when standing in the stair plot); the layout still requires walking from the pillar column to the stairs column to switch kinds.
 - **Plot positions shifted from earlier preview builds.** If you tested a 0.41.x preview, old plot positions at `Z = 0` are left as orphan blocks at the prior locations — the new layout doesn't auto-clean them. Use `/fill` to wipe if they bother you.
 - **Variants picked independently per pillar section.** Themed pillars (matching `top` + `middle` + `bottom` names) are out of scope — authors who want a coherent look bias all three kinds' weights toward the same dominant name.
