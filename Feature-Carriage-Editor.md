@@ -14,6 +14,7 @@
 **[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [variants v2 + contents-editor variants](#variants-v2-v0440): variants sidecar schema bumped to v2 — each candidate now carries optional block-entity NBT (sign text, banner patterns, decorated-pot sherds, lectern books) **and** a directional placement context derived from where the author was looking, so stairs / doors / pistons capture facing automatically. Shift-right-click inside a **contents** plot now appends to a per-contents `<id>.variants.json` sidecar — the same authoring flow shell and parts already had — and runtime spawn overlays the picks on top of the base contents stamp using the existing `(seed, carriageIndex, localPos)` deterministic mixer. `/dt editor variant list` and `/dt editor variant clear` now dispatch by plot type (parts → contents → carriage) and print the new `+nbt` annotation on entries that carry block-entity data. Existing v1 sidecars round-trip unchanged on read.
 **[v0.47.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.47.0)** — [PR #61](https://github.com/bh679/dungeon-train-mc/pull/61) — bundled-parts manifest ship-fix: the floor / walls / doors part NBTs were always packaged in the jar but the registry's bundled-tier loader looks for a `manifest.json` array of names per kind, and those manifests were never added — so on a fresh install `Part registry loaded — 0 bundled + 0 config parts` and the parts grid in the Carriages category was empty until the author saved at least one part to the config dir. Adds the three missing manifests so `cracked` / `wood` floors, `cracked` / `standard` walls, and `irondoor` / `standard` / `wooddoor` doors register at server start and stamp into the parts grid out-of-the-box.
 **[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Sneak no longer triggers any variant code path, so authors can move-while-clicking inside the editor without the modifier hijacking placement. The keymap appears under **Esc → Options → Controls → Key Binds → Dungeon Train → "Place Block Variant (hold + right-click)"** and is rebindable like any vanilla key. Held-state syncs to the server via a new C2S packet on press / release transitions only (cleaned up on logout); applies uniformly to carriage, parts, contents, and track-side variant authoring.
+**[v0.53.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.53.0)** — [PR #67](https://github.com/bh679/dungeon-train-mc/pull/67) — [part-position world-space menu + weighted/sided variants](#part-position-world-space-menu-v0530): looking at a FLOOR / WALLS / ROOF / DOORS surface inside a carriage variant plot pops up a billboarded panel anchored flat against the inward face of that part region. The panel lists every candidate variant for that kind with a per-entry **weight** cell (click to bump +1, shift-click −1) and — for walls and doors — a 3-state **side-mode** chip: `(2)` both sides mirror this variant, `(1)` only one side renders this (the other picks separately), `(1|2)` the picker decides per-spawn. Add / Remove / Clear / X (close) toolbar with a sub-screen for searching the registered name pool. Schema bump to weighted entries in `<id>.parts.json` (back-compat with v1 string lists), runtime pick honours `sideMode` deterministically per `(seed, carriageIndex, kind)`. Toggle the auto-open menu from the editor menu's **Part Variant Menu** row or the panel's own X button.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -434,6 +435,84 @@ Empty / blank carriages — the historical "monolithic NBT was 93 bytes" failure
 - **Variant authoring on contents / pillars / tunnels / tracks still falls through to vanilla placement** — only carriage and part plots support variant blocks via the variant-place hotkey. A `Hold Z + right-click` in any other plot lands a real block which gets captured on `save`.
 - **Per-kind X-stride math assumes default dims.** At max dims (32×24×32) some part-grid plots can visually overlap their neighbours' bedrock cages. The underlying file-backed templates are unaffected — it's a UX glitch, not save-state corruption.
 - **No `roof/` NBTs bundled.** Authors must `enter roof <name>` to seed a fresh one; there's no shipped starter.
+
+## Part-position world-space menu (v0.53.0)
+
+Inside a carriage variant plot, looking at any FLOOR / WALLS / ROOF / DOORS surface auto-opens a billboarded UI panel anchored flat against the inward face of that part region (the floor's top, the ceiling's underside, the wall the player is facing, the door surface in front of them). The panel exposes the variant's `<id>.parts.json` candidate list directly in 3D — no slash-command juggling — and adds a **weight** column plus a **side-mode** column for walls and doors so authors control both *which* variants can spawn and *how* they pair across the two-placement kinds.
+
+The panel anchors to the **kind region's** inward face (the wall-as-a-whole), not to the individual block the crosshair last hit, so swinging the camera across different bricks of the same wall doesn't churn the menu. For walls and doors the panel anchors to whichever side the crosshair is on — facing the player into one wall produces one menu, swinging round to face the other wall produces a fresh one.
+
+### Layout
+
+- **Header**: the part kind name (`Floor`, `Walls`, `Roof`, `Doors`).
+- **Toolbar**: `Add | Remove | Clear | X` — `X` closes the panel and disables the auto-open feature for the session.
+- **Grid of entries**, one row per candidate variant:
+  - **Name** (left) — the registered part-template id.
+  - **Weight** (right) — integer 1..100. Click to bump +1, shift-click to decrement. Stays open so authors can rapid-tap.
+  - **Side-mode chip** (walls/doors only) — 3-state: `(2)` / `(1)` / `(1|2)`. Click cycles `BOTH → ONE → EITHER → BOTH`.
+  - **Remove `[X]` chip** (only when remove-mode is on) — single-click confirms removal.
+- The grid wraps to a new column every 10 rows; the panel widens.
+- All actions fire on left-mouse **release** (so a click that started off-panel and dragged onto a cell doesn't trigger).
+
+### Side modes — walls and doors
+
+Walls and doors each have two stamp placements (mirrored across the carriage). Without a side-mode the same name was always picked for both; v0.53.0 lets authors mark each variant's intent:
+
+| Mode | Label | Meaning |
+|---|---|---|
+| `BOTH` | `(2)` | When picked, both sides render this variant (mirrored). Default. |
+| `ONE` | `(1)` | When picked, only one side renders this; the other side picks a separate variant from the list (excluding `BOTH`-only entries). Use for asymmetric variants — a window on one side and a solid wall on the other. |
+| `EITHER` | `(1|2)` | The picker decides per-spawn via a deterministic seeded coin-flip — sometimes mirrors, sometimes pairs with a different variant. |
+
+Pick determinism is preserved on `(world seed, carriage index, kind ordinal)` — the same triple still produces the same pair of names regardless of side-mode mix, so already-rendered carriages don't change geometry on world reload.
+
+### Add — search sub-menu
+
+Clicking `Add` drills into a search panel. The search field is **inactive** until clicked; that's by design (the Add toolbar click only switches sub-screens, it doesn't grab the keyboard). Click the green `Search:` field to open a transparent typing capture; type to filter the candidate name pool live, then press Esc / Enter to release the camera and click a result. Names are pulled from `CarriagePartRegistry` for the current kind. Click `< Back` (left-side header chip) to return to the root panel without picking.
+
+### Toggle — turn the auto-open menu on/off
+
+The auto-open behaviour is per-player. Two ways to toggle:
+
+- **Editor menu** (`[` key) → `Part Variant Menu [ON/OFF]` row when standing in a carriages plot.
+- **Panel `X` button** — closes the panel and flips the same flag off.
+
+Re-enable from the editor menu. Default is ON.
+
+### Slash command
+
+```
+/dungeontrain editor partmenu <on|off>      # mirrors the toggle above
+/dungeontrain editor part add <variant> <kind> <name> [weight]   # weight defaults to 1 (v0.53.0)
+```
+
+### Storage — schema v2
+
+`<variant-id>.parts.json` entries are now `{ "name": "...", "weight": N, "sideMode": "..." }`. The `sideMode` field is omitted when it equals the default `BOTH`, so floor/roof entries and pre-existing wall/door variants stay clean:
+
+```json
+{
+  "schemaVersion": 2,
+  "floor": [ { "name": "wood", "weight": 1 } ],
+  "walls": [
+    { "name": "standard", "weight": 1 },
+    { "name": "windowed", "weight": 2, "sideMode": "one" }
+  ],
+  "roof":  [ { "name": "solid_roof", "weight": 1 } ],
+  "doors": [ { "name": "wooddoor", "weight": 1, "sideMode": "either" } ]
+}
+```
+
+Pre-existing v1 string entries still load (`"wood"` → `{ "wood", 1, BOTH }`); the file is rewritten in v2 form on the next save.
+
+### Files (v0.53.0)
+
+- `client/menu/parts/PartPositionMenu.java`, `…Renderer.java`, `…Raycast.java`, `…InputHandler.java`, `PartMenuSearchScreen.java` — client UI.
+- `editor/PartPositionMenuController.java` — server-side hover detection, sync packets, edit handling, per-player enable flag.
+- `net/PartAssignmentSyncPacket.java` (S2C), `PartAssignmentEditPacket.java` (C2S; ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_SIDE_MODE), `PartMenuTogglePacket.java` (C2S). Network protocol bumped 3 → 4.
+- `train/CarriagePartAssignment.java` — schema v2, `WeightedName(name, weight, sideMode)`, weighted `pickPerPlacement`.
+- `train/CarriagePartTemplate.java` — `placeAtPerPlacement` lets walls/doors stamp different names per side.
+- `client/menu/EditorMenuScreen.java` — adds the toggle row.
 
 ## Clear all blocks (v0.42.0)
 
