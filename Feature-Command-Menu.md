@@ -1,9 +1,10 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)
 
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — adds a [`Parts` editor branch](#parts-editor-branch-v0410) (synthetic status `Parts | <kind>:<name>` opens the same Save/All + New/Remove splits as carriages) and a transparent [`MenuTypingScreen`](#menutypingscreen-v0410) that suppresses vanilla keybindings while the user types a name into the menu.
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — adds a [`Clear` button](#clear--wipe-interior-blocks-v0420) to the editor menu (carriages / contents / parts) that wipes every interior block of the current plot to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template); Clear only mutates the world. The barrier cage survives, and contents-plot Clear preserves the carriage shell stamped as visual context.
+**[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — `New` now drills into a [source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, so authors can start an empty plot, copy what they're standing in, or copy the canonical baseline. After naming, the player is teleported into the new plot. Menu activation now [fires on mouse release, not press](#click-on-release-v0430) — a click that started off-target can be cancelled by sliding off before release.
 
 A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain` command tree. No need to type — walk up to a carriage plot, press **`X`**, and point-and-click through Save, Reset, New, Remove, DevMode, category switching, and train spawn/speed controls.
 
@@ -69,13 +70,11 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 | **New ‖ Remove** | 50 / 50 split. Only visible in the carriages and contents categories (the concept doesn't apply to tracks / pillars / tunnels / architecture). |
 | **< Back** | Returns to the main menu (MainMenu stays beneath EditorMenu in the navigation stack, so Back always has somewhere to go). |
 
-### New — duplicate the current model
+### New — pick a seed, then name (v0.43.0)
 
-1. Click **New**. The menu enters typing mode — letters, digits, and underscore are accepted (matches `CarriageVariant.NAME_PATTERN = [a-z0-9_]{1,32}`). ESC cancels, Enter submits.
-2. On submit the menu runs:
-   - `/dt editor new <typed_name> <current_model_id>` in the carriages category, or
-   - `/dt editor contents new <typed_name> <current_model_id>` in the contents category.
-3. The current model's contents are duplicated into a fresh plot registered under the typed id, and the menu closes. You can then teleport into the new plot to edit it.
+1. Click **New**. The menu drills into the [source picker](#new-source-picker-v0430): **Blank** / **Current** / **Standard** / `< Back`. Entries are conditionally hidden when not applicable (e.g. *Current* hides when the player isn't standing in a model).
+2. Click a source. The menu enters typing mode — letters, digits, and underscore are accepted (matches `CarriageVariant.NAME_PATTERN = [a-z0-9_]{1,32}`). ESC cancels, Enter submits.
+3. On submit the server registers the new model, allocates a plot, stamps it according to the chosen seed, saves the template, and **teleports the player into the new plot** ready to edit. No need to manually `enter` after creation.
 
 ### Remove — delete the current model
 
@@ -102,10 +101,10 @@ When the player stands inside a [carriage part plot](Feature-Carriage-Editor#car
 | Entry | Action |
 |---|---|
 | **Save ‖ All** | Left runs `/dt editor part save` (position-aware). Right runs `/dt editor part save all` (iterates every registered `(kind, name)` plot). |
-| **New ‖ Remove** | Left enters typing mode for a fresh part name, then runs `/dt editor part enter <kind> <typed>` against the current plot's kind. The new part is registered immediately so the HUD synthesises status before the first save (the editor mode survives the New action). Right deletes the `.nbt`, the variants sidecar, and unregisters the name. |
+| **New ‖ Remove** | Left drills into the [v0.43.0 source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, then runs `/dt editor part new <kind> <source> <typed>`. The new part is registered immediately and the player is teleported into its plot, ready to edit. Right deletes the `.nbt`, the variants sidecar, and unregisters the name. |
 | **Reset** | Re-stamps the current part plot from the saved template — same semantics as carriage Reset. |
 
-The TypeArg used for the parts `New` button uses the 3-arg constructor with no command suffix, so the typed name lands as the second positional of `/dt editor part enter <kind> <typed>` rather than being appended after a default. This is what differentiates parts from carriages, where `New` runs `/dt editor new <typed> <source>` with the source as a default suffix.
+The picker drills into a `NewSourcePickerScreen` parameterised with the parts category and the current plot's kind, so the same UI handles all three categories with kind-aware availability gating.
 
 ## MenuTypingScreen (v0.41.0)
 
@@ -135,13 +134,50 @@ The contents-plot behaviour is the important one: contents plots stamp a carriag
 
 The button is omitted in tracks / pillars / tunnels / architecture — those categories have no per-model id from the menu's perspective. See the [editor wiki page](Feature-Carriage-Editor#clear-all-blocks-v0420) for the full reset-vs-clear comparison and the underlying command.
 
+## New source picker (v0.43.0)
+
+Before v0.43.0 the **New** button jumped straight into typing mode and silently duplicated whichever model the player was standing in. Authors who wanted an empty plot, or a copy of the canonical baseline, had no UI to ask for it — they had to either edit the duplicate down to nothing or use the underlying command tree directly.
+
+The button now drills into a [`NewSourcePickerScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/NewSourcePickerScreen.java) with three options:
+
+| Option | Seed | Notes |
+|---|---|---|
+| **Blank** | Empty plot — no NBT stamped (parts get the existing stone-brick starter so the floor is visible) | Always available |
+| **Current** | Copy of whatever model the player is currently standing in | Hidden when the player is not in a model. For parts, also hidden if the current plot's kind doesn't match (e.g. opening *New floor* while standing in a `walls` plot) |
+| **Standard** | Copy of the canonical baseline — for carriages / contents the literal `standard` / `default`; for parts the part literally named `standard`, falling back to the first registered name for the kind | Hidden for kinds with no registered fallback (e.g. roof on a fresh install with no bundled NBT) |
+
+After picking a source the menu enters typing mode for the new id. On submit the server runs one of:
+
+```
+/dt editor new <name> <source>
+/dt editor contents new <name> <source>
+/dt editor part new <kind> <source> <name>
+```
+
+where `<source>` is the literal token `blank` / `current` / `standard` (parts) or `blank` plus an existing variant id (carriages / contents — the picker passes the chosen variant for *Current* / *Standard*).
+
+The player is then teleported into the new plot. For carriages / contents this is a fresh call to `CarriageEditor.enter` / `CarriageContentsEditor.enter` after the duplicate completes; for parts it's wrapped into the same `CarriagePartEditor.createFrom` call that does the registration and stamping.
+
+## Click on release (v0.43.0)
+
+Menu activation now fires on **mouse release**, not press. Before v0.43.0 the `InputEvent.InteractionKeyMappingTriggered` handler activated the hovered entry the moment a click was consumed — so a press that started off the menu (e.g. a quick jab at empty world) would activate whichever entry was under the crosshair on the next frame. There was no way to cancel a click once started.
+
+The new flow:
+
+1. **Press** while menu open → `onInteraction` cancels the vanilla swing/use animation and sets `pressArmed = true`. Nothing else happens.
+2. **Release** while menu open → `onMouseButton(MouseButton.Pre)` activates the hovered entry only if `pressArmed` was true. The flag is cleared either way.
+
+Releases without a prior in-menu press (menu opened mid-click, drag started outside the menu) are ignored. The handler also clears `pressArmed` when the menu closes, so a press-then-close-then-release sequence can't accidentally activate the next time the menu opens.
+
+Practical effect: the user can mouse-down on an entry, slide off the menu while still holding the button, and release to cancel — the same affordance every desktop button has had since the 80s but missing from the in-world menu until now.
+
 ---
 
 ## Mining protection
 
 While the menu is open:
 
-- All interaction keymaps (attack / use / pick-block) fire `InputEvent.InteractionKeyMappingTriggered`, which is cancelled at the top before the world interaction runs.
+- All interaction keymaps (attack / use / pick-block) fire `InputEvent.InteractionKeyMappingTriggered`, which is cancelled at the top before the world interaction runs. Since v0.43.0 this handler **only** cancels and arms the press flag — activation is deferred to mouse release (see [Click on release](#click-on-release-v0430)).
 - `PlayerInteractEvent.LeftClickBlock`, `RightClickBlock`, and `RightClickItem` are also cancelled at `EventPriority.HIGHEST` as a belt-and-braces guard.
 - Each render frame overwrites `Minecraft.hitResult` with a `BlockHitResult.miss(...)` so continuous mining (which reads `hitResult` each tick) finds no target.
 - Each tick calls `mc.gameMode.stopDestroyBlock()` to cancel any accumulated destroy progress.

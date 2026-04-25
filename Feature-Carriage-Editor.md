@@ -10,6 +10,7 @@
 **[v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)** — [PR #54](https://github.com/bh679/dungeon-train-mc/pull/54) — bounds cage now rendered in **bedrock** instead of invisible barrier blocks. Authors can see the plot edges at a glance in any game mode; survival players still can't break out of it. Applies to every editor (carriage / carriage contents / track / pillar / tunnel).
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — [carriage parts overlay composition](#carriage-parts-overlay-composition-v0410): four reusable part kinds (FLOOR / WALLS / ROOF / DOORS) authored as their own NBT templates and overlaid on top of the monolithic carriage NBT at spawn time. A `<id>.parts.json` sidecar declares per-kind candidate names; spawn picks one deterministically per-carriage so a single variant can render differently from car to car. Parts get their own 2D plot grid in the Carriages category (kind on Z, name on X), shift-click variant authoring per `(kind, name)`, particle outlines + icon HUD on hover, and a `Save / All` + `New / Remove` editor menu split. A new transparent `MenuTypingScreen` opens during the menu's typing mode so movement and hotbar keys pause until the user submits or cancels. Variants without a `parts.json` sidecar render exactly as before — fully opt-in.
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — [Clear button + `/dt editor clear`](#clear-all-blocks-v0420): one-click destructive action in the editor menu that wipes every interior block of the plot the player is standing in to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template file) — `Clear` only mutates the world, leaving the saved template untouched, so the author can rebuild from a clean slab without re-registering the model. Works in carriages, contents, and parts plots; the barrier cage survives so the player keeps editing in place, and contents-plot Clear preserves the carriage shell stamped as visual context.
+**[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — [New source picker + teleport-on-create](#new-source-picker-v0430): clicking `New` in the editor menu now drills into a Blank / Current / Standard chooser before naming. Blank registers an empty plot (no NBT stamped), Current copies whatever model the player is standing in, Standard copies the canonical baseline. Applies to carriages, contents, and parts. After naming, the player is automatically teleported into the new plot — no manual `enter` step. New command grammar: `/dt editor part new <kind> <source> <name>`; `/dt editor new <name> blank` and `/dt editor contents new <name> blank` accept the literal `blank` source token.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -455,6 +456,51 @@ Detection mirrors `/dt save` priority: parts plot first (via `CarriagePartEditor
 - [`EditorMenuScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/EditorMenuScreen.java) — `clearEntryFor(category, model)` helper paralleling `newEntryFor` / `removeEntryFor`; wired into the parts branch (between `Save / All` and `New / Remove`) and the default branch (between `Reset` and `New / Remove`).
 
 Reuses the existing public `eraseAt` helpers on [`CarriageTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java), [`CarriageContentsTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsTemplate.java), and [`CarriagePartTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartTemplate.java) — no new abstractions added to the editor classes.
+
+## New source picker (v0.43.0)
+
+Before v0.43.0, clicking `New` in the editor menu jumped straight into typing mode and silently duplicated whichever model the player was standing in (parts seeded with a stone-brick stub; carriages and contents copied current-or-fallback). There was no UI to ask for an empty plot or a copy of the canonical baseline — authors had to use the underlying command tree directly or edit a duplicate down to nothing.
+
+The button now drills into a [`NewSourcePickerScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/NewSourcePickerScreen.java) before the typing prompt, and after the new model is created the player is teleported into its plot ready to edit.
+
+### The three sources
+
+| Source | Carriage / Contents | Part |
+|---|---|---|
+| **Blank** | Register the variant + allocate a plot, no NBT stamped | Allocate the plot, stamp the existing stone-brick starter so the floor is visible |
+| **Current** | Copy of whatever model the player is standing in (Current is hidden when not in any model) | Copy of the part the player is standing in; hidden when the kind doesn't match (e.g. *New floor* picker hides Current while standing in a `walls` plot) |
+| **Standard** | Copy of the literal `standard` carriage / `default` contents | Copy of the part literally named `standard` for the kind, falling back to the first registered name. Hidden if the kind has no registered fallback (e.g. roof on a fresh install with no bundled NBT) |
+
+### Command grammar (v0.43.0)
+
+The picker resolves to one of these commands. Each accepts the source token directly so the same flow can be scripted from chat:
+
+```
+/dt editor new <name> blank          # carriage — blank plot, no stamp
+/dt editor new <name> <variant_id>   # carriage — duplicate <variant_id>
+/dt editor contents new <name> blank
+/dt editor contents new <name> <contents_id>
+/dt editor part new <kind> <source> <name>   # source ∈ {blank, current, standard}
+```
+
+For carriages and contents, *Current* / *Standard* are passed as the existing model id (`<variant_id>` / `<contents_id>`) — the picker resolves the literal source to the correct id client-side. For parts the source is passed as the literal token because the part picker also handles kind-aware fallback for *Standard*.
+
+### Teleport on create
+
+After the new model is registered and stamped:
+
+- **Carriages** — `runNew` / `runNewBlank` calls `CarriageEditor.duplicate` (or `createBlank`) followed by `CarriageEditor.enter(player, target)`. Same return-position bookkeeping as a plain `editor enter`.
+- **Contents** — `runContentsNew` / `runContentsNewBlank` calls `CarriageContentsEditor.duplicate` (or `createBlank`) followed by `CarriageContentsEditor.enter(player, target, null)`. Default shell stamped for context.
+- **Parts** — `CarriagePartEditor.createFrom` does the registration, plot allocation, seed stamping, save, and teleport in a single call. Mirrors the `enter` verb's session bookkeeping so the editor mode survives.
+
+### Files (v0.43.0)
+
+- [`NewSourcePickerScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/NewSourcePickerScreen.java) (new) — three-option picker with conditional Current / Standard visibility. Constructor takes `(category, kind?, currentModel?)`; `entries()` returns Blank + (Current if applicable) + Standard + Back.
+- [`EditorMenuScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/EditorMenuScreen.java) — `New` becomes a `DrillIn` to the picker for parts / carriages / contents.
+- [`CarriagePartEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartEditor.java) — `NewSource` enum + `createFrom(player, kind, source, name)` (allocates plot, stamps seed, saves, teleports). Private `resolveStandardName(kind)` prefers `standard`, falls back to first registered name.
+- [`CarriageEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageEditor.java) — `createBlank(player, target)` (no NBT stamp, plot ready for build-from-scratch).
+- [`CarriageContentsEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsEditor.java) — `createBlank(player, target)` (default shell only, no contents).
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `editor part new <kind> <source> <name>` subcommand; `runNewBlank` / `runContentsNewBlank` for the `blank` token; teleport calls added to `runNew` / `runContentsNew` after duplicate.
 
 ## Storage — three-tier loader (v0.25.0)
 
