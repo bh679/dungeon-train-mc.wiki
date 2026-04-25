@@ -9,6 +9,7 @@
 **[v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0)** — [PR #46](https://github.com/bh679/dungeon-train-mc/pull/46) — [editor categories + /dt alias + status HUD + unified /save /reset](#editor-categories--dt-alias--status-hud-v0360): group the carriage / pillar / tunnel / track editors into **Carriages** / **Tracks** / **Architecture** (coming soon), shorten every `/dungeontrain` command to `/dt`, show a top-centre `Editor: <Category> / <Model>` bar (with a yellow `[DEV]` badge while devmode is on), and add context-aware `/dt save [default]` / `/dt save all [default]` / `/dt reset [default]` that dispatch to whichever plot the player is standing in.
 **[v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)** — [PR #54](https://github.com/bh679/dungeon-train-mc/pull/54) — bounds cage now rendered in **bedrock** instead of invisible barrier blocks. Authors can see the plot edges at a glance in any game mode; survival players still can't break out of it. Applies to every editor (carriage / carriage contents / track / pillar / tunnel).
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — [carriage parts overlay composition](#carriage-parts-overlay-composition-v0410): four reusable part kinds (FLOOR / WALLS / ROOF / DOORS) authored as their own NBT templates and overlaid on top of the monolithic carriage NBT at spawn time. A `<id>.parts.json` sidecar declares per-kind candidate names; spawn picks one deterministically per-carriage so a single variant can render differently from car to car. Parts get their own 2D plot grid in the Carriages category (kind on Z, name on X), shift-click variant authoring per `(kind, name)`, particle outlines + icon HUD on hover, and a `Save / All` + `New / Remove` editor menu split. A new transparent `MenuTypingScreen` opens during the menu's typing mode so movement and hotbar keys pause until the user submits or cancels. Variants without a `parts.json` sidecar render exactly as before — fully opt-in.
+**[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — [Clear button + `/dt editor clear`](#clear-all-blocks-v0420): one-click destructive action in the editor menu that wipes every interior block of the plot the player is standing in to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template file) — `Clear` only mutates the world, leaving the saved template untouched, so the author can rebuild from a clean slab without re-registering the model. Works in carriages, contents, and parts plots; the barrier cage survives so the player keeps editing in place, and contents-plot Clear preserves the carriage shell stamped as visual context.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -403,6 +404,57 @@ Empty / blank carriages — the historical "monolithic NBT was 93 bytes" failure
 - **Variant authoring on contents / pillars / tunnels / tracks still falls through to vanilla placement** — only carriage and part plots support shift-click variant blocks. A shift-right-click in any other plot lands a real block which gets captured on `save`.
 - **Per-kind X-stride math assumes default dims.** At max dims (32×24×32) some part-grid plots can visually overlap their neighbours' bedrock cages. The underlying file-backed templates are unaffected — it's a UX glitch, not save-state corruption.
 - **No `roof/` NBTs bundled.** Authors must `enter roof <name>` to seed a fresh one; there's no shipped starter.
+
+## Clear all blocks (v0.42.0)
+
+A `Clear` button in the in-world editor menu wipes every interior block of the plot the player is standing in to air, without touching the on-disk template. Built for the case where an author wants to start a model over from scratch — manually breaking every block of a 9×7×7 carriage is tedious, and `Reset` can't be used because it deletes the file rather than just the geometry.
+
+### Reset vs Clear
+
+| Action | World blocks | On-disk template | Registry entry |
+|---|---|---|---|
+| **Reset** | Re-stamped from disk (or fallback if no file) | Deleted | Unregistered for customs; built-ins revert to fallback |
+| **Clear** | Wiped to air | **Untouched** | **Untouched** |
+
+After Clear, the player can rebuild and `Save` normally — the saved template captures the new geometry. If the player exits without saving, re-entering re-stamps the unchanged on-disk template, so Clear is effectively a non-persistent "scratch the world only" action.
+
+### Confirmation gate
+
+Clear is destructive, so the menu drills into a `ConfirmScreen` titled `Clear all blocks in '<model>'?` with `Yes, confirm` / `Cancel` — same pattern as `Remove`. A misclick does nothing.
+
+### What survives the wipe
+
+- **Barrier cage** — the bedrock outline (1 block outside the footprint) stays put. The player keeps editing in place inside the cage.
+- **Player position** — no teleport, no return-position update.
+- **Saved template file** — unchanged on disk until the player explicitly hits `Save`.
+- **Contents-plot shell** — when standing in a contents plot (which stamps a carriage shell as visual context around the editable interior), Clear only wipes the interior decoration. The floor, walls, ceiling stay so the author keeps building inside the same shell. Implemented by calling `CarriageContentsTemplate.eraseAt` only — that helper iterates `interiorOrigin` / `interiorSize`, not the full plot.
+
+### Scope — carriages, contents, parts
+
+The Clear button is shown in the editor menu only for the categories whose models have a single addressable id and where authoring-from-scratch is meaningful: **carriages**, **contents**, and **parts**. Tracks / pillars / tunnels / architecture intentionally don't show the button — they have no per-model id from the menu's perspective. Use the existing per-editor `reset` commands if you need to wipe those.
+
+| Category | World blocks erased | What's preserved |
+|---|---|---|
+| Carriages | Whole carriage interior (`length × height × width`) | Bedrock cage |
+| Contents | Interior volume only (`length-2 × height-2 × width-2`) | Bedrock cage + carriage shell context |
+| Parts | Part footprint per kind (FLOOR / WALLS / ROOF / DOORS dims) | Bedrock cage |
+
+### `/dt editor clear` command
+
+The menu drills into a single server command that does the actual erase. It can be invoked directly without the menu:
+
+```
+/dt editor clear         # wipes the plot the player is standing in
+```
+
+Detection mirrors `/dt save` priority: parts plot first (via `CarriagePartEditor.plotContaining`), then contents (via `CarriageContentsEditor.plotContaining`), then carriage (via `CarriageEditor.plotContaining`). Outside any plot, the command fails with `editor clear: stand inside a carriage / contents / parts plot first.`
+
+### Files (v0.42.0)
+
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `clear` literal registered as a sibling of `reset` / `new`; new `runClear(CommandSourceStack)` method dispatches to the matching template's `eraseAt` based on which plot the player is standing in.
+- [`EditorMenuScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/EditorMenuScreen.java) — `clearEntryFor(category, model)` helper paralleling `newEntryFor` / `removeEntryFor`; wired into the parts branch (between `Save / All` and `New / Remove`) and the default branch (between `Reset` and `New / Remove`).
+
+Reuses the existing public `eraseAt` helpers on [`CarriageTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java), [`CarriageContentsTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsTemplate.java), and [`CarriagePartTemplate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartTemplate.java) — no new abstractions added to the editor classes.
 
 ## Storage — three-tier loader (v0.25.0)
 

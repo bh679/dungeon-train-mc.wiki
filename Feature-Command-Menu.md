@@ -1,8 +1,9 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)
 
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — adds a [`Parts` editor branch](#parts-editor-branch-v0410) (synthetic status `Parts | <kind>:<name>` opens the same Save/All + New/Remove splits as carriages) and a transparent [`MenuTypingScreen`](#menutypingscreen-v0410) that suppresses vanilla keybindings while the user types a name into the menu.
+**[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — adds a [`Clear` button](#clear--wipe-interior-blocks-v0420) to the editor menu (carriages / contents / parts) that wipes every interior block of the current plot to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template); Clear only mutates the world. The barrier cage survives, and contents-plot Clear preserves the carriage shell stamped as visual context.
 
 A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain` command tree. No need to type — walk up to a carriage plot, press **`X`**, and point-and-click through Save, Reset, New, Remove, DevMode, category switching, and train spawn/speed controls.
 
@@ -64,6 +65,7 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 | **Enter ▸** | Category picker: Tracks, Carriages, Contents (see [Contents category](#contents-as-a-category) below). |
 | **Save ‖ All** | 80 / 20 split. Left runs `/dt save` (current plot). Right runs `/dt save all` (every plot in the current category). |
 | **Reset** | Runs `/dt reset` — re-stamps the current plot from the saved template (discards unsaved edits). |
+| **Clear** (v0.42.0) | Drills into a confirmation, then runs `/dt editor clear` — wipes every interior block of the current plot to air without touching the on-disk template. Only visible in carriages / contents / parts. See [Clear — wipe interior blocks](#clear--wipe-interior-blocks-v0420). |
 | **New ‖ Remove** | 50 / 50 split. Only visible in the carriages and contents categories (the concept doesn't apply to tracks / pillars / tunnels / architecture). |
 | **< Back** | Returns to the main menu (MainMenu stays beneath EditorMenu in the navigation stack, so Back always has somewhere to go). |
 
@@ -116,6 +118,22 @@ Vanilla suspends `KeyMapping.consumeClick()` whenever any `Screen` is open, so o
 `CommandMenuToggleHandler` exempts `MenuTypingScreen` from its auto-close-on-any-screen-opens guard, so opening it doesn't dismiss the worldspace panel — the panel stays visible behind the (transparent) screen for the duration of typing.
 
 `CommandMenuInputHandler.onKey` early-returns when any `Screen` is up so keystrokes don't double-process: with the screen captured, vanilla's `keyPressed` / `charTyped` go to `MenuTypingScreen` only, and the Forge `InputEvent.Key` handler stops trying to drive the buffer in parallel.
+
+## Clear — wipe interior blocks (v0.42.0)
+
+A `Clear` button in the editor menu wipes every interior block of the plot the player is standing in to air, without touching the on-disk template. Useful when an author wants to start a model over from scratch — manually breaking every block of a 9×7×7 carriage is tedious, and `Reset` can't be used because it deletes the template file rather than just the world geometry.
+
+The button drills into a `ConfirmScreen` titled `Clear all blocks in '<model>'?` (`Yes, confirm` / `Cancel`) — same gating as `Remove` so a misclick does nothing. On confirm the menu closes and the server runs `/dt editor clear`, which dispatches based on which plot the player is in:
+
+| Plot | What's erased | What's preserved |
+|---|---|---|
+| Carriage | Whole footprint (`length × height × width`) | Bedrock cage |
+| Contents | Interior volume only (`length-2 × height-2 × width-2`) | Bedrock cage + carriage shell context |
+| Part | Part footprint per kind (FLOOR / WALLS / ROOF / DOORS) | Bedrock cage |
+
+The contents-plot behaviour is the important one: contents plots stamp a carriage shell as visual context around the editable interior, so Clear has to be interior-only — the floor, walls, ceiling stay so the author keeps building inside the same shell. This is delegated to [`CarriageContentsTemplate.eraseAt`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsTemplate.java), which iterates `interiorOrigin` / `interiorSize`, not the full plot.
+
+The button is omitted in tracks / pillars / tunnels / architecture — those categories have no per-model id from the menu's perspective. See the [editor wiki page](Feature-Carriage-Editor#clear-all-blocks-v0420) for the full reset-vs-clear comparison and the underlying command.
 
 ---
 
