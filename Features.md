@@ -76,11 +76,19 @@ Per-variant integer weights (0..100) bias the seeded random carriage pick in `RA
 
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
-**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: v0.38.1
+**Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
 
-A 5-wide stone-brick bridge deck with two east-west rails auto-generates in world space below every Dungeon Train, with stone-brick pillars descending to solid terrain wherever the bed floats over air, water, or forest canopy. Tall pillars get wider spacing and thickness so deep terrain reads as a viaduct instead of toothpicks. v0.30.0 splits pillars into three editable `StructureTemplate` sections — top cap, repeating middle, ground base — each designable across the full track width via `/dungeontrain editor pillar enter <section>`. v0.33.0 makes the **bed + rail rows** editable too — a 4×2×W tile authored via `/dungeontrain editor track enter` that tiles every 4 blocks along the train axis, plus a `clearBlocksAhead` floor clamp so the authored rail layer can't be destroyed by VS-AABB float precision. v0.38.0 adds **stair adjuncts** — a fourth editable template (`PillarAdjunct.STAIRS`, 3×8×3) that spawns alongside roughly every 40 blocks of track, alternating +Z / −Z sides via `Mirror.LEFT_RIGHT`; authored under the same `/dungeontrain editor pillar` subtree (`enter stairs`). Placed blocks are plain world state, so the bridge stays behind the train forever.
+A 5-wide stone-brick bridge deck with two east-west rails auto-generates in world space below every Dungeon Train, with stone-brick pillars descending to solid terrain wherever the bed floats over air, water, or forest canopy. Tall pillars get wider spacing and thickness so deep terrain reads as a viaduct instead of toothpicks. v0.30.0 splits pillars into three editable `StructureTemplate` sections — top cap, repeating middle, ground base — each designable across the full track width via `/dungeontrain editor pillar enter <section>`. v0.33.0 makes the **bed + rail rows** editable too — a 4×2×W tile authored via `/dungeontrain editor track enter` that tiles every 4 blocks along the train axis, plus a `clearBlocksAhead` floor clamp so the authored rail layer can't be destroyed by VS-AABB float precision. v0.38.0 adds **stair adjuncts** — a fourth editable template (`PillarAdjunct.STAIRS`, 3×8×3) that spawns alongside roughly every 40 blocks of track, alternating +Z / −Z sides via `Mirror.LEFT_RIGHT`; authored under the same `/dungeontrain editor pillar` subtree (`enter stairs`). v0.46.0 brings every track-side template — track tile, all 3 pillar sections, stairs, and both tunnel kinds — full **variant parity with carriages**: multiple named NBTs per kind, weighted random pick per instance, per-block randomization sidecars, and a unified 5-block-gap editor grid. Placed blocks are plain world state, so the bridge stays behind the train forever.
 
 → [Read more](Feature-Track-Generation)
+
+## [Track-side template variants](Feature-Track-Variants)
+
+**Since:** [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
+
+Every track-side template (track tile, pillar TOP/MID/BOT, stairs adjunct, tunnel SECTION/PORTAL) supports the same two layers of authorable variation that carriages do: **multiple named NBTs per kind** with weighted random pick per instance, and **per-block randomization sidecars** (`*.variants.json`) for shift-right-click cell-level randomization. Editor plots laid out on a unified 5-block-gap grid — track-side row at `Z=74`, variants along `+Z` per kind, pillar parts and tunnel kinds stacked on `+Y`. New `/dungeontrain editor tracks new <kind> <name>` clones the variant the player is currently on; `/tracks reset <kind>` deletes it. Legacy single-file paths (`pillars/pillar_*.nbt`, `tunnels/section.nbt`, etc.) auto-migrate to `<kind>/default.nbt` on first server start.
+
+→ [Read more](Feature-Track-Variants)
 
 ## [In-world command menu](Feature-Command-Menu)
 
@@ -92,9 +100,9 @@ A worldspace point-and-click menu toggled by the `X` key that mirrors a curated 
 
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
-**Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.29.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.29.0)
+**Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
 
-Wherever the train's corridor runs through thick enough rock or dirt, a full stone-brick tunnel auto-generates: walls, arched roof, floor extension, stepped pyramid portals at each entrance/exit, a 20-block open-trench approach on the outside so portals frame against sky, and sea-lantern wall lamps every 10 blocks. v0.29.0 turns the tunnel geometry into **editable NBT templates** — `/dungeontrain editor enter tunnel_section|tunnel_portal` lets you redesign the section + portal models in-world the same way you already customise carriages; the v0.23.0 procedural paint remains as the fallback.
+Wherever the train's corridor runs through thick enough rock or dirt, a full stone-brick tunnel auto-generates: walls, arched roof, floor extension, stepped pyramid portals at each entrance/exit, a 20-block open-trench approach on the outside so portals frame against sky, and sea-lantern wall lamps every 10 blocks. v0.29.0 turns the tunnel geometry into **editable NBT templates** — `/dungeontrain editor enter tunnel_section|tunnel_portal` lets you redesign the section + portal models in-world the same way you already customise carriages; the v0.23.0 procedural paint remains as the fallback. v0.46.0 brings tunnels into the [unified track-side variant system](Feature-Track-Variants) — both section and portal support multiple named NBTs with weighted random pick per tunnel.
 
 → [Read more](Feature-Tunnel-Generation)
 

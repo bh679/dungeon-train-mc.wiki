@@ -1,0 +1,109 @@
+# Track-side template variants
+
+**Since:** [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0) — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60)
+
+Every track-side template — the open-air track tile, the three pillar sections (top / middle / bottom), the stairs adjunct, and the two tunnel kinds (section / portal) — supports **two layers of authorable variation** that mirror the carriage system:
+
+1. **Multiple named NBT templates per kind.** Each kind has a `default` plus any number of authored named variants (`stone`, `cracked`, `mossy`, …). The generator picks one weighted-random per instance, deterministically seeded on `(worldSeed, instanceIndex, kind.id().hashCode())` so re-walking the same chunks always picks the same variants.
+2. **Per-block randomization sidecars.** Each named NBT can have a `<name>.variants.json` sibling that maps local positions to candidate `BlockState` lists; the generator picks one per cell with the same deterministic seed. Shift-right-click in the editor authors entries directly.
+
+| Track-side kind | NBT path | Footprint |
+|---|---|---|
+| `tile` | `tracks/<name>.nbt` | `4 × 2 × dims.width()` |
+| `pillar_top` | `pillars/top/<name>.nbt` | `1 × 4 × dims.width()` |
+| `pillar_middle` | `pillars/middle/<name>.nbt` | `1 × 1 × dims.width()` |
+| `pillar_bottom` | `pillars/bottom/<name>.nbt` | `1 × 3 × dims.width()` |
+| `adjunct_stairs` | `pillars/adjunct_stairs/<name>.nbt` | `3 × 8 × 3` |
+| `tunnel_section` | `tunnels/section/<name>.nbt` | `10 × 14 × 13` |
+| `tunnel_portal` | `tunnels/portal/<name>.nbt` | `10 × 14 × 13` |
+
+## Editor layout
+
+All editor plots sit at `Y = 250+` and follow a uniform **5-block gap** rule (`EditorLayout.GAP = 5`). Plots are arranged on a single grid:
+
+| Axis | Role |
+|---|---|
+| **+X** | Categories: track tile column at `X=0`, tunnels at `X=9`, stairs at `X=24`, pillars at `X=32`. |
+| **+Y** | Within a category, sub-kinds stack vertically. Tunnels: SECTION at `Y=250`, PORTAL at `Y=269`. Pillars: BOTTOM at `Y=250`, MIDDLE at `Y=258`, TOP at `Y=264`. |
+| **+Z** | Variants of one kind/sub-kind lay out side-by-side. `default` sits at the kind's baseline `Z`; subsequent named variants step by `footprint.z + 5`. The track-side row baseline is `Z = 2 × MAX_WIDTH + 2 × GAP = 74` so it clears the carriage row (`Z=0..31`) and the contents row (`Z=37..68`) at any carriage width. |
+
+The carriage and contents rows now also use the 5-block gap (step `= dims.length() + 5`), replacing the previous fixed step of 20.
+
+## HUD
+
+The status overlay shows the kind and variant name of whatever plot the player is standing on:
+
+- Track tile → `Tracks / track / default`
+- Pillar bottom → `Tracks / pillar / bottom / stone`
+- Tunnel portal → `Tracks / tunnel / portal / default`
+- Stairs adjunct → `Tracks / adjunct / stairs / default`
+
+Weight line works for every track-side kind (reads `TrackVariantWeights.weightFor(kind, name)`); shift-right-click adds per-block variants in any track-side plot, same end-rod outline particles + hover candidates as the carriage editor.
+
+## Authoring flow
+
+```
+/dungeontrain editor tracks                            # walk the whole grid
+/dungeontrain editor tracks new pillar_top stone       # clone the variant you're standing on as "stone"
+... build ...
+/dungeontrain save                                     # writes through the (kind, name) you're standing on
+/dungeontrain editor tracks reset pillar_top           # deletes the variant you're standing on (errors on default)
+```
+
+`/dungeontrain editor tracks new <kind> <name>` clones whatever variant the player is currently on (defaults to `default` if they're outside any plot) and teleports them to the new plot at the next `+Z` slot.
+
+## Runtime
+
+Each track-side generator picks a registry-weighted name per instance and applies the per-block sidecar after stamping:
+
+| Generator | Instance index | Sidecar pass |
+|---|---|---|
+| `TrackGenerator.placeTrackColumn` | `floorDiv(worldX, TILE_LENGTH)` | Inline — sidecar resolved before `setBlockSilent` |
+| `TrackGenerator.placePillarSlice` | `worldX` of the pillar centerline | Inline per cell in `stampSliceCell` |
+| `TrackGenerator.placeStairsBesidePillar` | `centerX` of the anchoring pillar | Post-pass after `placeInWorld`; LEFT_RIGHT mirror handled |
+| `TunnelTemplate.applyTunnelSidecar` | Tunnel section's origin `X` | Post-pass after `placeInWorld`; FRONT_BACK mirror handled for exit portals |
+
+Block-entity NBT round-trips through the variants v2 format: chests / signs / banners with content survive the variant pick.
+
+## Storage
+
+| Tier | Location | Written by |
+|---|---|---|
+| 1 — per-install override | `config/dungeontrain/<kind subdir>/<name>.nbt` | `/dungeontrain save` while standing on the plot |
+| 2 — bundled mod default | `/data/dungeontrain/<kind subdir>/<name>.nbt` inside the jar | `/save` while `devmode on`, or `/promote` |
+| 3 — fallback | Hardcoded palette per kind (or no-op for adjuncts/tunnels) | Implicit — empty registry resolves to `default` only |
+
+Per-kind weights live in `config/dungeontrain/<kind subdir>/weights.json` (same flat schema as carriage weights). Missing or empty = uniform pick across the kind's registered names.
+
+## Migration
+
+On first server start after upgrading to v0.46.0, `TrackVariantStore.migrateLegacyPaths()` moves any pre-existing single-file overrides into the new `<kind>/default.nbt` layout:
+
+| Legacy path | New path |
+|---|---|
+| `tracks/track.nbt` | `tracks/default.nbt` |
+| `pillars/pillar_top.nbt` | `pillars/top/default.nbt` |
+| `pillars/pillar_middle.nbt` | `pillars/middle/default.nbt` |
+| `pillars/pillar_bottom.nbt` | `pillars/bottom/default.nbt` |
+| `pillars/adjunct_stairs.nbt` | `pillars/adjunct_stairs/default.nbt` |
+| `tunnels/section.nbt` | `tunnels/section/default.nbt` |
+| `tunnels/portal.nbt` | `tunnels/portal/default.nbt` |
+
+Idempotent — runs every server start, no-ops once migration is complete. The bundled NBTs were renamed to match in the same release.
+
+## Files
+
+- [`TrackKind.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackKind.java) — enum of the seven track-side kinds with footprint + subdir helpers
+- [`TrackVariantRegistry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackVariantRegistry.java) — per-kind name set, server-start scan, weighted seeded `pickName(kind, worldSeed, tileIndex)`
+- [`TrackVariantWeights.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackVariantWeights.java) — per-kind `weights.json` loader with bundled + config tier merge
+- [`TrackVariantStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackVariantStore.java) — three-tier NBT store keyed on `(kind, name)` plus `migrateLegacyPaths()`
+- [`TrackVariantBlocks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackVariantBlocks.java) — per-`(kind, name)` `*.variants.json` sidecar; uses `VariantState` (BlockState + BE NBT) so authored chests/signs/banners round-trip
+- [`TrackSidePlots.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackSidePlots.java) — single source of truth for the track-side editor layout (`X` columns, `Y` stack, `+Z` variant strides)
+- [`EditorLayout.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorLayout.java) — shared `GAP = 5` constant for every editor
+- [`TrackEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TrackEditor.java), [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java), [`TunnelEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelEditor.java) — multi-plot editors that iterate the kind's registered names
+
+## Known limitations
+
+- **Stairs adjunct has no Y-stack with pillars** — adjunct stairs lives at its own `X = 24` column rather than under any pillar section. The editor menu's New / Remove buttons therefore only surface for the player's current plot kind; switching between adjunct and pillar parts requires walking to the other column.
+- **Plot positions shifted from earlier preview builds.** If you tested a 0.41.x preview, old plot positions at `Z = 0` are left as orphan blocks at the prior locations — the new layout doesn't auto-clean them. Use `/fill` to wipe if they bother you.
+- **Variants picked independently per pillar section.** Themed pillars (matching `top` + `middle` + `bottom` names) are out of scope — authors who want a coherent look bias all three kinds' weights toward the same dominant name.
