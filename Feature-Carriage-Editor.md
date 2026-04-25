@@ -11,6 +11,7 @@
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — [carriage parts overlay composition](#carriage-parts-overlay-composition-v0410): four reusable part kinds (FLOOR / WALLS / ROOF / DOORS) authored as their own NBT templates and overlaid on top of the monolithic carriage NBT at spawn time. A `<id>.parts.json` sidecar declares per-kind candidate names; spawn picks one deterministically per-carriage so a single variant can render differently from car to car. Parts get their own 2D plot grid in the Carriages category (kind on Z, name on X), shift-click variant authoring per `(kind, name)`, particle outlines + icon HUD on hover, and a `Save / All` + `New / Remove` editor menu split. A new transparent `MenuTypingScreen` opens during the menu's typing mode so movement and hotbar keys pause until the user submits or cancels. Variants without a `parts.json` sidecar render exactly as before — fully opt-in.
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — [Clear button + `/dt editor clear`](#clear-all-blocks-v0420): one-click destructive action in the editor menu that wipes every interior block of the plot the player is standing in to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template file) — `Clear` only mutates the world, leaving the saved template untouched, so the author can rebuild from a clean slab without re-registering the model. Works in carriages, contents, and parts plots; the barrier cage survives so the player keeps editing in place, and contents-plot Clear preserves the carriage shell stamped as visual context.
 **[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — [New source picker + teleport-on-create](#new-source-picker-v0430): clicking `New` in the editor menu now drills into a Blank / Current / Standard chooser before naming. Blank registers an empty plot (no NBT stamped), Current copies whatever model the player is standing in, Standard copies the canonical baseline. Applies to carriages, contents, and parts. After naming, the player is automatically teleported into the new plot — no manual `enter` step. New command grammar: `/dt editor part new <kind> <source> <name>`; `/dt editor new <name> blank` and `/dt editor contents new <name> blank` accept the literal `blank` source token.
+**[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [variants v2 + contents-editor variants](#variants-v2-v0440): variants sidecar schema bumped to v2 — each candidate now carries optional block-entity NBT (sign text, banner patterns, decorated-pot sherds, lectern books) **and** a directional placement context derived from where the author was looking, so stairs / doors / pistons capture facing automatically. Shift-right-click inside a **contents** plot now appends to a per-contents `<id>.variants.json` sidecar — the same authoring flow shell and parts already had — and runtime spawn overlays the picks on top of the base contents stamp using the existing `(seed, carriageIndex, localPos)` deterministic mixer. `/dt editor variant list` and `/dt editor variant clear` now dispatch by plot type (parts → contents → carriage) and print the new `+nbt` annotation on entries that carry block-entity data. Existing v1 sidecars round-trip unchanged on read.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -224,22 +225,27 @@ When the player's crosshair lands on a flagged block inside an editor plot, the 
 
 Variant metadata lives in a sidecar JSON file next to the `.nbt` template: `config/dungeontrain/templates/<id>.variants.json`. It follows the same three-tier lookup as the NBT template (config-dir override → bundled resource → empty). Devmode writes to the source tree just like NBT saves. Missing sidecar = no variants — full backward compat.
 
-Schema v1:
+Schema v2 (current — v0.44.0):
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "variants": {
-    "3,1,2": ["minecraft:stone", "minecraft:oak_planks"],
-    "4,1,2": ["minecraft:stone", "minecraft:oak_planks", "minecraft:spruce_planks[axis=y]"]
+    "3,1,2": [
+      "minecraft:stone",
+      "minecraft:oak_stairs[facing=west,half=bottom]",
+      { "state": "minecraft:oak_sign[rotation=8]",
+        "nbt": "{front_text:{messages:['\\\"hi\\\"','\\\"\\\"','\\\"\\\"','\\\"\\\"']}}" }
+    ]
   }
 }
 ```
 
 - **Keys** are carriage-local `"x,y,z"` coords (same basis as `StructureTemplate` block infos).
-- **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties round-trip.
-- Each entry requires ≥ 2 states. Out-of-bounds keys are dropped with a warn log on load.
-- Entries surviving load that reference block entities are rejected — silent placement can't preserve their NBT, so v1 forbids them. **Exception:** command blocks are allowed as [empty-space sentinels](#empty-space-placeholder-v0350) — they never place as command blocks at spawn, so no BE NBT is ever lost (v0.35.0).
+- **Array elements** are mixed: a bare `BlockState` string OR a `{state, nbt?}` object. The `nbt` field, when present, is the SNBT form of the block-entity tag (sign text, banner patterns, decorated-pot sherds, lectern books) — written via `CompoundTag.toString()`, parsed via `TagParser.parseTag` on load.
+- **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties (facing, axis, half, etc.) round-trip. Capture writes the state derived from `BlockItem.getStateForPlacement(BlockPlaceContext)` so directional blocks face the way the player was looking when they shift-clicked.
+- Each entry requires ≥ 2 candidates. Out-of-bounds keys are dropped with a warn log on load.
+- **v1 sidecars round-trip unchanged** — the v1 reader path is preserved; on next save the file is written as v2 with bare strings (no NBT) wherever no BE data exists. The empty-space [command-block sentinel](#empty-space-placeholder-v0350) still works.
 
 ### How the random pick is seeded
 

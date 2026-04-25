@@ -1,6 +1,7 @@
 # Carriage contents variants — editable interiors
 
 **Since:** [v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0) — [PR #47](https://github.com/bh679/dungeon-train-mc/pull/47)
+**[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [contents-editor variants](#per-cell-variants-v0440): shift-right-click inside a contents plot now appends to a per-contents `<id>.variants.json` sidecar, identical authoring flow to the shell + parts editors. Runtime overlays the picks on top of the base contents stamp using the same `(seed, carriageIndex, localPos)` deterministic mixer. v2 schema means BE NBT (sign text, banner patterns, lectern books) and directional placement (stairs, doors, pistons) round-trip. Also bundles 13 author-content templates (`2ndlevel`, `barrel`, `books`, `chest`, `craft`, `enchant`, `ender`, `kitchen`, `maze`, `sand`, `smelt`, `upgrade`, `vase`) with the `contents/customs.json` manifest that registers them at server start (closing the followup item that prevented the existing `books.nbt` from loading).
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -102,6 +103,23 @@ The whole `applyContents` call is wrapped in `try/catch` so a contents-load fail
 
 Contents blocks are picked up by `collectFootprint` after placement, so they're part of the `Set<BlockPos>` passed to `ShipAssembler.assembleToShip` — they ride the VS ship like the shell blocks do.
 
+## Per-cell variants (v0.44.0)
+
+Inside any contents plot, **shift-right-click** a placed block with a different block in your main hand. The clicked block becomes a multi-candidate variant cell — at spawn time the runtime rolls one of the candidates deterministically per `(world seed, carriage index, local pos)`, identical to the [shell variant blocks](Feature-Carriage-Editor#variant-blocks-v0310) and the part-template authoring flow. The first sneak-click seeds the list with `[base, added]` so you don't lose the block you already placed.
+
+A common authoring pattern: place a chest, sneak-click a barrel onto it, sneak-click a hopper onto it — every contents plot now picks one of `chest | barrel | hopper` per spawned carriage.
+
+Because v2 carries block-entity NBT, you can shift-click a held sign with text — the text comes along — or a banner with patterns, or a lectern with a book inside. Capture also reads the held `BlockItem`'s placement context, so directional blocks (stairs, doors, pistons, mushroom blocks) face the way you were looking.
+
+The sidecar lives next to the contents NBT:
+
+| Tier | Path |
+|---|---|
+| Per-install override | `config/dungeontrain/contents/<id>.variants.json` |
+| Bundled with the mod | `data/dungeontrain/contents/<id>.variants.json` (in jar / source tree) |
+
+`/dt editor variant list` and `/dt editor variant clear` work inside contents plots; entries with BE NBT print a `+nbt` annotation. Runtime call site is `CarriageContentsTemplate.placeAt(level, origin, contents, dims, seed, carriageIndex)` — the 6-arg overload added in v0.44.0; `CarriageTemplate.applyContents` threads through the seed and index already in scope.
+
 ## Files
 
 - [`CarriageContents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContents.java) — sealed `Builtin(DEFAULT) | Custom(name)` identifier
@@ -116,7 +134,7 @@ Contents blocks are picked up by `collectFootprint` after placement, so they're 
 ## Known limitations
 
 - **Decorative entities don't visually ride VS ships.** Save/load through the editor plot works; placement at shipyard coords works; render transform doesn't. See [Compatibility § Non-registered entity types don't render with ship transforms](Compatibility#non-registered-entity-types-dont-render-with-ship-transforms-vs-2411). Block-only contents work fine.
-- **Customs live in `config/` only.** They cannot be promoted into the bundled jar resource tier via a command — to ship a custom with the mod, save it once in `devmode on` so it writes to the source tree, then commit the resulting `.nbt`. Bundled customs also need an entry added to a `/data/dungeontrain/contents/customs.json` manifest (parallel to the shell registry) before they register automatically; otherwise only config-dir copies are picked up. Manifest-generation is a followup.
+- **Customs live in `config/` only.** They cannot be promoted into the bundled jar resource tier via a command — to ship a custom with the mod, save it once in `devmode on` so it writes to the source tree, then commit the resulting `.nbt`. The bundled set is registered via `/data/dungeontrain/contents/customs.json`; new IDs need adding to that manifest before they register at server start. (v0.44.0 ships the manifest with 13 IDs — earlier bundled `.nbt` files without a manifest entry were inert.)
 - **Footprint is per-world.** Contents templates must match the interior of the world's [`CarriageDims`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageDims.java). A contents template authored against a 9×7×7 carriage (interior 7×5×5) won't stamp in a world running 5×5×5 dims — the loader rejects size mismatches and falls through to the next tier.
 - **Block-entity NBT.** Chests preserve inventory contents through save/load. Signs preserve text. Command blocks: untested — avoid if possible. Pistons with in-flight state: untested.
 - **Connected-block side effects.** Same caveat as shell templates — water, redstone, and pistons can propagate beyond the captured region when `placeInWorld` stamps them at spawn. Stick to inert decorative blocks for reliable results.
