@@ -2,6 +2,7 @@
 
 **Since:** [v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0) — [PR #47](https://github.com/bh679/dungeon-train-mc/pull/47)
 **[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [contents-editor variants](#per-cell-variants-v0440): shift-right-click inside a contents plot now appends to a per-contents `<id>.variants.json` sidecar, identical authoring flow to the shell + parts editors. Runtime overlays the picks on top of the base contents stamp using the same `(seed, carriageIndex, localPos)` deterministic mixer. v2 schema means BE NBT (sign text, banner patterns, lectern books) and directional placement (stairs, doors, pistons) round-trip. Also bundles 13 author-content templates (`2ndlevel`, `barrel`, `books`, `chest`, `craft`, `enchant`, `ender`, `kitchen`, `maze`, `sand`, `smelt`, `upgrade`, `vase`) with the `contents/customs.json` manifest that registers them at server start (closing the followup item that prevented the existing `books.nbt` from loading).
+**[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). The contents-plot variant authoring flow described below now uses **Hold Z + right-click** instead of sneak + right-click; sneak no longer triggers variant placement so authors can move-while-clicking inside the editor.
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -105,11 +106,13 @@ Contents blocks are picked up by `collectFootprint` after placement, so they're 
 
 ## Per-cell variants (v0.44.0)
 
-Inside any contents plot, **shift-right-click** a placed block with a different block in your main hand. The clicked block becomes a multi-candidate variant cell — at spawn time the runtime rolls one of the candidates deterministically per `(world seed, carriage index, local pos)`, identical to the [shell variant blocks](Feature-Carriage-Editor#variant-blocks-v0310) and the part-template authoring flow. The first sneak-click seeds the list with `[base, added]` so you don't lose the block you already placed.
+Inside any contents plot, **hold the variant-place key (default Z) and right-click** a placed block with a different block in your main hand. The clicked block becomes a multi-candidate variant cell — at spawn time the runtime rolls one of the candidates deterministically per `(world seed, carriage index, local pos)`, identical to the [shell variant blocks](Feature-Carriage-Editor#variant-blocks-v0310) and the part-template authoring flow. The first hold-Z + right-click seeds the list with `[base, added]` so you don't lose the block you already placed.
 
-A common authoring pattern: place a chest, sneak-click a barrel onto it, sneak-click a hopper onto it — every contents plot now picks one of `chest | barrel | hopper` per spawned carriage.
+A common authoring pattern: place a chest, hold Z + right-click a barrel onto it, hold Z + right-click a hopper onto it — every contents plot now picks one of `chest | barrel | hopper` per spawned carriage.
 
-Because v2 carries block-entity NBT, you can shift-click a held sign with text — the text comes along — or a banner with patterns, or a lectern with a book inside. Capture also reads the held `BlockItem`'s placement context, so directional blocks (stairs, doors, pistons, mushroom blocks) face the way you were looking.
+Because v2 carries block-entity NBT, you can hold Z + right-click a held sign with text — the text comes along — or a banner with patterns, or a lectern with a book inside. Capture also reads the held `BlockItem`'s placement context, so directional blocks (stairs, doors, pistons, mushroom blocks) face the way you were looking.
+
+> **v0.50.0** — the variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Sneak-right-click no longer triggers variant placement; rebind via Esc → Options → Controls → Dungeon Train.
 
 The sidecar lives next to the contents NBT:
 

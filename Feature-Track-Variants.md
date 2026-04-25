@@ -1,11 +1,12 @@
 # Track-side template variants
 
 **Since:** [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0) — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60)
+**[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Track-side per-block variant authoring now uses **Hold Z + right-click** instead of sneak + right-click; sneak no longer triggers variant placement.
 
 Every track-side template — the open-air track tile, the three pillar sections (top / middle / bottom), the stairs adjunct, and the two tunnel kinds (section / portal) — supports **two layers of authorable variation** that mirror the carriage system:
 
 1. **Multiple named NBT templates per kind.** Each kind has a `default` plus any number of authored named variants (`stone`, `cracked`, `mossy`, …). The generator picks one weighted-random per instance, deterministically seeded on `(worldSeed, instanceIndex, kind.id().hashCode())` so re-walking the same chunks always picks the same variants.
-2. **Per-block randomization sidecars.** Each named NBT can have a `<name>.variants.json` sibling that maps local positions to candidate `BlockState` lists; the generator picks one per cell with the same deterministic seed. Shift-right-click in the editor authors entries directly.
+2. **Per-block randomization sidecars.** Each named NBT can have a `<name>.variants.json` sibling that maps local positions to candidate `BlockState` lists; the generator picks one per cell with the same deterministic seed. **Hold Z + right-click** in the editor authors entries directly (default Z, rebindable via Esc → Options → Controls → Dungeon Train).
 
 | Track-side kind | NBT path | Footprint |
 |---|---|---|
@@ -38,7 +39,7 @@ The status overlay shows the kind and variant name of whatever plot the player i
 - Tunnel portal → `Tracks / tunnel / portal / default`
 - Stairs adjunct → `Tracks / adjunct / stairs / default`
 
-Weight line works for every track-side kind (reads `TrackVariantWeights.weightFor(kind, name)`); shift-right-click adds per-block variants in any track-side plot, same end-rod outline particles + hover candidates as the carriage editor.
+Weight line works for every track-side kind (reads `TrackVariantWeights.weightFor(kind, name)`); `Hold Z + right-click` adds per-block variants in any track-side plot, same end-rod outline particles + hover candidates as the carriage editor.
 
 ## Authoring flow
 

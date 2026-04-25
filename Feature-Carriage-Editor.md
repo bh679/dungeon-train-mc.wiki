@@ -13,6 +13,7 @@
 **[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — [New source picker + teleport-on-create](#new-source-picker-v0430): clicking `New` in the editor menu now drills into a Blank / Current / Standard chooser before naming. Blank registers an empty plot (no NBT stamped), Current copies whatever model the player is standing in, Standard copies the canonical baseline. Applies to carriages, contents, and parts. After naming, the player is automatically teleported into the new plot — no manual `enter` step. New command grammar: `/dt editor part new <kind> <source> <name>`; `/dt editor new <name> blank` and `/dt editor contents new <name> blank` accept the literal `blank` source token.
 **[v0.44.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.44.0)** — [PR #57](https://github.com/bh679/dungeon-train-mc/pull/57) — [variants v2 + contents-editor variants](#variants-v2-v0440): variants sidecar schema bumped to v2 — each candidate now carries optional block-entity NBT (sign text, banner patterns, decorated-pot sherds, lectern books) **and** a directional placement context derived from where the author was looking, so stairs / doors / pistons capture facing automatically. Shift-right-click inside a **contents** plot now appends to a per-contents `<id>.variants.json` sidecar — the same authoring flow shell and parts already had — and runtime spawn overlays the picks on top of the base contents stamp using the existing `(seed, carriageIndex, localPos)` deterministic mixer. `/dt editor variant list` and `/dt editor variant clear` now dispatch by plot type (parts → contents → carriage) and print the new `+nbt` annotation on entries that carry block-entity data. Existing v1 sidecars round-trip unchanged on read.
 **[v0.47.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.47.0)** — [PR #61](https://github.com/bh679/dungeon-train-mc/pull/61) — bundled-parts manifest ship-fix: the floor / walls / doors part NBTs were always packaged in the jar but the registry's bundled-tier loader looks for a `manifest.json` array of names per kind, and those manifests were never added — so on a fresh install `Part registry loaded — 0 bundled + 0 config parts` and the parts grid in the Carriages category was empty until the author saved at least one part to the config dir. Adds the three missing manifests so `cracked` / `wood` floors, `cracked` / `standard` walls, and `irondoor` / `standard` / `wooddoor` doors register at server start and stamp into the parts grid out-of-the-box.
+**[v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)** — [PR #64](https://github.com/bh679/dungeon-train-mc/pull/64) — variant-place hotkey moved from sneak to a rebindable Forge `KeyMapping` (default **Z**). Sneak no longer triggers any variant code path, so authors can move-while-clicking inside the editor without the modifier hijacking placement. The keymap appears under **Esc → Options → Controls → Key Binds → Dungeon Train → "Place Block Variant (hold + right-click)"** and is rebindable like any vanilla key. Held-state syncs to the server via a new C2S packet on press / release transitions only (cleaned up on logout); applies uniformly to carriage, parts, contents, and track-side variant authoring.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -174,17 +175,19 @@ The mod:
 
 Mark individual positions inside a plot with a list of candidate block states. Every generated carriage rolls one of those states deterministically at spawn time, so position `(3, 1, 2)` on `standard` might be stone in carriage 5, oak planks in carriage 6, and spruce planks in carriage 7 — but walking back shows the identical blocks, because the pick is seeded on *(world seed, carriage index, local pos)* and is re-computed, not stored.
 
-Authoring lives **in-world**: no typing coordinates or block ids on the command line. Point at the block you want to vary, sneak-right-click with a different block in your main hand, and that block is appended to the variants list at that position. The first time you append, the list is seeded with `[base_block, added_block]` — the block currently placed in the plot becomes the default candidate — so you never lose what you already built.
+Authoring lives **in-world**: no typing coordinates or block ids on the command line. Point at the block you want to vary, hold the variant-place key (default **Z** — see [v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)) and right-click with a different block in your main hand, and that block is appended to the variants list at that position. The first time you append, the list is seeded with `[base_block, added_block]` — the block currently placed in the plot becomes the default candidate — so you never lose what you already built.
 
-### Authoring with shift-right-click
+### Authoring with the variant-place hotkey
 
 Inside any editor plot:
 
 1. **Place** the base block you want at the position (normal creative placement).
 2. **Switch hotbar** to a candidate block.
-3. **Sneak + right-click** the base block.
+3. **Hold Z + right-click** the base block. (Z is the default — rebind via Esc → Options → Controls → Dungeon Train.)
 
-The action bar shows `+ minecraft:<block> → N variants @ x,y,z`, an END_ROD particle cage starts outlining the flagged block (visible up to 24 blocks away, ~3 Hz), and the client HUD above the hotbar updates with a row of item icons showing every candidate. Shift-right-click again with a third block to append it. Duplicates are allowed and **double that state's weight** in the random pick — `[stone, stone, oak_planks]` picks stone 2⁄3 of the time.
+The action bar shows `+ minecraft:<block> → N variants @ x,y,z`, an END_ROD particle cage starts outlining the flagged block (visible up to 24 blocks away, ~3 Hz), and the client HUD above the hotbar updates with a row of item icons showing every candidate. Hold Z + right-click again with a third block to append it. Duplicates are allowed and **double that state's weight** in the random pick — `[stone, stone, oak_planks]` picks stone 2⁄3 of the time.
+
+> **Pre-v0.50.0 behaviour** — the modifier was sneak (Shift). Sneak-right-click no longer triggers variant placement; vanilla sneak (movement, item drop, etc.) works normally everywhere in the editor.
 
 No command is needed for the happy path — only `/editor save` to persist the entries beside the NBT template.
 
@@ -192,7 +195,7 @@ No command is needed for the happy path — only `/editor save` to persist the e
 
 A **command block** added as a variant is a sentinel meaning "leave this position air at spawn time." When the seeded pick lands on the sentinel, [`CarriageTemplate.applyVariantBlocks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) writes `Blocks.AIR` in place of the command block — enabling random windows, gaps, and "sometimes nothing" effects without authoring a second template variant.
 
-Authoring is the same shift-right-click flow as any other variant: hold a command block, aim at a base block inside the plot, sneak-right-click. The action bar confirmation switches to aqua and adds an `(empty-space)` label so the special meaning is visible:
+Authoring is the same hold-Z-and-right-click flow as any other variant: hold a command block, aim at a base block inside the plot, hold Z + right-click. The action bar confirmation switches to aqua and adds an `(empty-space)` label so the special meaning is visible:
 
 ```
 + minecraft:command_block (empty-space)  →  3 variants @ 3,1,2
@@ -206,7 +209,7 @@ The sidecar JSON stores the state verbatim (e.g. `"minecraft:command_block[condi
 
 **Overlay** — the overlay renderer draws sentinels as command-block item icons in the HUD row, which reads as a visual cue that a slot is "possibly empty" during authoring. No special UI required.
 
-**Re-entry note** — if the sentinel was picked at a live carriage, the position is air; the standard "target is air" guard rejects shift-right-click on air. Author variants from the empty editor plot, not on rolling carriages.
+**Re-entry note** — if the sentinel was picked at a live carriage, the position is air; the standard "target is air" guard rejects variant-add on air. Author variants from the empty editor plot, not on rolling carriages.
 
 ### Inspection + reset
 
@@ -220,7 +223,7 @@ To reset *all* entries for a variant, delete the sidecar JSON (below) and re-ent
 
 ### Icon HUD on hover
 
-When the player's crosshair lands on a flagged block inside an editor plot, the client draws a centered row of `ItemStack` icons just above the hotbar, one per candidate state, with a translucent dark backdrop. Hover state is server-authoritative and flows over a small S2C packet on the `dungeontrain:main` channel — only transmitted when the crosshair transitions between blocks, so a stationary gaze is zero network traffic. A shift-right-click push-refreshes the HUD in the same tick as the mutation so the new candidate shows up immediately.
+When the player's crosshair lands on a flagged block inside an editor plot, the client draws a centered row of `ItemStack` icons just above the hotbar, one per candidate state, with a translucent dark backdrop. Hover state is server-authoritative and flows over a small S2C packet on the `dungeontrain:main` channel — only transmitted when the crosshair transitions between blocks, so a stationary gaze is zero network traffic. A `Hold Z + right-click` push-refreshes the HUD in the same tick as the mutation so the new candidate shows up immediately.
 
 ### Storage — sidecar JSON
 
@@ -244,7 +247,7 @@ Schema v2 (current — v0.44.0):
 
 - **Keys** are carriage-local `"x,y,z"` coords (same basis as `StructureTemplate` block infos).
 - **Array elements** are mixed: a bare `BlockState` string OR a `{state, nbt?}` object. The `nbt` field, when present, is the SNBT form of the block-entity tag (sign text, banner patterns, decorated-pot sherds, lectern books) — written via `CompoundTag.toString()`, parsed via `TagParser.parseTag` on load.
-- **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties (facing, axis, half, etc.) round-trip. Capture writes the state derived from `BlockItem.getStateForPlacement(BlockPlaceContext)` so directional blocks face the way the player was looking when they shift-clicked.
+- **Values** are serialized `BlockState` strings parsed via `BlockStateParser`, so block properties (facing, axis, half, etc.) round-trip. Capture writes the state derived from `BlockItem.getStateForPlacement(BlockPlaceContext)` so directional blocks face the way the player was looking when they `Hold Z + right-click`ed.
 - Each entry requires ≥ 2 candidates. Out-of-bounds keys are dropped with a warn log on load.
 - **v1 sidecars round-trip unchanged** — the v1 reader path is preserved; on next save the file is written as v2 with bare strings (no NBT) wherever no BE data exists. The empty-space [command-block sentinel](#empty-space-placeholder-v0350) still works.
 
@@ -428,7 +431,7 @@ Empty / blank carriages — the historical "monolithic NBT was 93 bytes" failure
 ### Known limitations (parts)
 
 - **No bundled `parts.json` sidecars.** No built-in variant ships pre-wired to use parts in v0.41.0; every fresh install renders the same monolithic NBTs as v0.40.x. To preview the system, author a sidecar via `/dt editor part add standard floor wood` (which seeds the file) or copy one in by hand.
-- **Variant authoring on contents / pillars / tunnels / tracks still falls through to vanilla placement** — only carriage and part plots support shift-click variant blocks. A shift-right-click in any other plot lands a real block which gets captured on `save`.
+- **Variant authoring on contents / pillars / tunnels / tracks still falls through to vanilla placement** — only carriage and part plots support variant blocks via the variant-place hotkey. A `Hold Z + right-click` in any other plot lands a real block which gets captured on `save`.
 - **Per-kind X-stride math assumes default dims.** At max dims (32×24×32) some part-grid plots can visually overlap their neighbours' bedrock cages. The underlying file-backed templates are unaffected — it's a UX glitch, not save-state corruption.
 - **No `roof/` NBTs bundled.** Authors must `enter roof <name>` to seed a fresh one; there's no shipped starter.
 
