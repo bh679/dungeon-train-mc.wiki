@@ -1,10 +1,11 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)
 
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — adds a [`Parts` editor branch](#parts-editor-branch-v0410) (synthetic status `Parts | <kind>:<name>` opens the same Save/All + New/Remove splits as carriages) and a transparent [`MenuTypingScreen`](#menutypingscreen-v0410) that suppresses vanilla keybindings while the user types a name into the menu.
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — adds a [`Clear` button](#clear--wipe-interior-blocks-v0420) to the editor menu (carriages / contents / parts) that wipes every interior block of the current plot to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template); Clear only mutates the world. The barrier cage survives, and contents-plot Clear preserves the carriage shell stamped as visual context.
 **[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — `New` now drills into a [source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, so authors can start an empty plot, copy what they're standing in, or copy the canonical baseline. After naming, the player is teleported into the new plot. Menu activation now [fires on mouse release, not press](#click-on-release-v0430) — a click that started off-target can be cancelled by sliding off before release.
+**[v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)** — [PR #58](https://github.com/bh679/dungeon-train-mc/pull/58) — pairs [`Reset | Clear`](#reset--clear-paired-row-v0450) on a single 50:50 row (was two stacked rows), adds a [`[-] Weight (N) [+]` nudge row](#weight-nudge-row-v0450) for carriage variants that adjusts by 1 server-side and keeps the menu open, and introduces two reusable menu primitives — [`Stay`](#stay-and-triple-primitives-v0450) (run command, leave menu open) and [`Triple`](#stay-and-triple-primitives-v0450) (three-cell row with two boundary fractions).
 
 A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain` command tree. No need to type — walk up to a carriage plot, press **`X`**, and point-and-click through Save, Reset, New, Remove, DevMode, category switching, and train spawn/speed controls.
 
@@ -65,9 +66,9 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 | **DevMode [ON/OFF]** | Toggle switch with live state. Green fill when on, grey when off. Clicking runs `/dt editor devmode on` or `/dt editor devmode off` — the menu stays open so you see the state flip after the server ack. |
 | **Enter ▸** | Category picker: Tracks, Carriages, Contents (see [Contents category](#contents-as-a-category) below). |
 | **Save ‖ All** | 80 / 20 split. Left runs `/dt save` (current plot). Right runs `/dt save all` (every plot in the current category). |
-| **Reset** | Runs `/dt reset` — re-stamps the current plot from the saved template (discards unsaved edits). |
-| **Clear** (v0.42.0) | Drills into a confirmation, then runs `/dt editor clear` — wipes every interior block of the current plot to air without touching the on-disk template. Only visible in carriages / contents / parts. See [Clear — wipe interior blocks](#clear--wipe-interior-blocks-v0420). |
+| **Reset ‖ Clear** (v0.45.0) | 50 / 50 split. Left runs `/dt reset` (re-stamps the current plot from the saved template — discards unsaved edits). Right drills into a confirmation, then runs `/dt editor clear` (wipes every interior block to air without touching the template). Only visible in carriages / contents / parts; falls back to a solo Reset row in tracks / pillars / tunnels / architecture. See [Reset ‖ Clear paired row](#reset--clear-paired-row-v0450) and [Clear — wipe interior blocks](#clear--wipe-interior-blocks-v0420). |
 | **New ‖ Remove** | 50 / 50 split. Only visible in the carriages and contents categories (the concept doesn't apply to tracks / pillars / tunnels / architecture). |
+| **[-] Weight (N) [+]** (v0.45.0) | 10 / 80 / 10 triple row. Side cells nudge the variant's weight by ±1 and keep the menu open so the player can spam-click while watching the [HUD weight line](Feature-Carriage-Weighting#editor-hud) update. Middle cell drops into typing mode for an exact value (0–100). Carriage variants only. See [Weight nudge row](#weight-nudge-row-v0450). |
 | **< Back** | Returns to the main menu (MainMenu stays beneath EditorMenu in the navigation stack, so Back always has somewhere to go). |
 
 ### New — pick a seed, then name (v0.43.0)
@@ -157,6 +158,68 @@ After picking a source the menu enters typing mode for the new id. On submit the
 where `<source>` is the literal token `blank` / `current` / `standard` (parts) or `blank` plus an existing variant id (carriages / contents — the picker passes the chosen variant for *Current* / *Standard*).
 
 The player is then teleported into the new plot. For carriages / contents this is a fresh call to `CarriageEditor.enter` / `CarriageContentsEditor.enter` after the duplicate completes; for parts it's wrapped into the same `CarriagePartEditor.createFrom` call that does the registration and stamping.
+
+## Reset ‖ Clear paired row (v0.45.0)
+
+Before v0.45.0 the editor menu rendered `Reset` and `Clear` on two separate full-width rows, which (1) wasted vertical space and (2) read as two unrelated actions even though they both target the same plot's destructive state. v0.45.0 pairs them on a single 50 / 50 split row that mirrors the visual rhythm of the `New ‖ Remove` row directly below it:
+
+```
+Save ‖ All      80 / 20
+Reset ‖ Clear   50 / 50    ← the new pairing
+New  ‖ Remove   50 / 50
+```
+
+The pairing is conditional: categories with no `Clear` (tracks / pillars / tunnels / architecture, where the menu has no per-model id to clear) fall back to a solo `Reset` row. The order is deliberate — `Reset` (the broader-blast-radius action: deletes the on-disk template) sits left, matching the convention used by `New | Remove`.
+
+`Clear`'s confirm screen and underlying command are unchanged from v0.42.0.
+
+## Weight nudge row (v0.45.0)
+
+Carriage variants have a per-variant integer weight (0–100, default 1) that biases the [weighted random pick](Feature-Carriage-Weighting). Before v0.45.0 the only way to change it from in-world was either typing `/dungeontrain editor weight <variant> <n>` by hand or waiting until v0.44.0's edit-by-hand gymnastics. The menu now exposes a dedicated row for it:
+
+```
+[-]  Weight (N)  [+]      ← single row, 10 / 80 / 10
+```
+
+| Cell | Action | Closes menu? |
+|---|---|---|
+| **`-`** (10%) | Runs `/dt editor weight <model> dec` — server reads the current value, subtracts 1, clamps to `[0, 100]`, persists. | **No** — stays open so the author can tap repeatedly. |
+| **`Weight (N)`** (80%) | TypeArg. Drops into typing mode; on Enter runs `/dt editor weight <model> <typed>` and Brigadier validates the integer server-side. | Yes (closes on submit, like every other TypeArg flow). |
+| **`+`** (10%) | Runs `/dt editor weight <model> inc` — same as `-` with `+1`. | **No.** |
+
+Behavioural details:
+
+- The middle cell's label includes the live value (e.g. `Weight (5)`) read from `EditorStatusHudOverlay.weight()`. Because the menu rebuilds entries every client tick (`onClientTick → rebuildEntries → entries()`), the label refreshes automatically after each `+` / `-` click as soon as the server's next `EditorStatusPacket` push lands. No manual refresh, no menu-reopen.
+- **Saturation is silent.** Clicking `-` at 0 just rewrites 0; clicking `+` at 100 just rewrites 100. The unchanged HUD line (and the unchanged label) is the feedback. The HUD's existing orange tint at weight 0 ("excluded from the random pool") is what tells you you've hit the bottom.
+- Only visible in the carriages category, since weights apply to carriage variants only — contents, parts, tracks, pillars, tunnels, and architecture get no Weight row.
+- The row is rendered using the new [`Triple` primitive](#stay-and-triple-primitives-v0450) and the side cells use the new [`Stay`](#stay-and-triple-primitives-v0450) entry type.
+
+The two new server subcommands resolve as siblings to the existing `weight <variant> <int>` setter — Brigadier dispatches literals before integer parsing, so:
+
+```
+/dt editor weight standard inc      # +1
+/dt editor weight standard dec      # -1
+/dt editor weight standard 50       # set to 50, unchanged behaviour
+```
+
+both forms tab-complete and the existing JSON-overlay loader (`config/dungeontrain/weights.json`) is unaffected.
+
+## Stay and Triple primitives (v0.45.0)
+
+Two new entry types in [`CommandMenuEntry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuEntry.java) generalise the patterns used by the [Weight nudge row](#weight-nudge-row-v0450):
+
+| Primitive | Shape | Closes menu? | Notes |
+|---|---|---|---|
+| `Run(label, command)` | one button | yes | the original — every existing menu row that runs a command. |
+| **`Stay(label, command)`** | one button | **no** | for incremental adjustments (nudge buttons, anything where the user wants to click again while watching live feedback). The next tick's `rebuildEntries` picks up any label change driven by server state. |
+| `Toggle(label, state, on, off)` | one button, stateful | no | unchanged. |
+| `TypeArg(label, argName, prefix[, suffix])` | one button → typing mode | yes (on submit) | unchanged. |
+| `DrillIn(label, target)` | one button | n/a | unchanged. |
+| `Back(label)` | one button | pops one level | unchanged. |
+| `Split(left, right, leftFraction)` | two cells | depends on cell | unchanged. |
+| **`Triple(left, middle, right, leftFraction, middleEnd)`** | three cells | depends on cell | `leftFraction` is the panel-relative x of the boundary between left and middle (0..1); `middleEnd` is the boundary between middle and right. The raycast emits `subIdx` 0 / 1 / 2 to identify which cell was hit, dispatched the same way `Split`'s 0 / 1 is. |
+
+`Split` and `Triple` cannot currently be nested — the renderer, raycast, and dispatch all stop at one level deep. If a future row needs a fourth cell, generalise `Triple` rather than nesting.
 
 ## Click on release (v0.43.0)
 

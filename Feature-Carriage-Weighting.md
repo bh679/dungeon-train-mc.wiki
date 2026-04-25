@@ -1,6 +1,7 @@
 # Weighted carriage selection
 
 **[v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)** — [PR #48](https://github.com/bh679/dungeon-train-mc/pull/48) — per-variant integer weights bias the seeded random pick in `RANDOM` + `RANDOM_GROUPED` modes, `/dungeontrain editor weight` in-game subcommand writing `config/dungeontrain/weights.json`, `weight = N` line on the editor status HUD with orange "excluded" tint when zero.
+**[v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)** — [PR #58](https://github.com/bh679/dungeon-train-mc/pull/58) — adds [`inc` / `dec` subcommands](#nudge-by-1-v0450) (`/dt editor weight <variant> inc|dec`) and a `[-] Weight (N) [+]` row to the [in-world editor menu](Feature-Command-Menu#weight-nudge-row-v0450) that nudges by ±1 while keeping the menu open, so authors can balance weights live without re-typing the full set command.
 
 Before v0.37.0, the carriage variant at index `i` was a uniform seeded pick across every registered variant — adding a custom to the registry diluted every other variant equally and there was no way to say "`standard` twice as often" or "never `flatbed` in the random pool". Weighting keeps the selection deterministic (same `(seed, index, weights)` → same variant) while letting you bias the distribution per-variant. Weight 0 excludes a variant; the default weight (1) matches the pre-feature uniform behaviour exactly, so worlds saved on 0.36.x with no `weights.json` are unchanged.
 
@@ -9,10 +10,18 @@ Before v0.37.0, the carriage variant at index `i` was a uniform seeded pick acro
 ### Edit weights in-game
 
 ```
-/dungeontrain editor weight <variant> <n>   # 0..100; 0 excludes the variant, 1 is the default
+/dungeontrain editor weight <variant> <n>     # 0..100; 0 excludes the variant, 1 is the default
+/dungeontrain editor weight <variant> inc     # +1 (clamped to 100)   — v0.45.0
+/dungeontrain editor weight <variant> dec     # -1 (clamped to 0)     — v0.45.0
 ```
 
 Tab-completes against every registered carriage id (built-ins + customs). The subcommand writes the full weights map to `config/dungeontrain/weights.json` (keys sorted, pretty-printed) and reloads the in-memory map immediately — no restart needed. Existing carriages in the rolling window keep their variant until they scroll out; the new mix appears as you ride forward.
+
+#### Nudge by 1 (v0.45.0)
+
+The `inc` / `dec` literals are siblings of the integer-arg setter — Brigadier dispatches the literal first, so all three forms coexist without ambiguity. They read the current value via `CarriageWeights.current().weightFor(<variant>)`, apply the delta, and route through the same `runWeightSet` path (clamp, persist, success-message, JSON write). Saturating at 0 / 100 is a silent no-op.
+
+The in-world [editor menu](Feature-Command-Menu#weight-nudge-row-v0450) renders these as a `[-] Weight (N) [+]` triple row when the player is standing in a carriage plot — side cells run `inc` / `dec` and keep the menu open so the author can spam-click while watching the HUD `weight = N` line update live.
 
 ```
 /dungeontrain editor list                   # now shows weight=N per variant
