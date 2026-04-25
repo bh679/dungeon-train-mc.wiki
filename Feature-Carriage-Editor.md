@@ -8,6 +8,7 @@
 **[v0.35.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.35.0)** — [PR #45](https://github.com/bh679/dungeon-train-mc/pull/45) — [empty-space placeholder](#empty-space-placeholder-v0350): a command block added as a variant acts as a sentinel meaning "render as air at spawn time," enabling windows/gaps and "sometimes nothing" effects without authoring a second variant.
 **[v0.36.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.36.0)** — [PR #46](https://github.com/bh679/dungeon-train-mc/pull/46) — [editor categories + /dt alias + status HUD + unified /save /reset](#editor-categories--dt-alias--status-hud-v0360): group the carriage / pillar / tunnel / track editors into **Carriages** / **Tracks** / **Architecture** (coming soon), shorten every `/dungeontrain` command to `/dt`, show a top-centre `Editor: <Category> / <Model>` bar (with a yellow `[DEV]` badge while devmode is on), and add context-aware `/dt save [default]` / `/dt save all [default]` / `/dt reset [default]` that dispatch to whichever plot the player is standing in.
 **[v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)** — [PR #54](https://github.com/bh679/dungeon-train-mc/pull/54) — bounds cage now rendered in **bedrock** instead of invisible barrier blocks. Authors can see the plot edges at a glance in any game mode; survival players still can't break out of it. Applies to every editor (carriage / carriage contents / track / pillar / tunnel).
+**[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — [carriage parts overlay composition](#carriage-parts-overlay-composition-v0410): four reusable part kinds (FLOOR / WALLS / ROOF / DOORS) authored as their own NBT templates and overlaid on top of the monolithic carriage NBT at spawn time. A `<id>.parts.json` sidecar declares per-kind candidate names; spawn picks one deterministically per-carriage so a single variant can render differently from car to car. Parts get their own 2D plot grid in the Carriages category (kind on Z, name on X), shift-click variant authoring per `(kind, name)`, particle outlines + icon HUD on hover, and a `Save / All` + `New / Remove` editor menu split. A new transparent `MenuTypingScreen` opens during the menu's typing mode so movement and hotbar keys pause until the user submits or cancels. Variants without a `parts.json` sidecar render exactly as before — fully opt-in.
 
 Build your own carriage variants directly in Minecraft and save them as structure NBT files. Each variant gets its own editor plot in the overworld; the mod stamps your saved template whenever that variant spawns (initial spawn or rolling-window addition). The loader walks a three-tier fallback chain — the per-install config-dir override wins, then the NBT bundled inside the mod jar, then the hardcoded `legacyPlaceAt` geometry — so authored templates committed to the repo become every fresh install's defaults.
 
@@ -255,6 +256,153 @@ Same world, same carriage index, same local position → same block, always. Wal
 ### Only applies to NBT-backed variants
 
 Built-ins using the hardcoded `legacyPlaceAt` fallback (never edited → no config-dir NBT, no bundled NBT) log a warn and skip their sidecar — the procedural geometry has no stable local-position basis for authors to target. To use variants on a built-in, edit it once (move a block, `/editor save`) so a tier-1 NBT exists, then author variants against that.
+
+## Carriage parts overlay composition (v0.41.0)
+
+Reusable building-block templates that compose a carriage shell from four kinds — **FLOOR**, **WALLS**, **ROOF**, **DOORS** — overlaid on top of the existing monolithic NBT. Each kind has its own catalogue of named templates on disk; a per-variant `<id>.parts.json` sidecar declares which names to use for each kind. At spawn time, the monolithic template stamps first (the base shell, captured as before), then any declared parts overlay on top of it — so `oneside` with a `parts.json` of `floor: [wood]` keeps the rest of its monolithic geometry intact and only swaps the floor tier for the `wood` part NBT.
+
+A carriage variant with **no `<id>.parts.json` sidecar renders exactly as before** — parts are fully opt-in. No existing world is migrated; no save format changes.
+
+### The four part kinds
+
+Geometry, with axes X=length, Y=height, Z=width and footprint sized against the world's [`CarriageDims`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageDims.java):
+
+| Kind | Footprint | Stamps | Mirror |
+|---|---|---|---|
+| **FLOOR** | `(length-2) × 1 × (width-2)` | 1× at `(1, 0, 1)` | none |
+| **ROOF** | `(length-2) × 1 × (width-2)` | 1× at `(1, height-1, 1)` | none |
+| **WALLS** | `(length-2) × height × 1` | 2×: `(1, 0, 0)` and `(1, 0, width-1)` | second stamp `LEFT_RIGHT` (flips Z + facings) |
+| **DOORS** | `1 × height × width` | 2×: `(0, 0, 0)` and `(length-1, 0, 0)` | second stamp `FRONT_BACK` (flips X + facings) |
+
+The four kinds together cover the carriage's outer shell with **no overlaps**: doors own the corner columns at `x ∈ {0, length-1}`, walls own the side strips for the interior x-range, floor and roof own the inner rectangle at `y=0` and `y=height-1`. Interior voxels are untouched so contents (chests, stations, decor) stay independent.
+
+### Multi-candidate slots — deterministic pick per carriage
+
+Each slot in the sidecar is a **list** of candidate names, not a single name. At spawn, one entry is picked deterministically from `(worldSeed, carriageIndex, kind.ordinal())` so the same slot in the same carriage on the same track always renders the same — but adjacent carriages can render different walls / floors / roofs / doors from the same variant. Single-element lists short-circuit (no RNG cost).
+
+The reserved name `none` in any slot means "stamp nothing for this kind" — useful for an open-sided variant whose `walls: ["none"]` leaves the sides air, or a `walls: ["standard", "none"]` that's open 50% of the time. Empty slots normalise to `["none"]`.
+
+```jsonc
+// config/dungeontrain/templates/standard.parts.json
+{
+  "schemaVersion": 1,
+  "floor": ["wood", "cracked"],     // 50/50 wood vs cracked stone bricks
+  "walls": ["standard"],             // single option
+  "roof":  ["none"],                 // monolithic roof keeps showing through
+  "doors": ["standard", "wooddoor", "irondoor"]  // three-way split
+}
+```
+
+The schema is **scalar-or-array tolerant** — a bare string in a slot is normalised to a single-element list on load, so older single-option sidecars still parse.
+
+### `/dt editor part` subtree
+
+The part editor lives under `/dt editor part …` (registered as a subtree of the existing `editor` command). Tab-completion suggests every kind and every registered name on disk.
+
+```
+/dt editor part enter <kind> <name>          # teleport to part plot, stamping starter geometry if empty
+/dt editor part save                         # save the part plot the player is standing in
+/dt editor part save <new_name>              # rename-on-save (renames the .nbt file + the registry entry)
+/dt editor part save all                     # save every registered (kind, name) plot
+/dt editor part list [kind]                  # list all parts (or just one kind)
+/dt editor part reset <kind> <name>          # delete the config copy for a part NBT
+/dt editor part promote <kind> <name>        # copy config-dir → src/main/resources (dev only)
+/dt editor part promote all                  # promote every authored part
+/dt editor part set <variant> <kind> <name>  # set a carriage variant's slot to a single name
+/dt editor part add <variant> <kind> <name>  # append a candidate to a slot
+/dt editor part remove <variant> <kind> <name>  # remove a candidate from a slot
+/dt editor part show <variant>               # dump the current parts.json assignment to chat
+/dt editor part clear <variant>              # delete the parts.json sidecar (variant reverts to monolithic)
+```
+
+### Plot grid layout (Carriages category, +Z axis)
+
+Part plots live next to the carriage plots in the same Carriages category but along the +Z axis at y=250. Kind selects the Z slot (FLOOR → ROOF → WALLS → DOORS, with a 5-block gap between kinds), name selects the X slot in registry insertion order. The first part plot starts at z=40, so the carriage variants (z=0) and the part grid don't visually overlap at default dims.
+
+| Position | Plot |
+|---|---|
+| `(0, 250, 40)` | first FLOOR name in registry order |
+| `(20, 250, 40)` | second FLOOR name |
+| `(0, 250, 50)` | first WALLS name |
+| `(0, 250, 60)` | first ROOF name |
+| `(0, 250, 70)` | first DOORS name |
+| `(20, 250, 70)` | second DOORS name |
+| *…* | *…* |
+
+Plot indexes are **stable across sessions** — the in-memory registry uses a `LinkedHashSet`, not `TreeSet`, so a newly authored part appended at runtime (via the `New` button or `/dt editor part enter floor mynew`) lands at the next free X slot past the last registered name and never shifts existing names' positions. The initial config-dir scan sorts filenames once at server start for determinism across filesystems (APFS by inode, ext4 by hash) — so the same set of authored parts grids identically on every machine.
+
+A bedrock cage wraps each part plot 1 block outside its footprint, same convention as carriage plots.
+
+### Shift-click variant authoring per part
+
+Variant blocks (the v0.31.0 random-pick mechanic) work inside part plots too, keyed per `(kind, name)`. Sidecar lives at `config/dungeontrain/parts/<kind>/<name>.variants.json`, scoped to the part footprint not the full carriage footprint. Particle outlines and the client-side icon HUD work identically to carriages — when the crosshair lands on a flagged block in a part plot, the candidate row appears above the hotbar.
+
+Mirror semantics propagate correctly: a variant flagged on the unmirrored wall stamp (Z=0) renders mirror-flipped on the second wall stamp (Z=width-1), so a `LEFT_RIGHT` block (e.g. `oak_stairs[facing=north]`) faces the carriage interior on both walls without authoring it twice.
+
+### Status HUD + editor menu integration
+
+When the player stands inside a part plot, the editor status HUD (the top-centre bar from v0.36.0) reads `Editor: Carriages / Parts | <kind>:<name>` — synthetic two-line model so the worldspace command menu auto-opens to the editor branch the same way it does for carriages. The menu picks up two splits when the active model is a part:
+
+- **`Save ‖ All`** — left runs `/dt editor part save` (position-aware, saves the current plot); right runs `/dt editor part save all` (iterates every registered `(kind, name)`).
+- **`New ‖ Remove`** — left runs `/dt editor part enter <kind> <typed_name>` after typing mode (creates a new plot with starter geometry, stays in editor mode by registering before save); right deletes the `.nbt`, the variants sidecar, and unregisters the name.
+
+#### MenuTypingScreen — keyboard capture during typing mode
+
+Pressing the **New** button enters typing mode for the part name. To stop movement / hotbar / inventory keys from firing while typing, the menu opens a transparent [`MenuTypingScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/MenuTypingScreen.java) — a `Screen` with no widgets and no rendering of its own. Its presence is enough to pause vanilla keybindings (Minecraft suspends `KeyMapping.consumeClick()` while any `Screen` is up). `keyPressed` handles Enter/Backspace, `charTyped` filters to `[a-z0-9_]` (matching `CarriageVariant.NAME_PATTERN`), and `removed()` cancels typing if the screen closes any other way (ESC, clicking out).
+
+The auto-close-on-screen guard in `CommandMenuToggleHandler` exempts `MenuTypingScreen` so opening it doesn't dismiss the menu; the worldspace panel stays visible behind the (transparent) screen for the duration of typing.
+
+### Storage — per-part NBT + per-variant assignment sidecar
+
+Two parallel storage layers, both following the existing three-tier loader pattern (config-dir override → bundled jar resource → absent):
+
+| Path | Tier | What it holds |
+|---|---|---|
+| `config/dungeontrain/parts/<kind>/<name>.nbt` | 1 — per-install | Part template NBT (one per `(kind, name)`). |
+| `config/dungeontrain/parts/<kind>/<name>.variants.json` | 1 — per-install | Optional shift-click variants for that part (same schema as v0.31.0 carriage variants). |
+| `config/dungeontrain/templates/<id>.parts.json` | 1 — per-install | Optional per-carriage-variant assignment. Absence = monolithic-only. |
+| `/data/dungeontrain/parts/<kind>/manifest.json` | 2 — bundled | Optional JSON array listing part NBT names that ship with the jar. |
+| `/data/dungeontrain/parts/<kind>/<name>.nbt` | 2 — bundled | Bundled part NBT (read via classpath). |
+| `/data/dungeontrain/templates/<id>.parts.json` | 2 — bundled | Bundled per-variant assignment (none shipped in v0.41.0 — every built-in renders monolithic out-of-the-box). |
+
+The v0.41.0 jar bundles starter NBTs for floor/walls/doors (`wood`, `cracked`, `standard`, `wooddoor`, `irondoor`) — no roof NBTs are shipped yet. Servers and players opt into parts by authoring a `parts.json` sidecar via `/dt editor part set/add` or by hand.
+
+### Composition order at spawn
+
+[`CarriageTemplate.placeAt`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) refactors the per-carriage stamp into four stages so the overlay semantics are explicit:
+
+1. **`stampBase`** — the monolithic NBT (or hardcoded fallback) stamps first, painting the entire footprint. This is what existed before parts.
+2. **`stampPartsOverlay`** — for each kind, if the variant has a non-`none` candidate in `parts.json`, [`CarriagePartTemplate.placeAt`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartTemplate.java) overwrites the kind's region with the picked NBT. Walls stamp twice (mirror-aware), doors stamp twice (mirror-aware), floor and roof stamp once each.
+3. **`applyVariantBlocks`** — both the carriage's variant-block sidecar and each part's variant-block sidecar resolve at this point, so a wall-block flagged via shift-click in the part plot still randomises per `(world seed, carriage index, local pos)`.
+4. **`applyContents`** — the [contents overlay](Feature-Carriage-Contents) goes on last, gated as before.
+5. **`finishPlace`** — block-entity NBT restore + lighting refresh.
+
+Empty / blank carriages — the historical "monolithic NBT was 93 bytes" failure mode that motivated parts in the first place — surface in the diagnostic log if `stampBase` finishes with a near-empty footprint AND no parts overlay non-NONE entries (the diagnostic from v0.32.0 still applies).
+
+### Files (v0.41.0)
+
+- [`CarriagePartKind.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartKind.java) — `FLOOR/WALLS/ROOF/DOORS` enum, `dims(CarriageDims)`, `placements(CarriageDims)`, `kindAtLocalPos(lx,ly,lz,dims)` inverse mapping, `Placement(originOffset, mirror)` record.
+- [`CarriagePartAssignment.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartAssignment.java) — per-variant `List<String>` per kind, deterministic `pick(kind, seed, carriageIndex)`, `with` / `withAppended` / `withRemoved`, scalar-or-array tolerant JSON.
+- [`CarriagePartTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriagePartTemplate.java) — `placeAt(level, carriageOrigin, kind, name, dims, seed, carriageIndex)` stamps the part NBT and applies its variant-block sidecar with mirror-aware `transformLocal` for walls/doors.
+- [`CarriagePartTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartTemplateStore.java) — three-tier NBT store rooted at `config/dungeontrain/parts/<kind>/<name>.nbt` and `/data/dungeontrain/parts/<kind>/<name>.nbt`.
+- [`CarriagePartRegistry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartRegistry.java) — in-memory per-kind `LinkedHashSet<String>` populated from the bundled `manifest.json` + the config-dir scan; reloaded on `ServerStartingEvent`, cleared on `ServerStoppedEvent` along with all caches.
+- [`CarriageVariantPartsStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantPartsStore.java) — three-tier loader for `<id>.parts.json` sidecars, cache that short-circuits on "absent in both tiers".
+- [`CarriagePartVariantBlocks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartVariantBlocks.java) — sidecar JSON load/save for shift-click variants on parts; bounded by the part footprint `Vec3i`, keyed per `(kind, name)`, sidecar at `parts/<kind>/<name>.variants.json`.
+- [`CarriagePartEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartEditor.java) — 2D grid plot layout (`FIRST_PLOT_Z=40`, `PLOT_GAP=5`), `plotOrigin(kind, name, dims)`, `nextFreePlotOrigin`, `stampAllPlots`, `clearAllPlots`, `enter()` registers the name immediately so the HUD synthesises status before the first save.
+- [`MenuTypingScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/MenuTypingScreen.java) — transparent `Screen` opened during typing mode to suppress vanilla keybindings.
+- [`EditorMenuScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/EditorMenuScreen.java) — `parts` branch with `Save ‖ All` and `New ‖ Remove` splits; the New `TypeArg` uses the 3-arg constructor so the typed name lands as the second positional of `/dt editor part enter <kind> <typed>`.
+- [`CarriageTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageTemplate.java) — composition pipeline refactored to `stampBase → stampPartsOverlay → applyVariantBlocks → applyContents → finishPlace`.
+- [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `part` subtree (`enter / save / save all / save <new_name> / list / reset / promote / promote all / set / add / remove / show / clear`), `runPartSaveAll`, position-aware `runPartSave` with session fallback.
+- [`VariantBlockInteractions.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockInteractions.java) — branches on part plot first, then carriage; shared `buildUpdatedList` helper.
+- [`VariantOverlayRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — sidecar-agnostic `emitOutlineParticles(List<Entry>)` and `updateHoverPacket(Predicate<BlockPos>, Function<BlockPos, List<BlockState>>)` so the renderer drives both carriage and part variants. Synthetic part status packet sends `category="Parts"`, `model="<kind>:<name>"`.
+- [`src/main/resources/data/dungeontrain/parts/`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/parts) — bundled `floor/{wood,cracked}.nbt`, `walls/{standard,cracked}.nbt`, `doors/{standard,wooddoor,irondoor}.nbt` (no `roof/` shipped yet).
+
+### Known limitations (parts)
+
+- **No bundled `parts.json` sidecars.** No built-in variant ships pre-wired to use parts in v0.41.0; every fresh install renders the same monolithic NBTs as v0.40.x. To preview the system, author a sidecar via `/dt editor part add standard floor wood` (which seeds the file) or copy one in by hand.
+- **Variant authoring on contents / pillars / tunnels / tracks still falls through to vanilla placement** — only carriage and part plots support shift-click variant blocks. A shift-right-click in any other plot lands a real block which gets captured on `save`.
+- **Per-kind X-stride math assumes default dims.** At max dims (32×24×32) some part-grid plots can visually overlap their neighbours' bedrock cages. The underlying file-backed templates are unaffected — it's a UX glitch, not save-state corruption.
+- **No `roof/` NBTs bundled.** Authors must `enter roof <name>` to seed a fresh one; there's no shipped starter.
 
 ## Storage — three-tier loader (v0.25.0)
 

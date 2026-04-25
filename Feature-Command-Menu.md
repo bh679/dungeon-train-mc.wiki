@@ -1,6 +1,8 @@
 # Feature: In-World Command Menu
 
-**Since:** v0.39.0
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)
+
+**[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — adds a [`Parts` editor branch](#parts-editor-branch-v0410) (synthetic status `Parts | <kind>:<name>` opens the same Save/All + New/Remove splits as carriages) and a transparent [`MenuTypingScreen`](#menutypingscreen-v0410) that suppresses vanilla keybindings while the user types a name into the menu.
 
 A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain` command tree. No need to type — walk up to a carriage plot, press **`X`**, and point-and-click through Save, Reset, New, Remove, DevMode, category switching, and train spawn/speed controls.
 
@@ -91,6 +93,32 @@ Before v0.39.0, `/dt editor contents enter <id>` could only teleport you to one 
 
 ---
 
+## Parts editor branch (v0.41.0)
+
+When the player stands inside a [carriage part plot](Feature-Carriage-Editor#carriage-parts-overlay-composition-v0410), the editor status HUD synthesises `Editor: Carriages / Parts | <kind>:<name>` and the menu opens to the same editor screen as carriages — but the Save/Reset/New/Remove actions dispatch to the part subtree:
+
+| Entry | Action |
+|---|---|
+| **Save ‖ All** | Left runs `/dt editor part save` (position-aware). Right runs `/dt editor part save all` (iterates every registered `(kind, name)` plot). |
+| **New ‖ Remove** | Left enters typing mode for a fresh part name, then runs `/dt editor part enter <kind> <typed>` against the current plot's kind. The new part is registered immediately so the HUD synthesises status before the first save (the editor mode survives the New action). Right deletes the `.nbt`, the variants sidecar, and unregisters the name. |
+| **Reset** | Re-stamps the current part plot from the saved template — same semantics as carriage Reset. |
+
+The TypeArg used for the parts `New` button uses the 3-arg constructor with no command suffix, so the typed name lands as the second positional of `/dt editor part enter <kind> <typed>` rather than being appended after a default. This is what differentiates parts from carriages, where `New` runs `/dt editor new <typed> <source>` with the source as a default suffix.
+
+## MenuTypingScreen (v0.41.0)
+
+When the menu enters typing mode (after pressing `New` in either the carriages, contents, or parts editor branch), it now opens a transparent [`MenuTypingScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/MenuTypingScreen.java) — a `Screen` with no widgets and no rendering of its own.
+
+Why: before v0.41.0, typing the letters `w`, `a`, `s`, or `d` while in typing mode also moved the player; pressing `e` opened the inventory; pressing a number key swapped the hotbar selection. The keybindings fired because no `Screen` was up to suspend them. Pressing letters intended for the input buffer triggered the underlying keybindings as side effects.
+
+Vanilla suspends `KeyMapping.consumeClick()` whenever any `Screen` is open, so opening **any** transparent screen for the duration of typing mode pauses every keybinding without the menu having to enumerate them. `MenuTypingScreen.removed()` calls `cancelTyping` if the screen closes through any path other than Submit / Cancel (e.g. ESC, clicking out, `mc.setScreen(null)` from elsewhere) so typing state can never desync from the menu state.
+
+`CommandMenuToggleHandler` exempts `MenuTypingScreen` from its auto-close-on-any-screen-opens guard, so opening it doesn't dismiss the worldspace panel — the panel stays visible behind the (transparent) screen for the duration of typing.
+
+`CommandMenuInputHandler.onKey` early-returns when any `Screen` is up so keystrokes don't double-process: with the screen captured, vanilla's `keyPressed` / `charTyped` go to `MenuTypingScreen` only, and the Forge `InputEvent.Key` handler stops trying to drive the buffer in parallel.
+
+---
+
 ## Mining protection
 
 While the menu is open:
@@ -108,7 +136,7 @@ Blocks behind the panel are not targetable, not highlightable, and not mineable 
 
 - **Keyboard layout**: typing mode maps GLFW key codes directly to `[a-z0-9_]`. A Dvorak or AZERTY user typing the physical `A` key will always see `a`, regardless of their layout. Variant / contents names are ASCII-only so this is acceptable but can feel unusual.
 - **Valkyrien Skies ships**: the menu anchors at absolute world coordinates, so if you open it while standing on a moving VS ship the anchor stays behind as the ship moves. Intended — reopen the menu when you need the anchor repositioned.
-- **Screen interruption**: if you press `E` (inventory) or `T` (chat) while the menu is open, the screen that opens takes priority and the menu auto-closes (the `mc.screen != null` guard runs every tick).
+- **Screen interruption**: if you press `E` (inventory) or `T` (chat) while the menu is open, the screen that opens takes priority and the menu auto-closes (the `mc.screen != null` guard runs every tick). The v0.41.0 [`MenuTypingScreen`](#menutypingscreen-v0410) is exempt from this guard — it's our own screen and dismissing the menu when the user just hit `New` would cancel typing the moment it started.
 - **Non-op players on dedicated servers**: the `/dt` command tree is gated on `hasPermission(2)` and isn't sent to the client's command tree. The menu's connection / player null-checks mean pressing `X` silently does nothing for non-op players.
 
 ---
