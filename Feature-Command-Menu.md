@@ -6,6 +6,7 @@
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — adds a [`Clear` button](#clear--wipe-interior-blocks-v0420) to the editor menu (carriages / contents / parts) that wipes every interior block of the current plot to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template); Clear only mutates the world. The barrier cage survives, and contents-plot Clear preserves the carriage shell stamped as visual context.
 **[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — `New` now drills into a [source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, so authors can start an empty plot, copy what they're standing in, or copy the canonical baseline. After naming, the player is teleported into the new plot. Menu activation now [fires on mouse release, not press](#click-on-release-v0430) — a click that started off-target can be cancelled by sliding off before release.
 **[v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)** — [PR #58](https://github.com/bh679/dungeon-train-mc/pull/58) — pairs [`Reset | Clear`](#reset--clear-paired-row-v0450) on a single 50:50 row (was two stacked rows), adds a [`[-] Weight (N) [+]` nudge row](#weight-nudge-row-v0450) for carriage variants that adjusts by 1 server-side and keeps the menu open, and introduces two reusable menu primitives — [`Stay`](#stay-and-triple-primitives-v0450) (run command, leave menu open) and [`Triple`](#stay-and-triple-primitives-v0450) (three-cell row with two boundary fractions).
+**[v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)** — [PR #59](https://github.com/bh679/dungeon-train-mc/pull/59) — adds a [`Rename` button](#rename--rename-the-current-model-v0450) for parts, carriages, and contents (pre-fills the typing field with the current id; hidden for protected built-ins), and moves the [typing field inline at the clicked button row](#inline-typing-field-v0450) instead of at the top of the panel — the user types into the same spot they just clicked.
 
 A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain` command tree. No need to type — walk up to a carriage plot, press **`X`**, and point-and-click through Save, Reset, New, Remove, DevMode, category switching, and train spawn/speed controls.
 
@@ -68,6 +69,7 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 | **Save ‖ All** | 80 / 20 split. Left runs `/dt save` (current plot). Right runs `/dt save all` (every plot in the current category). |
 | **Reset ‖ Clear** (v0.45.0) | 50 / 50 split. Left runs `/dt reset` (re-stamps the current plot from the saved template — discards unsaved edits). Right drills into a confirmation, then runs `/dt editor clear` (wipes every interior block to air without touching the template). Only visible in carriages / contents / parts; falls back to a solo Reset row in tracks / pillars / tunnels / architecture. See [Reset ‖ Clear paired row](#reset--clear-paired-row-v0450) and [Clear — wipe interior blocks](#clear--wipe-interior-blocks-v0420). |
 | **New ‖ Remove** | 50 / 50 split. Only visible in the carriages and contents categories (the concept doesn't apply to tracks / pillars / tunnels / architecture). |
+| **Rename** (v0.45.0) | Drops into typing mode with the field **pre-filled with the current model id**. On submit, runs the category's true-rename command — `/dt editor save <new>` (carriages), `/dt editor contents save <new>` (contents), or `/dt editor part rename <new>` (parts). Hidden for protected built-ins (`standard`, `flatbed`, `default`). See [Rename](#rename--rename-the-current-model-v0450). |
 | **[-] Weight (N) [+]** (v0.45.0) | 10 / 80 / 10 triple row. Side cells nudge the variant's weight by ±1 and keep the menu open so the player can spam-click while watching the [HUD weight line](Feature-Carriage-Weighting#editor-hud) update. Middle cell drops into typing mode for an exact value (0–100). Carriage variants only. See [Weight nudge row](#weight-nudge-row-v0450). |
 | **< Back** | Returns to the main menu (MainMenu stays beneath EditorMenu in the navigation stack, so Back always has somewhere to go). |
 
@@ -103,6 +105,7 @@ When the player stands inside a [carriage part plot](Feature-Carriage-Editor#car
 |---|---|
 | **Save ‖ All** | Left runs `/dt editor part save` (position-aware). Right runs `/dt editor part save all` (iterates every registered `(kind, name)` plot). |
 | **New ‖ Remove** | Left drills into the [v0.43.0 source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, then runs `/dt editor part new <kind> <source> <typed>`. The new part is registered immediately and the player is teleported into its plot, ready to edit. Right deletes the `.nbt`, the variants sidecar, and unregisters the name. |
+| **Rename** (v0.45.0) | Drops into typing mode pre-filled with the current part name. On submit runs `/dt editor part rename <new_name>` — a **true rename** (vs `save <new_name>`'s save-as behaviour): captures the current plot, writes under the new name, deletes the old config + source-tree file (devmode), unregisters the old name unless it's bundled, relocates the rendered plot, and teleports the player into it. See [Rename](#rename--rename-the-current-model-v0450). |
 | **Reset** | Re-stamps the current part plot from the saved template — same semantics as carriage Reset. |
 
 The picker drills into a `NewSourcePickerScreen` parameterised with the parts category and the current plot's kind, so the same UI handles all three categories with kind-aware availability gating.
@@ -220,6 +223,31 @@ Two new entry types in [`CommandMenuEntry`](https://github.com/bh679/dungeon-tra
 | **`Triple(left, middle, right, leftFraction, middleEnd)`** | three cells | depends on cell | `leftFraction` is the panel-relative x of the boundary between left and middle (0..1); `middleEnd` is the boundary between middle and right. The raycast emits `subIdx` 0 / 1 / 2 to identify which cell was hit, dispatched the same way `Split`'s 0 / 1 is. |
 
 `Split` and `Triple` cannot currently be nested — the renderer, raycast, and dispatch all stop at one level deep. If a future row needs a fourth cell, generalise `Triple` rather than nesting.
+
+## Rename — rename the current model (v0.45.0)
+
+Before v0.45.0 the only in-world way to rename a model was to retype the full new name into `/dt editor save <new>` (carriages / contents) — discoverable only if you remembered the rename-on-save shortcut. Parts had no rename UI at all; `/dt editor part save <new>` left the old file behind as a duplicate. v0.45.0 promotes rename to a first-class menu button and gives parts a true rename command.
+
+The `Rename` button drops into typing mode with the **current model id pre-filled** so the user can edit instead of retype:
+
+- Carriages → submits `/dt editor save <new>` (existing rename-on-save in [`CarriageEditor.saveAs`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageEditor.java) — write new template, delete old, swap registry entry, propagate variant-block sidecar via `CarriageVariantBlocks.rename`).
+- Contents → submits `/dt editor contents save <new>` (existing rename-on-save in [`CarriageContentsEditor.saveAs`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsEditor.java)).
+- Parts → submits the new `/dt editor part rename <new>` (see [Carriage Editor#Parts rename](Feature-Carriage-Editor#parts-rename-v0450)). Distinct from `/dt editor part save <new>`, which is a save-as / duplicate.
+
+The button is **hidden** when the player is in a protected built-in plot (`standard`, `flatbed` for carriages; `default` for contents) — the server would reject the rename anyway, so the menu just doesn't offer it. Custom variants and bundled-but-renamable parts are always renamable.
+
+The pre-fill is plumbed through a new `initialBuffer` field on [`CommandMenuEntry.TypeArg`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuEntry.java) and a corresponding 4-arg overload of `CommandMenuState.beginTyping`. Existing call sites stay unchanged through backwards-compatible constructors.
+
+## Inline typing field (v0.45.0)
+
+Before v0.45.0 the typing buffer rendered as a green line just under the breadcrumb header at the **top of the panel**. The user clicks `New` or `Rename` near the bottom of the menu, then has to flick their eyes up to see what they're typing. v0.45.0 moves the field to the **originating button row**:
+
+- The button's label is replaced with `<typed_buffer>_` (underscore cursor at the end).
+- The row's backdrop tints green (`0xB033FF99`) so the typing state is unambiguous.
+- For [`Split`](#stay-and-triple-primitives-v0450) rows, only the half the user clicked tints — the other half keeps its label.
+- The top-of-panel typing line is gone (the breadcrumb header stays).
+
+Implementation: `CommandMenuState.activate(idx, subIdx)` stashes the click's `(rowIdx, subIdx)` into `typingOriginRowIdx` / `typingOriginSubIdx` *before* `dispatchEntry` runs — captured at the outer click level so a Split's recursive half-dispatch (which loses the outer subIdx) doesn't lose the field's anchor. The renderer's `isTypingHere(rowIdx, subIdx)` predicate compares against those fields each frame; the indices reset on `cancelTyping` / `close`. If the menu rebuilds during typing and the row no longer exists, the predicate naturally fails for every row and the field just stops drawing — same fail-safe behaviour as the v0.41.0 top-of-panel line.
 
 ## Click on release (v0.43.0)
 

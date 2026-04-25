@@ -310,7 +310,8 @@ The part editor lives under `/dt editor part …` (registered as a subtree of th
 ```
 /dt editor part enter <kind> <name>          # teleport to part plot, stamping starter geometry if empty
 /dt editor part save                         # save the part plot the player is standing in
-/dt editor part save <new_name>              # rename-on-save (renames the .nbt file + the registry entry)
+/dt editor part save <new_name>              # save-as / duplicate — writes a new .nbt file under <new_name>, leaves the old name
+/dt editor part rename <new_name>            # true rename (v0.45.0) — write new, delete old, swap registry, relocate plot, teleport
 /dt editor part save all                     # save every registered (kind, name) plot
 /dt editor part list [kind]                  # list all parts (or just one kind)
 /dt editor part reset <kind> <name>          # delete the config copy for a part NBT
@@ -322,6 +323,23 @@ The part editor lives under `/dt editor part …` (registered as a subtree of th
 /dt editor part show <variant>               # dump the current parts.json assignment to chat
 /dt editor part clear <variant>              # delete the parts.json sidecar (variant reverts to monolithic)
 ```
+
+### Parts rename (v0.45.0)
+
+Part plots are addressed by `(kind, name)` pair, with the X slot derived from the name's position in the registry's `LinkedHashSet`. A true rename therefore needs to (a) write the new template, (b) delete the old config + bundled-source files, (c) shuffle the rendered plot to the new slot, and (d) follow the player into it. `/dt editor part rename <new_name>` ([`CarriagePartEditor.saveAs`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartEditor.java)) does all four atomically:
+
+1. Resolve the current `(kind, oldName)` from the player's plot or session (same plot-aware lookup used by `runPartSave`).
+2. Capture the live geometry at the **old** plot origin (so unsaved edits aren't lost).
+3. Write the captured template under `<new_name>` (config-dir, plus bundled-source if devmode is on).
+4. Register `<new_name>` (appended to the kind's `LinkedHashSet`).
+5. Erase the old plot's blocks and barrier cage via `clearPlot(level, kind, oldName, dims)`.
+6. Delete the old `.nbt` (and best-effort the old bundled-source `.nbt` if devmode is on — non-fatal warning on failure).
+7. Unregister `oldName` *unless* a bundled fallback for it still ships (in which case the registry entry stays so the bundled NBT remains reachable).
+8. Stamp the new plot at its new X slot, draw the cage, and teleport the player to its centre.
+
+Distinct from `/dt editor part save <new_name>`, which is a save-as / duplicate (writes a new file under `<new_name>` but leaves `<oldName>` registered with its old file on disk).
+
+Edge cases the server rejects (with a friendly chat message): renaming to the same name, renaming to an already-registered name (including bundled), renaming with an invalid name (anything outside `[a-z0-9_]{1,32}` or the reserved `none` sentinel).
 
 ### Plot grid layout (Carriages category, +Z axis)
 
@@ -353,6 +371,7 @@ When the player stands inside a part plot, the editor status HUD (the top-centre
 
 - **`Save ‖ All`** — left runs `/dt editor part save` (position-aware, saves the current plot); right runs `/dt editor part save all` (iterates every registered `(kind, name)`).
 - **`New ‖ Remove`** — left runs `/dt editor part enter <kind> <typed_name>` after typing mode (creates a new plot with starter geometry, stays in editor mode by registering before save); right deletes the `.nbt`, the variants sidecar, and unregisters the name.
+- **`Rename`** (v0.45.0) — drops into typing mode pre-filled with the current part name; on submit runs `/dt editor part rename <new_name>` (see [Parts rename](#parts-rename-v0450)).
 
 #### MenuTypingScreen — keyboard capture during typing mode
 
