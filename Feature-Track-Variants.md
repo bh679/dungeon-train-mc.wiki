@@ -47,7 +47,7 @@ Weight line works for every track-side kind (reads `TrackVariantWeights.weightFo
 /dungeontrain editor tracks new pillar_top stone       # clone the variant you're standing on as "stone"
 ... build ...
 /dungeontrain save                                     # writes through the (kind, name) you're standing on
-/dungeontrain editor tracks reset pillar_top           # deletes the variant you're standing on (errors on default)
+/dungeontrain editor tracks reset pillar_top           # deletes the variant you're standing on, wipes its plot blocks, teleports back to default (errors on default)
 ```
 
 `/dungeontrain editor tracks new <kind> <name>` clones whatever variant the player is currently on (defaults to `default` if they're outside any plot) and teleports them to the new plot at the next `+Z` slot.

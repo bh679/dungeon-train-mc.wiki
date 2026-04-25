@@ -1,7 +1,8 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.48.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.48.0)
 
+**[v0.48.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.48.0)** — [PR #62](https://github.com/bh679/dungeon-train-mc/pull/62) — fixes the [`New ‖ Remove` row for track-side plots](#new--remove). The buttons were previously building commands from the HUD path string (`track / track2`), which the parser rejected; they now use the bare command-token id (`track`, `pillar_bottom`, `tunnel_section`). `Remove` for tracks / pillars / tunnels also wipes the variant's plot blocks before deregistering, so the orphaned plot doesn't sit in the world after the player teleports back to default.
 **[v0.41.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.41.0)** — [PR #52](https://github.com/bh679/dungeon-train-mc/pull/52) — adds a [`Parts` editor branch](#parts-editor-branch-v0410) (synthetic status `Parts | <kind>:<name>` opens the same Save/All + New/Remove splits as carriages) and a transparent [`MenuTypingScreen`](#menutypingscreen-v0410) that suppresses vanilla keybindings while the user types a name into the menu.
 **[v0.42.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.42.0)** — [PR #55](https://github.com/bh679/dungeon-train-mc/pull/55) — adds a [`Clear` button](#clear--wipe-interior-blocks-v0420) to the editor menu (carriages / contents / parts) that wipes every interior block of the current plot to air, gated behind a `ConfirmScreen`. Distinct from `Reset` (which deletes the on-disk template); Clear only mutates the world. The barrier cage survives, and contents-plot Clear preserves the carriage shell stamped as visual context.
 **[v0.43.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.43.0)** — [PR #56](https://github.com/bh679/dungeon-train-mc/pull/56) — `New` now drills into a [source picker](#new-source-picker-v0430) (Blank / Current / Standard) before naming, so authors can start an empty plot, copy what they're standing in, or copy the canonical baseline. After naming, the player is teleported into the new plot. Menu activation now [fires on mouse release, not press](#click-on-release-v0430) — a click that started off-target can be cancelled by sliding off before release.
@@ -68,7 +69,7 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 | **Enter ▸** | Category picker: Tracks, Carriages, Contents (see [Contents category](#contents-as-a-category) below). |
 | **Save ‖ All** | 80 / 20 split. Left runs `/dt save` (current plot). Right runs `/dt save all` (every plot in the current category). |
 | **Reset ‖ Clear** (v0.45.0) | 50 / 50 split. Left runs `/dt reset` (re-stamps the current plot from the saved template — discards unsaved edits). Right drills into a confirmation, then runs `/dt editor clear` (wipes every interior block to air without touching the template). Only visible in carriages / contents / parts; falls back to a solo Reset row in tracks / pillars / tunnels / architecture. See [Reset ‖ Clear paired row](#reset--clear-paired-row-v0450) and [Clear — wipe interior blocks](#clear--wipe-interior-blocks-v0420). |
-| **New ‖ Remove** | 50 / 50 split. Only visible in the carriages and contents categories (the concept doesn't apply to tracks / pillars / tunnels / architecture). |
+| **New ‖ Remove** | 50 / 50 split. Visible in carriages, contents, and the track-side categories (tracks / pillars / tunnels). Architecture has no addressable model id, so the row is hidden there. The buttons dispatch to the right subcommand per category — see [New](#new--pick-a-seed-then-name-v0430) and [Remove](#remove--delete-the-current-model). |
 | **Rename** (v0.45.0) | Drops into typing mode with the field **pre-filled with the current model id**. On submit, runs the category's true-rename command — `/dt editor save <new>` (carriages), `/dt editor contents save <new>` (contents), or `/dt editor part rename <new>` (parts). Hidden for protected built-ins (`standard`, `flatbed`, `default`). See [Rename](#rename--rename-the-current-model-v0450). |
 | **[-] Weight (N) [+]** (v0.45.0) | 10 / 80 / 10 triple row. Side cells nudge the variant's weight by ±1 and keep the menu open so the player can spam-click while watching the [HUD weight line](Feature-Carriage-Weighting#editor-hud) update. Middle cell drops into typing mode for an exact value (0–100). Carriage variants only. See [Weight nudge row](#weight-nudge-row-v0450). |
 | **< Back** | Returns to the main menu (MainMenu stays beneath EditorMenu in the navigation stack, so Back always has somewhere to go). |
@@ -81,9 +82,14 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 
 ### Remove — delete the current model
 
-1. Click **Remove**. The menu drills into a confirmation screen: *"Remove '<id>'?"*.
-2. Click **Yes, confirm** to run `/dt editor reset <id>` (carriages) or `/dt editor contents reset <id>` (contents) — the config-dir template file is deleted and the custom variant is unregistered.
+1. Click **Remove**. The menu drills into a confirmation screen — *"Remove '<id>'?"* for carriages/contents, *"Remove the current variant for '<path>'?"* for the track-side categories (the prompt shows the friendly path like `track / track2` so the player can verify they're removing the right thing).
+2. Click **Yes, confirm**. The dispatched command varies by category:
+   - **Carriages** → `/dt editor reset <id>` — config-dir `.nbt` deleted, custom variant unregistered.
+   - **Contents** → `/dt editor contents reset <id>` — same shape, contents store.
+   - **Tracks / pillars / tunnels** (v0.48.0) → `/dt editor tracks reset <kind>` — the `<kind>` token is the bare command id (`track`, `pillar_bottom`, `tunnel_section`, …), not the HUD path. The variant's plot blocks are wiped to air *before* the JSON is deleted and the registry entry is unregistered, so the orphaned plot doesn't remain visible. The player is teleported back to the kind's `default` plot. Errors with a friendly message if the active variant is the synthetic `default` (you can't remove the built-in fallback).
 3. Click **Cancel** (or `< Back`) to pop back to the editor menu without changes.
+
+Behind the scenes, the menu reads two fields from `EditorStatusPacket`: `model` (HUD-friendly path, used for confirm-prompt labels) and `modelId` (bare command-token id, used for the dispatched command). For carriages and contents the two are identical; for the track-side categories they diverge. Splicing `model` into the command — as the menu did before v0.48.0 — produced strings like `dungeontrain editor tracks reset track / track2` which the brigadier parser rejected with `Incorrect argument for command`.
 
 ---
 
