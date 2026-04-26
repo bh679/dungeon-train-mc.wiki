@@ -2,6 +2,7 @@
 
 **Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0) — [PR #71](https://github.com/bh679/dungeon-train-mc/pull/71)
 **[v0.61.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.61.0)** — [PR #77](https://github.com/bh679/dungeon-train-mc/pull/77) — duplicate-variant guard on `Add`. Server now refuses to append a variant whose `BlockState` AND BlockEntity NBT already exist in the cell, with a `Variant already in this cell` action-bar hint. The same change adds a sibling guard to the [part-position menu](Feature-Carriage-Editor#part-position-world-space-menu-v0530)'s ADD search list (already-added names are filtered out client-side and rejected server-side).
+**[v0.64.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.64.0)** — [PR #80](https://github.com/bh679/dungeon-train-mc/pull/80) — breaking a flagged block in any editor plot now auto-clears its sidecar entry. See [§ Auto-clear on block break](#auto-clear-on-block-break).
 
 A billboarded worldspace UI for managing per-cell block variants in any
 editor plot. Tap the variant-place hotkey (default **Z**) while looking
@@ -73,6 +74,18 @@ The menu opens against any of the four block-variant editor plot types via the `
 
 Resolution cascades in the same order as `VariantOverlayRenderer.onLevelTick`. The menu's open path uses a tolerant 1-block bounds check (`BlockVariantPlot.inBoundsTolerant`) matching the cage outline, then clamps to the strict footprint for cell lookup; edit / paste paths use strict bounds so we never write out-of-bounds entries.
 
+## Auto-clear on block break
+
+Since **v0.64.0**, breaking a block at a flagged position inside any of the four editor plot types (carriage / contents / part / track-side) automatically removes its variant entry from the sidecar JSON. Without this, the [`VariantOverlayRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) kept emitting END_ROD outline particles at the now-empty cell because it iterates `sidecar.entries()` every 6 ticks.
+
+- **Symmetric with the add path.** Mirrors `VariantBlockInteractions.onRightClickBlock` — same `BlockVariantPlot.resolveAt` cascade, same per-plot `remove` / `save` API, same player-position resolution. Edits only happen in the plot the player is standing in.
+- **No-op outside a plot.** If the player breaks a block while not inside any editor plot, or breaks a block whose local position falls outside the resolved plot's footprint, the handler bails. Variants in *other* plots cannot be accidentally cleared by breaking blocks elsewhere.
+- **Lock groups.** Removes only the broken cell's entry. Other cells in the same lock group are untouched — the user explicitly said "delete all variants for *that position*", not "tear down the whole group". To clear a full group, use the menu's `Clear` button on each member or unlock first.
+- **Feedback.** Action bar shows gold text `- removed N variants @ x,y,z` and an empty `VariantHoverPacket` is pushed so any open hover HUD clears immediately.
+- **Cancel-aware.** The handler exits early when `BlockEvent.BreakEvent.isCanceled()` is true — if another mod cancels the break, the variant entry stays alive (the world block is still there).
+
+Implementation: [`VariantBlockBreakHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockBreakHandler.java) — single `@Mod.EventBusSubscriber` on `BlockEvent.BreakEvent`, ~50 lines.
+
 ## VariantClipboardItem
 
 First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java)). Registry id: `dungeontrain:variant_clipboard`. Lives in the Tools & Utilities creative tab.
@@ -128,6 +141,7 @@ Click "Add" with cobblestone in hand         # both cells get the new variant (a
 - [`BlockVariantMenuInputHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuInputHandler.java) — left-click dispatch, attack/use cancel
 - [`BlockVariantMenuController.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantMenuController.java) — server: `toggle`, `applyEdit`, lock-group propagation, COPY → clipboard
 - [`BlockVariantPlot.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantPlot.java) — abstraction over the four sidecar types, `resolveAt` cascade, lock-id API
+- [`VariantBlockBreakHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockBreakHandler.java) — auto-clear sidecar entry on block break (v0.64.0)
 - [`VariantClipboardItem.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/item/VariantClipboardItem.java) — paste-aware item; encodes / decodes states + lockId in NBT
 - [`ModItems.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java) — first `DeferredRegister<Item>` in the project
 - [`VariantHotkeyClient.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VariantHotkeyClient.java) — Z-tap-vs-hold detection
