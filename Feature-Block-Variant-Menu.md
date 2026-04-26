@@ -3,6 +3,7 @@
 **Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0) — [PR #71](https://github.com/bh679/dungeon-train-mc/pull/71)
 **[v0.61.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.61.0)** — [PR #77](https://github.com/bh679/dungeon-train-mc/pull/77) — duplicate-variant guard on `Add`. Server now refuses to append a variant whose `BlockState` AND BlockEntity NBT already exist in the cell, with a `Variant already in this cell` action-bar hint. The same change adds a sibling guard to the [part-position menu](Feature-Carriage-Editor#part-position-world-space-menu-v0530)'s ADD search list (already-added names are filtered out client-side and rejected server-side).
 **[v0.64.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.64.0)** — [PR #80](https://github.com/bh679/dungeon-train-mc/pull/80) — breaking a flagged block in any editor plot now auto-clears its sidecar entry. See [§ Auto-clear on block break](#auto-clear-on-block-break).
+**[v0.66.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.1)** — [PR #83](https://github.com/bh679/dungeon-train-mc/pull/83) — clicking an entry's name cell now previews that variant by swapping the world block at the cell. See [§ Preview a variant in-place](#preview-a-variant-in-place).
 
 A billboarded worldspace UI for managing per-cell block variants in any
 editor plot. Tap the variant-place hotkey (default **Z**) while looking
@@ -86,6 +87,18 @@ Since **v0.64.0**, breaking a block at a flagged position inside any of the four
 
 Implementation: [`VariantBlockBreakHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockBreakHandler.java) — single `@Mod.EventBusSubscriber` on `BlockEvent.BreakEvent`, ~50 lines.
 
+## Preview a variant in-place
+
+Since **v0.66.1**, left-clicking an entry's **name cell** in the menu's grid swaps the world block at that variant cell to the clicked entry's `BlockState`. This lets authors preview each candidate in-place by clicking through the list, instead of guessing what each variant looks like from the id alone.
+
+- **No sidecar mutation.** The variant list, weights, and lockId are untouched — preview is a pure world-space visual swap. Saved sidecar JSON is unaffected.
+- **Block-entity preserved.** Variants carrying NBT (chests with contents, signs with text, banners) round-trip through `SilentBlockOps.setBlockSilent` so the previewed block keeps its data.
+- **Lock-group propagation.** If the targeted cell is in a lock group (`lockId > 0`), the world-block swap applies to every cell in `plot.positionsWithLockId(lockId)`. This matches spawn-time semantics — a locked group rolls one index across all sibling cells, so the preview shows what spawn will look like.
+- **Empty-placeholder sentinel.** Clicking the row labelled `nothing` sets the world to a vanilla `COMMAND_BLOCK` — the editor's existing visual for "this position will be air at spawn time." Symmetric with the [`Add` empty-hand](#toolbar) flow.
+- **No "reset to base."** Once a variant is previewed, the original world block is overwritten. To restore, the author can preview a different variant or rebuild the cell.
+
+Implementation: `Op.PREVIEW_ENTRY` in [`BlockVariantEditPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/BlockVariantEditPacket.java); server-side handler `BlockVariantMenuController.previewEntry` calls [`SilentBlockOps.setBlockSilent`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/SilentBlockOps.java) per target. Client wiring is a single `case ENTRY_NAME` branch in `BlockVariantMenuInputHandler.dispatchRoot`.
+
 ## VariantClipboardItem
 
 First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java)). Registry id: `dungeontrain:variant_clipboard`. Lives in the Tools & Utilities creative tab.
@@ -113,7 +126,7 @@ Protocol bumped 4 → 5 (any client / server pair across the boundary won't conn
 | Packet | Direction | Payload |
 |---|---|---|
 | `BlockVariantSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[stateString, beNbt?, weight]`, cell lockId, anchor pos / right / up |
-| `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY`), plotKey, localPos, entryIndex, stateString, delta |
+| `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY / PREVIEW_ENTRY`), plotKey, localPos, entryIndex, stateString, delta |
 | `BlockVariantMenuTogglePacket` | C2S | open boolean |
 
 ## Authoring flow
