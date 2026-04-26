@@ -1,0 +1,141 @@
+# World-space block-variant menu
+
+**Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0) — [PR #71](https://github.com/bh679/dungeon-train-mc/pull/71)
+
+A billboarded worldspace UI for managing per-cell block variants in any
+editor plot. Tap the variant-place hotkey (default **Z**) while looking
+at a flagged block (or any in-plot block) and a panel pops up against
+the targeted face listing every candidate's icon-label and weight, with
+a six-cell toolbar — `Copy | Add | Lock | Remove | Clear | X`.
+
+Mirrors the architecture of the [part-position menu](Feature-Carriage-Editor)
+shipped in v0.53.0 (PR #67), and works alongside the existing **Hold Z +
+right-click** add flow from v0.31.0 / v0.50.0.
+
+## When to use which
+
+| Goal | Tool |
+|---|---|
+| Add the held block as a variant of one cell | Hold Z + right-click (or menu Add) |
+| Tweak weights, remove entries, see existing variants | Tap Z → menu |
+| Copy a cell's whole variant set + paste at another position | Tap Z → Copy → place clipboard |
+| Make several positions render the *same* random pick at spawn | Tap Z → Lock, then Copy / paste — see [§ Lock groups](#lock-groups) |
+| Add an "empty / air" variant (the cell is sometimes a gap) | Tap Z → Add with empty hand |
+
+## Tap vs hold
+
+The Z keybinding produces two distinct actions:
+
+- **Tap (≤ 8 ticks ≈ 400ms, no use-interaction during the press)** — opens the menu.
+- **Hold (longer press, *or* press + right-click during the press)** — preserves the v0.31.0 / v0.50.0 right-click-to-add flow. Holding Z while right-clicking still appends the held block to the variant list.
+
+Tap-vs-hold detection runs client-side in `VariantHotkeyClient.TickWatcher`: a press timestamp is recorded on key-down; on key-up, if the elapsed time is under the threshold AND no `InputEvent.InteractionKeyMappingTriggered` fired during the press, the client sends `BlockVariantMenuTogglePacket(open=true)` and the server replies with a `BlockVariantSyncPacket` opening the menu. The hold-Z server-side state used by `VariantBlockInteractions` is unchanged, so both flows coexist on one keybinding.
+
+## Toolbar
+
+| Cell | Action |
+|---|---|
+| **Copy** | Encode the current cell's variant list + lock-id into a `VariantClipboardItem` ItemStack and place it in the player's hotbar. The item visually mimics a vanilla command block (its model JSON parents `minecraft:block/command_block`). |
+| **Add** | Capture whatever is in the player's main hand and append it as a variant. Empty main hand → appends the **air sentinel** (rendered as `nothing` in the row label; serialised as `minecraft:command_block` and translated back to `Blocks.AIR` at spawn time per `CarriageVariantBlocks.isEmptyPlaceholder`). Block-entity NBT carried by the held ItemStack (e.g. an authored chest with contents) is captured. |
+| **Lock** | See [§ Lock groups](#lock-groups). Cycles the cell's lock-id `0 → nextFreeLockId() → 0`. |
+| **Remove** | Toggles remove-mode — each variant row gets a red `X` chip; clicking it deletes that single entry. Entry counts below `MIN_STATES_PER_ENTRY = 2` collapse the cell. |
+| **Clear** | Drops the entire cell from the sidecar (the world block stays). |
+| **X** | Closes the menu. Re-tapping Z while the menu is up does the same. |
+
+## Lock groups
+
+Lock-ids are **template-local positive integers**; `0` means unlocked. A group is a set of cells that share the same non-zero lock-id.
+
+- **Allocation.** Clicking the toolbar `Lock` button on an unlocked cell sets it to the smallest positive integer not currently used by any cell in the same template (`BlockVariantPlot.nextFreeLockId`). Clicking again sets it back to `0`. The button never lands on an already-used id — the only way two cells share an id is via Copy / Paste of the clipboard item.
+- **Joining a group.** When the player Copies a locked cell, the clipboard's NBT carries `dt_lockId`. Pasting writes the cell *and* applies the carried lock-id, so the new cell joins the group.
+- **Propagation.** Edits to one cell in a group (`ADD` / `REMOVE` / `CLEAR` / `BUMP_WEIGHT`) propagate to every sibling cell — the controller iterates `plot.positionsWithLockId(lockId)` and writes the same state list to each. The shared list is the group's source of truth.
+- **Runtime pick.** At carriage spawn, the picker hashes the lock-id where the unlocked path hashes the local position:
+  ```
+  seed = worldSeed
+       ^ (carriageIndex * 0x9E3779B97F4A7C15L)
+       ^ (lockId        * 0xBF58476D1CE4E5B9L)
+  ```
+  Every cell in the group draws the same bucket, and since they share the state list, they render the same block. Implemented in `CarriageVariantBlocks.pickIndexFromLockGroup`.
+
+The header line of the menu shows the cell's current lock-id when `>0`: `Block Variants @ 5,1,2 · lock 1`.
+
+## Cross-plot support
+
+The menu opens against any of the four block-variant editor plot types via the `BlockVariantPlot` abstraction:
+
+| Plot | Sidecar | Resolver |
+|---|---|---|
+| Carriage variant | `<id>.variants.json` (`CarriageVariantBlocks`) | `CarriageEditor.plotContaining` |
+| Carriage contents | `<id>.variants.json` under `dungeontrain/contents/` | `CarriageContentsEditor.plotContaining` |
+| Carriage part | `<kind>/<name>.variants.json` under `dungeontrain/parts/` | `CarriagePartEditor.plotContaining` |
+| Track-side | `<kind>/<name>.variants.json` under `dungeontrain/<kind subdir>/` | `TrackPlotLocator.locate` |
+
+Resolution cascades in the same order as `VariantOverlayRenderer.onLevelTick`. The menu's open path uses a tolerant 1-block bounds check (`BlockVariantPlot.inBoundsTolerant`) matching the cage outline, then clamps to the strict footprint for cell lookup; edit / paste paths use strict bounds so we never write out-of-bounds entries.
+
+## VariantClipboardItem
+
+First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java)). Registry id: `dungeontrain:variant_clipboard`. Lives in the Tools & Utilities creative tab.
+
+- **Visual.** Item model parents `minecraft:block/command_block` so it reuses the vanilla atlas — no custom textures.
+- **NBT keys.** `dt_variants` (list of `{s: stateString, n?: beNbt, w?: weight}` per entry) and `dt_lockId` (int, when the source cell was locked).
+- **Placement.** OP-only. `useOn` resolves the editor plot at the player's standing position, places a vanilla `Blocks.COMMAND_BLOCK` at the targeted face (the empty-placeholder sentinel), writes the decoded states + lockId to the plot's sidecar via `BlockVariantPlot.put` / `setLockId`, and persists.
+
+## Schema v4
+
+The cell value in `*.variants.json` is now either:
+
+- **Bare states array (v3 shape).** Used when `lockId == 0`. Round-trips diff-clean against v1/v2/v3 files.
+- **Cell-object form.** Used when `lockId > 0`:
+  ```json
+  "5,1,2": { "lockId": 1, "states": ["minecraft:stone", "minecraft:cobblestone"] }
+  ```
+
+Per-entry fields stay the same as v3 (`{state, nbt?, weight?}`); the v3-era per-entry `locked` flag is silently dropped on read (locking moved to the cell level). Schema version bumped from 3 → 4 in `CarriageVariantBlocks.CURRENT_SCHEMA_VERSION` and shared across all four sidecars (carriage / contents / part / track) via `parseCellValue` / `appendCellJson` helpers.
+
+## Network
+
+Protocol bumped 4 → 5 (any client / server pair across the boundary won't connect). Three new packets:
+
+| Packet | Direction | Payload |
+|---|---|---|
+| `BlockVariantSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[stateString, beNbt?, weight]`, cell lockId, anchor pos / right / up |
+| `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY`), plotKey, localPos, entryIndex, stateString, delta |
+| `BlockVariantMenuTogglePacket` | C2S | open boolean |
+
+## Authoring flow
+
+```text
+/dungeontrain editor enter standard          # carriage variant — or contents / parts / tracks
+[walk to a block]
+Z (tap)                                      # menu opens
+Click "Add" with stone in hand               # row added: stone | weight 1
+Click "+" on the weight cell                 # → 2
+Click "Lock"                                 # header reads "lock 1"
+Click "Copy"                                 # variant clipboard appears in hotbar
+[Walk to another floor block]
+Right-click (clipboard)                      # paste — new cell joins lock group 1
+Z (tap) on the new cell                      # header reads "lock 1" — same group
+Click "Add" with cobblestone in hand         # both cells get the new variant (auto-propagated)
+[Spawn carriage in real run]                 # both cells render the same block
+```
+
+## Files
+
+- [`BlockVariantMenu.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenu.java) — client singleton state (active/inactive, screen, hovered cell, search buffer)
+- [`BlockVariantMenuRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuRenderer.java) — billboarded panel + 6-cell toolbar; orientation matches player look on horizontal faces so the bottom always faces the player
+- [`BlockVariantMenuRaycast.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuRaycast.java) — camera ray ↔ panel cell hit-test
+- [`BlockVariantMenuInputHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuInputHandler.java) — left-click dispatch, attack/use cancel
+- [`BlockVariantMenuController.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantMenuController.java) — server: `toggle`, `applyEdit`, lock-group propagation, COPY → clipboard
+- [`BlockVariantPlot.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantPlot.java) — abstraction over the four sidecar types, `resolveAt` cascade, lock-id API
+- [`VariantClipboardItem.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/item/VariantClipboardItem.java) — paste-aware item; encodes / decodes states + lockId in NBT
+- [`ModItems.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java) — first `DeferredRegister<Item>` in the project
+- [`VariantHotkeyClient.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VariantHotkeyClient.java) — Z-tap-vs-hold detection
+- [`CarriageVariantBlocks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantBlocks.java) — `parseCellValue` / `appendCellJson` shared by all four sidecars; `pickIndexFromLockGroup` lock-group picker
+
+## Known limitations
+
+- **Tap-vs-hold timing is fixed at 8 ticks.** Players who press Z slowly may unintentionally trigger the menu. Currently no rebind for the threshold itself; rebind Z to a different key if the conflict matters.
+- **Lock-id 0 is "any non-locked cell"** — the lock button never targets it directly. To regroup cells, unlock one (button cycles to 0) then Copy + Paste from another locked cell.
+- **CYCLE_LOCK_ID only operates on the targeted cell**, not the group. Unlocking one cell removes it from the group; the rest stay locked.
+- **Editing a locked cell is OK; deleting one is not propagated to siblings via REMOVE — the targeted cell is removed, siblings lose their group member.** If the user wanted "destroy group" they can hit Clear (drops the targeted cell, siblings stay grouped — they still share state and pick).
+- **Search-screen path is dormant.** Earlier preview builds had a typing-search picker for Add; the v0.55.0 cut moved Add to "capture held block" and the search files (`BlockVariantSearchScreen`, etc.) are unreachable from the toolbar. Files remain in case a directional-block picker is added back.

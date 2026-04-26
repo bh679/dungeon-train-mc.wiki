@@ -90,6 +90,14 @@ Every track-side template (track tile, pillar TOP/MID/BOT, stairs adjunct, tunne
 
 → [Read more](Feature-Track-Variants)
 
+## [World-space block-variant menu](Feature-Block-Variant-Menu)
+
+**Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0)
+
+A billboarded worldspace UI for managing per-cell block variants in any editor plot (carriage / contents / part / track). Tap **Z** while looking at a flagged block to open a panel anchored to the targeted face listing every candidate's name + weight, with a six-cell toolbar `Copy | Add | Lock | Remove | Clear | X`. Hold-Z + right-click still appends a held block — the legacy flow from v0.31.0 is preserved; tap-vs-hold detection runs client-side (≤ 8-tick press without an interaction = tap). `Add` captures the player's main hand; empty hand → the air-sentinel (rendered as `nothing`). `Copy` produces a `dungeontrain:variant_clipboard` ItemStack visually mimicking a vanilla command block (its model parents `minecraft:block/command_block`); placing it elsewhere creates a new flagged cell with the same list. **Lock groups**: clicking `Lock` cycles the cell's lock-id `0 → nextFreeLockId() → 0` (template-local positive integer). Cells with the same non-zero lock-id share their state list (auto-propagated on edit) AND their random pick at spawn — `CarriageVariantBlocks.pickIndexFromLockGroup` hashes the lock-id where the unlocked path hashes the local position, so every cell in the group lands on the same index. The only way two cells join a group is via Copy/Paste of the clipboard. Schema bumped v3 → v4 (cells with `lockId>0` now serialise as `{ "lockId": K, "states": [...] }`; lockId=0 cells stay as bare arrays so v3 sidecars round-trip diff-clean). Protocol bumped 4 → 5 with three new packets. First `DeferredRegister<Item>` in the project.
+
+→ [Read more](Feature-Block-Variant-Menu)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)
