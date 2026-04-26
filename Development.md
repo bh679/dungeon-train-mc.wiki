@@ -105,6 +105,21 @@ If the source-tree write fails for any reason (read-only mount, file lock), the 
 
 Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored), so a session of in-game tuning was silently lost on commit unless you remembered to copy the JSON by hand.
 
+## Authoring part-variant assignments that ship with the mod
+
+**Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
+
+The same source-tree write-through applies to per-carriage **part assignments** edited via the in-world block-variant menu (Walls / Floor / Roof / Doors panels — Add / Remove / Clear / BumpWeight / CycleSide). On a dev checkout, every menu mutation now writes to BOTH `config/dungeontrain/templates/<id>.parts.json` AND `src/main/resources/data/dungeontrain/templates/<id>.parts.json`, mirroring the weights flow shipped in [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73).
+
+Restrictions:
+
+- **Built-in carriages only** — auto-promote fires for variants in the `CarriageType` enum (`standard`, `flatbed`, `windowed`, …). Custom variants stay config-dir only because they have no bundled-resource home today.
+- **Dev mode is not required** for parts (unlike the template auto-promote above) — the gate is purely whether `src/main/resources/` is writable, which is true on any `./gradlew runClient` from a checkout.
+
+Look for `Wrote bundled parts assignment <TYPE> to .../src/main/resources/...` in the server log to confirm a write. A menu Clear also propagates to the bundled file via `tryDeleteFromSource`, so deleting a variant in-game doesn't leave a stale promoted file shadowing the cleared state on the next reload.
+
+Before v0.60.0, dev-mode part-variant edits lived only in `run/config/` (git-ignored), so a session of in-game wall/floor/roof/door authoring was silently lost on worktree switch — exactly the same defect [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) fixed for weights.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
