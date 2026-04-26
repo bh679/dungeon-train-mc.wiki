@@ -3,6 +3,7 @@
 **Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0) — [PR #71](https://github.com/bh679/dungeon-train-mc/pull/71)
 **[v0.61.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.61.0)** — [PR #77](https://github.com/bh679/dungeon-train-mc/pull/77) — duplicate-variant guard on `Add`. Server now refuses to append a variant whose `BlockState` AND BlockEntity NBT already exist in the cell, with a `Variant already in this cell` action-bar hint. The same change adds a sibling guard to the [part-position menu](Feature-Carriage-Editor#part-position-world-space-menu-v0530)'s ADD search list (already-added names are filtered out client-side and rejected server-side).
 **[v0.64.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.64.0)** — [PR #80](https://github.com/bh679/dungeon-train-mc/pull/80) — breaking a flagged block in any editor plot now auto-clears its sidecar entry. See [§ Auto-clear on block break](#auto-clear-on-block-break).
+**[v0.65.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.65.0)** — [PR #81](https://github.com/bh679/dungeon-train-mc/pull/81) — paste now preserves the source cell's appearance instead of always placing a vanilla command block, and the cell's lock-id digit is rendered on **all 6 faces** while the player is in an editor plot. See [§ Pasted cell mirrors source's texture](#pasted-cell-mirrors-sources-texture) and [§ Lock-id badge on all 6 faces](#lock-id-badge-on-all-6-faces).
 **[v0.66.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.1)** — [PR #83](https://github.com/bh679/dungeon-train-mc/pull/83) — clicking an entry's name cell now previews that variant by swapping the world block at the cell. See [§ Preview a variant in-place](#preview-a-variant-in-place).
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #86](https://github.com/bh679/dungeon-train-mc/pull/86) — menu no longer re-anchors on every click. The face and up-axis are frozen at open time and reused for every re-sync; only a fresh **Z**-tap re-anchors. Fixes the panel jumping to a wrapping side face when buttons hung past the block edge, and the panel rotating to track player heading on top/bottom faces.
 
@@ -88,6 +89,31 @@ Since **v0.64.0**, breaking a block at a flagged position inside any of the four
 
 Implementation: [`VariantBlockBreakHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockBreakHandler.java) — single `@Mod.EventBusSubscriber` on `BlockEvent.BreakEvent`, ~50 lines.
 
+## Pasted cell mirrors source's texture
+
+Since **v0.65.0**, the variant clipboard's `useOn` no longer hard-codes a vanilla command block as the placeholder for the new cell. The pasted position now takes its appearance from the **first variant** of the copied list — the same block the source cell renders as, since the first variant is captured at cell-creation time via `captureBaseVariant`. Authors no longer have to re-place the base block at every paste position to get a `Add`-cell-like preview.
+
+- **Empty-placeholder sentinel preserved.** If the first variant is the air sentinel (any of the three command-block kinds — see `CarriageVariantBlocks.isEmptyPlaceholder`), paste still places a vanilla `Blocks.COMMAND_BLOCK` so "this position will be empty at spawn" cells stay visually distinct from real blocks.
+- **Block-entity NBT round-trips.** When the first variant carries `BlockEntity` data — chest with items, sign with text, banner with patterns — the new world block restores that data via `BlockEntity.load`. The position fields in the captured tag are patched to match `placePos` so the BE doesn't reject the load.
+- **No regression on lockId.** The pasted cell still joins the source's lock group via the carried `dt_lockId` NBT key. Lock-group membership is independent of which placeholder the paste path chose.
+- **Symmetric with [Add on empty cell](#toolbar).** That flow already kept the player's manually-placed base block as the visible placeholder; this fix just brings paste in line.
+
+The fix is a 25-line change to [`VariantClipboardItem.useOn`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/item/VariantClipboardItem.java) — the rest of the paste pipeline (clipboard NBT decode, sidecar write, lockId restore) is unchanged.
+
+## Lock-id badge on all 6 faces
+
+Since **v0.65.0**, every cell with `lockId > 0` shows a small backdrop-and-digit badge on **each of its 6 block faces** while the player is in an editor plot. Walk around the block and the digit reads upright from any of `north / south / east / west / top / bottom`. The badge appears immediately when a cell is locked or pasted and disappears immediately when the cell is unlocked, cleared, or the player exits the plot.
+
+This is independent of the per-cell menu — opening the menu is no longer required to see which cells share a lock-id. The header text and `Lock` toolbar cell from earlier versions still work as before; this overlay is in addition to them.
+
+- **Server-driven snapshot.** [`VariantOverlayRenderer.pushLockIdSnapshot`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) resolves the player's plot via `BlockVariantPlot.resolveAt`, calls `plot.allLockIds()` to enumerate every locked cell, and sends a [`BlockVariantLockIdsPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/BlockVariantLockIdsPacket.java) carrying `(plotKey, plotOriginWorldPos, [(localPos, lockId)])`. Sent every server tick, but with a per-player dedup hash on the sorted `(localPos, lockId)` list — steady-state idle in a plot generates **zero** snapshot packets.
+- **Immediate refresh.** Mutations that change the locked-cell set push a fresh snapshot without waiting for the next tick: `BlockVariantMenuController.cycleLockId` (lock toggle), the REMOVE / CLEAR drop-cell branches in `applyEdit`, and the paste path in `VariantClipboardItem.useOn` when the clipboard carries `dt_lockId > 0`.
+- **Plot-exit clears the overlay.** `VariantOverlayRenderer.forget(player)` and the every-tick "no plot resolved" branch send `BlockVariantLockIdsPacket.empty()` so the client clears its cache when the player walks out of the plot. Walking back in re-pushes within one tick.
+- **Client-side rendering.** [`BlockVariantLockIdRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantLockIdRenderer.java) subscribes to `RenderLevelStageEvent.AFTER_TRANSLUCENT_BLOCKS`. For each cached locked cell it iterates `Direction.values()` and draws a tinted backdrop quad + digit text on every face, anchored slightly outside the block surface (`FACE_INSET = 0.51`) to avoid z-fighting. Top/bottom faces use world `+Z` as the up-axis so the digit doesn't flip as the player rotates.
+- **No new sidecar fields.** `lockId` already exists in the v4 sidecar schema; this is a purely visual overlay.
+
+Look-and-feel: a `~0.18m` half-side dark backdrop quad with the digit centered in warm yellow text. Runs only when `CACHE.isEmpty() == false`, so non-editor gameplay pays nothing.
+
 ## Preview a variant in-place
 
 Since **v0.66.1**, left-clicking an entry's **name cell** in the menu's grid swaps the world block at that variant cell to the clicked entry's `BlockState`. This lets authors preview each candidate in-place by clicking through the list, instead of guessing what each variant looks like from the id alone.
@@ -106,7 +132,7 @@ First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems
 
 - **Visual.** Item model parents `minecraft:block/command_block` so it reuses the vanilla atlas — no custom textures.
 - **NBT keys.** `dt_variants` (list of `{s: stateString, n?: beNbt, w?: weight}` per entry) and `dt_lockId` (int, when the source cell was locked).
-- **Placement.** OP-only. `useOn` resolves the editor plot at the player's standing position, places a vanilla `Blocks.COMMAND_BLOCK` at the targeted face (the empty-placeholder sentinel), writes the decoded states + lockId to the plot's sidecar via `BlockVariantPlot.put` / `setLockId`, and persists.
+- **Placement.** OP-only. `useOn` resolves the editor plot at the player's standing position, places the **first variant's `BlockState`** at the targeted face (so the pasted cell visually matches the source — see [§ Pasted cell mirrors source's texture](#pasted-cell-mirrors-sources-texture)), writes the decoded states + lockId to the plot's sidecar via `BlockVariantPlot.put` / `setLockId`, and persists. Since v0.65.0 — earlier builds always placed a vanilla command block.
 
 ## Schema v4
 
@@ -122,13 +148,14 @@ Per-entry fields stay the same as v3 (`{state, nbt?, weight?}`); the v3-era per-
 
 ## Network
 
-Protocol bumped 4 → 5 (any client / server pair across the boundary won't connect). Three new packets:
+Protocol bumped 4 → 5 in v0.56.0 (initial menu cut), then 5 → 6 in **v0.65.0** when `BlockVariantLockIdsPacket` was added. Any client / server pair across the boundary won't connect.
 
 | Packet | Direction | Payload |
 |---|---|---|
 | `BlockVariantSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[stateString, beNbt?, weight]`, cell lockId, anchor pos / right / up |
 | `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY / PREVIEW_ENTRY`), plotKey, localPos, entryIndex, stateString, delta |
 | `BlockVariantMenuTogglePacket` | C2S | open boolean |
+| `BlockVariantLockIdsPacket` (v0.65.0) | S2C | plotKey, plotOriginWorldPos, list of `(localPos, lockId)` for every locked cell in the player's current plot. Empty payload = client clears its overlay cache. |
 
 ## Authoring flow
 
@@ -156,7 +183,9 @@ Click "Add" with cobblestone in hand         # both cells get the new variant (a
 - [`BlockVariantMenuController.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantMenuController.java) — server: `toggle`, `applyEdit`, lock-group propagation, COPY → clipboard
 - [`BlockVariantPlot.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantPlot.java) — abstraction over the four sidecar types, `resolveAt` cascade, lock-id API
 - [`VariantBlockBreakHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantBlockBreakHandler.java) — auto-clear sidecar entry on block break (v0.64.0)
-- [`VariantClipboardItem.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/item/VariantClipboardItem.java) — paste-aware item; encodes / decodes states + lockId in NBT
+- [`VariantClipboardItem.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/item/VariantClipboardItem.java) — paste-aware item; encodes / decodes states + lockId in NBT; pastes the first variant's BlockState as placeholder (v0.65.0)
+- [`BlockVariantLockIdRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantLockIdRenderer.java) — client-side all-faces lock-id badge overlay (v0.65.0)
+- [`BlockVariantLockIdsPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/BlockVariantLockIdsPacket.java) — server snapshot of the plot's locked cells (v0.65.0)
 - [`ModItems.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java) — first `DeferredRegister<Item>` in the project
 - [`VariantHotkeyClient.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VariantHotkeyClient.java) — Z-tap-vs-hold detection
 - [`CarriageVariantBlocks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantBlocks.java) — `parseCellValue` / `appendCellJson` shared by all four sidecars; `pickIndexFromLockGroup` lock-group picker
