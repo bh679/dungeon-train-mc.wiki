@@ -87,6 +87,24 @@ If you didn't have dev mode on while saving, run `/dungeontrain editor promote <
 
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
+## Authoring weight tweaks that ship with the mod
+
+**Since:** [v0.58.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.58.0) — [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73)
+
+Every in-game weight edit (`/dt editor weight`, `tracks weight`, `contents weight`, the `[-] Weight (N) [+]` HUD row) now writes to **both** the per-install `config/dungeontrain/.../weights.json` (your local override, as before) **and** `src/main/resources/data/dungeontrain/.../weights.json` (the bundled default that ships in the next jar) — no extra command, no `devmode on` toggle.
+
+The auto-promote is gated on `sourceTreeAvailable()`, which only returns true when `FMLPaths.GAMEDIR.getParent()` resolves to a checkout with a writable `src/main/resources/`. End-user installs see no behaviour change — the source tree is unreachable, so the second write short-circuits to a no-op.
+
+Workflow on a checkout:
+
+1. **Launch the dev client** — `./gradlew runClient`. Same source-tree resolution as the template editor.
+2. **Tune weights in-game** — use the editor menu's `[-] Weight (N) [+]` row, or `/dt editor weight <variant> <n>`. The success chat line lists only the config path, but the server log shows `Wrote bundled <kind> weights to .../src/main/resources/...` on every successful source write.
+3. **Commit the JSON** — `git add src/main/resources/data/dungeontrain/**/weights.json && git commit`. The three weight files (`templates/weights.json`, `contents/weights.json`, `<track-kind>/weights.json`) belong in the same PR as the code that depends on them.
+
+If the source-tree write fails for any reason (read-only mount, file lock), the in-game state stays correct — the config write already succeeded. A warn log surfaces the failure without breaking the command.
+
+Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored), so a session of in-game tuning was silently lost on commit unless you remembered to copy the JSON by hand.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project

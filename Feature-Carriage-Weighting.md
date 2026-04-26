@@ -3,6 +3,7 @@
 **[v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)** — [PR #48](https://github.com/bh679/dungeon-train-mc/pull/48) — per-variant integer weights bias the seeded random pick in `RANDOM` + `RANDOM_GROUPED` modes, `/dungeontrain editor weight` in-game subcommand writing `config/dungeontrain/weights.json`, `weight = N` line on the editor status HUD with orange "excluded" tint when zero.
 **[v0.45.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.45.0)** — [PR #58](https://github.com/bh679/dungeon-train-mc/pull/58) — adds [`inc` / `dec` subcommands](#nudge-by-1-v0450) (`/dt editor weight <variant> inc|dec`) and a `[-] Weight (N) [+]` row to the [in-world editor menu](Feature-Command-Menu#weight-nudge-row-v0450) that nudges by ±1 while keeping the menu open, so authors can balance weights live without re-typing the full set command.
 **[v0.51.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.51.0)** — [PR #65](https://github.com/bh679/dungeon-train-mc/pull/65) — the same `[-] Weight (N) [+]` menu row now appears for **Tracks** (see [Feature-Track-Variants](Feature-Track-Variants)) and **Carriage-Contents** (see [Feature-Carriage-Contents § Weighted contents pick (v0.51.0)](Feature-Carriage-Contents#weighted-contents-pick-v0510)). The contents pick is now weighted in the same shape as carriages — same MIN/MAX/DEFAULT contract, weight 0 excludes a contents from the spawn pool. New CLI verbs: `/dt editor tracks weight <kind> <name> ...` and `/dt editor contents weight <id> ...`.
+**[v0.58.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.58.0)** — [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) — in-game weight tweaks now auto-promote to the source tree alongside the config-dir write when running from a checkout (`./gradlew runClient`). Closes the silent-loss gap where dev-mode tuning was lost on commit unless `weights.json` was hand-copied. Production installs unaffected — the auto-write is a no-op when the source tree is unreachable. See [Development § Authoring weight tweaks that ship with the mod](Development#authoring-weight-tweaks-that-ship-with-the-mod).
 
 Before v0.37.0, the carriage variant at index `i` was a uniform seeded pick across every registered variant — adding a custom to the registry diluted every other variant equally and there was no way to say "`standard` twice as often" or "never `flatbed` in the random pool". Weighting keeps the selection deterministic (same `(seed, index, weights)` → same variant) while letting you bias the distribution per-variant. Weight 0 excludes a variant; the default weight (1) matches the pre-feature uniform behaviour exactly, so worlds saved on 0.36.x with no `weights.json` are unchanged.
 
@@ -102,9 +103,11 @@ Mirrors the [`CarriageTemplateStore`](Feature-Carriage-Editor#storage--three-tie
 | Tier | Location | Who writes here |
 |---|---|---|
 | 1 — per-install override | `config/dungeontrain/weights.json` | `/dungeontrain editor weight`, hand-edits |
-| 2 — bundled default | `/data/dungeontrain/templates/weights.json` (inside the jar) | The mod build (ships empty `{}`) |
+| 2 — bundled default | `/data/dungeontrain/templates/weights.json` (inside the jar) | The mod build, sourced from `src/main/resources/data/dungeontrain/templates/weights.json` (see below) |
 
 Config-dir entries override bundled entries for the same id. Missing files at either tier are silently accepted — both are optional. Loaded on `ServerStartingEvent`, cleared on `ServerStoppedEvent`.
+
+**Since [v0.58.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.58.0):** when the mod is running from a checkout (`./gradlew runClient`), every `/editor weight` write also lands in `src/main/resources/data/dungeontrain/.../weights.json` so dev-mode tuning ships with the next build. The runtime loader is still two-tier — the source-tree write only changes what gets bundled at the next `./gradlew build`. See [Development § Authoring weight tweaks that ship with the mod](Development#authoring-weight-tweaks-that-ship-with-the-mod).
 
 ## Editor status HUD — data flow
 
