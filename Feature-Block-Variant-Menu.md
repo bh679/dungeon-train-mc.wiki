@@ -6,6 +6,8 @@
 **[v0.65.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.65.0)** — [PR #81](https://github.com/bh679/dungeon-train-mc/pull/81) — paste now preserves the source cell's appearance instead of always placing a vanilla command block, and the cell's lock-id digit is rendered on **all 6 faces** while the player is in an editor plot. See [§ Pasted cell mirrors source's texture](#pasted-cell-mirrors-sources-texture) and [§ Lock-id badge on all 6 faces](#lock-id-badge-on-all-6-faces).
 **[v0.66.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.1)** — [PR #83](https://github.com/bh679/dungeon-train-mc/pull/83) — clicking an entry's name cell now previews that variant by swapping the world block at the cell. See [§ Preview a variant in-place](#preview-a-variant-in-place).
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #86](https://github.com/bh679/dungeon-train-mc/pull/86) — menu no longer re-anchors on every click. The face and up-axis are frozen at open time and reused for every re-sync; only a fresh **Z**-tap re-anchors. Fixes the panel jumping to a wrapping side face when buttons hung past the block edge, and the panel rotating to track player heading on top/bottom faces.
+**[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #89](https://github.com/bh679/dungeon-train-mc/pull/89) — per-entry **rotation** with editor preview. Each variant row gains an inline mode pill (L/R/O) and a direction cell; rotation applies at carriage spawn time. The editor world block animates 1 Hz to preview the chosen rotation. See [§ Per-entry rotation](#per-entry-rotation).
+
 **[v0.66.3](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.3)** — [PR #88](https://github.com/bh679/dungeon-train-mc/pull/88) — every menu edit now auto-promotes the sidecar to source in dev mode. Previously `BlockVariantPlot.save()` (called on every `Add`/`Remove`/`Clear`/`BumpWeight`/`CycleLockId` in any of the four plot types) only wrote to `run/config/dungeontrain/.../<id>.variants.json` — gitignored and per-worktree. Authored variants for `vase`, `books`, `enchant`, `2ndlevel`, `barrel`, walls/{`cracked`, `slotwindow`, `smallwindows`}, and roof/`windowed` were silently lost when their authoring worktree was deleted; PR #88 recovers all 9 sidecars and wires `EditorDevMode`-gated source-tree write-through into all 4 plot impls (`CarriagePlot` / `ContentsPlot` / `PartPlot` / `TrackPlot`). Same defect-class as [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75) for part-assignments and [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) for weights — both already auto-promoted; only block-variants were missing.
 
 A billboarded worldspace UI for managing per-cell block variants in any
@@ -127,6 +129,70 @@ Since **v0.66.1**, left-clicking an entry's **name cell** in the menu's grid swa
 
 Implementation: `Op.PREVIEW_ENTRY` in [`BlockVariantEditPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/BlockVariantEditPacket.java); server-side handler `BlockVariantMenuController.previewEntry` calls [`SilentBlockOps.setBlockSilent`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/SilentBlockOps.java) per target. Client wiring is a single `case ENTRY_NAME` branch in `BlockVariantMenuInputHandler.dispatchRoot`.
 
+## Per-entry rotation
+
+Since **v0.67.0**, each variant row gains two inline cells:
+
+- **Mode pill** — three segments `L | R | O` (Lock / Random / Options). Click to cycle modes. Each segment is ~20% of the column width so the pill is comfortably clickable.
+- **Direction cell** — content depends on mode (see below). Hidden entirely when mode is **R**, so the row's name cell expands to fill its space.
+
+Both cells are **hidden** for variants whose `BlockState` has no rotation property (plain stone, dirt, glass) — see [`RotationApplier.canRotate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/RotationApplier.java).
+
+### Modes
+
+| Mode | Direction cell | Spawn behaviour |
+|---|---|---|
+| **L** (Lock) | Single direction (`XU` / `XD` / `YU` / `YD` / `ZU` / `ZD`). Click cycles through directions valid for this block's rotation property. | Always rotates to the locked direction. |
+| **R** (Random) | Hidden (no per-direction concept). | Picks a random direction at spawn from the property's full valid set. Deterministic given world seed + carriage index + cell position. |
+| **O** (Options) | Count `n/6`. Click opens a 3×2 floating popup with toggleable direction buttons. | Picks a random direction at spawn from the author-selected subset. |
+
+The 6 short-names map to vanilla `Direction`: `XU = EAST`, `XD = WEST`, `YU = UP`, `YD = DOWN`, `ZU = SOUTH`, `ZD = NORTH`.
+
+### Property probe order
+
+`RotationApplier.apply` checks the candidate `BlockState` for these properties in priority order, takes the first match, and intersects the requested mask with the property's valid set:
+
+1. `BlockStateProperties.FACING` — all 6 directions (Furnace, Observer, Piston, Dispenser).
+2. `BlockStateProperties.HORIZONTAL_FACING` — 4 horizontal (Stairs, Fence Gate, Chest). UP/DOWN bits in the mask are silently dropped.
+3. `BlockStateProperties.AXIS` — X/Y/Z (Logs, Pillars). Direction pairs collapse to axes.
+4. `BlockStateProperties.HORIZONTAL_AXIS` — X/Z (Nether Portal). Vertical bits dropped.
+
+Empty intersection → no-op (returns base unchanged). LOCK with an invalid direction → no-op. Mode set to LOCK or OPTIONS while the previous mask was 0 → server seeds a sensible default (lowest valid bit for LOCK; full valid mask for OPTIONS) so the cycle visibly advances on every click.
+
+### Lock-group sharing
+
+When a cell sits in a lock group (`lockId > 0`), the rotation roll uses the same hash shape as the state-list pick — every cell in the group rolls the same direction at spawn:
+
+```
+seed = worldSeed
+     ^ (carriageIndex * 0x9E3779B97F4A7C15L)
+     ^ (lockId        * 0xBF58476D1CE4E5B9L)
+     ^ ROT_SEED_SALT
+```
+
+`ROT_SEED_SALT` is a constant distinct from the state-pick salt so direction rolls don't correlate with which state was picked. Implemented in `RotationApplier.pickWeightedFromMask`.
+
+### Editor preview
+
+Server-tick handler [`VariantEditorPreviewTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewTicker.java) animates the editor world block at **1 Hz** so authors see what each rotation choice produces:
+
+- **Direction cycle** — for entries in RANDOM / OPTIONS, the visible direction rotates 1 Hz across the property's valid set (or the author's selection for OPTIONS). LOCK shows its single direction statically.
+- **Entry cycle** — cells with multiple variant entries cycle between entries every **3 seconds**. The world block flips through `stairs → log → fence → stairs → …`.
+- **Pin on click** — clicking any rotation control on a row pins that entry; the entry cycle stops at that entry while the direction cycle continues. Pin clears when the cell is dropped (CLEAR / REMOVE-to-empty). Tracked per `(plotKey, localPos)` in [`VariantEditorPreviewState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewState.java).
+- **Editor-only.** The ticker only fires when an OP player is standing in a `BlockVariantPlot.resolveAt` plot. **Never runs at carriage spawn time** — `applyVariantBlocks` does its own deterministic pick.
+- **Empty-placeholder skip.** Cells whose picked entry is the air sentinel (`isEmptyPlaceholder`) are left alone so the cell marker stays visible.
+
+### Options popup is modal
+
+When the OPTIONS popup is open, **all clicks inside the menu panel** are absorbed by the popup. Buttons toggle directions; clicks anywhere else inside the panel close the popup without leaking to the underlying toolbar / row cells. Clicks outside the panel return `Hit.NONE` (popup stays open, nothing fires). This prevents the previous bug where popup buttons overlapped the toolbar and accidentally hit `Remove` / `Clear` underneath.
+
+### Files
+
+- [`VariantRotation.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantRotation.java) — `record (Mode mode, int dirMask)` + Mode enum + bitmask helpers; canonical-constructor invariants re-clamp malformed inputs (LOCK with multi-bit mask collapses to lowest bit; OPTIONS with empty mask falls back to RANDOM).
+- [`RotationApplier.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/RotationApplier.java) — property probe + deterministic picker + `applyDirection` for the preview ticker.
+- [`VariantEditorPreviewTicker.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewTicker.java) — 1 Hz `LevelTickEvent` handler; iterates OP players' plots and updates the world block.
+- [`VariantEditorPreviewState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewState.java) — per-cell pin storage.
+
 ## VariantClipboardItem
 
 First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModItems.java)). Registry id: `dungeontrain:variant_clipboard`. Lives in the Tools & Utilities creative tab.
@@ -135,9 +201,9 @@ First mod-registered item in the project (`DeferredRegister<Item>` in [`ModItems
 - **NBT keys.** `dt_variants` (list of `{s: stateString, n?: beNbt, w?: weight}` per entry) and `dt_lockId` (int, when the source cell was locked).
 - **Placement.** OP-only. `useOn` resolves the editor plot at the player's standing position, places the **first variant's `BlockState`** at the targeted face (so the pasted cell visually matches the source — see [§ Pasted cell mirrors source's texture](#pasted-cell-mirrors-sources-texture)), writes the decoded states + lockId to the plot's sidecar via `BlockVariantPlot.put` / `setLockId`, and persists. Since v0.65.0 — earlier builds always placed a vanilla command block.
 
-## Schema v4
+## Schema v5
 
-The cell value in `*.variants.json` is now either:
+The cell value in `*.variants.json` is one of:
 
 - **Bare states array (v3 shape).** Used when `lockId == 0`. Round-trips diff-clean against v1/v2/v3 files.
 - **Cell-object form.** Used when `lockId > 0`:
@@ -145,7 +211,18 @@ The cell value in `*.variants.json` is now either:
   "5,1,2": { "lockId": 1, "states": ["minecraft:stone", "minecraft:cobblestone"] }
   ```
 
-Per-entry fields stay the same as v3 (`{state, nbt?, weight?}`); the v3-era per-entry `locked` flag is silently dropped on read (locking moved to the cell level). Schema version bumped from 3 → 4 in `CarriageVariantBlocks.CURRENT_SCHEMA_VERSION` and shared across all four sidecars (carriage / contents / part / track) via `parseCellValue` / `appendCellJson` helpers.
+Per-entry shape is `{state, nbt?, weight?, rotation?}`. Since **v0.67.0**, each entry can declare a rotation; the field is omitted when default (mode=random, mask=0) so v3/v4 files round-trip diff-clean.
+
+```json
+{
+  "state": "minecraft:furnace[facing=east]",
+  "rotation": { "mode": "lock", "dirs": ["east"] }
+}
+```
+
+`mode` is one of `"lock" | "random" | "options"`. `dirs` is an array of lowercase `Direction` names. The reader is case-insensitive and skips unknown names with a warn. The v3-era per-entry `locked` flag is silently dropped on read (locking moved to the cell level in v4).
+
+Schema version bumped 4 → 5 in `CarriageVariantBlocks.CURRENT_SCHEMA_VERSION` and shared across all four sidecars (carriage / contents / part / track) via `parseCellValue` / `appendCellJson` helpers.
 
 ## Network
 
@@ -153,8 +230,8 @@ Protocol bumped 4 → 5 in v0.56.0 (initial menu cut), then 5 → 6 in **v0.65.0
 
 | Packet | Direction | Payload |
 |---|---|---|
-| `BlockVariantSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[stateString, beNbt?, weight]`, cell lockId, anchor pos / right / up |
-| `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY / PREVIEW_ENTRY`), plotKey, localPos, entryIndex, stateString, delta |
+| `BlockVariantSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[stateString, beNbt?, weight, rotMode, rotDirMask]`, cell lockId, anchor pos / right / up. `rotMode` / `rotDirMask` added in **v0.67.0** (PR #89). |
+| `BlockVariantEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / CYCLE_LOCK_ID / COPY / PREVIEW_ENTRY / SET_ROTATION_MODE / SET_ROTATION_DIRS`), plotKey, localPos, entryIndex, stateString, delta. `SET_ROTATION_MODE` / `SET_ROTATION_DIRS` added in **v0.67.0**. |
 | `BlockVariantMenuTogglePacket` | C2S | open boolean |
 | `BlockVariantLockIdsPacket` (v0.65.0) | S2C | plotKey, plotOriginWorldPos, list of `(localPos, lockId)` for every locked cell in the player's current plot. Empty payload = client clears its overlay cache. |
 
