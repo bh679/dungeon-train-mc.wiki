@@ -120,6 +120,48 @@ Look for `Wrote bundled parts assignment <TYPE> to .../src/main/resources/...` i
 
 Before v0.60.0, dev-mode part-variant edits lived only in `run/config/` (git-ignored), so a session of in-game wall/floor/roof/door authoring was silently lost on worktree switch — exactly the same defect [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) fixed for weights.
 
+## Adding a new bundled template
+
+**Since:** [v0.59.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.59.0) — [PR #74](https://github.com/bh679/dungeon-train-mc/pull/74)
+
+All four template registries — [`CarriageVariantRegistry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageVariantRegistry.java), [`CarriageContentsRegistry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsRegistry.java), [`CarriagePartRegistry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriagePartRegistry.java), and [`TrackVariantRegistry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/variant/TrackVariantRegistry.java) — now use a shared [`BundledNbtScanner`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/util/BundledNbtScanner.java) that walks the classpath at server start. **Drop a new `.nbt` into `src/main/resources/data/dungeontrain/...` and it auto-registers** — no manifest update required.
+
+```
+src/main/resources/data/dungeontrain/
+├── templates/<id>.nbt          # carriage shells       → CarriageVariantRegistry
+├── contents/<id>.nbt           # carriage interiors    → CarriageContentsRegistry
+├── parts/<kind>/<id>.nbt       # FLOOR/WALLS/DOORS     → CarriagePartRegistry
+├── tracks/<id>.nbt             # open-air track tiles  → TrackVariantRegistry
+├── pillars/<section>/<id>.nbt  # pillar / stairs       → TrackVariantRegistry
+└── tunnels/<kind>/<id>.nbt     # tunnel section/portal → TrackVariantRegistry
+```
+
+The scanner handles three URL schemes: `file:` (dev mode, exploded resources under `build/resources/main/`), `jar:` (production builds), and Forge's `union:` (the transformer-pipeline filesystem used during `runClient`). Built-in NBTs (`standard.nbt`, `flatbed.nbt`, `default.nbt`, etc.) are filtered via existing `isReservedBuiltinName` checks before drift comparison so they don't shadow the enum-driven types.
+
+### Legacy manifests (transitional)
+
+Before v0.59.0, each registry maintained its own JSON manifest:
+
+| Registry | Legacy manifest |
+|---|---|
+| `CarriageVariantRegistry` | `templates/customs.json` |
+| `CarriageContentsRegistry` | `contents/customs.json` |
+| `CarriagePartRegistry` | `parts/<kind>/manifest.json` (one per kind) |
+| `TrackVariantRegistry` | _(never had one — bug; see [Feature-Track-Variants § v0.59.0](Feature-Track-Variants))_ |
+
+These manifests are still in the repo and still read by the scanner — but only for a **drift cross-check**. The scan is authoritative; a WARN fires if any manifest disagrees with what's actually on the classpath:
+
+```
+[DungeonTrain] Bundled drift in templates: 'oneside' in manifest but no .nbt on classpath
+[DungeonTrain] Bundled drift in parts/walls: 'cracked' scanned but not in manifest
+```
+
+If you see drift WARNs after editing the resource tree, either delete the stale manifest entry or commit the new `.nbt`. The manifests will be removed entirely in a follow-up commit once a few releases ship with clean drift logs.
+
+### Implementation note
+
+Forge's `UnionFileSystem` doesn't implement `getPathMatcher`, so the scanner uses `Files.newDirectoryStream(dir)` (no glob) and filters by `.nbt` suffix in code. Don't pass `"*.nbt"` to `newDirectoryStream` from anywhere that might run against a `union:` path — it throws `UnsupportedOperationException` at server start.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
