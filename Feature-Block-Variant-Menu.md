@@ -1,6 +1,7 @@
 # World-space block-variant menu
 
 **Since:** [v0.56.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.56.0) — [PR #71](https://github.com/bh679/dungeon-train-mc/pull/71)
+**[v0.61.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.61.0)** — [PR #77](https://github.com/bh679/dungeon-train-mc/pull/77) — duplicate-variant guard on `Add`. Server now refuses to append a variant whose `BlockState` AND BlockEntity NBT already exist in the cell, with a `Variant already in this cell` action-bar hint. The same change adds a sibling guard to the [part-position menu](Feature-Carriage-Editor#part-position-world-space-menu-v0530)'s ADD search list (already-added names are filtered out client-side and rejected server-side).
 
 A billboarded worldspace UI for managing per-cell block variants in any
 editor plot. Tap the variant-place hotkey (default **Z**) while looking
@@ -36,7 +37,7 @@ Tap-vs-hold detection runs client-side in `VariantHotkeyClient.TickWatcher`: a p
 | Cell | Action |
 |---|---|
 | **Copy** | Encode the current cell's variant list + lock-id into a `VariantClipboardItem` ItemStack and place it in the player's hotbar. The item visually mimics a vanilla command block (its model JSON parents `minecraft:block/command_block`). |
-| **Add** | Capture whatever is in the player's main hand and append it as a variant. Empty main hand → appends the **air sentinel** (rendered as `nothing` in the row label; serialised as `minecraft:command_block` and translated back to `Blocks.AIR` at spawn time per `CarriageVariantBlocks.isEmptyPlaceholder`). Block-entity NBT carried by the held ItemStack (e.g. an authored chest with contents) is captured. |
+| **Add** | Capture whatever is in the player's main hand and append it as a variant. Empty main hand → appends the **air sentinel** (rendered as `nothing` in the row label; serialised as `minecraft:command_block` and translated back to `Blocks.AIR` at spawn time per `CarriageVariantBlocks.isEmptyPlaceholder`). Block-entity NBT carried by the held ItemStack (e.g. an authored chest with contents) is captured. **Duplicates rejected (v0.61.0):** if a variant with the same `BlockState` AND `BlockEntity` NBT already exists in this cell, Add is refused with the action-bar hint `Variant already in this cell`. Two entries that differ only by per-entry weight count as the same variant. |
 | **Lock** | See [§ Lock groups](#lock-groups). Cycles the cell's lock-id `0 → nextFreeLockId() → 0`. |
 | **Remove** | Toggles remove-mode — each variant row gets a red `X` chip; clicking it deletes that single entry. Entry counts below `MIN_STATES_PER_ENTRY = 2` collapse the cell. |
 | **Clear** | Drops the entire cell from the sidecar (the world block stays). |
