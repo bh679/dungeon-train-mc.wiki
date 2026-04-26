@@ -1,6 +1,9 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.54.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.54.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.66.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.0)
+
+<a id="remove-clears-blocks-v0660"></a>
+**[v0.66.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.0)** — [PR #82](https://github.com/bh679/dungeon-train-mc/pull/82) — fixes the [`Remove` button](#remove--delete-the-current-model) for carriages, contents, and parts. Confirming Remove previously deleted the on-disk template and unregistered the variant but left the in-world editor plot — both the carriage-shaped block region AND the surrounding bedrock outline cage — sitting in the world. The three reset handlers now call the existing `clearPlot` helpers (already used by category-switch and editor-exit), wiping footprint + cage in one shot. Brings carriages/contents/parts in line with the tracks Remove path that already did this since [v0.48.0](#new--remove).
 
 <a id="weight-row-adjunct-fix-v0540"></a>
 **[v0.54.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.54.0)** — [PR #68](https://github.com/bh679/dungeon-train-mc/pull/68) — fixes the [`[-] Weight (N) [+]` row](#weight-nudge-row-v0450) over **adjunct** plots (the only adjunct kind today is `pillars/adjunct_stairs`). `VariantOverlayRenderer.modelNameFor()` had cases for every other `EditorModel` kind but fell through to `model.id()` for `AdjunctModel`, so the menu spliced the kind tag (`adjunct_stairs`) as the variant name and persisted entries like `{"adjunct_stairs": 20}` to `pillars/adjunct_stairs/weights.json` — entries that never matched any real variant at runtime. The added case mirrors the existing `weightFor()` pattern for adjuncts. Existing bogus `weights.json` entries in per-install configs will simply be ignored after the upgrade; deleting them is safe.
@@ -87,8 +90,9 @@ Opens **automatically** when you press `X` while standing inside any editor plot
 
 1. Click **Remove**. The menu drills into a confirmation screen — *"Remove '<id>'?"* for carriages/contents, *"Remove the current variant for '<path>'?"* for the track-side categories (the prompt shows the friendly path like `track / track2` so the player can verify they're removing the right thing).
 2. Click **Yes, confirm**. The dispatched command varies by category:
-   - **Carriages** → `/dt editor reset <id>` — config-dir `.nbt` deleted, custom variant unregistered.
-   - **Contents** → `/dt editor contents reset <id>` — same shape, contents store.
+   - **Carriages** → `/dt editor reset <id>` — config-dir `.nbt` deleted, custom variant unregistered. Plot blocks + bedrock cage wiped via `CarriageEditor.clearPlot` (v0.66.0).
+   - **Contents** → `/dt editor contents reset <id>` — same shape, contents store. Plot blocks + bedrock cage wiped via `CarriageContentsEditor.clearPlot` (v0.66.0).
+   - **Parts** → `/dt editor part reset <kind> <name>` — config-dir `.nbt` deleted; registry entry removed only if no bundled fallback remains. Plot blocks + bedrock cage wiped via `CarriagePartEditor.clearPlot` (v0.66.0).
    - **Tracks / pillars / tunnels** (v0.48.0) → `/dt editor tracks reset <kind>` — the `<kind>` token is the bare command id (`track`, `pillar_bottom`, `tunnel_section`, …), not the HUD path. The variant's plot blocks are wiped to air *before* the JSON is deleted and the registry entry is unregistered, so the orphaned plot doesn't remain visible. The player is teleported back to the kind's `default` plot. Errors with a friendly message if the active variant is the synthetic `default` (you can't remove the built-in fallback).
 3. Click **Cancel** (or `< Back`) to pop back to the editor menu without changes.
 
