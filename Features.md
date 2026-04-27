@@ -116,9 +116,9 @@ Wherever the train's corridor runs through thick enough rock or dirt, a full sto
 
 ## [Version + branch overlay](Feature-Version-Overlay)
 
-**Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) · latest: [v0.34.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.34.0)
+**Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) · latest: [v0.73.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.73.0)
 
-Displays `Dungeon Train v<version> (<branch>)` in the top-left corner of both the in-game HUD and the main-menu title screen. Values are baked at build time from `mod_version` and the current git branch, so spot-checking which build is installed never requires loading a world. v0.34.0 extends the in-game line with a live ` — Carriage: +N` suffix showing the player's closest train carriage index (0 = origin, positive forward, negative back) — pushed by the server on change, cleared when the player drifts > 128 blocks from any train.
+Displays `Dungeon Train v<version> (<branch>)` in the top-left corner of both the in-game HUD and the main-menu title screen. **Hidden on release builds** (jars built on `main`) — the overlay only shows on feature branches and dev builds ([PR #99](https://github.com/bh679/dungeon-train-mc/pull/99)). Values are baked at build time from `mod_version` and the current git branch, so spot-checking which build is installed never requires loading a world. v0.34.0 extends the in-game line with a live ` — Carriage: +N` suffix showing the player's closest train carriage index (0 = origin, positive forward, negative back) — pushed by the server on change, cleared when the player drifts > 128 blocks from any train.
 
 → [Read more](Feature-Version-Overlay)
 

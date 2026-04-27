@@ -162,6 +162,36 @@ If you see drift WARNs after editing the resource tree, either delete the stale 
 
 Forge's `UnionFileSystem` doesn't implement `getPathMatcher`, so the scanner uses `Files.newDirectoryStream(dir)` (no glob) and filters by `.nbt` suffix in code. Don't pass `"*.nbt"` to `newDirectoryStream` from anywhere that might run against a `union:` path — it throws `UnsupportedOperationException` at server start.
 
+## CI/CD
+
+**Since:** [v0.69.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.69.0) — [PR #94](https://github.com/bh679/dungeon-train-mc/pull/94)
+
+Two GitHub Actions workflows run automatically:
+
+### `build.yml` — PR and push validation
+
+Triggers on every PR and every push to `main`. Steps:
+1. Check out code with full git history
+2. Cache Gradle wrapper + Forge Gradle home
+3. `./gradlew build`
+4. Upload `dungeontrain-*.jar` as a workflow artifact (downloadable from the Actions tab)
+
+### `release.yml` — tag-driven releases
+
+Triggers on `v*.*.*` tag push, or manually via `workflow_dispatch` with a `tag` input.
+
+Steps:
+1. Verify the tag matches `mod_version` in `gradle.properties`
+2. Build the release jar
+3. **Compute release type** — tag MAJOR = 0 → GitHub Pre-release + Modrinth/CurseForge `beta`; MAJOR ≥ 1 → Release + `release` ([PR #101](https://github.com/bh679/dungeon-train-mc/pull/101))
+4. Create the GitHub Release (pre-release flag set automatically)
+5. Run `scripts/publish-wiki.sh` to update `Downloads.md` and `Downloads-Archive.md` ([PR #96](https://github.com/bh679/dungeon-train-mc/pull/96))
+6. Publish to Modrinth + CurseForge via `Kir-Antipov/mc-publish@v3.3` ([PR #97](https://github.com/bh679/dungeon-train-mc/pull/97))
+
+Steps 5 and 6 emit workflow warnings (not failures) if the required secrets/variables are not configured: `WIKI_TOKEN`, `MODRINTH_TOKEN`, `MODRINTH_PROJECT_ID`, `CURSEFORGE_TOKEN`, `CURSEFORGE_PROJECT_ID`.
+
+To retro-publish an existing tag on Modrinth/CurseForge after adding secrets, trigger `workflow_dispatch` with the tag name.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
