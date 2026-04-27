@@ -12,7 +12,7 @@ For dev setup (cloning the repo, running the dev client), see [Development](Deve
 | Minecraft Forge | **47.4.2** (or any 1.20.1 Forge) | [files.minecraftforge.net — 1.20.1](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html) |
 | Valkyrien Skies 2 | **2.4.11** for Forge 1.20.1 | [Modrinth — Valkyrien Skies](https://modrinth.com/mod/valkyrien-skies/versions?l=forge&g=1.20.1) |
 | Kotlin for Forge | **4.11.0** or newer | [Modrinth — Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge/versions?l=forge&g=1.20.1) |
-| Dungeon Train | latest (currently `0.69.0`) | [Releases](https://github.com/bh679/dungeon-train-mc/releases) — or grab the jar directly from Brennan |
+| Dungeon Train | latest — see [Downloads](Downloads) | [Downloads](Downloads) wiki page (auto-updated) or [GitHub Releases](https://github.com/bh679/dungeon-train-mc/releases) |
 
 > All of the dependency mods are required on **both client and server** (and on every player joining over LAN).
 
@@ -38,15 +38,15 @@ Launch the Minecraft launcher → **Installations → New installation** → set
 
 In the Minecraft launcher you can also click the folder icon next to the Forge 1.20.1 installation → **Open game directory** → then open the `mods/` folder.
 
-### 4. Drop in the four jars
+### 4. Drop in the three jars
 
 Place all of these into `mods/`:
 
-- `forge-kotlin-1.20.1-4.11.0.jar` (or newer Kotlin for Forge build)
-- `valkyrienskies-120-forge-2.4.11.jar`
-- `dungeontrain-0.69.0.jar`
+- `kotlinforforge-4.11.0-all.jar` (or newer Kotlin for Forge build) — from [Modrinth](https://modrinth.com/mod/kotlin-for-forge/versions?l=forge&g=1.20.1)
+- `valkyrienskies-120-2.4.11.jar` — from [Modrinth](https://modrinth.com/mod/valkyrien-skies/versions?l=forge&g=1.20.1)
+- `dungeontrain-<version>.jar` — from [Downloads](Downloads) (always points at the latest release)
 
-> **Cloth Config** is pulled in transitively as a dependency of Valkyrien Skies — you usually do not need to download it separately. If Forge complains about a missing `cloth_config` mod on launch, grab it from [Modrinth — Cloth Config](https://modrinth.com/mod/cloth-config/versions?l=forge&g=1.20.1) and drop it in `mods/` too.
+> **Cloth Config** is bundled inside the Valkyrien Skies jar via Forge's JarInJar mechanism, so a vanilla Forge install does not need a separate Cloth Config download. If launch fails with `Missing dependency: cloth_config`, grab it from [Modrinth — Cloth Config](https://modrinth.com/mod/cloth-config/versions?l=forge&g=1.20.1) and drop it in `mods/` too.
 
 ### 5. Launch
 
