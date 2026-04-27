@@ -6,6 +6,7 @@ Minecraft Forge 1.20.1 port of [Dungeon Train](https://brennanhatton.itch.io/dun
 
 - [Downloads](Downloads) — latest release jar (auto-updated on every release)
 - [Installation](Installation) — full setup walkthrough (singleplayer or LAN)
+- [Editor](Editor) — hotkeys, menus, and how to build each part of the train
 - [Features](Features) — what ships and how to use it (commands, content, versioning)
 - [Compatibility](Compatibility) — Valkyrien Skies interactions and gotchas
 - [Development](Development) — building and running the dev client, version HUD overlay
