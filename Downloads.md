@@ -2,13 +2,13 @@
 
 > **First time installing?** Read [Installation](Installation) first — Dungeon Train needs Forge 1.20.1, Valkyrien Skies, and Kotlin for Forge to work, and they all have to match versions.
 
-## Latest release: v0.72.1
+## Latest release: v0.73.0
 
 **Released:** 2026-04-27
 
-[**Download `dungeontrain-0.72.1.jar` (935 KB)**](https://github.com/bh679/dungeon-train-mc/releases/download/v0.72.1/dungeontrain-0.72.1.jar)
+[**Download `dungeontrain-0.73.0.jar` (935 KB)**](https://github.com/bh679/dungeon-train-mc/releases/download/v0.73.0/dungeontrain-0.73.0.jar)
 
-[Release notes on GitHub →](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.72.1)
+[Release notes on GitHub →](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.73.0)
 
 ---
 
