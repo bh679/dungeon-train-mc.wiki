@@ -30,7 +30,7 @@ The keymap is rebindable from *Esc → Options → Controls → Dungeon Train �
 | Cell | Action |
 |---|---|
 | **Add** | Capture the player's main-hand item and append it as a pool entry. Count comes from the held stack size; weight defaults to 1. Empty hand → action-bar warning ("Hold an item or use the search screen to add"). |
-| **min** | Click `+1`, shift-click `-1`. Sets the minimum number of slots filled at spawn time. Auto-clamped so `min ≤ max` (when `max` is not "all"). Display: bare integer (e.g. `1`). |
+| **min** | Click `+1`, shift-click `-1`. Sets the minimum number of slots filled at spawn time. Auto-clamped so `min ≤ max` (when `max` is not "all"). **Wraps at the boundaries**: click `+` at the upper bound (= `max` when set, else `64`) → `0`; shift-click at `0` → upper bound. Display: bare integer (e.g. `1`). |
 | **max** | Click cycles `all → 0 → 1 → 2 → … → 64 → all`, shift-click reverses. Display: `5/27` or `all/27` — the `/27` is the targeted block's actual `Container.getContainerSize()` (chests=27, barrels=27, hoppers=5, dispensers=9, shulkers=27, etc.). When the user lowers the max ceiling below the current min, min is dragged down with it. |
 | **Clear** | Drop the entire pool from the sidecar. Container in the world is untouched (only the spawn-time roll is affected). |
 | **X** | Close the menu. Re-tapping C does the same. |
@@ -42,7 +42,7 @@ Each row in the grid lists one pool entry. Right-to-left cell layout: **[× remo
 | Cell | Action |
 |---|---|
 | **item name** | Display only. Shows the item registry path segment (e.g. `diamond_sword` from `minecraft:diamond_sword`). |
-| **xN (count)** | Click `+1`, shift-click `-1`. Clamped to `[1, 64]`. **Count is a max** — at roll time, the actual stack size for this entry is rolled uniformly in `[1, count]` per slot, with an independent deterministic mixer. So `x6` means "up to 6 per slot," not "always 6". |
+| **xN (count)** | Click `+1`, shift-click `-1`. Range `[1, 64]` with wrap at the boundaries: click `+` at `64` → `1`; shift-click at `1` → `64`. **Count is a max** — at roll time, the actual stack size for this entry is rolled uniformly in `[1, count]` per slot, with an independent deterministic mixer. So `x6` means "up to 6 per slot," not "always 6". |
 | **wN (weight)** | Click `+1`, shift-click `-1`. Clamped to `≥1`. Sets the proportional weight when rolling which entry fills each slot. |
 | **× (red)** | Remove this entry from the pool. |
 
