@@ -146,6 +146,24 @@ Click "max" 5 more times                 # → 5/27 (max 5 of the 27 slots)
                                          # entry, count 1..N per slot
 ```
 
+## Vases (decorated_pot) — virtual single-slot container
+
+**Since:** [v0.78.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.1) — [PR #113](https://github.com/bh679/dungeon-train-mc/pull/113)
+
+`minecraft:decorated_pot` is also a valid C-menu target even though vanilla 1.20.1 doesn't give the pot a real `Container` BlockEntity. The roller treats it as a virtual single-slot container: the `max` ceiling reads `/1` (vs `/27` for chests), and the K-roll either picks `1` (an item rolls) or `0` (no item this carriage), giving the same `min`/`max` rarity dial used everywhere else.
+
+**Roll storage.** Pots have no native item slot in 1.20.1, so the rolled `ItemStack` is written to a `dt_pot_loot` BE NBT field. A `DecoratedPotBlockEntity` mixin teaches the BE to round-trip the field across save/load — without it, vanilla's `saveAdditional` would strip the field on the next chunk save.
+
+**Delivery.** When a vase is broken, a `BlockEvent.BreakEvent` handler reads `dt_pot_loot` and spills it via `Containers.dropItemStack` at the pot's world position — same call path as a broken chest. The vanilla sherd shards still drop alongside; the rolled item is additive. Trident-cracked pots and explosion breaks don't fire `BlockEvent.BreakEvent` and so don't drop the rolled item — out of scope at first ship.
+
+**Forward-compat.** The native-`Container` check runs before the decorated_pot fallback. If the project is ever upgraded to a Minecraft version where `DecoratedPotBlockEntity` natively implements `Container` (1.20.5+ added `ContainerSingleItem`), the standard path picks it up and `dt_pot_loot` becomes dormant — no migration required.
+
+## Train interior preserved by the per-tick wipe
+
+**Since:** [v0.78.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.1) — [PR #113](https://github.com/bh679/dungeon-train-mc/pull/113)
+
+The train's per-tick entity wipe (`TrainTickEvents`) used to discard every non-player entity inside the train's current AABB, which silently nuked vase loot drops (and any other dropped item) on the same tick they spawned. The wipe now targets only the **forward look-ahead slab** — the runway in front of the train; carriage interiors are spared. The interior is still wiped exactly once at carriage-stamp time via `CarriageContentsTemplate.discardEntitiesAt`, so train contents stay stable after setup.
+
 ## Implementation gotcha — TickWatcher name collision
 
 The C-menu's hotkey class (`ContainerHotkeyClient`) originally followed the same pattern as `VariantHotkeyClient` (Z key), with a static inner class named `TickWatcher`. Forge's `@Mod.EventBusSubscriber` auto-registration silently dedupes inner static classes by simple name across a single mod — so two classes both named `TickWatcher` (in different outer classes) caused **one of them to never receive events**. Container's was processed first per the auto-subscribe log order, which silently broke the existing Z-tap menu.
