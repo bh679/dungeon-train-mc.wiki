@@ -1,6 +1,7 @@
 # Prefab library (block-variant + loot)
 
 **Since:** post-[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0) — [PR #108](https://github.com/bh679/dungeon-train-mc/pull/108)
+**Updated:** [v0.80.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.80.0) — icon-grid tooltip preview ([PR #114](https://github.com/bh679/dungeon-train-mc/pull/114))
 
 Two named prefab libraries authors curate by hand and browse via two new **left-side tabs** in the creative inventory. Prefabs are reusable, named snippets you save once and stamp anywhere:
 
@@ -33,6 +34,24 @@ The first cut of this feature painted a custom panel over vanilla's items grid v
 Every entry in the tab is a vanilla `BlockItem` `ItemStack` (oak_planks, chest, barrel, dispenser, anything) with a discriminator NBT tag — `dt_bv_prefab_id` for block-variant prefabs, `dt_loot_prefab_id` for loot. The icon is whatever vanilla normally renders for that block. Tooltip lines are decorated with the prefab id (aqua for variants, gold for loot) via `ItemTooltipEvent`, so two stacks of the same source block (e.g. two `oak_planks` variant prefabs saved under different names) are distinguishable.
 
 This avoids the dynamic-icon problem that custom mod-Items face — you'd need a per-stack `BakedModel` or a custom `IClientItemExtensions.getCustomRenderer` to render different blocks based on NBT, which doesn't compose with vanilla's `displayItems` lambda. Using vanilla `BlockItem` stacks directly hands the rendering off entirely.
+
+## Icon-grid tooltip preview
+
+Hovering a prefab in the creative tab shows a 9-wide grid of texture icons below the existing text rows — one icon per `VariantState` (block-variant prefabs) or one stack per pool entry with vanilla count badges (loot prefabs). This makes the contents of a prefab visible at a glance, so two same-icon stacks (e.g. two `oak_planks` variant prefabs saved under different names) are not just distinguishable by id but also by their constituent block list.
+
+Layout:
+
+- 9 icons per row, 18 px cell pitch (matches vanilla slot pitch).
+- Capped at 4 rows = 36 icons. Larger prefabs render `+N more` text below the grid.
+- Variant icons preserve order — duplicate icons reflect the weighted-alternates design.
+- Loot icons show vanilla count badges via `ItemStack#setCount(entry.count())`. Air-sentinel entries are skipped.
+
+The implementation uses Forge 1.20.1's standard `TooltipComponent` + `ClientTooltipComponent` pair (the same pattern vanilla uses for bundle-item previews) so it composes cleanly with vanilla tooltip layout. Two event subscribers wire it in:
+
+- `RenderTooltipEvent.GatherComponents` (forge bus, client side) — reads the `dt_bv_prefab_id` / `dt_loot_prefab_id` NBT, looks up the cached contents in `PrefabTabState`, and appends a `PrefabIconsTooltipData` so vanilla layout reserves space for the grid.
+- `RegisterClientTooltipComponentFactoriesEvent` (mod bus, client side) — maps `PrefabIconsTooltipData → PrefabIconsClientTooltipComponent`.
+
+Tooltip rendering is per-frame and cannot block on a server round-trip, so the constituent block / item lists are shipped to the client up front in the login sync packet (see Network).
 
 A `PrefabUseHandler` Forge event subscriber interprets the discriminator NBT on right-click:
 
@@ -112,15 +131,15 @@ Loot prefab schema v2:
 
 ## Network
 
-Protocol bumped 9 → 11 — three new packets in PR #108.
+Protocol bumped 9 → 11 in PR #108, then 11 → 12 in PR #114 to extend the sync payload with full constituent lists for the icon-grid tooltip.
 
 | Packet | Direction | Payload |
 |---|---|---|
-| `PrefabRegistrySyncPacket` | S2C | `[(id, blockId)]` for variants + `[(id, blockId)]` for loot. Sent on `PlayerLoggedInEvent` and re-broadcast after every save. |
+| `PrefabRegistrySyncPacket` | S2C | Variants: `[(id, iconBlockId, committed, blockIds[])]`. Loot: `[(id, iconBlockId, committed, items[(itemId, count)])]`. Sent on `PlayerLoggedInEvent` and re-broadcast after every save. |
 | `SaveBlockVariantPrefabPacket` | C2S | `(localPos, name)` — server reads the cell's current states, writes the file, broadcasts sync. |
 | `SaveLootPrefabPacket` | C2S | `(localPos, name)` — server reads the cell's pool + the world block at that pos, writes the file with both, broadcasts sync. |
 
-The `(id, blockId)` payload lets the client build the right `BlockItem` stack at tab-build time without loading prefab data over the wire.
+`iconBlockId` drives the creative tab grid icon. The full `blockIds[]` / `items[]` lists drive the icon-grid tooltip preview — shipped up front because tooltip rendering is per-frame and cannot block on a server round-trip. `committed` drives the uncommitted-slot tint mixin.
 
 ## Authoring flow
 
@@ -170,7 +189,10 @@ Right-click                             # places a barrel containing rolled diam
 - [`PrefabUseHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PrefabUseHandler.java) — Forge subscriber: `RightClickBlock` (variant paste), `EntityPlaceEvent` (loot fill), `ItemTooltipEvent` (id decoration)
 - [`PrefabNameScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabNameScreen.java) — modal name-input screen
 - [`PrefabSideTabButton.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabSideTabButton.java) — vertical tab-button widget on the left edge
-- [`PrefabTabState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabTabState.java) — client singleton holding synced `(id, blockId)` entries
+- [`PrefabTabState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabTabState.java) — client singleton holding synced entries; exposes `findVariantBlocks` / `findLootItems` for the tooltip layer
+- [`PrefabIconsTooltipData.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/tooltip/PrefabIconsTooltipData.java) — `TooltipComponent` data record carrying the resolved `List<ItemStack>`
+- [`PrefabIconsClientTooltipComponent.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/tooltip/PrefabIconsClientTooltipComponent.java) — renders the 9-wide icon grid with `+N more` overflow
+- [`PrefabTooltipEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/tooltip/PrefabTooltipEvents.java) — wires `RenderTooltipEvent.GatherComponents` (forge bus) and `RegisterClientTooltipComponentFactoriesEvent` (mod bus)
 - [`CreativeModeInventoryScreenPrefabMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreativeModeInventoryScreenPrefabMixin.java) — spawns the side buttons
 - [`CreativeModeInventoryScreenAccessor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreativeModeInventoryScreenAccessor.java) — `@Invoker` for vanilla's private `selectTab`
 - [`ModCreativeTabs.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModCreativeTabs.java) — registers `prefab_variants` and `prefab_loot` `CreativeModeTab`s
