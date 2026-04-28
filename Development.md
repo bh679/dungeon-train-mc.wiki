@@ -120,6 +120,30 @@ Look for `Wrote bundled parts assignment <TYPE> to .../src/main/resources/...` i
 
 Before v0.60.0, dev-mode part-variant edits lived only in `run/config/` (git-ignored), so a session of in-game wall/floor/roof/door authoring was silently lost on worktree switch — exactly the same defect [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) fixed for weights.
 
+## Authoring creative-menu prefabs that ship with the mod
+
+**Since:** [v0.78.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.0) — [PR #112](https://github.com/bh679/dungeon-train-mc/pull/112)
+
+Block-variant prefabs (V-key menu's Save button) and loot prefabs (C-key menu's Save button) saved in dev mode now write to BOTH `config/dungeontrain/prefabs/<kind>/<id>.json` (your local override) AND `src/main/resources/data/dungeontrain/prefabs/<kind>/<id>.json` (the bundled default that ships in the next jar). Mirrors the dual-write pattern used by the carriage-template editor.
+
+Workflow on a checkout:
+
+1. **Launch the dev client** — `./gradlew runClient`. Same source-tree resolution as the rest of the editors.
+2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on` (or `/dt devmode on`). The flag is session-only — resets to `off` on server stop.
+3. **Save a prefab** — open the V-key (block-variant) or C-key (loot) menu, hit Save, type a name. The action-bar feedback tells you which tiers were written:
+   - `Saved prefab 'foo' (→ src)` — both config and source tree (dev mode on, source writable)
+   - `Saved prefab 'foo'` — config only (dev mode off)
+   - `Saved prefab 'foo' (no src tree)` — dev mode on but running from a packaged jar (e.g. dedicated server)
+   - `Saved prefab 'foo' (src write failed)` — config write succeeded but the source-tree file write hit an IO error (rare; check log)
+4. **Visual confirmation in the creative tabs** — uncommitted prefabs (config-only) render with a translucent yellow tint behind the icon in the prefab side-tabs. Committed prefabs (in source tree or bundled jar) render normally. The tint is driven by an `NBT_PREFAB_UNCOMMITTED` marker set on the creative-tab `ItemStack` when the server-side `isCommitted()` check returns false.
+5. **Commit the JSON** — `git add src/main/resources/data/dungeontrain/prefabs/**/*.json && git commit`. The next mod build packages them as bundled resources for all players.
+
+If you didn't have dev mode on while saving, run `/dungeontrain editor prefab promote <kind> <id>` to copy the config-dir file into the source tree without re-saving in-game. (Or just re-save with dev mode on — it overwrites both tiers cleanly.)
+
+The reload chain is `bundled jar resource` ∪ `config-dir` → server-side `IDS` `TreeSet`. `delete()` only removes the config-dir copy — bundled prefabs are read-only from the running jar's perspective and stay registered.
+
+Before v0.78.0, prefab saves landed only in `run/config/` (git-ignored), so a session of in-game prefab authoring was silently lost on commit unless you copied the JSONs by hand.
+
 ## Adding a new bundled template
 
 **Since:** [v0.59.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.59.0) — [PR #74](https://github.com/bh679/dungeon-train-mc/pull/74)
