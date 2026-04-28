@@ -10,6 +10,7 @@
 **v0.38.1** — [PR #50](https://github.com/bh679/dungeon-train-mc/pull/50) — bundled default `adjunct_stairs.nbt` ships with the mod, so stair adjuncts render on fresh installs without any `/editor pillar save` bootstrap. Generated offline by `AdjunctStairsBundledGenTool` (a gated JUnit test) to match `PillarEditor.stampProceduralStairsFallback`
 **[v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)** — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60) — track-side template **variants**: track tile, all 3 pillar sections, stairs adjunct, and both tunnel kinds now support multiple named NBTs per kind (weighted random pick per instance) and per-block randomization sidecars (`*.variants.json` schema-v1, shared with the carriage path). Editor plots laid out on a unified 5-block-gap grid — track-side row at `Z=74`, variants along `+Z` per kind, pillar parts and tunnel kinds stacked on `+Y`. New `/dungeontrain editor tracks new <kind> <name>` clones the variant the player is standing on; `/dungeontrain editor tracks reset <kind>` deletes the current variant. Legacy paths (`pillars/pillar_*.nbt`, `pillars/adjunct_stairs.nbt`, `tunnels/section.nbt`, `tunnels/portal.nbt`, `tracks/track.nbt`) auto-migrate to `<kind>/default.nbt` on first server start
 **post-v0.74.0** — [PR #105](https://github.com/bh679/dungeon-train-mc/pull/105) — pillars and stair adjuncts now skip placement when their entire footprint is over **pure void** (every column passes through air all the way to the world floor). Most visible in [the Dungeon Train (End) start](Feature-World-Type#starting-in-the-nether-or-end-pr-105), where the End is mostly void — pillars used to anchor at the world floor and hang up through empty space. Both call sites now ignore `probeGroundY`'s "no ground found" return (`minBuildHeight + 1`); columns that hit existing terrain anywhere on the way down still anchor normally, so the rule is "skip when no block exists below" not "skip when shallow ground"
+**[v0.75.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.75.0)** — [PR #110](https://github.com/bh679/dungeon-train-mc/pull/110) — bed + rails are now placed during chunk generation by a Forge worldgen `Feature` (`TrackBedFeature`), wired through three biome modifiers (overworld / nether / end). Tracks become a property of the chunk save with zero ongoing tick cost — no more drain backlog when a player flies past spawn into freshly-generated chunks. Pillars + stair adjuncts stay on the legacy post-load drain because they need cross-chunk heightmap reads (±40 X) that aren't safe inside per-chunk worldgen. Also: `TrackGenerator.bootstrapPendingChunks` now probes the bed-block at corridor centre and skips chunks the Feature already painted, sparing the heavy pillar precompute drain at spawn (was wedging "Joining World" behind ~13 s of post-load work)
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -296,6 +297,55 @@ The loader rejects any template whose recorded size doesn't match the adjunct's 
 - **Occasional long gaps.** When the previous window's first pillar is itself too close to *its* prior window's first, the distance check rejects the current pillar; the next window retries. In the worst case this produces a ~80-block gap instead of 40. Acceptable — the constraint is a minimum, not a fixed spacing.
 - **Sparse on deep-ravine runs.** If pillar spacing climbs past 40 (ravines taller than 32 blocks), whole 40-block windows can end up empty, stretching visible stair intervals to 80+ blocks. The track is still navigable; the first pillar that lands in a populated window gets stairs again.
 - **Adjunct plot does not integrate with the v0.36.0 editor categories yet.** `/dt editor tracks` scrolls through carriage → track → pillar sections → tunnels; the stairs plot is reachable only via the explicit `/dungeontrain editor pillar enter stairs` path. Follow-up item.
+
+## Worldgen Feature (v0.75.0)
+
+Bed + rails are placed during chunk generation, not on `ChunkEvent.Load`. Painted blocks become part of the chunk save — no per-tick drain, no view-distance race. Pillars + stair adjuncts continue to use the post-load drain described in the next section because they read terrain heightmap ±40 blocks across chunk borders, which is unreliable inside per-chunk worldgen.
+
+### Pipeline
+
+| Stage | File | What runs |
+|---|---|---|
+| Mod load | `DungeonTrain.java` → `ModFeatures.register(modBus)` | `DeferredRegister<Feature<?>>` exposes `dungeontrain:track_bed` to the Forge feature registry |
+| World load | `data/dungeontrain/forge/biome_modifier/track_bed_{overworld,nether,end}.json` | Three `forge:add_features` modifiers attach the placed feature to all biomes tagged `is_overworld` / `is_nether` / `is_end` at the `top_layer_modification` step. Only the modifier matching the world's chosen `StartingDimension` actually paints — chunks generate against their dimension's biome registry |
+| Chunk gen | `TrackBedFeature.place(ctx)` | Two-int-comparison prefilter (`cz ∈ [0, MAX_WIDTH/16]` AND `cx >= 0`) → resolve `DungeonTrainWorldData` from the overworld → derive `TrackGeometry.from(dims, trainY)` → call `TrackGenerator.placeTracksForChunk` |
+| Block writes | `TrackGenerator.placeTracksForChunk(WorldGenLevel, ServerLevel, CarriageDims, …)` | Same `TrackVariantRegistry.pickName` + `TrackTemplateStore.getCellsFor` + `TrackVariantBlocks` sidecar pipeline as the live painter — authored tile variants render identically whether placed at gen or post-load. Falls back to the default `TrackPalette` when no template matches the world's dims |
+
+### Prefilter
+
+The fast-reject is purely arithmetic. Train spawns at world `(0, trainY, 0)` and only moves +X (`TrainBootstrapEvents.TRAIN_VELOCITY` has `Y = Z = 0`; `TrainChainManager` only spawns successors AHEAD), so:
+
+- `cz >= 0 && cz <= MAX_WIDTH/16` — the corridor occupies at most ⌈`MAX_WIDTH` / 16⌉ chunks on Z. With `CarriageDims.MAX_WIDTH = 32` this is `cz ∈ {0, 1}`. Constant auto-updates if MAX_WIDTH ever changes.
+- `cx >= 0` — train never reaches negative X. Pre-feature, the legacy painter only ran around the live train (which always moves +X) so negative-X chunks never had tracks anyway. Halves the corridor work for any world where the player flies backward.
+
+Of a typical 21×21 spawn area = 441 chunks, ~21 actually do work (the `cz ∈ {0,1}` × `cx >= 0` quadrant). The other 95% reject in three int comparisons.
+
+### Bootstrap shortcut
+
+`TrackGenerator.bootstrapPendingChunks` (called from `TrainAssembler.spawnTrain`) now probes `level.getBlockState((cx<<4)+8, bedY, trackCenterZ)` for each loaded chunk in the train's view-distance corridor. If the block matches `TrackPalette.BED`, the Feature already painted the chunk — it's added to `filledChunks` and the legacy drain skips it. Without the probe, every fresh-world spawn would re-run the heavy pillar precompute on ~100+ feature-painted chunks, wedging "Joining World" for ~13 s before the player teleported in.
+
+Log line at spawn looks like:
+
+```
+[DungeonTrain] Track bootstrap for ship 3: enqueued 84 already-loaded chunks (21 skipped as feature-painted, centerCx=0, viewDistance=10)
+```
+
+### Caveats
+
+- **Spawn-area pillars don't paint.** Chunks loaded *before* the train ship existed never fired `ChunkEvent.Load` while a train was loaded, so they have bed + rails from worldgen but no pillars. Visible only as floating bed segments where ground dips below `bedY` near the original spawn point — players are typically teleported behind the train looking forward, so the back of the corridor is out of frame on join.
+- **BlockEntity NBT not seeded during worldgen.** Custom tile variants that use a block entity (chests, signs, banners) get the BE created at default state. Default palette has no BEs, so this is invisible for stock content. The post-load drain seeds BE NBT correctly.
+- **Negative-X chunks intentionally skipped** — see prefilter above. Documented for parity with pre-feature behaviour.
+- **Pre-feature world saves.** Existing chunks painted by the legacy mechanism continue to render. Newly-generated chunks past the legacy frontier appear instantly via the Feature.
+
+### Files
+
+- [`TrackBedFeature.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/TrackBedFeature.java) — the worldgen Feature
+- [`ModFeatures.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/ModFeatures.java) — `DeferredRegister<Feature<?>>` mirroring `ModItems`
+- [`TrackGeometry.from(CarriageDims, int trainY)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGeometry.java) — single source of truth for corridor coords; shared with `TrainAssembler.spawnTrain`
+- [`TrackGenerator.placeTracksForChunk`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) — templated placement using `WorldGenLevel.setBlock`
+- [`src/main/resources/data/dungeontrain/forge/biome_modifier/`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/forge/biome_modifier) — three biome modifier JSONs
+- [`src/main/resources/data/dungeontrain/worldgen/configured_feature/track_bed.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/worldgen/configured_feature/track_bed.json)
+- [`src/main/resources/data/dungeontrain/worldgen/placed_feature/track_bed.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/worldgen/placed_feature/track_bed.json)
 
 ## Two async paths feed one FIFO queue
 
