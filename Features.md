@@ -106,6 +106,14 @@ A second world-space menu mirroring the [block-variant menu](Feature-Block-Varia
 
 → [Read more](Feature-Container-Contents-Menu)
 
+## [Prefab library (block-variant + loot)](Feature-Prefab-Library)
+
+**Since:** post-[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0) ([PR #108](https://github.com/bh679/dungeon-train-mc/pull/108))
+
+Two named prefab libraries authors curate by hand and browse via two new **left-side tabs** in the creative inventory. **Block-variant prefabs** are saved per-cell `List<VariantState>` snippets (the same shape the [block-variant menu](Feature-Block-Variant-Menu)'s Copy button captures); **loot prefabs** are saved per-container `ContainerContentsPool`s captured from the [container-contents menu](Feature-Container-Contents-Menu). Save buttons added to both world-space menus open a modal name screen; on submit the server writes a JSON sidecar and broadcasts a registry sync. Tab entries are vanilla `BlockItem` stacks (oak_planks, chest, barrel, etc.) with discriminator NBT, so the icon matches the source block exactly and tooltips are decorated with the prefab id. Right-clicking a block-variant prefab pastes the snippet to a target cell (cancels vanilla placement); right-clicking a loot prefab places the actual container block normally and a post-place handler rolls the pool to fill the new BlockEntity. Loot prefabs work anywhere; block-variant prefabs require an editor plot. Protocol bumped 9 → 11.
+
+→ [Read more](Feature-Prefab-Library)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.57.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.57.0)

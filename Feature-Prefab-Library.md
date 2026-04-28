@@ -1,0 +1,188 @@
+# Prefab library (block-variant + loot)
+
+**Since:** post-[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0) — [PR #108](https://github.com/bh679/dungeon-train-mc/pull/108)
+
+Two named prefab libraries authors curate by hand and browse via two new **left-side tabs** in the creative inventory. Prefabs are reusable, named snippets you save once and stamp anywhere:
+
+- **Block-variant prefabs** — saved per-cell `List<VariantState>` snippets (the same data the V-key block-variant menu's `Copy` button captures into a clipboard). Right-click on a target plot cell pastes the snippet, same path as `VariantClipboardItem`.
+- **Loot prefabs** — saved per-container `ContainerContentsPool` (the data the C-key container-contents menu mutates per chest / barrel / dispenser). Selecting in the tab puts the **actual container block** in your hotbar with the saved icon; right-click anywhere places it normally with rolled loot baked into the new BlockEntity.
+
+The libraries fill the "manage and save" gap left by the v0.56.0 [block-variant menu](Feature-Block-Variant-Menu) and v0.74.0 [container-contents menu](Feature-Container-Contents-Menu) — both menus could already authoritatively edit a single cell, but had no way to **name** a configuration and reuse it across plots / sessions / worlds. Now you save once via a button in those menus and grab it from the creative tab whenever you want to stamp it again.
+
+## When to use which
+
+| Goal | Tool |
+|---|---|
+| Save the variant snippet at the cell I'm looking at | Tap **Z** → block-variant menu → **Save** → type a name |
+| Save the loot pool at the container I'm looking at | Tap **C** → container-contents menu → **Save** → type a name |
+| Browse my saved variant snippets | Open creative inventory → click the **upper left-side tab** (command-block icon) |
+| Browse my saved loot prefabs | Open creative inventory → click the **lower left-side tab** (chest icon) |
+| Stamp a variant snippet at a target cell | Click the prefab in the tab → right-click on a cell inside an editor plot |
+| Place a chest with rolled loot inside | Click the prefab in the tab → right-click anywhere |
+
+The two libraries are independent — saving a block-variant prefab never affects loot, and vice versa.
+
+## Left-side creative tabs
+
+Forge does not natively support left-row creative tabs (vanilla only does TOP / BOTTOM rows). The implementation registers two **real `CreativeModeTab`** objects (`prefab_variants`, `prefab_loot`) so vanilla owns all rendering — items grid, scrollbar, title, tooltips, click-to-pickup. A small mixin (`CreativeModeInventoryScreenPrefabMixin`) adds two vertical tab-button widgets anchored to the inventory's `leftPos - 28` that, when clicked, call vanilla's private `selectTab` via an `@Invoker` accessor. The tabs themselves still appear in their default page-2 position, but the side buttons act as left-edge shortcuts and let the user tell at a glance which tab is currently selected (highlighted when active).
+
+The first cut of this feature painted a custom panel over vanilla's items grid via overpaint — that fought every render-order edge case in vanilla (Z=0 fill behind Z=100 items, persistent vanilla title bleed-through, stale tooltip overlap). Switching to real `CreativeModeTab` registrations solved every issue at once because vanilla owns the render path end-to-end.
+
+## Tab entries are vanilla `BlockItem` stacks
+
+Every entry in the tab is a vanilla `BlockItem` `ItemStack` (oak_planks, chest, barrel, dispenser, anything) with a discriminator NBT tag — `dt_bv_prefab_id` for block-variant prefabs, `dt_loot_prefab_id` for loot. The icon is whatever vanilla normally renders for that block. Tooltip lines are decorated with the prefab id (aqua for variants, gold for loot) via `ItemTooltipEvent`, so two stacks of the same source block (e.g. two `oak_planks` variant prefabs saved under different names) are distinguishable.
+
+This avoids the dynamic-icon problem that custom mod-Items face — you'd need a per-stack `BakedModel` or a custom `IClientItemExtensions.getCustomRenderer` to render different blocks based on NBT, which doesn't compose with vanilla's `displayItems` lambda. Using vanilla `BlockItem` stacks directly hands the rendering off entirely.
+
+A `PrefabUseHandler` Forge event subscriber interprets the discriminator NBT on right-click:
+
+- **Block-variant prefab** (`dt_bv_prefab_id`): cancels vanilla `BlockItem.useOn` (no oak_planks gets placed); applies the variant snippet to the targeted plot cell via `BlockVariantPlot.put`. OP-only; player must be in an editor plot.
+- **Loot prefab** (`dt_loot_prefab_id`): lets vanilla place the block normally (so the chest gets the right facing, lid orientation, etc.); a separate `BlockEvent.EntityPlaceEvent` listener then rolls the prefab's pool via `ContainerContentsRoller.roll` and writes the resulting `Items` NBT into the freshly-placed BlockEntity. Works anywhere — no editor-plot constraint.
+
+## Save flow (the "save" half of "manage and save")
+
+A new **Save** toolbar cell sits in both world-space menus:
+
+| Menu | Toolbar before → after |
+|---|---|
+| V-key block-variant | `Copy / Add / Lock / Remove / Clear / X` (6 cells) → **`Copy / Save / Add / Lock / Remove / Clear / X`** (7 cells) |
+| C-key container-contents | `Add / min / max / Clear / X` (5 cells) → **`Add / Save / min / max / Clear / X`** (6 cells) |
+
+Clicking **Save**:
+
+1. Opens a modal `PrefabNameScreen` — a small vanilla `Screen` with one `EditBox` and Save / Cancel buttons.
+2. EditBox filter clamps input to `[a-z0-9_]` characters; submit is disabled until the value matches `^[a-z0-9_]{1,32}$`.
+3. Pressing Save sends `SaveBlockVariantPrefabPacket` (or `SaveLootPrefabPacket`) to the server with `(localPos, name)`.
+4. Server resolves the player's plot via `BlockVariantPlot.resolveAt`, reads the cell's current data, writes a JSON file, registers the id, and broadcasts an updated `PrefabRegistrySyncPacket` to all connected clients.
+5. Client tab content auto-refreshes via `CreativeModeTabs.tryRebuildTabContents` — the new entry appears in the creative tab without a reconnect.
+
+Action-bar feedback on save:
+
+- New file → `Saved prefab '<name>'` (green)
+- Existing file overwritten → `Overwrote prefab '<name>'` (green)
+- Empty cell → `No data at this cell` (yellow)
+- Invalid name → `Invalid name '<name>' (a-z, 0-9, _, 1-32 chars)` (red)
+- Not in a plot → `Not in an editor plot` (yellow)
+- Not OP → `Save requires OP` (red)
+
+## Loot prefabs capture the source container block
+
+When you save a loot prefab via the C-key menu, the server also reads the world block at the cell's position and records its block id alongside the pool. So a loot prefab saved on a `minecraft:barrel` cell appears in the tab as a barrel; saved on a chest, appears as a chest; on a dispenser, as a dispenser. Right-clicking the prefab places that exact block.
+
+The schema bumps to v2 for this — files written by older code without a `block` field still load and fall back to `minecraft:chest`.
+
+## Storage
+
+| Library | Files | Schema |
+|---|---|---|
+| Block-variant prefabs | `config/dungeontrain/prefabs/block_variants/<id>.json` | v1 — `{schemaVersion, states: [...]}`, where `states` is the same per-element shape (state, optional nbt, optional weight, optional rotation) as `CarriageVariantBlocks` cell sidecars |
+| Loot prefabs | `config/dungeontrain/prefabs/loot/<id>.json` | v2 — `{schemaVersion, block: "minecraft:chest", fillMin, fillMax, entries: [{id, count, weight}, ...]}` |
+
+JSON is human-readable so you can hand-edit, copy between worlds, or commit to source control. Files dropped into the directory by hand are picked up on the next server start (or a reconnect after a save).
+
+Block-variant prefab schema v1:
+
+```json
+{
+  "schemaVersion": 1,
+  "states": [
+    "minecraft:oak_planks",
+    { "state": "minecraft:cobblestone", "weight": 3 }
+  ]
+}
+```
+
+Loot prefab schema v2:
+
+```json
+{
+  "schemaVersion": 2,
+  "block": "minecraft:barrel",
+  "fillMin": 1,
+  "fillMax": 5,
+  "entries": [
+    { "id": "minecraft:wheat", "count": 5, "weight": 10 },
+    { "id": "minecraft:bread", "count": 2, "weight": 3 },
+    { "id": "minecraft:air", "count": 1, "weight": 5 }
+  ]
+}
+```
+
+`fillMin` / `fillMax` are omitted when at default (`0` / `-1` = "all"). The `block` field is omitted on schema v1 reads and falls back to `minecraft:chest`.
+
+## Network
+
+Protocol bumped 9 → 11 — three new packets in PR #108.
+
+| Packet | Direction | Payload |
+|---|---|---|
+| `PrefabRegistrySyncPacket` | S2C | `[(id, blockId)]` for variants + `[(id, blockId)]` for loot. Sent on `PlayerLoggedInEvent` and re-broadcast after every save. |
+| `SaveBlockVariantPrefabPacket` | C2S | `(localPos, name)` — server reads the cell's current states, writes the file, broadcasts sync. |
+| `SaveLootPrefabPacket` | C2S | `(localPos, name)` — server reads the cell's pool + the world block at that pos, writes the file with both, broadcasts sync. |
+
+The `(id, blockId)` payload lets the client build the right `BlockItem` stack at tab-build time without loading prefab data over the wire.
+
+## Authoring flow
+
+```text
+/dt editor enter standard               # enter a carriage variant plot
+[stand on a cell with a few variants]   # e.g. floor cell with 50/50 oak/cobble
+Z                                       # block-variant menu opens
+Click "Save"                            # PrefabNameScreen pops open
+Type "wood_floor"                       # name
+Enter                                   # action bar: "Saved prefab 'wood_floor'"
+
+E                                       # open creative inventory
+Click upper-left side tab               # command-block icon
+[see the wood_floor entry rendered as oak_planks]
+Click it                                # oak_planks (with prefab NBT) lands
+                                        # in your selected hotbar slot
+Esc                                     # close inventory
+[walk to a different floor cell]
+Right-click                             # action bar: "Pasted prefab 'wood_floor'"
+                                        # → cell now has the same variants
+```
+
+For loot:
+
+```text
+/dt editor contents enter barrel        # enter a contents plot
+[walk to a barrel in the plot]
+C                                       # container menu opens
+Click "Add" (with diamonds in hand)     # diamond | x64 | w1
+Click "Save"                            # PrefabNameScreen
+Type "loot_diamonds"                    # name
+Enter                                   # "Saved loot 'loot_diamonds'"
+
+E                                       # open creative inventory
+Click lower-left side tab               # chest icon
+[see the loot_diamonds entry rendered as a barrel]
+Click it                                # barrel + prefab NBT in hotbar
+Esc                                     # close
+[walk anywhere]
+Right-click                             # places a barrel containing rolled diamonds
+```
+
+## Files
+
+- [`BlockVariantPrefabStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BlockVariantPrefabStore.java) — per-id JSON files + scan-on-server-start registry
+- [`LootPrefabStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/LootPrefabStore.java) — same shape for loot pools; schema v2 captures source block
+- [`PrefabUseHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PrefabUseHandler.java) — Forge subscriber: `RightClickBlock` (variant paste), `EntityPlaceEvent` (loot fill), `ItemTooltipEvent` (id decoration)
+- [`PrefabNameScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabNameScreen.java) — modal name-input screen
+- [`PrefabSideTabButton.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabSideTabButton.java) — vertical tab-button widget on the left edge
+- [`PrefabTabState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/PrefabTabState.java) — client singleton holding synced `(id, blockId)` entries
+- [`CreativeModeInventoryScreenPrefabMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreativeModeInventoryScreenPrefabMixin.java) — spawns the side buttons
+- [`CreativeModeInventoryScreenAccessor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/CreativeModeInventoryScreenAccessor.java) — `@Invoker` for vanilla's private `selectTab`
+- [`ModCreativeTabs.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/registry/ModCreativeTabs.java) — registers `prefab_variants` and `prefab_loot` `CreativeModeTab`s
+- [`PrefabRegistrySyncPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/PrefabRegistrySyncPacket.java) — login-time + post-save sync
+- [`SaveBlockVariantPrefabPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/SaveBlockVariantPrefabPacket.java) — V-key Save dispatch
+- [`SaveLootPrefabPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/SaveLootPrefabPacket.java) — C-key Save dispatch
+
+## Known limitations
+
+- **No rename / delete UI in the tab.** Manage prefabs by editing or deleting the `.json` files in `config/dungeontrain/prefabs/` and reconnecting. A `/dt prefab delete <id>` command is a follow-up.
+- **No mid-session hot reload.** A reload from `.json` requires a server restart; clients see new entries on next reconnect (sync packet only fires on `PlayerLoggedInEvent` and after a Save).
+- **No filtering or search inside the tabs.** Vanilla's creative search bar still searches across all tabs by item name, but won't filter by prefab id.
+- **Loot prefab doesn't preserve item NBT.** The pool stores `(itemId, count, weight)` only — the same shape as the C-key menu writes. Enchantments / damage / custom NBT are not captured.
+- **Stale prefab in inventory.** If a player has a prefab item in their hotbar and the prefab is deleted server-side, right-clicking emits `Unknown prefab '<id>'` in the action bar. The stack stays in the slot but does nothing.
+- **Tab visuals on Forge tab page 2.** The two `CreativeModeTab`s also appear in their default position on page 2 of vanilla tabs (Forge places modded tabs there). The left-side side buttons are shortcuts, not relocations.
