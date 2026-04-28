@@ -42,11 +42,11 @@ Promotes the starter-train toggle and `trainY` from server-wide TOML to **per-wo
 
 → [Read more](Feature-World-Creation-Options)
 
-## ["Dungeon Train" world type (raised floor)](Feature-World-Type)
+## ["Dungeon Train" world type (raised floor + dimension picker)](Feature-World-Type)
 
-**Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) · latest: [v0.19.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.19.0)
+**Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) · latest: post-[v0.74.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.74.0) ([PR #105](https://github.com/bh679/dungeon-train-mc/pull/105))
 
-A custom world preset whose overworld floor sits at y=32 instead of vanilla y=-64, removing the unused deep-basement layers (~24% fewer noise samples per chunk-gen). An 11-option Floor Y dropdown on the World tab lets the player pick between −64 and 96 at world creation, and the preset is now default-selected when the Create World screen opens.
+A custom world preset whose overworld floor sits at y=32 instead of vanilla y=-64, removing the unused deep-basement layers (~24% fewer noise samples per chunk-gen). An 11-option Floor Y dropdown on the World tab lets the player pick between −64 and 96 at world creation, and the preset is default-selected when the Create World screen opens. PR #105 adds two more World Type entries — **Dungeon Train (Nether)** and **Dungeon Train (End)** — that start the player and the auto-spawned train in the chosen dimension on first login (worldgen for those dimensions stays vanilla; only the starting dimension changes).
 
 → [Read more](Feature-World-Type)
 

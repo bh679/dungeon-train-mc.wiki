@@ -3,6 +3,7 @@
 **Since:** [v0.16.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.16.0) — [PR #20](https://github.com/bh679/dungeon-train-mc/pull/20) — custom preset with raised y=32 floor
 **[v0.18.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.18.0)** — [PR #24](https://github.com/bh679/dungeon-train-mc/pull/24) — 11-option **Floor Y dropdown** on the World tab (−64, −48, −32, −16, 0, 16, 32, 48, 64, 80, 96); y=32 remains the default
 **[v0.19.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.19.0)** — [PR #25](https://github.com/bh679/dungeon-train-mc/pull/25) — preset is now default-selected when the Create World screen opens (via a client mixin into `CreateWorldScreen.<init>`)
+**post-v0.74.0** — [PR #105](https://github.com/bh679/dungeon-train-mc/pull/105) — adds **Dungeon Train (Nether)** and **Dungeon Train (End)** as two new entries in the World Type dropdown; the chosen preset determines which dimension the player and starter train spawn in on first login
 
 Adds a custom world preset, **Dungeon Train**, selectable from the **Create New World → More → World Type** dropdown. It maps the overworld to a custom dimension whose floor sits at **y=32** instead of vanilla's y=-64. Build height stays at y=320, so only the unused basement is removed — about 6 of 24 sub-chunk sections per chunk are eliminated.
 
@@ -63,6 +64,30 @@ Dedicated servers: set `level-type=dungeontrain:dungeon_train_y{N}` (e.g. `dunge
 
 The dropdown selection persists across Create-World screen entries within a single game launch, so re-opening the screen after a preset cycle restores the last chosen Y.
 
+## Starting in the Nether or End ([PR #105](https://github.com/bh679/dungeon-train-mc/pull/105))
+
+Two additional World Type entries — **Dungeon Train (Nether)** and **Dungeon Train (End)** — start the player and the auto-spawned train in `minecraft:the_nether` or `minecraft:the_end` instead of the overworld. Worldgen for those dimensions is **vanilla** — only the starting dimension changes; the overworld is still configured exactly like the plain Dungeon Train preset (raised y=32 floor) and remains accessible via portals.
+
+**Usage:**
+
+1. Singleplayer → **Create New World** → **World** tab
+2. Cycle the **World Type** button to one of:
+   - `Dungeon Train` — start in overworld (default)
+   - `Dungeon Train (Nether)` — start in the Nether
+   - `Dungeon Train (End)` — start in the End
+3. Click **Create New World** — on first login the player is teleported to a random ground position alongside the train in the chosen dimension.
+
+The **Floor Y** dropdown is hidden for the Nether/End presets (it only affects the overworld bedrock floor). The **Dungeon Train Options…** sub-screen still applies — Train Y, carriage dimensions, generation mode, and group size all work the same in any starting dimension.
+
+**Persistence:** the chosen dimension is committed to `dungeontrain_world.dat` (the existing per-world SavedData) as a `startingDimension` NBT tag, defaulting to `overworld` for legacy worlds.
+
+**Known limitations:**
+
+- **Player respawn after death** uses vanilla rules — without a bed, a player who dies in a Nether/End start respawns in the overworld and won't be near the train. A respawn-aware first-login refinement is tracked as a follow-up.
+- **Default Train Y (78)** in the End places the train above the central island; in the Nether it sits well above the lava ocean and below the ceiling. Both can be overridden via the Dungeon Train Options sub-screen if the user wants a different elevation for that biome.
+
+**Dedicated servers:** set `level-type=dungeontrain:dungeon_train_nether` or `dungeontrain:dungeon_train_end` in `server.properties` before first launch.
+
 ## Files (datapack + client mixins)
 
 | File | Purpose |
@@ -73,7 +98,11 @@ The dropdown selection persists across Create-World screen entries within a sing
 | `data/dungeontrain/worldgen/noise_settings/overworld_y{N}.json` (10 files) | Y-variant noise_settings (only `noise.min_y` + `noise.height` differ) |
 | `data/dungeontrain/worldgen/world_preset/dungeon_train.json` | Default preset (y=32); nether/end reference vanilla |
 | `data/dungeontrain/worldgen/world_preset/dungeon_train_y{N}.json` (10 files) | Y-variant presets referencing the matching DimensionType + noise |
-| `data/minecraft/tags/worldgen/world_preset/normal.json` | Lists only `dungeontrain:dungeon_train` — Y-variants are intentionally **out** of the tag so the UI preset selector shows one "Dungeon Train" entry, while the registry still resolves Y-variants by key |
+| `data/dungeontrain/worldgen/world_preset/dungeon_train_nether.json` | Same dimension config as `dungeon_train.json`; the preset ID is the marker that signals "start the player in the Nether" (PR #105) |
+| `data/dungeontrain/worldgen/world_preset/dungeon_train_end.json` | Same shape as the Nether variant; signals "start in the End" (PR #105) |
+| `data/minecraft/tags/worldgen/world_preset/normal.json` | Now lists `dungeon_train`, `dungeon_train_nether`, `dungeon_train_end` (Y-variants are intentionally **out** of the tag so the UI selector shows three entries, while the registry still resolves Y-variants by key) |
+| `src/.../world/StartingDimension.java` | Enum mapping preset path → dimension `ResourceKey<Level>` and NBT id (PR #105) |
+| `src/.../client/worldgen/PendingStartingDimension.java` | Client-side static holder (mirrors `FloorYState`); updated each tick from the current preset path; consumed once on integrated-server start (PR #105) |
 | `assets/dungeontrain/lang/en_us.json` | `generator.dungeontrain.dungeon_train*` keys all resolve to "Dungeon Train" so the preset button label stays consistent; `dungeontrain.floor_y.*` keys for the widget label/value/tooltip |
 | `src/.../mixin/CreateWorldScreenWorldTabMixin.java` | `@Inject` at `<init>` TAIL of `CreateWorldScreen$WorldTab`; appends the Floor-Y row at hardcoded row index 5 |
 | `src/.../mixin/CreateWorldScreenMixin.java` | `init` TAIL resolves the 11 preset holders into `FloorYState`; `tick` HEAD toggles widget visibility + re-applies the chosen Y on transitions back onto the plain DT preset |
