@@ -9,6 +9,7 @@
 **[v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0)** — [PR #19](https://github.com/bh679/dungeon-train-mc/pull/19) — auto-spawn starter train on login + configurable spawn Y (default 78)
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — forward-clear and track / tunnel generation carve silently: no break particles, no break sound, no item drops, no container spill
 **[v0.27.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.27.0)** — [PR #37](https://github.com/bh679/dungeon-train-mc/pull/37) — starter train is assembled at `ServerStartedEvent` (before any player joins) and the login-time player placement uses a custom ground probe so players never land in water or in the void
+**[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0)** — [PR #107](https://github.com/bh679/dungeon-train-mc/pull/107) — `/dungeontrain carriages <count>` command (config write + live-resize of every active train) and a matching [**Carriages** submenu](Feature-Command-Menu#carriages-submenu-v0760) under X → Train with presets 1 / 3 / 5 / 10 / 20 / 50
 
 Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
 
@@ -18,6 +19,7 @@ Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyr
 /dungeontrain spawn             # default count from config (5)
 /dungeontrain spawn <count>     # count ∈ [1, 50]
 /dungeontrain speed <value>     # speed m/s ∈ [0.0, 20.0]; persists + applies to live trains
+/dungeontrain carriages <count> # count ∈ [1, 50]; persists + live-resizes every active train (v0.76.0)
 ```
 
 - Requires permission level 2 (OP or singleplayer cheats on).

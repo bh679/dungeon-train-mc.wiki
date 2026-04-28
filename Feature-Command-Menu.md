@@ -60,8 +60,33 @@ Shown when you open the menu **outside** any editor plot.
 | Entry | Action |
 |---|---|
 | **Spawn** | `/dt spawn` (uses the configured carriage count). |
+| **Carriages ▸** (v0.76.0) | Preset buttons: 1, 3, 5, 10, 20, 50 — each runs `/dt carriages <count>`. Persists to config and **live-resizes any active train** (rolling window grows or shrinks on the next tick), same code path as the Mods → Settings screen. See [Carriages submenu](#carriages-submenu-v0760). |
 | **Speed ▸** | Preset buttons: Stop (0), Slow (2), Medium (5), Fast (10), Max (20) — each runs `/dt speed <value>`. |
 | **< Back** | Pops to the main menu. |
+
+#### Carriages submenu (v0.76.0)
+
+**Since:** [v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0) — [PR #107](https://github.com/bh679/dungeon-train-mc/pull/107)
+
+A second drill-in alongside Speed for adjusting the rolling-window carriage count without leaving the world. Mirrors the Speed submenu pattern — config write + live update.
+
+| Entry | Command |
+|---|---|
+| **1 carriage** | `/dt carriages 1` |
+| **3 carriages** | `/dt carriages 3` |
+| **5 carriages** | `/dt carriages 5` |
+| **10 carriages** | `/dt carriages 10` |
+| **20 carriages** | `/dt carriages 20` |
+| **50 carriages** | `/dt carriages 50` |
+| **< Back** | Pops to the Train submenu. |
+
+Range is `[1, 50]` per `DungeonTrainConfig.MIN_CARRIAGES` / `MAX_CARRIAGES`. Picking a preset:
+
+1. Persists the new value to `dungeontrain-server.toml` via `DungeonTrainConfig.setNumCarriages`.
+2. Iterates every active `TrainTransformProvider` across all loaded levels and calls `setCount(N)`.
+3. `TrainWindowManager` reads the new count next tick — extra carriages stream in at the front, surplus carriages get erased from behind, around each player.
+
+The same `[1, 50]` validation also gates `/dt carriages <count>` directly. See [Train § Usage](Feature-Train#usage) for the raw command form.
 
 ---
 
