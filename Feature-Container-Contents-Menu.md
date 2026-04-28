@@ -1,0 +1,176 @@
+# World-space container contents menu
+
+**Since:** [v0.74.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.74.0) — [PR #103](https://github.com/bh679/dungeon-train-mc/pull/103)
+
+A billboarded worldspace UI for authoring **weighted item pools** that roll into chests / barrels / dispensers / hoppers / shulker boxes / any block with a `Container` BlockEntity. Tap the container-contents hotkey (default **C**) while looking at a container in any editor plot and a panel anchored against the targeted face appears, listing every authored item with its count and weight. At carriage spawn time, each container's slots roll the pool and produce a deterministic, world-seed-keyed inventory.
+
+Mirrors the architecture of the [block-variant menu](Feature-Block-Variant-Menu) (Z key) shipped in v0.56.0, with a simpler feature set — no rotation, no lock-IDs, no clipboard copy. The two menus coexist on different keys and store their data in separate sidecar files.
+
+## When to use which
+
+| Goal | Tool |
+|---|---|
+| Choose which **block** spawns at this position (chest vs barrel vs stone) | Tap **Z** → block-variant menu |
+| Choose which **items** spawn inside the container at this position | Tap **C** → container-contents menu |
+| Add the held block as a position variant | Hold Z + right-click |
+| Add the held item to the container's loot pool | Tap C → menu → **Add** |
+
+The two menus operate on the same `(plotKey, localPos)` namespace but write to separate JSON files — `<plotKey>.contents.json` for container pools, `<id>.variants.json` for block variants. Editing one never affects the other.
+
+## Tap-to-toggle
+
+The C key uses the same tap-to-open pattern as Z. Press + release within ~400ms with no use-interaction during the press → opens the menu against the block under the crosshair. Tap C again (or click `X` in the toolbar) to close. Held-state is also reported to the server (parallel to the Z key's hold flag) so future "hold C and click" flows have a hook, but no behaviour depends on it yet.
+
+The keymap is rebindable from *Esc → Options → Controls → Dungeon Train → Container Contents Menu*.
+
+## Toolbar
+
+5 cells, fixed left-to-right: **Add | min N | max M/27 | Clear | X**.
+
+| Cell | Action |
+|---|---|
+| **Add** | Capture the player's main-hand item and append it as a pool entry. Count comes from the held stack size; weight defaults to 1. Empty hand → action-bar warning ("Hold an item or use the search screen to add"). |
+| **min** | Click `+1`, shift-click `-1`. Sets the minimum number of slots filled at spawn time. Auto-clamped so `min ≤ max` (when `max` is not "all"). Display: bare integer (e.g. `1`). |
+| **max** | Click cycles `all → 0 → 1 → 2 → … → 64 → all`, shift-click reverses. Display: `5/27` or `all/27` — the `/27` is the targeted block's actual `Container.getContainerSize()` (chests=27, barrels=27, hoppers=5, dispensers=9, shulkers=27, etc.). When the user lowers the max ceiling below the current min, min is dragged down with it. |
+| **Clear** | Drop the entire pool from the sidecar. Container in the world is untouched (only the spawn-time roll is affected). |
+| **X** | Close the menu. Re-tapping C does the same. |
+
+## Per-row cells
+
+Each row in the grid lists one pool entry. Right-to-left cell layout: **[× remove] [w weight] [x count] [item name]**.
+
+| Cell | Action |
+|---|---|
+| **item name** | Display only. Shows the item registry path segment (e.g. `diamond_sword` from `minecraft:diamond_sword`). |
+| **xN (count)** | Click `+1`, shift-click `-1`. Clamped to `[1, 64]`. **Count is a max** — at roll time, the actual stack size for this entry is rolled uniformly in `[1, count]` per slot, with an independent deterministic mixer. So `x6` means "up to 6 per slot," not "always 6". |
+| **wN (weight)** | Click `+1`, shift-click `-1`. Clamped to `≥1`. Sets the proportional weight when rolling which entry fills each slot. |
+| **× (red)** | Remove this entry from the pool. |
+
+To get sparse fills, add a `minecraft:air` entry with a high weight — at roll time, slots that pick the air entry are left empty. Alternatively, lower the `max` slot cap.
+
+## Roll algorithm at spawn time
+
+Three independent deterministic rolls per container, all keyed on `(worldSeed, carriageIndex, localPos, …)`:
+
+1. **K (slot count) roll.** `K = uniform(min, effectiveMax)`, where `effectiveMax = (fillMax == FILL_ALL ? containerSize : min(fillMax, containerSize))`. Independent salt so K doesn't correlate with the slot-pick or count rolls.
+2. **Slot subset roll.** Seeded Fisher–Yates over `[0, containerSize)` produces a deterministic shuffled order; the first `K` indices become the filled slots.
+3. **Per-slot entry pick + count roll.** For each filled slot, weighted-random pick from the pool's entries (weight-proportional). If the picked entry is `minecraft:air`, leave the slot empty. Otherwise, roll the actual stack count uniformly in `[1, entry.count]` (independent salt).
+
+Result: same world seed + same carriage index → identical container contents. Different carriages at the same local pos → different rolls. The same chest layout produces different inventories per playthrough at different seeds.
+
+## Container detection
+
+Any block whose `BlockEntity` implements `net.minecraft.world.Container` qualifies. The menu controller probes the targeted block's BlockEntity at toggle time via `EntityBlock.newBlockEntity(BlockPos.ZERO, state)` and checks `instanceof Container` — so it works for vanilla Chest, Trapped Chest, Barrel, Hopper, Dispenser, Dropper, Shulker Box, Furnace family, *and* modded containers.
+
+A non-container target produces an action-bar warning: `Block has no inventory — look at a chest, barrel, dispenser, etc.`
+
+## Cross-plot support
+
+Like the Z menu, C resolves through `BlockVariantPlot.resolveAt(player)` so it works in all four editor plot types:
+
+| Plot | Plot key (filename prefix) | Resolver |
+|---|---|---|
+| Carriage variant | `carriage:<id>` | `CarriageEditor.plotContaining` |
+| Carriage contents | `contents:<id>` | `CarriageContentsEditor.plotContaining` |
+| Carriage part | `part:<kind>:<name>` | `CarriagePartEditor.plotContaining` |
+| Track-side | `track:<kind>:<name>` | `TrackPlotLocator.locate` |
+
+Container pools are wired into the carriage placement pipeline at three callsites: `CarriageContentsTemplate.applyVariantBlocks`, `CarriageTemplate.applyVariantBlocks`, `CarriagePartTemplate.applyVariantBlocksForPlacement`. **Track and tunnel placements are not yet hooked** — chest variants in those plots spawn empty pending a follow-up.
+
+## Sidecar storage
+
+Per-plot JSON sidecar at `config/dungeontrain/containers/<plotKey>.contents.json` (the `:` in the plot key is replaced with `_` for filename safety on Windows). Two-tier load:
+
+1. `config/dungeontrain/containers/<plotKey>.contents.json` (per-world authored)
+2. `/data/dungeontrain/containers/<plotKey>.contents.json` (bundled resource — ships authored pools with the mod)
+
+Schema:
+
+```json
+{
+  "schemaVersion": 1,
+  "pools": {
+    "1,0,2": {
+      "fillMin": 1,
+      "fillMax": 5,
+      "entries": [
+        { "id": "minecraft:iron_door", "count": 6, "weight": 4 },
+        { "id": "minecraft:cobblestone", "count": 10, "weight": 1 }
+      ]
+    },
+    "0,1,0": {
+      "entries": [
+        { "id": "minecraft:diamond", "count": 3, "weight": 1 }
+      ]
+    }
+  }
+}
+```
+
+`fillMin` defaults to `0`, `fillMax` defaults to `-1` (sentinel for "all slots"). Both fields are omitted from disk when at default. A legacy `fillCount: N` field from an early dev iteration is read back as `min == max == N`.
+
+## Dev-mode bundled-resource path
+
+When [DevMode](Editor#devmode) is enabled and the plot is a built-in (e.g. `contents:barrel`), every pool edit *also* writes to `src/main/resources/data/dungeontrain/containers/<plotKey>.contents.json` — same write-through pattern as the block-variant sidecars. This means authored pools committed to the repo ship with the next build's bundled resources and become every fresh install's default.
+
+The `barrel` contents (the first authored pool, shipped in v0.74.0) was committed via this path.
+
+## Network
+
+Protocol bumped 6 → 9 in v0.74.0 — four new packets added in PR #103.
+
+| Packet | Direction | Payload |
+|---|---|---|
+| `ContainerHotkeyPacket` | C2S | held boolean |
+| `ContainerContentsMenuTogglePacket` | C2S | open boolean |
+| `ContainerContentsSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[itemId, count, weight]`, fillMin, fillMax, containerSize, anchor pos / right / up |
+| `ContainerContentsEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / BUMP_COUNT / BUMP_FILL_MIN / BUMP_FILL_MAX`), plotKey, localPos, entryIndex, itemId, delta |
+
+The `ADD` op with empty `itemId` signals "use main-hand item" (server-side capture); a non-empty `itemId` is the explicit-id path used by the (currently unreachable) search screen.
+
+## Authoring flow
+
+```text
+/dt editor contents enter barrel        # enter a contents plot
+[walk to a chest in the plot]
+C (tap)                                  # menu opens against the chest face
+[hold a diamond sword in main hand]
+Click "Add"                              # row added: diamond_sword | x1 | w1
+Click on count cell                      # → x2
+Shift-click count                        # → x1
+Click "min" twice                        # → 1, → 2 (slots will fill 2..max)
+Click "max"                              # all → 0
+Click "max" 5 more times                 # → 5/27 (max 5 of the 27 slots)
+[Spawn carriage in real run]             # the chest rolls 2..5 slots,
+                                         # each with a weighted-random
+                                         # entry, count 1..N per slot
+```
+
+## Implementation gotcha — TickWatcher name collision
+
+The C-menu's hotkey class (`ContainerHotkeyClient`) originally followed the same pattern as `VariantHotkeyClient` (Z key), with a static inner class named `TickWatcher`. Forge's `@Mod.EventBusSubscriber` auto-registration silently dedupes inner static classes by simple name across a single mod — so two classes both named `TickWatcher` (in different outer classes) caused **one of them to never receive events**. Container's was processed first per the auto-subscribe log order, which silently broke the existing Z-tap menu.
+
+Fix: rename Container's inner class to `ContainerTickWatcher`. The class is now documented with a docstring warning future copies of this pattern away from the same trap.
+
+## Files
+
+- [`ContainerHotkeyClient.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ContainerHotkeyClient.java) — KeyMapping(KEY_C) + tap-to-toggle (`ContainerTickWatcher` inner class)
+- [`ContainerContentsMenu.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenu.java) — client singleton state
+- [`ContainerContentsMenuRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenuRenderer.java) — billboarded panel, 5-cell toolbar, per-row layout
+- [`ContainerContentsMenuRaycast.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenuRaycast.java) — camera-ray ↔ panel cell hit-test
+- [`ContainerContentsMenuInputHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenuInputHandler.java) — left-click dispatch, attack/use cancel
+- [`ContainerContentsMenuController.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsMenuController.java) — server: toggle, applyEdit, fill-min/max clamping
+- [`ContainerContentsPool.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsPool.java) — immutable pool record (entries + fillMin + fillMax)
+- [`ContainerContentsEntry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsEntry.java) — single entry (item ResourceLocation, max count, weight)
+- [`ContainerContentsStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsStore.java) — per-plot JSON sidecar; two-tier load (config first, bundled resource fallback)
+- [`ContainerContentsRoller.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsRoller.java) — pure utility: pool → BE NBT, deterministic on `(seed, index, pos, slot)`
+- [`ContainerContentsPlacement.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsPlacement.java) — decorator over `SilentBlockOps.setBlockSilent` consulted at the 3 carriage placement callsites
+
+## Known limitations
+
+- **Track and tunnel placements are not hooked.** Chest variants placed in `track:*` or tunnel plots will spawn empty even with a pool authored. Follow-up issue tracking; the wiring is mechanically the same as the carriage callsites.
+- **No item icons in the menu.** Text-only labels (matches the existing block-variant menu's text-only style).
+- **No metadata on items.** Entries store `(itemId, count, weight)` only — no enchantments, damage, or custom NBT. Authored items spawn as fresh stacks.
+- **No clipboard copy.** Unlike the Z menu's `Copy → variant_clipboard` flow, there's no clipboard item for pools yet. Pools are duplicated by hand-editing the sidecar JSON.
+- **Per-entry count is a max, not a range.** The lower bound is hardcoded at `1`. To force exact counts, use `count = N` and accept the 1..N variance — full control of stack-size range is a follow-up.
+- **Search screen is dormant.** The `ContainerContentsSearchScreen` file ships but is unreachable from the toolbar (Add captures the held item directly, like the Z menu's Add). Files remain in case a search-by-typing path is added back.

@@ -33,6 +33,7 @@ Z (tap)                  # open the world-space block-variant menu against the t
 | **`X`** | Anywhere in-game | Toggle the [command menu](Feature-Command-Menu). Rebindable: *Esc → Options → Controls → Dungeon Train → Toggle Command Menu*. |
 | **`Z`** *(tap, ≤ 8 ticks)* | Inside any editor plot, looking at a block | Open the [world-space block-variant menu](Feature-Block-Variant-Menu) at the targeted face. |
 | **`Z`** *(hold) + right-click* | Inside any editor plot | Append the held block as a variant of the right-clicked position. Empty hand → adds the air sentinel. |
+| **`C`** *(tap)* | Inside any editor plot, looking at a chest / barrel / dispenser / hopper / shulker / any block with an inventory BlockEntity | Open the [world-space container contents menu](Feature-Container-Contents-Menu) at the targeted face. Authors the weighted item pool that rolls into the container at spawn. |
 | `ESC` | Menu / typing screen open | Close. |
 | `Enter` / `Numpad Enter` | Typing screen open | Submit (Rename, New, exact-Weight). |
 | `Backspace` | Typing screen open | Delete one character. |
@@ -290,6 +291,58 @@ Breaking a flagged block (creative dig or survival mine) auto-clears its sidecar
 
 ---
 
+## Authoring container contents (the `C` key)
+
+Mark individual chest / barrel / dispenser / hopper / shulker / any-`Container`-BlockEntity positions with a **weighted item pool** that rolls into the container at spawn. Mirrors the Z-key block-variant flow but operates on items instead of blocks; the two menus store data in separate sidecars.
+
+> **Screenshot:** `images/editor/container-contents-menu.png` — billboarded panel against a barrel face, header `Container Contents @ x,y,z`, rows of `<item-name> xN wN ×`, toolbar `Add | min N | max M/27 | Clear | X`.
+
+### Toolbar
+
+5 cells, fixed left-to-right.
+
+| Cell | Action |
+|---|---|
+| **Add** | Append the held item to the pool. Count comes from the held stack size; weight defaults to 1. Empty hand → action-bar warning. |
+| **min** | Click `+1`, shift-click `-1`. Minimum slots filled at spawn. Auto-clamped so `min ≤ max`. |
+| **max** | Click cycles `all → 0 → 1 → 2 → … → 64 → all`, shift-click reverses. Display shows `N/<containerSize>` so you can see how many slots the targeted block actually has. Lowering max drags min down with it. |
+| **Clear** | Drop the entire pool. Container in the world is untouched (only the spawn-time roll changes). |
+| **X** | Close the menu. Re-tapping C does the same. |
+
+### Per-row cells
+
+Right-to-left: **[× remove] [w weight] [x count] [item name]**.
+
+| Cell | Action |
+|---|---|
+| **xN (count)** | Click `+1`, shift `-1`. Clamped `[1, 64]`. **Count is a max** — actual stack size rolls uniformly in `[1, count]` per slot. |
+| **wN (weight)** | Click `+1`, shift `-1`. Clamped `≥1`. Proportional weight when picking which entry fills a slot. |
+| **×** | Remove the entry. |
+
+### Sparse fills
+
+Add a `minecraft:air` entry with high weight to make the pool produce empty slots with high probability. Or lower `max` to bound the number of filled slots from above.
+
+### Roll algorithm at spawn
+
+Three independent deterministic rolls per container, all keyed on `(worldSeed, carriageIndex, localPos, …)`:
+
+1. `K = uniform(min, effectiveMax)` where `effectiveMax = min(fillMax, containerSize)` (`all` → containerSize).
+2. Seeded Fisher–Yates over `[0, containerSize)` picks the `K` filled slot indices.
+3. Per slot: weight-rolled entry pick + count rolled `[1, entry.count]`.
+
+Same world seed + same carriage index → identical contents. Different carriages at the same local pos → different rolls.
+
+### Limitations (v0.74.0)
+
+- **Track / tunnel placements are not hooked.** Chest variants in `track:*` plots spawn empty.
+- **No item metadata.** Pool entries are `(itemId, count, weight)` only — no enchantments, damage, or custom NBT.
+- **Per-entry stack count has fixed lower bound 1.** The roll is `[1, count]`, not an authored range.
+
+See [Feature-Container-Contents-Menu](Feature-Container-Contents-Menu) for protocol details, sidecar schema, and the dev-mode bundled-resource path.
+
+---
+
 ## Building tracks, pillars, and tunnels
 
 The same editor framework, just a different category.
@@ -378,6 +431,7 @@ When on, every save / variant edit / weight change additionally writes through t
 
 - [Feature-Carriage-Editor](Feature-Carriage-Editor) — the canonical reference for plots, parts, variants v1/v2 schema, and version history.
 - [Feature-Block-Variant-Menu](Feature-Block-Variant-Menu) — implementation detail for the `Z`-tap menu, lock groups, and the clipboard item.
+- [Feature-Container-Contents-Menu](Feature-Container-Contents-Menu) — implementation detail for the `C`-tap menu, fill-range rolls, and the per-plot pool sidecar.
 - [Feature-Command-Menu](Feature-Command-Menu) — full reference for the `X` menu, including the version-specific behaviour of every row.
 - [Feature-Carriage-Contents](Feature-Carriage-Contents) — runtime spawn rules and the `(seed, carriage index)` contents pick.
 - [Feature-Carriage-Weighting](Feature-Carriage-Weighting) — weight schema, distribution math, and worked examples.

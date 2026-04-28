@@ -98,6 +98,14 @@ A billboarded worldspace UI for managing per-cell block variants in any editor p
 
 → [Read more](Feature-Block-Variant-Menu)
 
+## [World-space container contents menu](Feature-Container-Contents-Menu)
+
+**Since:** [v0.74.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.74.0)
+
+A second world-space menu mirroring the [block-variant menu](Feature-Block-Variant-Menu) — this one for authoring **what items spawn inside a container**. Tap **C** while looking at any block with an inventory BlockEntity (chest, barrel, hopper, dispenser, dropper, shulker, furnace, modded containers — anything implementing `Container`) and a panel anchored against the targeted face appears with a 5-cell toolbar `Add | min | max | Clear | X` and per-row `<item-name> | xN (count max) | wN (weight) | ×`. **Add** captures the held item; **min** / **max** cycle the slot-count range that gets filled at spawn; per-entry `count` is a *maximum* (actual stack size rolls uniformly in `[1, count]` per slot). At carriage spawn, three independent deterministic rolls keyed on `(worldSeed, carriageIndex, localPos, …)` produce the inventory: K = uniform(min, effectiveMax), Fisher–Yates picks K slots, each slot weight-rolls an entry and rolls a count. Add `minecraft:air` with high weight for sparse fills. Pool sidecar at `config/dungeontrain/containers/<plotKey>.contents.json` with bundled-resource fallback at `/data/dungeontrain/containers/`. Hooked into 3 carriage placement callsites (shell, contents, parts); track / tunnel placements are follow-up. Protocol bumped 6 → 9 with four new packets.
+
+→ [Read more](Feature-Container-Contents-Menu)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.57.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.57.0)
