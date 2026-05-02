@@ -11,6 +11,7 @@ Minecraft NeoForge 1.21.1 port of [Dungeon Train](https://brennanhatton.itch.io/
 - [Compatibility](Compatibility) — Sable interactions, kinematic driver protocol, and 1.21.1 mod-loader notes
 - [Compatibility (VS legacy)](Compatibility-VS-Legacy) — archived Valkyrien Skies notes from the pre-Sable era (1.20.1 builds)
 - [Development](Development) — building and running the dev client, version HUD overlay
+- [Code Structure](Code-Structure) — visual breakdown of Java packages and classes
 - [Blog](Blog) — dev logs and release notes
 
 ## Dependencies
