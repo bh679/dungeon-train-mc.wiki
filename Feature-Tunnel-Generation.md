@@ -4,6 +4,7 @@
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — tunnel overwrites are silent: no container spill when the generator replaces mineshaft / village / stronghold block-entities
 **v0.29.0** — [PR #38](https://github.com/bh679/dungeon-train-mc/pull/38) — **tunnel geometry is now NBT-backed and editable in-world.** Two `StructureTemplate` models (`tunnel_section`, `tunnel_portal`) replace the per-column hardcoded paint; players edit them via `/dungeontrain editor enter tunnel_section|tunnel_portal` and save them to `config/dungeontrain/tunnels/`. Procedural paint is preserved as the fallback when no template is saved, and used for partial (< 10 col) tunnel runs. Qualification samples raised from `ceilingY + 1/+2` to `ceilingY + 5/+6` so the train's forward-clearing AABB can't false-disqualify columns for taller carriages
 **[v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)** — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60) — tunnel section + portal both support **multiple named variants** (weighted random pick per tunnel) and per-block randomization sidecars. Authoring uses the unified track-side editor grid — see [Feature-Track-Variants](Feature-Track-Variants). Legacy `tunnels/section.nbt` / `tunnels/portal.nbt` auto-migrate to `tunnels/<variant>/default.nbt` on first server start.
+**[v0.85.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.85.0)** — [PR #123](https://github.com/bh679/dungeon-train-mc/pull/123) — **tunnels are now generated entirely at chunk-gen time.** Removes the v0.83.0 probe-and-confirm hybrid plus the runtime drain (`TunnelChunkEvents` deleted, `TrainTickEvents` tunnel-fill block removed, `TrainTransformProvider` tunnel-chunk sets removed). Single-phase placement via `TunnelGenerator.placeTunnelSpaceAtWorldgen`: per-column qualification probe at `ceilingY+1` (lowered from `+5/+6`); inside an ongoing tunnel run an extended qualifier scans 4 Y levels going down with alternating Z patterns A `{-3,-1,0,+1,+3}` and B `{-2,0,+2}` so a soft spot at `centerZ` (cave entrance, river bed) doesn't terminate an otherwise continuous corridor. Stamp origin shifted +1 on Z (`origin Z = wallMinZ + 1`) to align template content with the corridor walls. New debug toggle: `MIN_CARRIAGES = 0` lets `numCarriages = 0` skip bootstrap auto-spawn for inspecting worldgen without carriages in the way.
 
 Wherever the train's +X corridor runs under **enough natural underground material**, a proper stone-brick tunnel auto-generates: walls, arched ceiling, floor extension. Each entrance and exit gets a stepped pyramid portal on top and a 20-block open cutting on the non-tunnel side so the portal always reads against open sky instead of being buried in the hillside. Mirrors the [track-gen](Feature-Track-Generation) chunk-driven async pattern — per-train cache, deferred paint, 1 chunk/tick budget, phase-offset from `clearBlocksAhead` and the track drain.
 
@@ -11,12 +12,24 @@ Since v0.29.0 the actual block placement is a [`StructureTemplate`](#nbt-templat
 
 ## Detection — "is this column underground?"
 
-For every X column the tunnel corridor crosses, the generator samples **6 blocks well above the tunnel's arched apex** (`y = ceilingY + 5` and `y = ceilingY + 6`, at `z = trackZMin`, `trackCenterZ`, `trackZMax`). All 6 must be [natural underground material](#underground-material-qualification). If any is air / water / plant / wood, the column is disqualified and the tunnel falls back to the pre-tunnel rough carve.
+**Since v0.85.0:** qualification has two modes, selected by an `ext` flag the generator threads through the per-chunk loop.
 
-The samples sit two rows above the arch apex (`ceilingY + 4`) for two reasons:
+**Default (`ext=false`)** — single block read at `(worldX, ceilingY+1, centerZ)`. If that block is [natural underground material](#underground-material-qualification), the column qualifies. Otherwise it doesn't, and we move on. Used for the first qualifying column in a chunk and for chunks with no tunneled X-neighbour.
 
-1. **Train-clearing clearance.** The train's `clearBlocksAhead` forward-slab clear in `TrainTickEvents` sweeps up to `aabb.maxY`. For a default 7-tall carriage that's `ceilingY`; taller carriages reach `ceilingY + (HEIGHT - 7)`. Sampling above the clearing envelope keeps qualification correct for carriages up to `HEIGHT ≈ 12` — the original `+1/+2` samples were falsely cleared to air for anything taller.
-2. **Arch roof containment.** A 3-block-thick mountain roof used to qualify but the tunnel's arched silhouette (apex at `ceilingY + 4`) would poke out the top. Requiring rock at `+5/+6` guarantees the entire arch is buried.
+**Extended (`ext=true`)** — entered once a tunnel is already "active" upstream: either we're a column past a successful stamp earlier in the same chunk, or we entered the chunk with a tunneled neighbour at `chunkX±1` (tracked in an in-memory `TUNNELED_CHUNKS` set). On a center-probe miss we scan a coarse 3D grid before giving up: 4 Y levels going down from `ceilingY+1`, with Z patterns alternating between
+- Pattern A (even `dy`): `dz ∈ {-3,-1,0,+1,+3}` (5 probes)
+- Pattern B (odd `dy`): `dz ∈ {-2,0,+2}` (3 probes)
+
+If *any* of those probes hits underground material, the column qualifies. This tolerates a soft spot directly at `centerZ` — a cave entrance, river bed, or thin ceiling pocket — so it doesn't terminate an otherwise continuous corridor. Down-scanning 4 Y levels also keeps a tunnel from breaking when the prospective ceiling clips an overhead air pocket while the lower body of the column is still buried.
+
+`TUNNELED_CHUNKS` is in-memory only (a `ConcurrentHashMap.newKeySet<Long>` keyed by `ChunkPos.asLong`); on server restart, chunks generated post-restart at the corridor boundary may not inherit `ext=true` from already-tunneled neighbours. Trade-off vs. SavedData synchronization across worldgen worker threads. Visible artifact: a small seam where a tunnel doesn't extend through a soft spot it would have crossed pre-restart.
+
+### Why `ceilingY + 1`?
+
+The probe sits 1 block above the tunnel's interior ceiling (the arch rises 4 more rows above that, but the probe doesn't sample those). Lowered from the v0.29.0 `+5/+6` two-row sample because:
+
+1. The old worldgen path was joined by the new chunk-gen path in v0.85.0, so the train-clearing concern that motivated `+5/+6` (forward-slab clear sweeping up to `aabb.maxY`) doesn't apply: at chunk-gen time no carriages exist.
+2. With single-probe at `centerZ`, lowering the probe gets more shallow-buried columns to qualify so tunnels extend closer to the surface where they used to terminate prematurely. The arch roof containment concern is now handled by the **extended** mode's down-scan inside an active tunnel run.
 
 ## Layout (per 10-block tunnel run)
 
@@ -36,18 +49,32 @@ Templates are 10×14×13 (X×Y×Z) — aligned with `LAMP_SPACING = 10` so a sin
 
 `ceilingY = bedY + 9` — total tunnel depth is 10 blocks floor-to-wall-top, then the arch rises 4 more rows above that. Interior air column in the center is 11 wide × up to 11 tall (8 rectangular + 3 stepped arched). The **corner wedges** above the walls but outside the arch silhouette are marked `STRUCTURE_VOID` in the editor plot so they're stripped from the saved NBT and the stamp leaves whatever's at those positions (mountain rock) untouched — without that guard the 10×14×13 bounding-box stamp would carve rectangular gashes through the rock above the arch.
 
-## Run detection + portal stamping
+## Per-chunk per-column scan (v0.85.0)
 
-A *run* is a contiguous block of qualified X columns. Per chunk, the generator scans its 16-column chunk plus a 20-column approach margin on each side (56 columns total), detects runs in that window, and classifies each:
+Run detection and portal stamping (v0.29.0–v0.84.x) have been **removed**. Each chunk does its own per-column scan:
 
-| Condition | Action |
-|---|---|
-| `runLength < 10` | Fall back to the pre-v0.29 per-column procedural paint (procedural pyramid at run edges) |
-| `runLength >= 10`, run's left end visible (`!extendsLeft`) | Stamp `tunnel_portal` unmirrored at `runStart` (pyramid facade on the `−X` side) |
-| `runLength >= 11`, run's right end visible (`!extendsRight`) | Stamp `tunnel_portal` mirrored via `Mirror.FRONT_BACK` at `runEnd − 9` (pyramid facade on the `+X` side) |
-| Middle region `[runStart + 10, runEnd − 10]` | Stamp `tunnel_section` at every `runStart + 10 + 10·k` that fits, packed tight against the entrance |
+```
+for each X column (chunkMinX..chunkMaxX):
+  if !qualified(col, ext):           continue   # skip natural-terrain columns
+  if col <= lastStampEndX:            continue   # covered by previous stamp's footprint
+  if canStampSection(chunk):
+    placeSectionAtWorldgen(col)                  # stamp 10-col NBT
+    lastStampEndX = col + 9
+    ext = true                                   # subsequent cols use extended qualifier
+  else:
+    LegacyTunnelPaint.paintTunnelColumnWorldgen(col)   # 1-col fallback
+    ext = true
+```
 
-**Alignment is relative to `runStart`**, not world-absolute `worldX % 10 == 0`. For a 30-col run starting at `worldX = 53` this gives entrance `[53..62]`, section `[63..72]`, exit `[73..82]` with zero procedural gap; world-absolute alignment would have produced zero sections (`firstSx = 70`, `sx + 9 = 79 > middleEnd = 72`). Runs 11–19 cols long have entrance and exit overlap — exit wins the overlap since it stamps second — so both ends get a pyramid facade. Runs exactly 10 cols long get entrance only (pyramid at left, plain wall at right).
+`canStampSection` is a single Z-window fit check: the stamp footprint spans `[wallMinZ+1, wallMaxZ+1]` (13 wide, including the v0.85.0 +1 Z shift) and must fall within the worldgen 3×3 decoration window (`stampMinChunkZ ≥ chunkZ-1 && stampMaxChunkZ ≤ chunkZ+1`). Default carriage widths fit; very wide corridors (`width > 16`) exceed the envelope and fall back to legacy paint per-column for the whole chunk.
+
+**Cross-chunk alignment is per-chunk relative.** Each chunk starts its tile chain at its own leftmost qualified column rather than at a world-absolute multiple of `LAMP_SPACING`. This can leave a visible seam at chunk boundaries inside long tunnels — accepted trade-off vs. legacy gaps with absolute alignment. Inside a single chunk, adjacent stamps tile flush.
+
+**Portals removed from worldgen-time.** The v0.29.0 portal stamping (mirrored `tunnel_portal` at run start/end) ran off run detection, which is gone. As of v0.85.0 the worldgen path produces continuous tunnel-section content; portal placement is a separate concern and currently no entrance/exit pyramid is stamped at the corridor's start/end. Portal templates remain in the project (still authorable via `/dungeontrain editor enter tunnel_portal`) and `TunnelTemplate.placePortalAtWorldgen` is wired, just not yet called from the new path.
+
+### Stamp origin (Z+1 shift)
+
+Stamp origin is `(worldX, floorY, wallMinZ + 1)` so the template's local Z=0 lands one block toward +Z relative to the corridor's −Z wall. The default tunnel section + portal NBTs ship in the resource pack with content authored to land flush against the corridor walls under this anchoring; if you author your own template, expect template-local `z=1` (not `z=0`) to align with the −Z wall.
 
 ## NBT templates + in-world editor
 
@@ -75,19 +102,19 @@ The editor plot is painted procedurally on `enter` including the track bed and r
 
 `fillFromWorld(..., Blocks.STRUCTURE_VOID)` strips void positions from the captured template. The editor's `fillCornersWithVoid` pass marks the triangular wedges above the walls (outside the arch silhouette) with void only at positions currently air — user edits in a corner override the void and are captured normally. Result: the saved NBT only covers the arch profile itself, and stamping leaves mountain rock in the corners alone. Interior air inside the arch *is* captured, so the stamp still carves the walkable volume when placed underground.
 
-### Why a ship filter
+### Why a ship filter (editor path only since v0.85.0)
 
-`StructureTemplate.placeInWorld` calls `level.setBlock` directly, which VS mixins route to the ship's voxel storage when the position lands inside an active ship. If `TunnelGenerator.fillRenderDistance` processes the chunk the train is currently in, the stamp's air cells would wipe carriage wall/floor voxels — manifesting as missing carriages after the train rolls on. `VSShipFilterProcessor` is a `StructureProcessor` registered on the `StructurePlaceSettings` that drops any template block whose target world position is currently ship-managed, matching the `VSGameUtilsKt.getShipObjectManagingPos` guard the procedural paint already has.
+`StructureTemplate.placeInWorld` calls `level.setBlock` directly, which physics mixins route to the ship's voxel storage when the position lands inside an active ship. The editor path's `placeSectionNamed` / `placePortalNamed` (`ServerLevel`-bound, runs from `/dungeontrain editor save`) registers `ShipFilterProcessor` on its `StructurePlaceSettings` to drop any template block whose target world position is currently ship-managed. Without it, a stamp at the train's current chunk would wipe carriage wall/floor voxels.
+
+The worldgen path's `placeSectionAtWorldgen` / `placePortalAtWorldgen` (`WorldGenLevel`-bound) **skip** this filter — no ships exist at chunk-gen time, so the guard would always be a no-op and would force `Shipyards` lookup which is awkward through `WorldGenLevel`.
 
 ### Fallback chain
 
 Both `TunnelTemplate.placeSectionAt` and `TunnelTemplate.placePortalAt` try `TunnelTemplateStore.get` first; on miss they call into `LegacyTunnelPaint.paintSection` / `paintPortal`, which run the v0.23.0 procedural code path column-by-column. Missing or malformed NBT never leaves a hole — you get the default stone-brick tunnel unchanged.
 
-## Approach cutting — 20-block open trench
+## Approach cutting — 20-block open trench (v0.29.0–v0.84.x)
 
-For every non-tunnel X column within `APPROACH_MARGIN = 20` of a tunnel column (on either side), the generator paints an **open cutting**: floor extension + 13-wide × 15-tall air clear from `floorY + 1` up through `ceilingY + 4`. No walls, no roof — the trench is meant to read as "the train carved its way out of the hillside right up to the portal face". Pyramid portals always have open sky over them regardless of hill shape.
-
-Approach paint remains procedural — never templated, never stamped. Qualification is precomputed once per chunk over `[chunkMinX − 20, chunkMaxX + 20]` (56 X columns, 6 block reads each) then consulted via array lookup per column.
+**Historical** — the 20-block open trench at tunnel entrance/exit was wired into the runtime drain that v0.85.0 removed. `LegacyTunnelPaint.paintApproachColumn` is still in the code but is currently unreachable from the worldgen path. With portals also pulled out at v0.85.0 (see the [Per-chunk per-column scan](#per-chunk-per-column-scan-v0850) section), the approach trench has no runtime equivalent yet. Future work to re-introduce portal placement at worldgen-time should bring back the approach trench at the same time.
 
 ## Sea-lantern wall lamps
 
@@ -105,15 +132,20 @@ Baked into the default `tunnel_section` model — every 10-block section has a l
 
 Any air, fluid state, leaves, wood, plants, or un-recognised block disqualifies. Modded biomes with custom surface blocks aren't covered — a future `dungeontrain:underground_material` tag will let datapacks inject their own.
 
-## Chunk scheduling
+## Chunk scheduling (v0.85.0 — worldgen-only)
 
-Same deferred pattern as [track-gen](Feature-Track-Generation#two-async-paths-feed-one-fifo-queue) with its own parallel queue on `TrainTransformProvider`:
+Removed: `TunnelChunkEvents`, the per-tick FIFO drain on `TrainTickEvents`, and the `pendingTunnelChunks` / `tunnelFilledChunks` sets on `TrainTransformProvider`. Tunnel placement now runs **once** during chunk generation, inside `TrackBedFeature.place` after pillars + tracks:
 
-- **`TunnelChunkEvents.onChunkLoad`** — enqueues chunks whose Z range intersects the 13-wide tunnel span onto `provider.getPendingTunnelChunks()`
-- **`TrainTickEvents` tunnel drain** — every 10 ticks at phase offset 2 (track-fill uses 5, block-clear uses 0 — three heavy passes never collide on a single 10-tick cycle), drains up to `CHUNKS_PER_SCAN_BUDGET = 1` chunk via `TunnelGenerator.fillRenderDistance`
-- **View-distance sweep fallback** — catches chunks loaded at spawn time that never re-fire `ChunkEvent.Load`; `Z_CHUNK_MARGIN = 2` covers the wider tunnel corridor (track corridor only needed 1)
+```
+TrackBedFeature.place(ctx)
+├── TrackGenerator.placePillarsAtWorldgen(...)
+├── TrackGenerator.placeTracksForChunk(...)
+└── TunnelGenerator.placeTunnelSpaceAtWorldgen(...)   ← per-chunk per-column scan
+```
 
-Per-chunk cost worst case after v0.29.0: a handful of `StructureTemplate.placeInWorld` stamps (each ~1800 `setBlock` calls for a 10×14×13 template) plus procedural approach paint. Comparable to the pre-v0.29 per-column path. `hasChunkAt` guards and the `sectionChunksLoaded` 2×2 loaded-chunks check prevent force-loading neighbours.
+The feature is wired by datapack: `data/dungeontrain/worldgen/configured_feature/track_bed.json` → `placed_feature/track_bed.json` → biome modifier JSONs (overworld / nether / end). Only the modifier matching the world's chosen starting dimension fires.
+
+Cost is paid once per chunk at chunk-gen time. Already-generated chunks pre-v0.85.0 keep whatever their old runtime drain placed; new chunks use the new path. Eliminates the runtime "Can't keep up!" stalls and `ConcurrentModificationException` save-busy race that the v0.83.0 mitigations chased.
 
 ## Config
 
@@ -121,47 +153,30 @@ Per-world server config: `<save>/serverconfig/dungeontrain-server.toml` → `gen
 
 ## Files
 
-- [`TunnelGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGenerator.java) — qualification, run detection, template stamp dispatch, tick-drained fill loop
-- [`TunnelTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelTemplate.java) — `placeSectionAt` / `placePortalAt` with mirror handling + procedural fallback
+- [`TunnelGenerator.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGenerator.java) — `placeTunnelSpaceAtWorldgen` (per-chunk per-column scan), `isColumnUndergroundWorldgen` (default + extended qualifier), `TUNNELED_CHUNKS` neighbour-inheritance set
+- [`TunnelTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelTemplate.java) — `placeSectionAtWorldgen` / `placePortalAtWorldgen` (`WorldGenLevel`-bound stamping); editor-side `placeSectionNamed` / `placePortalNamed` (`ServerLevel`-bound, runs from `/dungeontrain editor save`)
+- [`TrackBedFeature.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/TrackBedFeature.java) — chunk-gen entry point that calls `placePillarsAtWorldgen` → `placeTracksForChunk` → `placeTunnelSpaceAtWorldgen` in order
 - [`TunnelTemplateStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelTemplateStore.java) — NBT read/write cache under `config/dungeontrain/tunnels/`
 - [`TunnelEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TunnelEditor.java) — editor plots, `enter` / `save` / `exit` / `plotContaining`
-- [`VSShipFilterProcessor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/VSShipFilterProcessor.java) — `StructureProcessor` that drops ship-managed positions during stamping
-- [`LegacyTunnelPaint.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/LegacyTunnelPaint.java) — the v0.23.0 per-column paint, now the fallback path + editor preview painter
+- [`LegacyTunnelPaint.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/LegacyTunnelPaint.java) — the v0.23.0 per-column paint, now the fallback path (NBT miss / wide-corridor) + editor preview painter
 - [`TunnelGeometry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelGeometry.java) — derived layout record (`floorY`, `ceilingY`, `airMinZ/MaxZ`, `wallMinZ/MaxZ`, `centerZ`, `railY/ZMin/ZMax`)
 - [`TunnelPalette.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/tunnel/TunnelPalette.java) — block-state constants + `isUndergroundMaterial` + `isClayFamilyMaterial`
-- [`TunnelChunkEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TunnelChunkEvents.java) — `ChunkEvent.Load` enqueue
-- [`TrainTickEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) — tunnel-fill drain at phase offset 2
-- [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — `tunnelFilledChunks` + `pendingTunnelChunks` sets
 - [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` subtree; routes `tunnel_` prefix to `TunnelEditor`
-- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTunnels` toggle
+- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTunnels` toggle, `MIN_CARRIAGES = 0` debug switch
 
-## Probe-and-confirm worldgen path (v0.83.0)
+**Removed in v0.85.0:** `TunnelChunkEvents` (deleted entirely), `TrainTickEvents` tunnel-fill block, `TrainTransformProvider.tunnelFilledChunks` / `pendingTunnelChunks` sets and getters, `TunnelTemplate.placeSectionAt` / `placePortalAt` (the `ServerLevel`-bound runtime variants — editor still has `placeSectionNamed` / `placePortalNamed`).
 
-**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)
+## Probe-and-confirm worldgen path (v0.83.0 → superseded in v0.85.0)
 
-The runtime FIFO drain that paints tunnels per-tick was joined in PR #119 by a **probe-and-confirm** path that runs at chunk-gen time. Two-stage:
+**Historical, since [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119); fully replaced by [v0.85.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.85.0) — [PR #123](https://github.com/bh679/dungeon-train-mc/pull/123).**
 
-1. **Probe** — at chunk-gen time, sample a single column at `(worldX, ceilingY+5/+6, centerZ)` to decide whether the chunk's corridor span is underground. Cheap (one block read; non-blocking via `level.hasChunkAt(pos)` early-return).
-2. **Confirm** — if the probe says yes, the chunk's corridor columns are painted as tunnel using the existing `LegacyTunnelPaint.paintTunnelColumnWorldgen` path.
-
-The probe-and-confirm split means most chunks pay only one block read at gen time; only chunks the train actually flies into a mountain through pay the full paint. This eliminated the 2.5 s TPS spikes the old all-runtime path produced when the train hit heavy rock.
-
-The probe uses a non-blocking chunk read — if the chunk holding the probe samples isn't yet at FULL status, `isColumnUnderground` returns `false` (treat as above-ground) rather than blocking on chunk generation. The chunk re-enqueues itself on load via `TunnelChunkEvents` and gets a second probe pass then.
-
-Per-phase timing diagnostic: `fillRenderDistance` now logs separate timing for "drain pending" vs "scan", so it's easy to tell from a `[DungeonTrain] fillRenderDistance ship=… drained=N (pending=A scan=B)` line whether time is going into already-queued work or into newly-discovered chunks.
-
-## Save-busy infinite-loop fix (v0.83.0)
-
-**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119) (commit `83ca6fd`)
-
-The save-busy defer (introduced in v0.68.1, see Known Concerns) had a latent bug: a chunk that was perpetually save-busy (e.g. autosave overlapping with our paint window indefinitely) would re-enqueue itself on every drain pass, causing the pending-drain loop to spin without making progress. PR #119's fix bounds the per-tick drain at `MAX_DRAIN_PER_TICK` regardless of how many save-busy chunks defer — the loop processes its budget and yields, instead of busy-looping looking for non-busy chunks.
-
-If you see `[DungeonTrain] fillTunnelRenderDistance` debug lines repeating with the same `pending.size` count over many ticks, that's the symptom this fix addressed.
+PR #119 introduced a hybrid where chunk-gen probed cheaply and the runtime drain confirmed by painting. PR #123 collapsed both halves into a single chunk-gen pass — there is no longer a runtime confirm step or a `pendingTunnelChunks` queue. See [Per-chunk per-column scan](#per-chunk-per-column-scan-v0850) above for the current path.
 
 ## Known concerns / follow-ups
 
-- **~~`ConcurrentModificationException` on chunk save under heavy paint load~~ — mitigated in v0.68.1, hardened in v0.83.0.** `TunnelChunkEvents` subscribes to NeoForge's `ChunkDataEvent.Save` and records the `nanoTime` of each save in a `ConcurrentHashMap`. `TunnelGenerator.fillRenderDistance` checks `isSaveBusy(chunkKey)` before painting; chunks whose most recent save fired within 2.5 s defer (re-enqueued on the pending path, skipped on the corridor sweep) and resume on the next fill tick. The underlying race is upstream — likely the vanilla heightmap update path mutating chunk-root NBT while IOWorker iterates it — and we cannot patch it from this mod, but stopping our paint during the IOWorker race window has held across multiple dev-client soak runs with zero CME. v0.83.0 ([PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) added the bounded-drain fix above so the save-busy defer no longer creates an infinite loop. See [PR #92](https://github.com/bh679/dungeon-train-mc/pull/92) for the original mitigation rationale.
-- **"Can't keep up!" server-thread stalls** (2–4 s) during initial chunk burst on fresh train spawn over heavy-rock terrain. Mitigated by the 1 chunk / tick budget but still visible.
-- **Cross-chunk section misalignment for runs > 56 cols.** Runs wider than the qualified window straddle multiple chunks; chunks that don't see `runStart` derive section alignment from the window edge, so section boundaries can misalign at chunk crossings for very long tunnels. Visible but rare.
-- **No clearing ahead of train past entrance.** If the train is spawned *inside* a mountain, the initial carve uses `clearBlocksAhead`'s narrow 5-wide AABB while the tunnel paint catches up. Tunnel fill rate is 1 chunk/tick; creative-flight can outpace it briefly.
+- **~~`ConcurrentModificationException` on chunk save under heavy paint load~~ — resolved in v0.85.0.** The runtime drain that raced with chunk save NBT IO is gone. Tunnel placement happens once during chunk generation, before the chunk is in the save pipeline.
+- **~~"Can't keep up!" server-thread stalls~~ — resolved in v0.85.0.** The runtime FIFO drain that produced multi-second TPS spikes on fresh train spawn over heavy-rock terrain is gone. Cost is paid at chunk-gen time, amortized into vanilla's normal worldgen budget.
+- **~~Cross-chunk section misalignment for runs > 56 cols~~ — partially resolved in v0.85.0.** The 56-col qualified-window scan is gone. Cross-chunk alignment is now per-chunk relative — each chunk starts its tile chain at its own leftmost qualified column. Long-tunnel seam at chunk boundaries is still visible (accepted trade-off vs. legacy gaps with absolute alignment).
+- **`TUNNELED_CHUNKS` is in-memory only.** Server restart drops the flag, so chunks generated post-restart at a corridor boundary may not inherit `ext=true` from their already-tunneled neighbour. Visible artifact: a small seam where a tunnel doesn't extend through a soft spot it would have crossed pre-restart.
+- **Portals not yet stamped at worldgen-time.** v0.29.0–v0.84.x's run-detection-driven portal placement was removed with the run system. `TunnelTemplate.placePortalAtWorldgen` exists but is not yet called from the chunk-gen path; portal templates remain authorable in the editor.
 - **Modded biomes unsupported.** Only vanilla surface blocks qualify. A modded "crystal caverns" biome with custom stone would need its blocks added to `TunnelPalette` or (future) a `dungeontrain:underground_material` block tag.

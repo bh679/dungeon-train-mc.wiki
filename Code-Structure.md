@@ -62,9 +62,9 @@ games.brennan.dungeontrain  (204 main classes)
 │      BlockVariantMenuController · ContainerContentsMenuController · PartPositionMenuController
 │      BlockVariantPlot · TrackPlotLocator · TrackSidePlots
 │
-├── event/                                            (9)  ── NeoForge event handlers
+├── event/                                            (8)  ── NeoForge event handlers
 │      PlayerJoinEvents · WorldLifecycleEvents · TrainBootstrapEvents · TrainTickEvents
-│      TrackChunkEvents · TunnelChunkEvents · CorridorCleanupEvents
+│      TrackChunkEvents · CorridorCleanupEvents
 │      CommandEvents · PrefabUseHandler
 │
 ├── mixin/                                           (10)  ── ASM mixins
