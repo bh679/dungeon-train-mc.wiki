@@ -133,7 +133,7 @@ Top-level grouping. Each category iterates an ordered list of models.
 
 | Category | Iterates | Plot location |
 |---|---|---|
-| **Carriages** | Built-in carriages (`standard`, `windowed`, `solid_roof`, `flatbed`) then customs (alphabetical). Each carriage row has a [parts grid](#carriage-parts-floor--walls--roof--doors) below it (kind on Z, name on X). | `+X` axis at `y=250`, 20 blocks apart. |
+| **Carriages** | Built-in carriages (`standard`, `windowed`, `flatbed`) then customs (alphabetical). Each carriage row has a [parts grid](#carriage-parts-floor--walls--roof--doors) below it (kind on Z, name on X). | `+X` axis at `y=250`, 20 blocks apart. |
 | **Contents** | Every registered carriage interior. The carriage shell is stamped as non-editable visual context. | `z=80` row at `y=250`. |
 | **Tracks** | Open-air track tile, then `pillar_bottom → middle → top`, then pillar adjuncts (stairs), then `tunnel_section → tunnel_portal`. | Track-side rows at `y=250`. |
 | **Architecture** | Placeholder — walls / floor / roof at world-scale, coming soon. `/dt editor architecture` returns a "coming soon" message. | n/a |

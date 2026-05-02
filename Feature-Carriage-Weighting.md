@@ -36,7 +36,7 @@ The in-world [editor menu](Feature-Command-Menu#weight-nudge-row-v0450) renders 
 {
   "standard":   5,
   "windowed":   0,
-  "oneside":    3,
+  "open":       3,
   "flatbed":    1
 }
 ```

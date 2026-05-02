@@ -9,7 +9,7 @@
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
-Contents are **independent of shells** — any shell variant can pair with any contents variant. Picks happen independently, so a rolling train of 10 carriages might show `standard/bedroom`, `windowed/maze`, `solid_roof/workspace`, … each combination rolled from world seed + carriage index.
+Contents are **independent of shells** — any shell variant can pair with any contents variant. Picks happen independently, so a rolling train of 10 carriages might show `standard/bedroom`, `windowed/maze`, `open/workspace`, … each combination rolled from world seed + carriage index.
 
 ## Usage
 

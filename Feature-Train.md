@@ -11,6 +11,7 @@
 **[v0.27.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.27.0)** — [PR #37](https://github.com/bh679/dungeon-train-mc/pull/37) — starter train is assembled at `ServerStartedEvent` (before any player joins) and the login-time player placement uses a custom ground probe so players never land in water or in the void
 **[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0)** — [PR #107](https://github.com/bh679/dungeon-train-mc/pull/107) — `/dungeontrain carriages <count>` command (config write + live-resize of every active train) and a matching [**Carriages** submenu](Feature-Command-Menu#carriages-submenu-v0760) under X → Train with presets 1 / 3 / 5 / 10 / 20 / 50
 **[v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0)** — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119) + [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120) — per-carriage architecture: each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level, all sharing a `trainId` UUID. The single-ship rolling-window manager (`TrainWindowManager`, `TrainChainManager`, `ShipyardShifter`) was deleted; an append-only `TrainCarriageAppender` extends the train ahead of the player. Half-flatbed pads at each end of every spawned group give the appender a clean seam to extend from.
+**[v0.88.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.88.0)** — [PR #126](https://github.com/bh679/dungeon-train-mc/pull/126) — built-in roster reduced to STANDARD / WINDOWED / FLATBED (`solid_roof` retired); legacy customs `oneside`, `otherside`, `opensides`, `sunroof` removed for re-authoring. New `open` custom joins the spawn pool at weight 10. New part templates: `walls/open` (spruce-fence rails), `walls/wooden`, `roof/open` — all auto-discovered via classpath scan.
 
 Spawns an N-carriage train 10 blocks in front of the player. Each carriage is its own kinematically-driven Sable sub-level moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player walks from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof. Sable handles the player ↔ sub-level handoff at carriage seams.
 
@@ -41,12 +42,11 @@ The block layout inside that 9 × 5 × 4 footprint varies by carriage type — s
 |---|---|---|---|---|---|
 | 0 | `STANDARD` | stone bricks | stone bricks | glass | yes |
 | 1 | `WINDOWED` | stone bricks | stone bricks with a **glass strip** on each long wall at y=2 | glass | yes |
-| 2 | `SOLID_ROOF` | stone bricks | stone bricks | **stone bricks** (opaque) | yes |
-| 3 | `FLATBED` | stone bricks | none | none | n/a — no walls to gap |
+| 2 | `FLATBED` | stone bricks | none | none | n/a — no walls to gap |
 
-An N-carriage train deterministically cycles through the types as `CarriageType.values()[i % 4]`, so any train of length ≥ 4 shows one of each, and the order is stable for a given spawn: standard → windowed → solid-roof → flatbed → standard → …
+An N-carriage train deterministically cycles through the types as `CarriageType.values()[i % 3]` in LOOPING mode, so any train of length ≥ 3 shows one of each, and the order is stable for a given spawn: standard → windowed → flatbed → standard → … RANDOM and RANDOM_GROUPED modes also draw from custom variants registered on disk (e.g. `open`).
 
-Door gaps (on Standard, Windowed, Solid-roof) sit at the middle column of each end wall, y=1–2 — a 1 × 2 opening. They align across carriages so you can walk the full length of any run of walled types. Flatbeds have no end walls, so walk-through is trivial.
+Door gaps (on Standard, Windowed) sit at the middle column of each end wall, y=1–2 — a 1 × 2 opening. They align across carriages so you can walk the full length of any run of walled types. Flatbeds have no end walls, so walk-through is trivial.
 
 ## How it moves
 

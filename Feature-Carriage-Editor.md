@@ -46,7 +46,7 @@ Beyond the four built-in [carriage types](Feature-Train#carriage-types), you can
 ```
 
 - Requires permission level 2 (same as `spawn` / `speed`).
-- `variant` tab-completes against every registered id — the four built-ins (`standard`, `windowed`, `solid_roof`, `flatbed`) plus any custom variants currently on disk, **plus** `tunnel_section` and `tunnel_portal` (tunnel variants share the same `enter` / `save` / `exit` / `list` / `reset` subcommands — see [Feature-Tunnel-Generation § NBT templates + in-world editor](Feature-Tunnel-Generation#nbt-templates--in-world-editor); `new` / `devmode` / `promote` are carriage-only).
+- `variant` tab-completes against every registered id — the three built-ins (`standard`, `windowed`, `flatbed`) plus any custom variants currently on disk, **plus** `tunnel_section` and `tunnel_portal` (tunnel variants share the same `enter` / `save` / `exit` / `list` / `reset` subcommands — see [Feature-Tunnel-Generation § NBT templates + in-world editor](Feature-Tunnel-Generation#nbt-templates--in-world-editor); `new` / `devmode` / `promote` are carriage-only).
 - `name` for `new` / `save <new_name>` must match `^[a-z0-9_]{1,32}$` and cannot collide with a reserved built-in name.
 - `enter` saves the player's previous dimension + position in RAM; `exit` restores it. Session is lost on server restart.
 
@@ -58,7 +58,7 @@ The editor commands are unified under a **category** abstraction so a player thi
 
 | Category | Models it iterates |
 |---|---|
-| **Carriages** | Every registered carriage variant (built-ins + customs), in registry order (`standard`, `windowed`, `solid_roof`, `flatbed`, then customs alphabetical). |
+| **Carriages** | Every registered carriage variant (built-ins + customs), in registry order (`standard`, `windowed`, `flatbed`, then customs alphabetical). |
 | **Tracks** | Open-air track tile first, then pillar_bottom → pillar_middle → pillar_top (ground-up), then tunnel_section → tunnel_portal. |
 | **Architecture** | Empty placeholder — walls, floor, roof templates are planned. `/dt editor architecture` returns a "coming soon" message. |
 
@@ -126,10 +126,9 @@ Plots sit along the overworld +X axis at y=250, spaced 20 blocks apart. Built-in
 |---|---|
 | `standard` | `(0, 250, 0)` |
 | `windowed` | `(20, 250, 0)` |
-| `solid_roof` | `(40, 250, 0)` |
-| `flatbed` | `(60, 250, 0)` |
-| *first custom (alphabetically)* | `(80, 250, 0)` |
-| *second custom* | `(100, 250, 0)` |
+| `flatbed` | `(40, 250, 0)` |
+| *first custom (alphabetically)* | `(60, 250, 0)` |
+| *second custom* | `(80, 250, 0)` |
 | *…* | *…* |
 
 Plots are allocated dynamically from [`CarriageVariantRegistry.allVariants()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageVariantRegistry.java) on every lookup — registering a new custom (via `/editor new`) or removing one (via `/editor reset`) immediately shifts positions for any customs that sorted after it.
@@ -153,7 +152,7 @@ The mod:
 4. Captures the stamped geometry as a `StructureTemplate` and saves it to `config/dungeontrain/templates/<name>.nbt`.
 5. Wraps the plot in a bedrock cage — no `enter` needed, you can fly straight in and start editing.
 
-`variantForIndex` cycles through built-ins → customs alphabetically, so a train of length ≥ `(4 + N customs)` shows one of each. Trains already rolling when a new custom is registered continue unchanged for past carriages; future rolling-window additions pick up the new cycle.
+`variantForIndex` cycles through built-ins → customs alphabetically, so a train of length ≥ `(3 + N customs)` shows one of each. Trains already rolling when a new custom is registered continue unchanged for past carriages; future rolling-window additions pick up the new cycle.
 
 ### Rename-on-save
 
@@ -162,7 +161,7 @@ The mod:
 | Current variant | Behaviour |
 |---|---|
 | Custom (e.g. `cargo`) | Renames: old `.nbt` deleted, new `.nbt` written. Registry entry moves. |
-| Built-in `windowed` or `solid_roof` | Built-in reverts to hardcoded fallback (config NBT deleted); edited geometry saved as a **new custom** `new_name`. |
+| Built-in `windowed` | Built-in reverts to hardcoded fallback (config NBT deleted); edited geometry saved as a **new custom** `new_name`. |
 | **Built-in `standard` or `flatbed`** | **Rejected.** Both are protected because `standard` is the default target of `/editor enter` / `/editor new [source]` and `flatbed` is the only variant with no walls — losing them breaks command defaults and the rolling variant mix. |
 
 ```
@@ -282,7 +281,7 @@ Built-ins using the hardcoded `legacyPlaceAt` fallback (never edited → no conf
 
 ## Carriage parts overlay composition (v0.41.0)
 
-Reusable building-block templates that compose a carriage shell from four kinds — **FLOOR**, **WALLS**, **ROOF**, **DOORS** — overlaid on top of the existing monolithic NBT. Each kind has its own catalogue of named templates on disk; a per-variant `<id>.parts.json` sidecar declares which names to use for each kind. At spawn time, the monolithic template stamps first (the base shell, captured as before), then any declared parts overlay on top of it — so `oneside` with a `parts.json` of `floor: [wood]` keeps the rest of its monolithic geometry intact and only swaps the floor tier for the `wood` part NBT.
+Reusable building-block templates that compose a carriage shell from four kinds — **FLOOR**, **WALLS**, **ROOF**, **DOORS** — overlaid on top of the existing monolithic NBT. Each kind has its own catalogue of named templates on disk; a per-variant `<id>.parts.json` sidecar declares which names to use for each kind. At spawn time, the monolithic template stamps first (the base shell, captured as before), then any declared parts overlay on top of it — so `standard` with a `parts.json` of `floor: [wood]` keeps the rest of its monolithic geometry intact and only swaps the floor tier for the `wood` part NBT.
 
 A carriage variant with **no `<id>.parts.json` sidecar renders exactly as before** — parts are fully opt-in. No existing world is migrated; no save format changes.
 
@@ -522,7 +521,7 @@ Re-enable from the editor menu. Default is ON.
     { "name": "standard", "weight": 1 },
     { "name": "windowed", "weight": 2, "sideMode": "one" }
   ],
-  "roof":  [ { "name": "solid_roof", "weight": 1 } ],
+  "roof":  [ { "name": "standard", "weight": 1 } ],
   "doors": [ { "name": "wooddoor", "weight": 1, "sideMode": "either" } ]
 }
 ```

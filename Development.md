@@ -178,7 +178,7 @@ Before v0.59.0, each registry maintained its own JSON manifest:
 These manifests are still in the repo and still read by the scanner — but only for a **drift cross-check**. The scan is authoritative; a WARN fires if any manifest disagrees with what's actually on the classpath:
 
 ```
-[DungeonTrain] Bundled drift in templates: 'oneside' in manifest but no .nbt on classpath
+[DungeonTrain] Bundled drift in parts/floor: 'standard' scanned but not in manifest
 [DungeonTrain] Bundled drift in parts/walls: 'cracked' scanned but not in manifest
 ```
 

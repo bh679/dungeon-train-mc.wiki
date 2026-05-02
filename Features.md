@@ -4,9 +4,9 @@ Every feature Dungeon Train ships with. Click through for full details — comma
 
 ## [Train](Feature-Train)
 
-**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) · latest: [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) ([PR #119](https://github.com/bh679/dungeon-train-mc/pull/119))
+**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) · latest: [v0.88.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.88.0) ([PR #126](https://github.com/bh679/dungeon-train-mc/pull/126))
 
-The core feature — `/dungeontrain spawn [count]` builds an N-carriage train moving at 2 m/s along +X, with four carriage types (standard, windowed, solid-roof, flatbed) laid end-to-end so the interior is one continuous corridor. As of v0.83.0 each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level (kinematically driven, ride-along-safe), and groups sharing a `trainId` are extended ahead of the player by an append-only spawner ([`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java)). The pre-v0.83.0 single-ship rolling-window manager was retired in PR #119.
+The core feature — `/dungeontrain spawn [count]` builds an N-carriage train moving at 2 m/s along +X, with three built-in carriage types (standard, windowed, flatbed) plus an `open` custom in the random pool, laid end-to-end so the interior is one continuous corridor. As of v0.83.0 each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level (kinematically driven, ride-along-safe), and groups sharing a `trainId` are extended ahead of the player by an append-only spawner ([`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java)). v0.88.0 retired `solid_roof` and the four legacy customs (`oneside`, `otherside`, `opensides`, `sunroof`) so authors could re-author from scratch on top of the new walls/roof part library; the LOOPING cycle is now STANDARD → WINDOWED → FLATBED.
 
 → [Read more](Feature-Train)
 
