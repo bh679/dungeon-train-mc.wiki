@@ -386,6 +386,28 @@ Pillar-editor files (v0.30.0):
 - [`PillarEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PillarEditor.java) — plot allocation at `z = 40`, `enter`/`save`/`plotContaining`, bedrock cage (v0.40.0)
 - [`src/main/resources/data/dungeontrain/pillars/pillar_*.nbt`](https://github.com/bh679/dungeon-train-mc/tree/main/src/main/resources/data/dungeontrain/pillars) — bundled default NBTs for the three sections (moved here in v0.32.0 to avoid a scan collision with custom carriage variants; migration shim in `PillarTemplateStore.migrateFromLegacyDirectory()`)
 
+## Worldgen-stairs SavedData (v0.83.0)
+
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)
+
+The pillar-side stair adjuncts (Stair Adjuncts section above) used to be placed at runtime by the per-tick FIFO drain; spacing was decided by re-querying the world for nearby stairs. That worked but became fragile under chunk-load races and high travel speeds. The Sable migration moved stair placement to chunk-gen time and made spacing strict via a new SavedData registry:
+
+- [`StairsRegistryData`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/world/StairsRegistryData.java) — per-world SavedData (`dungeontrain_stairs.dat`) holding the set of X-anchored chunks that own a stair adjunct. Keyed by `chunkX` along the corridor, since the corridor is X-monotonic.
+- **Strict 40-multiple slot rule.** Stairs may only spawn at `chunkX % 40 == 0`. Hard-codes deterministic spacing across chunk boundaries — the cross-chunk neighbour queries that used to fail under async chunk-gen are gone.
+- **Cross-chunk awareness.** Worldgen consults the registry before placing; if an adjacent slot already owns a stair, the candidate slot defers. The 40-multiple rule combined with `MIN_STAIRS_SPACING = 100` (still enforced as a sanity check) gives one stair every ~100 blocks along the corridor on flat terrain, more often skipped on extreme slopes.
+- **Depth probe relaxed.** Anchor accepted at `bedY` (no longer required to descend below sea level), so coastal or hill-line stairs that previously got rejected now place. Capped at 2 blocks below sea level so we don't rappel into a deep ocean basin.
+
+PR #119 also moved pillar-side stair placement itself to chunk-gen time (was runtime). See [`StairsRegistryData.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/world/StairsRegistryData.java) and `TrackBedFeature.java` for the implementation.
+
+## Corridor +1 clearance + deferred foliage cleanup (v0.83.0)
+
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0)
+
+Two related fixes for tree / canopy intrusion into the corridor:
+
+- **+1 clearance envelope at chunk-gen.** `TrackBedFeature` now clears one extra block above the corridor's airspace at chunk-gen time. Previously trees that grew right up to the corridor edge had branches dangling into the airspace; the +1 envelope catches them.
+- **Deferred foliage cleanup on chunk load.** When a previously-generated chunk is later loaded (e.g. mid-session re-entry into far chunks), `CorridorCleanupEvents` re-clears any leaves / vines / saplings that grew into the corridor envelope while the chunk was unloaded. Defensive — most chunks don't accumulate intrusion, but mossy / jungle biomes can.
+
 ## Known limitations
 
 - **Fill rate vs. flight speed.** A player flying faster than ~8 chunks/sec (creative flight) can outpace generation; tracks catch up as the FIFO drain processes the backlog. Walking or boat speed never sees a gap.

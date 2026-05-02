@@ -64,6 +64,8 @@ The editor commands are unified under a **category** abstraction so a player thi
 
 `/dt editor` (no args) defaults to Carriages. `/dt editor <category>` stamps every plot in that category in one pass so the full list is visible at once, then teleports the player to the first model. Switching categories (and `/dt editor exit`) clears every plot in every category back to air so stale models don't pile up at `y=250`.
 
+**[v0.82.5](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.5)** — [PR #117](https://github.com/bh679/dungeon-train-mc/pull/117): with growing custom-variant counts the **CONTENTS** and **TRACKS** plot rows would bleed into the **CARRIAGES** plot row when the carriages list got long enough. The plot allocator now offsets CONTENTS and TRACKS past the actual CARRIAGES extent (rather than a fixed-stride origin), so each row gets its own clear strip regardless of how many carriage variants you've authored.
+
 ### /dt alias
 
 Every command under `/dungeontrain` is also reachable under `/dt` via a Brigadier redirect on the root node. One registration, no duplicated subcommand wiring. Existing scripts and videos using `/dungeontrain` still work — nothing was removed.

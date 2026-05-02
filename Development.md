@@ -4,16 +4,18 @@ Building, running, and hacking on the mod.
 
 ## Requirements
 
-- JDK 17 (the wrapper uses `org.gradle.jvmargs=-Xmx3G`)
+- **JDK 21** (NeoForge 1.21.1 requires it; configured in `build.gradle` as `JavaLanguageVersion.of(21)`. The wrapper uses `org.gradle.jvmargs=-Xmx3G`.)
 - Git (optional — only needed so the build can stamp the current branch into
   the jar; see [Version HUD overlay](#version-hud-overlay) below)
 
 On macOS with Homebrew:
 
 ```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21
+export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
 ```
+
+> **Pre-v0.83.0 builds:** Forge 1.20.1 builds shipped on JDK 17. Anything you check out from a tag earlier than `v0.83.0` will need the JDK 17 toolchain.
 
 ## Build & run
 
@@ -43,9 +45,9 @@ loaded in-game.
 
 - Rendered by
   [`VersionHudOverlay`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VersionHudOverlay.java)
-  via Forge's `RegisterGuiOverlaysEvent` → `registerAboveAll(...)`.
+  via NeoForge's `RegisterGuiLayersEvent` → `registerBelowAll(...)`. (Renamed from `RegisterGuiOverlaysEvent` in the 1.21.1 migration.)
 - Client-only — class-gated via
-  `@Mod.EventBusSubscriber(value = Dist.CLIENT)`, so it is not loaded on
+  `@EventBusSubscriber(value = Dist.CLIENT)`, so it is not loaded on
   dedicated servers.
 - Respects F1 (hide HUD). F3 debug draws over the top, as intended.
 - Values come from a resource file `dungeontrain_version.properties` inside

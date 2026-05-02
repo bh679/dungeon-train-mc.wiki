@@ -4,19 +4,25 @@ Every feature Dungeon Train ships with. Click through for full details — comma
 
 ## [Train](Feature-Train)
 
-**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) · latest: [v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0)
+**Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) · latest: [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) ([PR #119](https://github.com/bh679/dungeon-train-mc/pull/119))
 
-The core feature — `/dungeontrain spawn [count]` builds an N-carriage train as a single Valkyrien Skies ship moving at 2 m/s along +X, with four carriage types (standard, windowed, solid-roof, flatbed) laid end-to-end so the interior is one continuous corridor. A rolling-window manager adds carriages ahead of each player and erases stale ones behind, so the train effectively goes on forever. Driven kinematically so it carries ride-along entities.
+The core feature — `/dungeontrain spawn [count]` builds an N-carriage train moving at 2 m/s along +X, with four carriage types (standard, windowed, solid-roof, flatbed) laid end-to-end so the interior is one continuous corridor. As of v0.83.0 each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level (kinematically driven, ride-along-safe), and groups sharing a `trainId` are extended ahead of the player by an append-only spawner ([`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java)). The pre-v0.83.0 single-ship rolling-window manager was retired in PR #119.
 
 → [Read more](Feature-Train)
 
-## [Successor-train chain (infinite travel)](Feature-Train-Chain)
+## [Login spawn placement](Feature-Login-Spawn)
 
-**Since:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) ([PR #120](https://github.com/bh679/dungeon-train-mc/pull/120))
 
-Spawns a successor train ahead of the current one once the player's local pIdx passes 100, so rides can continue past Valkyrien Skies' 128-chunk per-ship shipyard allocation. The old stuck-at-carriage-228 freeze is gone — each successor carries its own fresh runway. Includes `CarriageFootprint` (bounded per-tick AABB so the server no longer falls behind on long rides) and per-ship carriage persistence so block edits survive rolling-window eviction and chain handoffs.
+The first frame the player sees on a fresh world is already at the cached spawn placement next to the train — no vanilla `(0, ~64, 0)` flash, no visible jump. A `PlayerFudgeSpawnMixin` overrides `ServerPlayer.adjustSpawnLocation` to short-circuit to a `SpawnPlacement` cached at server-start. Multi-stage fallback: buffered-X scan with 40-block clear window → random retry → perpendicular walk capped at 60 blocks → on-train-roof last resort. Never lands on the rails, never in water, never inside a leaf canopy.
 
-→ [Read more](Feature-Train-Chain)
+→ [Read more](Feature-Login-Spawn)
+
+## ~~[Successor-train chain](Feature-Train-Chain)~~ — *retired*
+
+**Active:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0) – [v0.82.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.0). The Sable migration (per-carriage sub-levels, [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) eliminated the 128-chunk shipyard wall this feature worked around, so the entire mechanism — `TrainChainManager`, `spawnSuccessor`, `forwardLimit`/`backwardLimit` — was removed. Page kept as historical context only.
+
+→ [Historical context](Feature-Train-Chain)
 
 ## [Settings page and `/dungeontrain speed`](Feature-Settings-and-Speed)
 
@@ -28,9 +34,9 @@ Carriage count, target speed, and spawn Y are editable from an in-game settings 
 
 ## [Starter train on login + configurable spawn Y](Feature-Starter-Train)
 
-**Since:** [v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0)
+**Since:** [v0.15.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.15.0) · latest: [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0)
 
-The mod starts itself — no `/dungeontrain spawn` needed. On server start, if no Dungeon Train ship is present, a 10-carriage train is auto-assembled at `(0, trainY, 0)` *before any player joins* — so the world's first frame already contains the train. Every joining player is teleported to a random position alongside it on genuinely dry ground (the ground probe skips water, leaves, and the void), camera aimed at the carriages. Spawn altitude is configurable via `trainY` (`[-64, 320]`, default 78).
+The mod starts itself — no `/dungeontrain spawn` needed. On server start, if no Dungeon Train is present, a 10-carriage train is auto-assembled at `(0, trainY, 0)` *before any player joins* — so the world's first frame already contains the train. Spawn altitude is configurable via `trainY` (`[-64, 320]`, default 78). The login teleport itself is its own feature now — see [Login spawn placement](Feature-Login-Spawn) for the cached-placement / mixin / fallback pipeline.
 
 → [Read more](Feature-Starter-Train)
 

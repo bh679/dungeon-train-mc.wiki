@@ -10,8 +10,9 @@
 **v0.26.0** — [PR #35](https://github.com/bh679/dungeon-train-mc/pull/35) — forward-clear and track / tunnel generation carve silently: no break particles, no break sound, no item drops, no container spill
 **[v0.27.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.27.0)** — [PR #37](https://github.com/bh679/dungeon-train-mc/pull/37) — starter train is assembled at `ServerStartedEvent` (before any player joins) and the login-time player placement uses a custom ground probe so players never land in water or in the void
 **[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0)** — [PR #107](https://github.com/bh679/dungeon-train-mc/pull/107) — `/dungeontrain carriages <count>` command (config write + live-resize of every active train) and a matching [**Carriages** submenu](Feature-Command-Menu#carriages-submenu-v0760) under X → Train with presets 1 / 3 / 5 / 10 / 20 / 50
+**[v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0)** — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119) + [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120) — per-carriage architecture: each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level, all sharing a `trainId` UUID. The single-ship rolling-window manager (`TrainWindowManager`, `TrainChainManager`, `ShipyardShifter`) was deleted; an append-only `TrainCarriageAppender` extends the train ahead of the player. Half-flatbed pads at each end of every spawned group give the appender a clean seam to extend from.
 
-Spawns an N-carriage train 10 blocks in front of the player as a **single Valkyrien Skies ship** moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player can walk from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof.
+Spawns an N-carriage train 10 blocks in front of the player. Each carriage is its own kinematically-driven Sable sub-level moving at 2 m/s along the +X world axis. Carriages sit end-to-end with their door gaps aligned, so the player walks from the first carriage through to the last uninterrupted (flatbed carriages have no walls and are walked across directly). The train carries entities standing on it — walk around inside while it moves, summon a mob, ride the roof. Sable handles the player ↔ sub-level handoff at carriage seams.
 
 ## Usage
 
@@ -49,61 +50,57 @@ Door gaps (on Standard, Windowed, Solid-roof) sit at the middle column of each e
 
 ## How it moves
 
-The whole train is one VS ship driven kinematically: a `TrainTransformProvider` implementing `ServerShipTransformProvider` is attached to the ship at assembly time. On every physics tick (60 Hz) the provider computes:
+Each carriage is a Sable sub-level driven kinematically: a `TrainTransformProvider` implementing `KinematicDriver` is attached to every sub-level at assembly time. On every server tick the provider computes:
 
 ```
-nextPos = currentPos + velocity × (1/60)
+nextPos = currentPos + velocity × dt
 ```
 
-and returns a new `BodyTransform` with that position plus the target velocity and zero angular velocity. VS uses the returned velocity to carry ride-along entities.
+and Sable uses the returned velocity to carry ride-along entities. Because every carriage shares the same `trainId` and the same velocity, they advance in lockstep — visually one continuous train.
 
-Kinematic drive (prescribe the transform) replaced force-based drive (`applyInvariantForce` with a PD controller) after the force-based variant silently froze at count=20 — see [Compatibility § Force-based drive silently gates above ~3–6M kg](Compatibility) for the finding.
+Kinematic drive (prescribe the transform) replaced force-based drive (`applyInvariantForce` with a PD controller) back in v0.4 after the force-based variant silently froze at count=20 — see [Compatibility (VS legacy) § Force-based drive silently gates above ~3–6M kg](Compatibility-VS-Legacy) for the finding.
 
-## Rolling-window carriages (the train goes on forever)
+## Per-carriage architecture (the train goes on forever)
 
-**Since:** [v0.6.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.6.0) — [PR #10](https://github.com/bh679/dungeon-train-mc/pull/10)
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)
 
-As each player walks along the train, new carriages materialise in the direction they're moving and stale ones behind are erased — **total count stays constant around each player**. Stand still and nothing changes; run toward the front and the track extends ahead of you; walk backward and a new carriage appears behind. The illusion is that the train has no end.
+> **Replaces the v0.6.0 rolling-window manager.** Pre-v0.83.0, a whole train was a single VS ship with a `TrainWindowManager` painting carriages in/out of the ship's voxel grid. The 128-chunk per-ship shipyard wall meant successor trains had to chain (Feature-Train-Chain). The Sable port replaced both with the per-carriage architecture below.
 
-**Per-player window.** With spawn count N, each player "owns" a window of N carriages centred on their ship-local X position: `halfBack = (N - 1) / 2` behind, `halfFront = N - halfBack - 1` ahead. The active carriage set is the **union of all player windows**, so:
+A train is the set of Sable sub-levels sharing a `TrainTransformProvider.getTrainId()` UUID. Each sub-level holds `groupSize` adjacent carriages (default 3) and is anchored at a `pIdx` (the carriage index of its first carriage). `Trains.byTrainId(level)` is the canonical aggregation helper — given a `ServerLevel`, it returns `Map<UUID, List<Carriage>>` keyed by trainId.
 
-- Two players standing together → one shared window → still N carriages total.
-- Two players at opposite ends of the train → two non-overlapping windows → up to 2 × N carriages.
-- Players regroup → the union collapses back toward N.
+**Append-only extension.** [`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) runs every server tick. For each train and each player within `NEAR_RADIUS = 128` blocks of any of its carriages, it computes the player's `pIdx` window `[pIdx − halfBack, pIdx + halfFront]`. If the train doesn't extend that far ahead (or behind), the appender spawns a new group at the right end. Once a group is spawned, **it is never erased** — walking back over previously-visited carriages shows them intact.
 
-**Range filter.** Players beyond 128 blocks (world distance) from the train's center-of-mass are ignored. If no player is in range, the window freezes — the train keeps drifting at 2 m/s but no carriages are added or removed.
+**Half-flatbed pads.** Every spawned group has a half-flatbed pad on each end (`halfPadLen=5` blocks). The pads give the next group a clean perpendicular seam to butt against — without them, the irregular geometry of door frames and walls would prevent Sable's collision broad-phase from cleanly handing the player from one sub-level to the next. The middle (enclosed) section of the group renders the actual variant carriages; the pads are just floor.
 
-**Safety rule.** A carriage currently containing a player is never erased, even if it falls outside every other player's window. Worst case: a stale carriage hangs around one extra tick until the player moves off it.
+**One spawn per tick.** `TrainCarriageAppender.MAX_SPAWNS_PER_TICK = 1`. Sable's `SubLevelContainer.getAllSubLevels()` is asynchronous after assembly — bursting more than one spawn per tick would race against the lazy load and produce visible overlap. The throttle paired with `Trains.SPAWNED_GROUPS` (the authoritative registry — populated synchronously by `TrainAssembler.spawnGroup`, deduped against the appender's anchor requests) is the architectural fix; see [Compatibility § `SubLevelContainer.getAllSubLevels()` is asynchronous](Compatibility) for the underlying race.
 
-**Implementation.** Every server tick, [`TrainWindowManager`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainWindowManager.java) iterates each `TrainTransformProvider`-marked ship, projects nearby players into ship-local space via `ship.getTransform().getWorldToShip()`, unions their carriage windows, diffs against the provider's recorded `activeIndices`, and calls `CarriageTemplate.placeAt` / `CarriageTemplate.eraseAt` at the ship's shipyard coordinates. Added carriages cycle through the same STANDARD → WINDOWED → SOLID_ROOF → FLATBED pattern via `CarriageTemplate.typeForIndex(i)`, so carriage index N always renders the same variant regardless of when in the session it appears.
-
-**Relies on VS block mutation.** The manager never re-assembles the ship; it modifies the existing ship's blocks in place by calling `level.setBlock` at shipyard coordinates. See [Compatibility § Shipyard blocks can be added and removed at runtime](Compatibility) for the VS interaction notes.
+**Range filter.** Players further than `NEAR_RADIUS = 128` blocks from any carriage of a given train are ignored. If no player is in range, the appender pauses; the train keeps drifting at 2 m/s but doesn't extend.
 
 ## Internal layout
 
-All VS API usage is confined to two files so a future VS version bump touches a minimal surface area:
+All Sable API usage is confined to the `games.brennan.dungeontrain.ship` package + the kinematic driver, so a physics-backend swap remains a one-package change:
 
-- [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — deletes existing Dungeon Train ships, clears the footprint, places blocks, calls `ShipAssembler.assembleToShip`, attaches the transform provider
-- [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — the per-tick kinematic driver; also the marker class used by `deleteExistingTrains` to identify our ships
+- [`Shipyards.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/Shipyards.java) — per-`ServerLevel` cache of `SableShipyard` (the `Shipyard` interface implementation).
+- [`SableShipyard`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableShipyard.java), [`SableManagedShip`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableManagedShip.java), [`SableKinematicTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableKinematicTicker.java) — Sable-specific implementations behind the `Shipyard` / `ManagedShip` / `KinematicDriver` interfaces.
+- [`TrainAssembler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainAssembler.java) — `spawnTrain` for the initial train; `spawnGroup` for both the seed group and every subsequent appender extension. Places blocks, calls `Shipyards.of(level).assemble(...)`, attaches the kinematic driver.
+- [`TrainTransformProvider.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) — the per-tick `KinematicDriver` implementation; carries `trainId`, `pIdx`, `dims`, `canonicalPos`. Also the marker class used by `deleteAllTrains` to identify our sub-levels (vs probe pairs, etc.).
 
-Supporting files use only vanilla MC + Forge types:
+Supporting files use only vanilla MC + NeoForge types:
 
-- `CarriageTemplate` — the blueprint (`placeAt` for one carriage, `placeTrainAt` for N, `eraseAt` for the rolling-window remover, `typeForIndex` for the deterministic variant selector)
-- `TrainWindowManager` — the per-tick rolling-window driver
-- `TrainCommand` — Brigadier registration
-- `CommandEvents` — Forge `RegisterCommandsEvent` subscriber
-- `TrainTickEvents` — Forge `LevelTickEvent` subscriber (tunnels through terrain, drives the window manager)
-- `DungeonTrain` — Forge mod entry point
+- [`Trains.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) — aggregation helpers (`byTrainId`, `lead`, `tail`, `min/maxPIdx`) + the authoritative `SPAWNED_GROUPS` registry.
+- [`TrainCarriageAppender.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) — per-tick append-only group spawner.
+- `CarriageTemplate` — the blueprint (`placeAt` for one carriage, `placeGroupAt` for the half-pad + enclosed run, `typeForIndex` for the deterministic variant selector).
+- `TrainCommand` — Brigadier registration (`/dungeontrain spawn`, `speed`, `carriages`, `debug pair` etc).
+- `TrainTickEvents` — NeoForge `LevelTickEvent.Post` subscriber (drives the appender, kinematic ticker, terrain-clearing).
+- `DungeonTrain` — NeoForge mod entry point.
 
 ## Known limitations
 
-- **Rolling window depends on at least one player in range.** If everyone is more than 128 blocks from the train's center of mass, no carriages are added or removed. The train still drifts but will not extend.
-- **Does not persist across world reload.** The transform provider is not serialized; a restarted world sees the ship blocks but no driver, so the train stops and the rolling window stops with it. Future board item: proper persistence.
+- **Append depends on at least one player in range.** If everyone is more than 128 blocks from any carriage, no new carriages are added. The train still drifts but will not extend.
+- **Carriages persist across world reload, but the appender doesn't auto-resume.** Previously-spawned sub-levels survive a save/restart (they're regular Sable sub-levels with serialized blocks). The kinematic driver is reattached on world load. The appender resumes the next time a player gets within range.
 - **Kinematic drive cannot be bumped.** External collisions don't push the train — desired for "train on rails" but means you can't TNT-bump it.
-- **Single rigid body.** Cannot destroy or decouple a single carriage — the whole train is one VS ship.
 - **Hardcoded direction.** Speed is now configurable (see [Settings and Speed](Feature-Settings-and-Speed)), but the train still moves along the +X axis only.
-- **Carriage-count changes only apply with a player in range.** Due to the 128-block rolling-window filter, saving a new carriage count while the train is far away writes the value but defers the actual carriage placement until a player returns near the ship.
 - **Fixed type distribution.** Carriage type cycles deterministically by position; no command arg yet to force a specific type or a custom sequence.
-- **No per-carriage procgen interior.** Carriages differ only in walls/roof shape — no furniture, mobs, or procgen content inside yet.
+- **No per-carriage procgen interior.** Carriages differ only in walls/roof shape — no furniture, mobs, or procgen content inside yet (interior contents are templated via the [Container Contents](Feature-Container-Contents-Menu) menu, but that's authored, not procgen).
 - **Flatbed has no safety rails.** Players and mobs can fall off a moving flatbed. Intentional for the "open car" look.
 - **Spawn location uses horizontal look direction only.** Looking straight up or down still spawns at your own Y level.

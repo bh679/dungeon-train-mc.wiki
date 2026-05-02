@@ -1,6 +1,6 @@
 # Dungeon Train Wiki
 
-Minecraft Forge 1.20.1 port of [Dungeon Train](https://brennanhatton.itch.io/dungeontrain) — a train designed outside the laws of physics that goes on forever, with no conventional world outside. Carriages are Valkyrien Skies ships, so the player can walk around inside them while they move.
+Minecraft NeoForge 1.21.1 port of [Dungeon Train](https://brennanhatton.itch.io/dungeontrain) — a train designed outside the laws of physics that goes on forever, with no conventional world outside. Each carriage is its own [Sable](https://github.com/ryanhcode/sable) sub-level, so the player can walk around inside while it moves; carriages of the same train share a `trainId` and are extended ahead of the player by an append-only spawner.
 
 ## Pages
 
@@ -8,15 +8,18 @@ Minecraft Forge 1.20.1 port of [Dungeon Train](https://brennanhatton.itch.io/dun
 - [Installation](Installation) — full setup walkthrough (singleplayer or LAN)
 - [Editor](Editor) — hotkeys, menus, and how to build each part of the train
 - [Features](Features) — what ships and how to use it (commands, content, versioning)
-- [Compatibility](Compatibility) — Valkyrien Skies interactions and gotchas
+- [Compatibility](Compatibility) — Sable interactions, kinematic driver protocol, and 1.21.1 mod-loader notes
+- [Compatibility (VS legacy)](Compatibility-VS-Legacy) — archived Valkyrien Skies notes from the pre-Sable era (1.20.1 builds)
 - [Development](Development) — building and running the dev client, version HUD overlay
 - [Blog](Blog) — dev logs and release notes
 
 ## Dependencies
 
-- **Mod loader:** Forge 1.20.1 (47.4.2)
-- **Required mod:** [Valkyrien Skies 2](https://modrinth.com/mod/valkyrien-skies) 2.4.11
-- **Pulled transitively:** Kotlin for Forge 4.11.0, Cloth Config
+- **Mod loader:** NeoForge 1.21.1 (21.1.228)
+- **Required mod:** [Sable](https://github.com/ryanhcode/sable) `1.2.1+mc1.21.1` ([Modrinth](https://modrinth.com/mod/sable)) — sub-level physics replacement for Valkyrien Skies
+- **Mappings:** Parchment 2024.11.17
+
+> **Note:** Builds prior to v0.83.0 ran on Forge 1.20.1 with Valkyrien Skies 2.4.11. Phase 2 of the 1.21.1 migration replaced VS with Sable; VS upstream has not shipped a 1.21.1 build. See [Compatibility (VS legacy)](Compatibility-VS-Legacy) for the archived 1.20.1-era notes.
 
 ## Links
 

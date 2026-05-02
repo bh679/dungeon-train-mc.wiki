@@ -135,9 +135,32 @@ Per-world server config: `<save>/serverconfig/dungeontrain-server.toml` → `gen
 - [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor` subtree; routes `tunnel_` prefix to `TunnelEditor`
 - [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `generateTunnels` toggle
 
+## Probe-and-confirm worldgen path (v0.83.0)
+
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)
+
+The runtime FIFO drain that paints tunnels per-tick was joined in PR #119 by a **probe-and-confirm** path that runs at chunk-gen time. Two-stage:
+
+1. **Probe** — at chunk-gen time, sample a single column at `(worldX, ceilingY+5/+6, centerZ)` to decide whether the chunk's corridor span is underground. Cheap (one block read; non-blocking via `level.hasChunkAt(pos)` early-return).
+2. **Confirm** — if the probe says yes, the chunk's corridor columns are painted as tunnel using the existing `LegacyTunnelPaint.paintTunnelColumnWorldgen` path.
+
+The probe-and-confirm split means most chunks pay only one block read at gen time; only chunks the train actually flies into a mountain through pay the full paint. This eliminated the 2.5 s TPS spikes the old all-runtime path produced when the train hit heavy rock.
+
+The probe uses a non-blocking chunk read — if the chunk holding the probe samples isn't yet at FULL status, `isColumnUnderground` returns `false` (treat as above-ground) rather than blocking on chunk generation. The chunk re-enqueues itself on load via `TunnelChunkEvents` and gets a second probe pass then.
+
+Per-phase timing diagnostic: `fillRenderDistance` now logs separate timing for "drain pending" vs "scan", so it's easy to tell from a `[DungeonTrain] fillRenderDistance ship=… drained=N (pending=A scan=B)` line whether time is going into already-queued work or into newly-discovered chunks.
+
+## Save-busy infinite-loop fix (v0.83.0)
+
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119) (commit `83ca6fd`)
+
+The save-busy defer (introduced in v0.68.1, see Known Concerns) had a latent bug: a chunk that was perpetually save-busy (e.g. autosave overlapping with our paint window indefinitely) would re-enqueue itself on every drain pass, causing the pending-drain loop to spin without making progress. PR #119's fix bounds the per-tick drain at `MAX_DRAIN_PER_TICK` regardless of how many save-busy chunks defer — the loop processes its budget and yields, instead of busy-looping looking for non-busy chunks.
+
+If you see `[DungeonTrain] fillTunnelRenderDistance` debug lines repeating with the same `pending.size` count over many ticks, that's the symptom this fix addressed.
+
 ## Known concerns / follow-ups
 
-- **~~`ConcurrentModificationException` on chunk save under heavy paint load~~ — mitigated in v0.68.1.** `TunnelChunkEvents` now subscribes to Forge's `ChunkDataEvent.Save` and records the `nanoTime` of each save in a `ConcurrentHashMap`. `TunnelGenerator.fillRenderDistance` checks `isSaveBusy(chunkKey)` before painting; chunks whose most recent save fired within 2.5 s defer (re-enqueued on the pending path, skipped on the corridor sweep) and resume on the next fill tick. The underlying race is upstream — likely the vanilla heightmap update path mutating chunk-root NBT while IOWorker iterates it — and we cannot patch it from this mod, but stopping our paint during the IOWorker race window has held across two dev-client soak runs (~7.5 min combined, 396 paint events × 18 autosaves, zero CME). If the CME reappears under sustained extreme load, the next escalation is per-chunk paint pacing (process N columns per tick instead of the whole chunk in one tick) — see [PR #92](https://github.com/bh679/dungeon-train-mc/pull/92) for the original mitigation rationale.
+- **~~`ConcurrentModificationException` on chunk save under heavy paint load~~ — mitigated in v0.68.1, hardened in v0.83.0.** `TunnelChunkEvents` subscribes to NeoForge's `ChunkDataEvent.Save` and records the `nanoTime` of each save in a `ConcurrentHashMap`. `TunnelGenerator.fillRenderDistance` checks `isSaveBusy(chunkKey)` before painting; chunks whose most recent save fired within 2.5 s defer (re-enqueued on the pending path, skipped on the corridor sweep) and resume on the next fill tick. The underlying race is upstream — likely the vanilla heightmap update path mutating chunk-root NBT while IOWorker iterates it — and we cannot patch it from this mod, but stopping our paint during the IOWorker race window has held across multiple dev-client soak runs with zero CME. v0.83.0 ([PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) added the bounded-drain fix above so the save-busy defer no longer creates an infinite loop. See [PR #92](https://github.com/bh679/dungeon-train-mc/pull/92) for the original mitigation rationale.
 - **"Can't keep up!" server-thread stalls** (2–4 s) during initial chunk burst on fresh train spawn over heavy-rock terrain. Mitigated by the 1 chunk / tick budget but still visible.
 - **Cross-chunk section misalignment for runs > 56 cols.** Runs wider than the qualified window straddle multiple chunks; chunks that don't see `runStart` derive section alignment from the window edge, so section boundaries can misalign at chunk crossings for very long tunnels. Visible but rare.
 - **No clearing ahead of train past entrance.** If the train is spawned *inside* a mountain, the initial carve uses `clearBlocksAhead`'s narrow 5-wide AABB while the tunnel paint catches up. Tunnel fill rate is 1 chunk/tick; creative-flight can outpace it briefly.

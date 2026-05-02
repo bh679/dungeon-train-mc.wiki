@@ -1,10 +1,16 @@
-# Successor-train chain (infinite travel)
+# Successor-train chain (retired in v0.83.0 — historical)
 
-**Since:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0)
+**Active:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0) – [v0.82.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.0)
 
-## What it does
+> **Retired.** The successor-train chain was made obsolete by the per-carriage `Trains` refactor in v0.83.0 ([PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)). Each carriage is now its own [Sable](https://github.com/ryanhcode/sable) sub-level with its own shipyard allocation — there's no 128-chunk wall to work around, so the entire successor-spawning machinery (`TrainChainManager`, `spawnSuccessor`, the `forwardLimit`/`backwardLimit` provider state) was deleted. See [Feature-Train](Feature-Train) for the current architecture.
+>
+> The text below is retained as historical context for anyone reading older code or commit history. None of these classes exist on `main` anymore.
 
-Lets the player ride a Dungeon Train indefinitely, past the carriage index ≈ ±228 hard wall that used to freeze the game. When the rolling-window manager spots the player approaching that wall, it **spawns a second, independent train just ahead** of the current one. The new train has its own fresh shipyard allocation, so it has a full 128-chunk runway of its own. The player walks off the tail end of Ship A and onto the front of Ship B without any visible seam — the rolling window on each ship paints carriages right up to the seam on its own side.
+---
+
+## What it did
+
+Let the player ride a Dungeon Train indefinitely, past the carriage index ≈ ±228 hard wall that used to freeze the game. When the rolling-window manager spots the player approaching that wall, it **spawns a second, independent train just ahead** of the current one. The new train has its own fresh shipyard allocation, so it has a full 128-chunk runway of its own. The player walks off the tail end of Ship A and onto the front of Ship B without any visible seam — the rolling window on each ship paints carriages right up to the seam on its own side.
 
 Under the hood the chain is driven by three pieces:
 
