@@ -136,6 +136,14 @@ Wherever the train's corridor runs through thick enough rock or dirt, a stone-br
 
 → [Read more](Feature-Tunnel-Generation)
 
+## [Main menu Dungeon Train wordmark](Feature-Main-Menu-Logo)
+
+**Since:** [v0.101.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.101.0) ([PR #139](https://github.com/bh679/dungeon-train-mc/pull/139))
+
+The Minecraft main menu shows the **Dungeon Train** wordmark instead of the vanilla "MINECRAFT" logo, with the "Java Edition" subtitle removed. Rendered at 343×41 px (≈ 1.25× vanilla `LOGO_WIDTH`), centered, 5 px below vanilla's logo origin. A `LogoRenderer.renderLogo` mixin (`@Inject(HEAD, cancellable=true)`) bypasses vanilla's two-stacked-tile blit so the single-row 1440×173 source artwork renders cleanly at its natural aspect ratio. Panorama fade-in alpha is honored via `RenderSystem.setShaderColor`. Side effect: the Mojang vertical-flash intro (which reuses `LogoRenderer`) also shows the new wordmark.
+
+→ [Read more](Feature-Main-Menu-Logo)
+
 ## [Version + branch overlay](Feature-Version-Overlay)
 
 **Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) · latest: [v0.73.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.73.0)
