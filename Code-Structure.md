@@ -20,12 +20,13 @@ games.brennan.dungeontrain  (204 main classes)
 │   │  VersionMenuOverlay · DungeonTrainOptionsScreen · DungeonTrainSettingsScreen
 │   │  VersionInfo · PendingWorldChoices
 │   │
-│   ├── menu/                                        (24)  ── in-world command menu
+│   ├── menu/                                        (26)  ── in-world command menu
 │   │   │  CommandMenuState/Renderer/Layout/Raycast/InputHandler
 │   │   │  CommandMenuToggleHandler · CommandMenuKeyBindings · CommandMenuEntry
 │   │   │  CommandRunner · MenuScreen · MainMenuScreen · TrainMenuScreen
 │   │   │  CarriagesMenuScreen · EditorMenuScreen · SpeedMenuScreen
 │   │   │  EnterCategoryMenuScreen · NewSourcePickerScreen
+│   │   │  DebugMenuScreen · WireframesMenuScreen
 │   │   │  PrefabNameScreen · PrefabSideTabButton · PrefabTabState
 │   │   │  PrefabClientLifecycleEvents · MenuTypingScreen · MenuRenderStates
 │   │   │  ConfirmScreen
@@ -41,7 +42,7 @@ games.brennan.dungeontrain  (204 main classes)
 │      DebugCommand · EditorCommand · ResetCommand · SaveCommand · TrainCommand
 │
 ├── config/                                           (1)  DungeonTrainConfig
-├── debug/                                            (1)  CarriageDebug
+├── debug/                                            (2)  CarriageDebug · DebugFlags
 ├── item/                                             (1)  VariantClipboardItem
 ├── util/                                             (1)  BundledNbtScanner
 │

@@ -1,6 +1,9 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.66.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.90.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.90.0)
+
+<a id="debug-submenu-v0900"></a>
+**[v0.90.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.90.0)** — [PR #128](https://github.com/bh679/dungeon-train-mc/pull/128) — promotes `Debug Scan` on the main menu to a [`Debug ▸` drill-in](#debug-submenu) and adds a [`Wireframes ▸` sub-menu](#wireframes-submenu-v0900) under it. The five debug overlays previously collapsed behind a single `Wireframes` toggle (gap cubes, gap line, next-spawn preview, post-spawn collision box, HUD Δx line) are now individually toggleable, with an `All On / All Off` Split master at the top of the sub-menu. The post-spawn collision wireframe — always-on since [v0.89.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.89.0) — now respects its own `collision` toggle and **defaults off** like the others; recovery is two clicks (`X → Debug → Wireframes → All On`). The Brigadier command tree gains explicit type literals (`/dt debug wireframes <gap-cubes|gap-line|next-spawn|collision|hud-distance|all> on|off`) with the legacy `/dt debug wireframes on|off` form kept as an alias for `wireframes all on|off`.
 
 <a id="remove-clears-blocks-v0660"></a>
 **[v0.66.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.0)** — [PR #82](https://github.com/bh679/dungeon-train-mc/pull/82) — fixes the [`Remove` button](#remove--delete-the-current-model) for carriages, contents, and parts. Confirming Remove previously deleted the on-disk template and unregistered the variant but left the in-world editor plot — both the carriage-shaped block region AND the surrounding bedrock outline cage — sitting in the world. The three reset handlers now call the existing `clearPlot` helpers (already used by category-switch and editor-exit), wiping footprint + cage in one shot. Brings carriages/contents/parts in line with the tracks Remove path that already did this since [v0.48.0](#new--remove).
@@ -53,7 +56,7 @@ Shown when you open the menu **outside** any editor plot.
 |---|---|
 | **Editor** | Runs `/dt editor` — drops you into the Carriages category editor, loading all carriage variant plots. |
 | **Train ▸** | Opens the Train submenu (see below). |
-| **Debug Scan** | Runs `/dt debug scan`. |
+| **Debug ▸** (v0.90.0) | Opens the [Debug submenu](#debug-submenu) — `Wireframes ▸`, `Manual Spawn (J)` toggle, `Debug Scan`. Was a flat `Debug Scan` row before v0.90.0. |
 
 ### Train submenu
 
@@ -87,6 +90,41 @@ Range is `[1, 50]` per `DungeonTrainConfig.MIN_CARRIAGES` / `MAX_CARRIAGES`. Pic
 3. `TrainWindowManager` reads the new count next tick — extra carriages stream in at the front, surplus carriages get erased from behind, around each player.
 
 The same `[1, 50]` validation also gates `/dt carriages <count>` directly. See [Train § Usage](Feature-Train#usage) for the raw command form.
+
+### Debug submenu
+
+**Since:** [v0.90.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.90.0) — [PR #128](https://github.com/bh679/dungeon-train-mc/pull/128)
+
+Drilled into from the main menu's `Debug ▸` row. Surfaces the per-overlay wireframe toggles (one drill-in deeper) and the auto/manual spawn switch — both flags live in [`DebugFlags`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/debug/DebugFlags.java) server-side and are mirrored on the client by [`DebugFlagsState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DebugFlagsState.java) (synced via [`DebugFlagsPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DebugFlagsPacket.java) on join + on every change). The menu rebuilds entries each tick, so toggle states reflect server truth without an extra refresh hook.
+
+| Entry | Action |
+|---|---|
+| **Wireframes ▸** | Opens the [Wireframes submenu](#wireframes-submenu-v0900) — five individual overlay toggles plus an `All On / All Off` master. |
+| **Manual Spawn (J) `[ON/OFF]`** | Toggle. When on, the carriage appender stops auto-spawning ahead of the player and instead waits for a manual `J` keypress (mirrors `TrainCarriageAppender.MANUAL_MODE`). Useful for visualising the planned-next-spawn wireframe before each step. Runs `/dt debug spawnmode manual\|auto`. |
+| **Debug Scan** | Runs `/dt debug scan` — diagnostic dump that walks every active carriage of every loaded train and reports sliver candidates (non-air blocks outside the canonical footprint). Output goes to chat + server log. |
+| **< Back** | Pops to the main menu. |
+
+#### Wireframes submenu (v0.90.0)
+
+**Since:** [v0.90.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.90.0) — [PR #128](https://github.com/bh679/dungeon-train-mc/pull/128)
+
+Each of the five debug overlays previously collapsed behind a single `Wireframes` toggle is now individually toggleable. All five **default off**, including the post-spawn collision box that was always-on between v0.89.0 and v0.90.0. The top row is an `All On / All Off` [`Split`](#stay-and-triple-primitives-v0450) with both halves using [`Stay`](#stay-and-triple-primitives-v0450) so the menu remains open after a master flip — the player immediately sees all five Toggle rows update on the next per-tick rebuild. Toggle rows are kept full-width (not nested in the Split) so they receive the green/grey row tint applied to top-level Toggle entries.
+
+| Entry | Visual element gated | Command |
+|---|---|---|
+| **All On ‖ All Off** | All five flags at once | `/dt debug wireframes all on\|off` |
+| **Gap Cubes `[ON/OFF]`** | Yellow-green 1×1 cubes between adjacent carriage groups (one per integer block of gap distance) | `/dt debug wireframes gap-cubes on\|off` |
+| **Gap Line `[ON/OFF]`** | Cyan thin precise-length bar + `"X.XX blocks"` billboard label, drawn one block above the cube row | `/dt debug wireframes gap-line on\|off` |
+| **Next Spawn `[ON/OFF]`** | Orange wireframe at the carriage-shaped box where the appender's planned next group will land (rides the reference carriage's render-pose) | `/dt debug wireframes next-spawn on\|off` |
+| **Collision `[ON/OFF]`** | Per-carriage 1×3×5 ship-space box at the back-pad corner — green when clear, red when overlapping a sibling. Disappears once the carriage transitions to `placedSuccessfully` (60 clean ticks). See [Train § Diagnostic wireframe overlay](Feature-Train#diagnostic-wireframe-overlay). | `/dt debug wireframes collision on\|off` |
+| **HUD Distance `[ON/OFF]`** | Top-left HUD second line `Δx to next group: X.XX blocks` — only renders when the player is in a non-leading carriage of a train. | `/dt debug wireframes hud-distance on\|off` |
+| **< Back** | Pops to the Debug submenu. | — |
+
+Bandwidth optimisation: server-side broadcasts are gated per-flag in [`CarriageGroupGapTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/CarriageGroupGapTicker.java) — collision compute + chat warning skip when `collision` is off, gap broadcast triggers on `gapCubes || gapLine || hudDistance`, next-spawn broadcast on `nextSpawn`. Client-side gating in [`CarriageGroupGapDebugRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/CarriageGroupGapDebugRenderer.java) is the correctness mechanism — flag flips take effect on the next frame regardless of broadcast timing.
+
+The auto-spawn confirmation chat at [`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) (the `[DungeonTrain] Spawned group anchorPIdx=N` action-bar message) is gated on `MANUAL_MODE || nextSpawn()` — the player who's enabled the next-spawn wireframe is the one tracking spawn rhythm, so the chat correlation is most useful there.
+
+The once-per-carriage red collision chat warning (`[DungeonTrain] Collision detected: carriage pIdx=… ticks since spawn=…`) is suppressed when `collision` is off — opt in by toggling the flag if you want the warning to fire.
 
 ---
 

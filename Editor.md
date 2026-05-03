@@ -71,13 +71,13 @@ Two layouts depending on where you are when you press `X`.
 
 Shown when you're walking around the train, world spawn, or anywhere not in a plot.
 
-> **Screenshot:** `images/editor/main-menu.png` — the panel showing **Editor**, **Train ▸**, **Debug Scan**.
+> **Screenshot:** `images/editor/main-menu.png` — the panel showing **Editor**, **Train ▸**, **Debug ▸**.
 
 | Entry | Action |
 |---|---|
 | **Editor** | Runs `/dt editor` — drops you into Carriages and stamps every variant plot. |
 | **Train ▸** | Submenu: `Spawn` (`/dt spawn`), `Speed ▸` (Stop / Slow / Medium / Fast / Max presets), `< Back`. |
-| **Debug Scan** | `/dt debug scan` — diagnostic dump for issue reports. |
+| **Debug ▸** (v0.90.0) | Submenu: `Wireframes ▸` (per-overlay toggles + `All On / All Off`), `Manual Spawn (J)` toggle, `Debug Scan`, `< Back`. See [Command Menu § Debug submenu](Feature-Command-Menu#debug-submenu). |
 
 > **Screenshot:** `images/editor/train-menu.png` — Spawn / Speed ▸ / < Back.
 >
