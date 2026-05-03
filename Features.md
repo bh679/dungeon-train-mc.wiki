@@ -144,6 +144,14 @@ The Minecraft main menu shows the **Dungeon Train** wordmark instead of the vani
 
 → [Read more](Feature-Main-Menu-Logo)
 
+## [Title screen panorama](Feature-Title-Screen-Panorama)
+
+**Since:** [v0.102.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.102.0) ([PR #140](https://github.com/bh679/dungeon-train-mc/pull/140))
+
+Replaces the vanilla rotating cubemap behind the main menu with six in-world captures from a Dungeon Train world. Pure resource override at `assets/minecraft/textures/gui/title/background/panorama_<0..5>.png` — Forge resource precedence beats vanilla at the same path, so the existing `PanoramaRenderer` keeps spinning and blurring the new images with no mixin or code path. Pairs with the [main menu logo replacement](Feature-Main-Menu-Logo) shipped in v0.101.0.
+
+→ [Read more](Feature-Title-Screen-Panorama)
+
 ## [Version + branch overlay](Feature-Version-Overlay)
 
 **Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) · latest: [v0.73.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.73.0)
