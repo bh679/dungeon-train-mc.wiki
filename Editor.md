@@ -405,6 +405,7 @@ When on, every save / variant edit / weight change additionally writes through t
 - Yellow `[DEV]` badge in the status HUD.
 - Only works in a `./gradlew runClient` dev environment (the packaged jar has no source tree to write to).
 - Tunnels have no bundled tier so `save default` in a tunnel errors cleanly.
+- **Resets to off on every world load.** Loading a different world (or returning to the main menu and back into the same world) clears DevMode — you have to opt in again with `/dt editor devmode on`. Stops accidental source-tree writes from a session you forgot you'd left in dev mode.
 
 ```text
 /dt save default       # save + promote current plot
