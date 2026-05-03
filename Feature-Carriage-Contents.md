@@ -6,6 +6,7 @@
 **[v0.51.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.51.0)** — [PR #65](https://github.com/bh679/dungeon-train-mc/pull/65) — [weighted contents pick](#weighted-contents-pick-v0510) replaces the old uniform-modulo selection. New `CarriageContentsWeights` storage at `config/dungeontrain/contents/weights.json` (mirror of [carriage weights](Feature-Carriage-Weighting)); `weight 0` excludes a contents from the spawn pool. The editor command menu now shows a [`[-] Weight (N) [+]` Triple row](Feature-Command-Menu#weight-nudge-row-v0450) over contents plots, and a new CLI verb `/dungeontrain editor contents weight <id> <inc|dec|0..100>` parallels the existing carriage `editor weight` subcommand. **Behaviour change:** existing worlds will see different concrete contents at the same `(seed, carriageIndex)` than before this version even with all weights at the default `1`, because the seeded RNG draw shape changed.
 **[v0.63.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.63.0)** — [PR #79](https://github.com/bh679/dungeon-train-mc/pull/79) — refreshed author-content NBTs: `contents/2ndlevel`, `contents/books`, `contents/enchant`, `contents/vase`. Same ids and registry behaviour — only the bundled geometry changed, so existing worlds keep the same `(seed, carriageIndex) → id` mapping and just render the updated layouts.
 **[v0.66.3](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.3)** — [PR #88](https://github.com/bh679/dungeon-train-mc/pull/88) — recovers `vase`, `books`, `enchant`, `2ndlevel`, and `barrel` variant sidecars that were authored alongside the v0.44.0/v0.63.0 NBT updates but never made it into main. Root cause: `CarriageContentsEditor.save()` (and `saveAs()`) promoted the NBT template to source in dev mode but **not** the `.variants.json` sidecar — so vase floor cells stamped as bare `command_block` placeholders (the empty-air sentinel) instead of randomised decorated_pots. PR #88 wires `sidecar.saveToSource(contents)` into both editor save paths and into all 4 `BlockVariantPlot.save()` impls so shift-right-click edits in any plot type now write through to source. Same defect-class as [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75) for part-assignments and [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) for weights — both already auto-promoted.
+**[v0.92.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.92.0)** — [PR #129](https://github.com/bh679/dungeon-train-mc/pull/129) — [per-carriage Contents allow-list](#per-carriage-allow-list-v0920). New **Contents** drilldown in the X-menu (carriage templates only) lists every registered content with a per-row red/green Toggle — `OFF` excludes that content from this carriage's spawn pool. Stored as a `<variant-id>.contents-allow.json` sidecar next to the carriage NBT (mirrors the `<id>.parts.json` pattern). Spawn-time pick filters the pool through the allow-list; safety-net falls back to `DEFAULT` if the author excludes everything. Contents added to the registry later are automatically allowed for every existing carriage (sidecar stores only excluded ids — empty/absent file = all allowed). Protocol bumped 13 → 14.
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -109,6 +110,75 @@ Same schema as carriage weights — non-negative integers clamped to `[0, 100]`,
 
 If every contents has weight `0`, `CarriageContentsRegistry.pick` falls back to a uniform pick over the full registry and emits one warn log per server session. Prevents an empty interior from a misconfigured weights file.
 
+## Per-carriage allow-list (v0.92.0)
+
+Author-side flag for "this shell should never spawn `lava_pool` interiors, only loot rooms." Each carriage variant carries a per-template list of **excluded** content ids; at spawn time `CarriageContentsRegistry.pick` filters those out before the weighted draw, so `(world seed, carriage index, variant)` resolves to a content that the variant actually permits.
+
+### Authoring
+
+Stand inside any carriage editor plot (e.g. `/dt editor carriages standard`), press **X**, click **Contents**. The drilldown lists every registered content (built-ins + customs) as a red/green Toggle row:
+
+```
+default         [ON]    ← green, currently allowed
+loot_room       [ON]
+lava_pool       [OFF]   ← red, excluded from this carriage
+< Back
+```
+
+Click a row to flip its state. The menu stays open so you can flip several in a row. Server saves the result to `config/dungeontrain/templates/<variant-id>.contents-allow.json` immediately and pushes a fresh [`EditorStatusPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/EditorStatusPacket.java) so the toggle's render flips on the next rebuild — same round-trip the existing "Part Variant Menu" toggle uses.
+
+The `Contents` row only appears under the carriages branch of the [X-menu Editor screen](Feature-Command-Menu#editor-menu) — it's hidden in parts plots, contents plots, and tracks plots.
+
+### Sidecar JSON
+
+Lives next to the carriage NBT and `<id>.parts.json`:
+
+```jsonc
+// config/dungeontrain/templates/standard.contents-allow.json
+{
+  "schemaVersion": 1,
+  "excluded": ["lava_pool"]
+}
+```
+
+The wire model stores **only excluded** ids. Empty list (or no file) = every registered content is allowed. A content added to the registry later (via `/dt editor contents new <name>`) is automatically allowed for every existing carriage — no sidecar rewrite needed. The `.contents-allow.json` suffix keeps `CarriageVariantRegistry`'s `*.nbt`-only scan from picking these up as custom carriages.
+
+### Spawn-time filter
+
+```java
+// CarriageContentsRegistry.pick (v0.92.0+)
+CarriageContentsAllowList allow = (variant == null)
+    ? CarriageContentsAllowList.EMPTY
+    : CarriageVariantContentsAllowStore.get(variant).orElse(CarriageContentsAllowList.EMPTY);
+List<CarriageContents> pool = allContents().stream()
+    .filter(c -> allow.isAllowed(c.id()))
+    .toList();
+if (pool.isEmpty()) return CarriageContents.of(ContentsType.DEFAULT); // safety net
+// ... same weighted cumulative scan as v0.51.0+, but over `pool` instead of `allContents()`
+```
+
+Three call paths into `pick`:
+
+| Overload | Used by |
+|---|---|
+| `pick(seed, idx)` | Legacy callers / tests — delegates with `EMPTY` allow-list |
+| `pick(seed, idx, CarriageVariant)` | `CarriageTemplate.applyContents` at spawn time — loads the sidecar |
+| `pick(seed, idx, CarriageContentsAllowList)` | Pure overload for unit tests — no filesystem access |
+
+**Determinism is preserved** under filtering: same `(seed, idx, allow)` always picks the same content. **All-excluded fallback**: if the author excludes every registered content (rare but possible), the pick returns the `DEFAULT` builtin so spawning still produces a coherent interior instead of an empty volume.
+
+The variant is threaded through `applyContents` from `CarriageTemplate.placeAt` at line 248 — already in scope, no new plumbing.
+
+### State sync to the X-menu
+
+The Toggle rows can't read the sidecar directly client-side (that file lives in the server's config dir). Instead, [`EditorStatusPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/EditorStatusPacket.java) gained an `excludedContents` field (joined the `category / model / weight / partMenuEnabled` tuple). The server pushes the latest set with every editor-status tick when the player is on a carriage variant; the client overlay caches it; `CarriageContentsAllowScreen.entries()` reads it for per-row state. Protocol version bumped 13 → 14.
+
+### Files
+
+- [`CarriageContentsAllowList.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsAllowList.java) — immutable record; `withAllowed`, `withExcluded`, `toggle`, JSON codec
+- [`CarriageVariantContentsAllowStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantContentsAllowStore.java) — three-tier sidecar load/save (config → bundled → empty), per-id cache (mirrors `CarriageVariantPartsStore`)
+- [`CarriageContentsAllowScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CarriageContentsAllowScreen.java) — X-menu DrillIn screen; one Toggle row per content + Back row
+
 ## Flatbed exclusion
 
 The **`flatbed` built-in shell skips the contents pick entirely** — flatbeds are floor-only, so any interior content would render as floating blocks visible from every side. `CarriageTemplate.applyContents` checks for `CarriageVariant.Builtin(FLATBED)` at the top and returns before calling `CarriageContentsRegistry.pick`. Flatbeds stay empty as train separators between enclosed carriages.
@@ -142,7 +212,7 @@ The cache invalidates on `ServerStoppedEvent` so a world switch with different [
 `CarriageTemplate.applyContents` runs at the end of every 6-arg `placeAt` call — both initial train assembly and every rolling-window addition. It:
 
 1. Checks the variant isn't flatbed → early return if so.
-2. Calls `CarriageContentsRegistry.pick(config.seed(), carriageIndex)` → a deterministic `CarriageContents`.
+2. Calls `CarriageContentsRegistry.pick(config.seed(), carriageIndex, variant)` → a deterministic `CarriageContents`, filtered through the variant's [allow-list](#per-carriage-allow-list-v0920) (since v0.92.0).
 3. Calls `CarriageContentsTemplate.discardEntitiesAt` to clean up leftover entities from the previous carriage at this shipyard position (so decorative entities don't pile up each rolling-window cycle).
 4. Calls `CarriageContentsTemplate.placeAt` → stamps the interior NBT (or the hardcoded fallback for `default`).
 
