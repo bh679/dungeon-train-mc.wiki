@@ -1,6 +1,9 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.93.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.93.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.103.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.103.0)
+
+<a id="chatlogs-submenu-v01030"></a>
+**[v0.103.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.103.0)** — [PR #141](https://github.com/bh679/dungeon-train-mc/pull/141) — adds a [`Chat Logs ▸` sub-menu](#chat-logs-submenu-v01030) under the [`Debug ▸` drill-in](#debug-submenu), mirroring the [Wireframes pattern](#wireframes-submenu-v0900): two per-category toggles (`Train Spawn`, `Collision`) plus an `All On / All Off` master. All chat-debug flags **default off** — the previously-always-on `[DungeonTrain] Carriage collision: new pIdx=… overlapping pIdx=… — redstone marker placed on roof` broadcast is now silenced unless `chatCollision` is opted in. The auto-spawn confirmation chat (`[DungeonTrain] Spawned group anchorPIdx=N`) is decoupled from the `nextSpawn` wireframe flag and now gated on `chatTrainSpawn` instead — wireframes control visuals, chat-logs control chat. Manual spawn still confirms in chat (deliberate user action). Brigadier: `/dt debug chatlogs <train-spawn|collision|all> on|off`.
 
 <a id="follow-player-v0930"></a>
 **[v0.93.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.93.0)** — [PR #130](https://github.com/bh679/dungeon-train-mc/pull/130) — the panel now [translates with the player](#how-its-rendered) instead of pinning to a fixed world point at open time. A constant world-space offset (`anchorPos − eye`) is captured in `open()`, then `CommandMenuRenderer` calls a new `CommandMenuState.refreshAnchorForFrame(partialTick)` every frame — so the panel tracks the player at frame rate using the same partial-tick interpolated eye position the camera renders against, instead of jittering at the 20 Hz tick rate. The basis axes (right/up/normal) are still captured once at open time, so camera rotation never spins the panel. Auto-close-on-walk-away (>20 blocks from the anchor) is now effectively dead code since the anchor follows the player; left in place as a defensive guard.
@@ -103,6 +106,7 @@ Drilled into from the main menu's `Debug ▸` row. Surfaces the per-overlay wire
 | Entry | Action |
 |---|---|
 | **Wireframes ▸** | Opens the [Wireframes submenu](#wireframes-submenu-v0900) — five individual overlay toggles plus an `All On / All Off` master. |
+| **Chat Logs ▸** _(v0.103.0)_ | Opens the [Chat Logs submenu](#chat-logs-submenu-v01030) — two per-category chat-debug toggles plus an `All On / All Off` master. All flags **default off**. |
 | **Manual Spawn (J) `[ON/OFF]`** | Toggle. When on, the carriage appender stops auto-spawning ahead of the player and instead waits for a manual `J` keypress (mirrors `TrainCarriageAppender.MANUAL_MODE`). Useful for visualising the planned-next-spawn wireframe before each step. Runs `/dt debug spawnmode manual\|auto`. |
 | **Debug Scan** | Runs `/dt debug scan` — diagnostic dump that walks every active carriage of every loaded train and reports sliver candidates (non-air blocks outside the canonical footprint). Output goes to chat + server log. |
 | **< Back** | Pops to the main menu. |
@@ -123,11 +127,24 @@ Each of the five debug overlays previously collapsed behind a single `Wireframes
 | **HUD Distance `[ON/OFF]`** | Top-left HUD second line `Δx to next group: X.XX blocks` — only renders when the player is in a non-leading carriage of a train. | `/dt debug wireframes hud-distance on\|off` |
 | **< Back** | Pops to the Debug submenu. | — |
 
-Bandwidth optimisation: server-side broadcasts are gated per-flag in [`CarriageGroupGapTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/CarriageGroupGapTicker.java) — collision compute + chat warning skip when `collision` is off, gap broadcast triggers on `gapCubes || gapLine || hudDistance`, next-spawn broadcast on `nextSpawn`. Client-side gating in [`CarriageGroupGapDebugRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/CarriageGroupGapDebugRenderer.java) is the correctness mechanism — flag flips take effect on the next frame regardless of broadcast timing.
+Bandwidth optimisation: server-side broadcasts are gated per-flag in [`CarriageGroupGapTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/CarriageGroupGapTicker.java) — collision compute skips when `collision` is off, gap broadcast triggers on `gapCubes || gapLine || hudDistance`, next-spawn broadcast on `nextSpawn`. Client-side gating in [`CarriageGroupGapDebugRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/CarriageGroupGapDebugRenderer.java) is the correctness mechanism — flag flips take effect on the next frame regardless of broadcast timing.
 
-The auto-spawn confirmation chat at [`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) (the `[DungeonTrain] Spawned group anchorPIdx=N` action-bar message) is gated on `MANUAL_MODE || nextSpawn()` — the player who's enabled the next-spawn wireframe is the one tracking spawn rhythm, so the chat correlation is most useful there.
+Since v0.103.0, the in-chat broadcasts that previously piggy-backed on the wireframe flags are independently controlled by the [Chat Logs submenu](#chat-logs-submenu-v01030) — the wireframe collision overlay no longer drags the red collision chat warning along with it, and vice versa.
 
-The once-per-carriage red collision chat warning (`[DungeonTrain] Collision detected: carriage pIdx=… ticks since spawn=…`) is suppressed when `collision` is off — opt in by toggling the flag if you want the warning to fire.
+#### Chat Logs submenu (v0.103.0)
+
+**Since:** [v0.103.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.103.0) — [PR #141](https://github.com/bh679/dungeon-train-mc/pull/141)
+
+Two chat-debug categories that previously appeared in chat unconditionally (or piggy-backed on a wireframe flag) are now individually toggleable, with an `All On / All Off` `Split` master at the top — same structural pattern as the [Wireframes submenu](#wireframes-submenu-v0900). All flags **default off**, including the formerly always-on post-spawn collision broadcast at [`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java); recovery is two clicks (`X → Debug → Chat Logs → All On`).
+
+| Entry | Chat broadcast gated | Command |
+|---|---|---|
+| **All On ‖ All Off** | Both flags at once | `/dt debug chatlogs all on\|off` |
+| **Train Spawn `[ON/OFF]`** | `[DungeonTrain] Spawned group anchorPIdx=N` action-bar line emitted by [`TrainCarriageAppender.announceSpawn`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) on every auto-spawn. Manual-spawn (J keypress) confirmation always shows regardless of this flag — the J press is a deliberate user action. | `/dt debug chatlogs train-spawn on\|off` |
+| **Collision `[ON/OFF]`** | Two red chat lines that fire when a newly-spawned carriage's AABB overlaps a sibling: the once-per-carriage `Collision detected: carriage pIdx=… ticks since spawn=…` from [`CarriageGroupGapTicker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/CarriageGroupGapTicker.java) and the per-overlap `Carriage collision: new pIdx=… overlapping pIdx=… — redstone marker placed on roof` from `TrainCarriageAppender`. The `LOGGER.warn` and the redstone roof marker stay unconditional — only the chat broadcasts are silenced. | `/dt debug chatlogs collision on\|off` |
+| **< Back** | Pops to the Debug submenu. | — |
+
+Server-side flags live in [`DebugFlags`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/debug/DebugFlags.java) (`chatTrainSpawn`, `chatCollision`) and are mirrored on the client by [`DebugFlagsState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DebugFlagsState.java) — same `DebugFlagsPacket` snapshot that carries the wireframe flags (8 booleans total since v0.103.0; the two chat-log flags are appended at the end of the wire format so existing clients see a consistent prefix). The `chatCollision` once-per-carriage dedup set persists across OFF→ON toggles by design, so already-warned carriages won't re-fire if you flip the toggle back on later.
 
 ---
 
