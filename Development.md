@@ -73,6 +73,19 @@ The resolver runs at gradle configuration time, so `./gradlew build` on a
 fresh branch stamps the correct branch into the jar without any extra
 steps.
 
+## Dev TitleScreen shortcut
+
+**Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
+
+On dev branches (anything not `main`), holding **Shift** on the title screen swaps the **Singleplayer** button for **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names.
+
+- Implemented by [`DevQuickWorldHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevQuickWorldHandler.java) using NeoForge's `ScreenEvent.Init.Post` (button install) + `ScreenEvent.Render.Pre` (per-frame visibility flip from `Screen.hasShiftDown()`).
+- Branch-gated identically to the [Version HUD overlay](#version-hud-overlay) — release jars (built with `branch=main` stamped into `dungeontrain_version.properties`) skip the handler entirely, so the title screen looks vanilla.
+- Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, and a `Function<RegistryAccess, WorldDimensions>` that resolves the `dungeontrain:dungeon_train` preset (falls back to `WorldPresets.NORMAL` if it ever fails to resolve).
+- Compatible with the existing CreateWorldScreen flow — the regular Singleplayer → Create New World path is unchanged. The shortcut is purely additive.
+
+Use case: when a code change needs in-game verification across many quick test cycles (collision tweaks, render tuning, content edits), the shortcut cuts the test loop from ~10 clicks + typing a world name down to a single shift-click.
+
 ## Authoring carriage templates that ship with the mod
 
 **Since:** [v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0) — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33)
