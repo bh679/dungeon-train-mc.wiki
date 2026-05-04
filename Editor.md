@@ -13,6 +13,8 @@ Everything in the editor is reachable two ways:
 The editor is op-gated (permission level 2). In single-player creative,
 you already have it.
 
+**Since v0.107.0:** entering any editor (`/dt editor`, `/dt editor enter <variant>`, or any category-wide enter) auto-switches the player to creative, and exiting restores their prior game mode. Survival players don't need to manually `/gamemode creative` before editing — the editor handles it. Re-entering across editor categories (carriage → tunnel, etc.) keeps the original "previous mode" anchor, so the eventual `/dt editor exit` always returns you to the game mode you were in when you first entered.
+
 ## Quick start
 
 ```text
@@ -30,7 +32,7 @@ Z (tap)                  # open the world-space block-variant menu against the t
 
 | Key | Context | Action |
 |---|---|---|
-| **`X`** | Anywhere in-game | Toggle the [command menu](Feature-Command-Menu). Rebindable: *Esc → Options → Controls → Dungeon Train → Toggle Command Menu*. |
+| **`X`** *(creative only, since v0.107.0)* | Anywhere in-game | Toggle the [command menu](Feature-Command-Menu). Plain `X` opens only when the player is in creative; `Shift+X` is the universal override for any mode. Closing always works. Inside an editor plot the gate is moot — entering the editor auto-grants creative. Rebindable: *Esc → Options → Controls → Dungeon Train → Toggle Command Menu*. |
 | **`Z`** *(tap, ≤ 8 ticks)* | Inside any editor plot, looking at a block | Open the [world-space block-variant menu](Feature-Block-Variant-Menu) at the targeted face. |
 | **`Z`** *(hold) + right-click* | Inside any editor plot | Append the held block as a variant of the right-clicked position. Empty hand → adds the air sentinel. |
 | **`C`** *(tap)* | Inside any editor plot, looking at a chest / barrel / dispenser / hopper / shulker / any block with an inventory BlockEntity | Open the [world-space container contents menu](Feature-Container-Contents-Menu) at the targeted face. Authors the weighted item pool that rolls into the container at spawn. |

@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)
 
+<a id="creative-gating-v01070"></a>
+**[v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)** — [PR #145](https://github.com/bh679/dungeon-train-mc/pull/145) — plain `X` now opens the menu **only in creative**. In any other game mode (survival / adventure / spectator) plain `X` is a no-op; **`Shift+X`** is the universal override and opens the menu regardless of mode. Closing always works on plain `X` from any mode, so a player who toggled out of creative with the menu open can still dismiss it. Pairs with the editor auto-creative behavior added in the same PR — entering any editor switches the player to creative (and exit restores their prior mode), so editor users get the menu unlocked without changing keys. See [Editor § The command menu](Editor#the-command-menu-x) for the editor-side detail.
+
 <a id="options-submenu-v01070"></a>
 **[v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)** — [PR #147](https://github.com/bh679/dungeon-train-mc/pull/147) — adds an [`Options ▸` sub-menu](#options-submenu-v01070) on the main menu (sibling of Editor / Train ▸ / Debug ▸) with three independent display-scale steppers — **All Displays**, **Worldspace**, **HUD** — each rendered as a `[-] / Label (value) / [+]` `Triple` row. Values snap to multiples of `0.1` over `[0.2, 2.0]` and persist to a new client-scoped config at `<minecraft>/config/dungeontrain-client.toml`. **Worldspace** scales the X menu, every editor menu (block-variant, parts position, container contents), the lock-id badges, and debug labels uniformly — renderers apply `poseStack.scale(ws, ws, ws)`; raycasts divide `hitX`/`hitY` by the same factor so click targets stay aligned. **HUD** scales the [version overlay](Feature-Version-Overlay) and editor status bar via a new `HudText` helper that wraps `GuiGraphics.drawString` with a `PoseStack` scale plus matching width / line-height accessors for backdrop math. **All Displays** is a master multiplier applied on top: effective scale = `channel × allScale`, so adjusting HUD never moves the All slider. New defaults — All `1.0`, Worldspace `0.7`, HUD `0.4` — ship a more compact UI out of the box; existing users can step up via the menu. Introduces a new `CommandMenuEntry.ClientAction(label, Runnable)` primitive so menu rows can mutate pure-client state without round-tripping through a slash command.
 
@@ -37,10 +40,14 @@ A toggleable worldspace menu that mirrors a curated slice of the `/dungeontrain`
 
 | Key | Action |
 |---|---|
-| **`X`** | Toggle the menu open / closed |
-| **ESC** (while menu open) | Closes the menu (via Minecraft's screen layer) |
+| **`X`** *(creative only, since v0.107.0)* | Open the menu. Plain `X` is gated on creative mode — survival / adventure / spectator do nothing on plain `X`. |
+| **`Shift+X`** *(any mode, since v0.107.0)* | Universal open — works regardless of game mode. Pressing it in creative also opens, so the rule simplifies to *"`Shift+X` always opens, plain `X` only in creative."* |
+| **`X`** *(while menu open)* | Close. Closing is always allowed regardless of mode. |
+| **ESC** *(while menu open)* | Closes the menu (via Minecraft's screen layer). |
 
 The keybinding uses `KeyConflictContext.IN_GAME`, so pressing `X` in chat or an inventory will not toggle. Rebind under *Options → Controls → Dungeon Train → Toggle Command Menu*.
+
+The creative gate exists because the menu is a creative/dev tool — gating it prevents accidental opens during survival play. The `Shift+X` override gives admins quick access from any mode without rebinding. Editor users don't need to think about this: entering an editor auto-switches the player to creative ([see Editor § Entering and exiting](Editor#the-command-menu-x)).
 
 ---
 
