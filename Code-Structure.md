@@ -3,9 +3,9 @@
 A visual breakdown of the Java packages and classes that make up the mod.
 
 **Base package:** `games.brennan.dungeontrain`
-**Totals:** 204 main classes + 16 test classes across 17 top-level sub-packages.
+**Totals:** 206 main classes + 16 test classes across 18 top-level sub-packages.
 
-Generated against the post-NeoForge / Sable port tree (see [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)).
+Generated against the post-NeoForge / Sable port tree (see [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)). Latest update: unified `Template` interface ([PR #148](https://github.com/bh679/dungeon-train-mc/pull/148)).
 
 ## Package tree
 
@@ -46,9 +46,9 @@ games.brennan.dungeontrain  (204 main classes)
 ├── item/                                             (1)  VariantClipboardItem
 ├── util/                                             (1)  BundledNbtScanner
 │
-├── editor/                                          (45)  ── live in-world editing
+├── editor/                                          (44)  ── live in-world editing
 │      CarriageEditor · CarriagePartEditor · CarriageContentsEditor
-│      TrackEditor · TunnelEditor · PillarEditor · EditorModel · EditorLayout
+│      TrackEditor · TunnelEditor · PillarEditor · EditorLayout
 │      EditorCategory · EditorDevMode
 │      CarriageTemplateStore · CarriagePartTemplateStore · TrackTemplateStore
 │      TunnelTemplateStore · PillarTemplateStore · ContainerContentsStore
@@ -88,6 +88,16 @@ games.brennan.dungeontrain  (204 main classes)
 │
 ├── registry/                                         (2)  ModItems · ModCreativeTabs
 │
+├── template/                                          (3)  ── unified template-identity layer (Phase 1)
+│      Template · TemplateKind · TemplateType
+│      Sealed `Template` interface permits 7 record types — CarriageModel,
+│      ContentsModel, PartModel, TrackModel, PillarModel, AdjunctModel,
+│      TunnelModel — each carrying capability metadata (kind, type, isBuiltin,
+│      canPromote). The 6 type-discriminator enums elsewhere in the tree
+│      (CarriageType, ContentsType, CarriagePartKind, PillarSection,
+│      PillarAdjunct, TunnelVariant) implement `TemplateType`. Phase 2 will
+│      collapse per-kind dispatch in SaveCommand onto these accessors.
+│
 ├── ship/                                             (9)  ── VS2 → Sable port abstraction
 │   │  ManagedShip · Shipyard · Shipyards · KinematicDriver
 │   │  ShipFilterProcessor · InertiaSnapshot
@@ -119,7 +129,8 @@ games.brennan.dungeontrain  (204 main classes)
 | Domain                                              | Packages                          | Classes |
 | --------------------------------------------------- | --------------------------------- | ------: |
 | **Client / UI** (HUDs, screens, menus)              | `client/*`                        |      57 |
-| **Editor** (variants, templates, content)           | `editor/`                         |      45 |
+| **Editor** (variants, templates, content)           | `editor/`                         |      44 |
+| **Template identity** (unified hierarchy, Phase 1)  | `template/`                       |       3 |
 | **Networking** (packets)                            | `net/`                            |      20 |
 | **Train logic** (carriages, assembly)               | `train/`                          |      20 |
 | **Track generation**                                | `track/*`                         |      11 |
@@ -138,8 +149,9 @@ The two heaviest packages are `client/` (57 — UI surface) and `editor/` (45 �
 ```
 client/menu/    EditorMenuScreenTest
 editor/         CarriagePartEditorPlotLayoutTest · CarriageVariantBlocksTest
-                CarriageVariantBlocksWeightedTest · EditorCategoryTest · EditorModelTest
+                CarriageVariantBlocksWeightedTest · EditorCategoryTest
                 VariantEditorPreviewStateTest · VariantEditorPreviewTickerMathTest · VariantRotationTest
+template/       TemplateTest
 net/            EditorStatusPacketTest
 train/          CarriageContentsRegistryTest · CarriageContentsWeightsTest · CarriageTemplateTest
                 CarriageWeightsTest · TrainCarriageAppenderTest · TrainTransformProviderTest
