@@ -5,7 +5,7 @@ A visual breakdown of the Java packages and classes that make up the mod.
 **Base package:** `games.brennan.dungeontrain`
 **Totals:** 206 main classes + 16 test classes across 18 top-level sub-packages.
 
-Generated against the post-NeoForge / Sable port tree (see [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)). Latest update: unified `Template` interface ([PR #148](https://github.com/bh679/dungeon-train-mc/pull/148)).
+Generated against the post-NeoForge / Sable port tree (see [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)). Latest update: Template OOP refactor Phase 3 ([PR #155](https://github.com/bh679/dungeon-train-mc/pull/155)) — `*Template` static placers renamed to `*Placer`, `Template.*Model` records to bare names.
 
 ## Package tree
 
@@ -88,18 +88,23 @@ games.brennan.dungeontrain  (204 main classes)
 │
 ├── registry/                                         (2)  ModItems · ModCreativeTabs
 │
-├── template/                                          (7)  ── unified template-identity + persistence layer (Phases 1–2)
+├── template/                                         (11)  ── unified template-identity + persistence layer (Phases 1–3)
 │      Template · TemplateKind · TemplateType
 │      TemplateRegistry · TemplateStore · SaveResult · Stores
-│      Sealed `Template` interface permits 7 record types — CarriageModel,
-│      ContentsModel, PartModel, TrackModel, PillarModel, AdjunctModel,
-│      TunnelModel — each carrying capability metadata (kind, type, isBuiltin,
-│      canPromote) and persistence handles (store, registry). The 6 type-
-│      discriminator enums elsewhere in the tree (CarriageType, ContentsType,
-│      CarriagePartKind, PillarSection, PillarAdjunct, TunnelVariant) implement
-│      `TemplateType`. Phase 2 added the generic `TemplateRegistry<T>` /
-│      `TemplateStore<T>` interfaces and collapsed `SaveCommand`'s per-kind
-│      `instanceof` dispatch onto `template.store().save / .promote` —
+│      PillarTemplateId · StairsTemplateId · TunnelTemplateId · CarriagePartTemplateId
+│      Sealed `Template` interface permits 7 records — Carriage, Contents, Part,
+│      Track, Pillar, Adjunct, Tunnel — each carrying capability metadata (kind,
+│      type, isBuiltin, canPromote), persistence handles (store, registry), and
+│      Phase-3 dispatch methods (weight, variantName, restampPlot, hasBundledTier,
+│      bundled, editorPlotOrigin, eraseEditorPlot). The 6 type-discriminator
+│      enums elsewhere in the tree (CarriageType, ContentsType, CarriagePartKind,
+│      PillarSection, PillarAdjunct, TunnelVariant) implement `TemplateType`.
+│      Phase 2 added the generic `TemplateRegistry<T>` / `TemplateStore<T>`
+│      interfaces and collapsed `SaveCommand`'s per-kind `instanceof` dispatch
+│      onto `template.store().save / .promote`. Phase 3 added the 4 identifier
+│      records (storage-layer surface only), renamed records + static placers to
+│      free the `*Template` namespace, and collapsed the remaining 12-arm chains
+│      in `VariantOverlayRenderer` and `ResetCommand` —
 │      see [Feature Template Refactor](Feature-Template-Refactor.md).
 │
 ├── ship/                                             (9)  ── VS2 → Sable port abstraction
@@ -108,19 +113,19 @@ games.brennan.dungeontrain  (204 main classes)
 │   └── sable/                                        (3)  SableManagedShip · SableShipyard · SableKinematicTicker
 │
 ├── track/                                           (11)  ── track generation
-│   │  TrackGenerator · TrackGeometry · TrackTemplate · TrackPalette
+│   │  TrackGenerator · TrackGeometry · TrackPlacer · TrackPalette
 │   │  PillarSection · PillarAdjunct
 │   └── variant/                                      (4)  TrackKind · TrackVariantRegistry · TrackVariantStore · TrackVariantBlocks · TrackVariantWeights
 │
 ├── train/                                           (20)  ── train assembly + carriages
 │      Trains · TrainAssembler · TrainCarriageAppender · TrainTransformProvider
-│      CarriageTemplate · CarriageVariant · CarriageVariantRegistry
-│      CarriageContents · CarriageContentsTemplate · CarriageContentsRegistry · CarriageContentsWeights
-│      CarriagePartTemplate · CarriagePartAssignment · CarriagePartKind
+│      CarriagePlacer · CarriageVariant · CarriageVariantRegistry
+│      CarriageContents · CarriageContentsPlacer · CarriageContentsRegistry · CarriageContentsWeights
+│      CarriagePartPlacer · CarriagePartAssignment · CarriagePartKind
 │      CarriageDims · CarriageFootprint · CarriageWeights
 │      CarriageGenerationConfig · CarriageGenerationMode · CarriagePersistenceStore
 │
-├── tunnel/                                           (5)  TunnelGenerator · TunnelGeometry · TunnelTemplate · TunnelPalette · LegacyTunnelPaint
+├── tunnel/                                           (5)  TunnelGenerator · TunnelGeometry · TunnelPlacer · TunnelPalette · LegacyTunnelPaint
 │
 ├── world/                                            (3)  DungeonTrainWorldData · StairsRegistryData · StartingDimension
 │
@@ -134,7 +139,7 @@ games.brennan.dungeontrain  (204 main classes)
 | --------------------------------------------------- | --------------------------------- | ------: |
 | **Client / UI** (HUDs, screens, menus)              | `client/*`                        |      57 |
 | **Editor** (variants, templates, content)           | `editor/`                         |      44 |
-| **Template identity + persistence** (Phases 1–2)    | `template/`                       |       7 |
+| **Template identity + persistence** (Phases 1–3)    | `template/`                       |      11 |
 | **Networking** (packets)                            | `net/`                            |      20 |
 | **Train logic** (carriages, assembly)               | `train/`                          |      20 |
 | **Track generation**                                | `track/*`                         |      11 |
@@ -157,7 +162,7 @@ editor/         CarriagePartEditorPlotLayoutTest · CarriageVariantBlocksTest
                 VariantEditorPreviewStateTest · VariantEditorPreviewTickerMathTest · VariantRotationTest
 template/       TemplateTest
 net/            EditorStatusPacketTest
-train/          CarriageContentsRegistryTest · CarriageContentsWeightsTest · CarriageTemplateTest
+train/          CarriageContentsRegistryTest · CarriageContentsWeightsTest · CarriagePlacerTest
                 CarriageWeightsTest · TrainCarriageAppenderTest · TrainTransformProviderTest
 ```
 
