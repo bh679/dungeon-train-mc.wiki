@@ -76,15 +76,16 @@ steps.
 ## Dev TitleScreen shortcut
 
 **Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
+**Updated:** [v0.111.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.111.0) — [PR #151](https://github.com/bh679/dungeon-train-mc/pull/151) — flipped the default: **New World** is now the resting button on dev branches, and holding **Shift** restores the vanilla Singleplayer/world-select button. Pre-v0.111.0 the modifier ran the other way (default = Singleplayer, Shift = New World).
 
-On dev branches (anything not `main`), holding **Shift** on the title screen swaps the **Singleplayer** button for **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names.
+On dev branches (anything not `main`), the title screen replaces the vanilla **Singleplayer** button with **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names. Hold **Shift** at any time to swap back to the vanilla Singleplayer button (existing world list).
 
-- Implemented by [`DevQuickWorldHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevQuickWorldHandler.java) using NeoForge's `ScreenEvent.Init.Post` (button install) + `ScreenEvent.Render.Pre` (per-frame visibility flip from `Screen.hasShiftDown()`).
+- Implemented by [`DevQuickWorldHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevQuickWorldHandler.java) using NeoForge's `ScreenEvent.Init.Post` (button install — *New World* is wired in `visible=true` and the vanilla *Singleplayer* button is set to `visible=false` at install time) + `ScreenEvent.Render.Pre` (per-frame visibility flip from `Screen.hasShiftDown()`).
 - Branch-gated identically to the [Version HUD overlay](#version-hud-overlay) — release jars (built with `branch=main` stamped into `dungeontrain_version.properties`) skip the handler entirely, so the title screen looks vanilla.
 - Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, and a `Function<RegistryAccess, WorldDimensions>` that resolves the `dungeontrain:dungeon_train` preset (falls back to `WorldPresets.NORMAL` if it ever fails to resolve).
-- Compatible with the existing CreateWorldScreen flow — the regular Singleplayer → Create New World path is unchanged. The shortcut is purely additive.
+- Compatible with the existing CreateWorldScreen flow — the regular Singleplayer (Shift held) → Create New World path is unchanged. The shortcut is purely additive.
 
-Use case: when a code change needs in-game verification across many quick test cycles (collision tweaks, render tuning, content edits), the shortcut cuts the test loop from ~10 clicks + typing a world name down to a single shift-click.
+Use case: when a code change needs in-game verification across many quick test cycles (collision tweaks, render tuning, content edits), the shortcut cuts the test loop from ~10 clicks + typing a world name down to a single click — and since v0.111.0, no Shift modifier needed.
 
 ## Authoring carriage templates that ship with the mod
 
