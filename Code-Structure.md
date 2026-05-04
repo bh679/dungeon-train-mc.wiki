@@ -88,15 +88,19 @@ games.brennan.dungeontrain  (204 main classes)
 │
 ├── registry/                                         (2)  ModItems · ModCreativeTabs
 │
-├── template/                                          (3)  ── unified template-identity layer (Phase 1)
+├── template/                                          (7)  ── unified template-identity + persistence layer (Phases 1–2)
 │      Template · TemplateKind · TemplateType
+│      TemplateRegistry · TemplateStore · SaveResult · Stores
 │      Sealed `Template` interface permits 7 record types — CarriageModel,
 │      ContentsModel, PartModel, TrackModel, PillarModel, AdjunctModel,
 │      TunnelModel — each carrying capability metadata (kind, type, isBuiltin,
-│      canPromote). The 6 type-discriminator enums elsewhere in the tree
-│      (CarriageType, ContentsType, CarriagePartKind, PillarSection,
-│      PillarAdjunct, TunnelVariant) implement `TemplateType`. Phase 2 will
-│      collapse per-kind dispatch in SaveCommand onto these accessors.
+│      canPromote) and persistence handles (store, registry). The 6 type-
+│      discriminator enums elsewhere in the tree (CarriageType, ContentsType,
+│      CarriagePartKind, PillarSection, PillarAdjunct, TunnelVariant) implement
+│      `TemplateType`. Phase 2 added the generic `TemplateRegistry<T>` /
+│      `TemplateStore<T>` interfaces and collapsed `SaveCommand`'s per-kind
+│      `instanceof` dispatch onto `template.store().save / .promote` —
+│      see [Feature Template Refactor](Feature-Template-Refactor.md).
 │
 ├── ship/                                             (9)  ── VS2 → Sable port abstraction
 │   │  ManagedShip · Shipyard · Shipyards · KinematicDriver
@@ -130,7 +134,7 @@ games.brennan.dungeontrain  (204 main classes)
 | --------------------------------------------------- | --------------------------------- | ------: |
 | **Client / UI** (HUDs, screens, menus)              | `client/*`                        |      57 |
 | **Editor** (variants, templates, content)           | `editor/`                         |      44 |
-| **Template identity** (unified hierarchy, Phase 1)  | `template/`                       |       3 |
+| **Template identity + persistence** (Phases 1–2)    | `template/`                       |       7 |
 | **Networking** (packets)                            | `net/`                            |      20 |
 | **Train logic** (carriages, assembly)               | `train/`                          |      20 |
 | **Track generation**                                | `track/*`                         |      11 |
