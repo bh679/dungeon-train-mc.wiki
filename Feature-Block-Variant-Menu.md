@@ -8,6 +8,7 @@
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #86](https://github.com/bh679/dungeon-train-mc/pull/86) — menu no longer re-anchors on every click. The face and up-axis are frozen at open time and reused for every re-sync; only a fresh **Z**-tap re-anchors. Fixes the panel jumping to a wrapping side face when buttons hung past the block edge, and the panel rotating to track player heading on top/bottom faces.
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #89](https://github.com/bh679/dungeon-train-mc/pull/89) — per-entry **rotation** with editor preview. Each variant row gains an inline mode pill (L/R/O) and a direction cell; rotation applies at carriage spawn time. The editor world block animates 1 Hz to preview the chosen rotation. See [§ Per-entry rotation](#per-entry-rotation).
 **[v0.104.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.104.0)** — [PR #142](https://github.com/bh679/dungeon-train-mc/pull/142) — every variant row now shows an inventory-style block icon next to its name, so visually similar names (`oak_log` vs `stripped_oak_log`) are disambiguated at a glance. See [§ Block icons next to row names](#block-icons-next-to-row-names).
+**[v0.106.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.106.0)** — [PR #146](https://github.com/bh679/dungeon-train-mc/pull/146) — newly added variants now default to **LOCK at the most recent predecessor's direction** instead of RANDOM, so adding more directional blocks to a cell defaults to matching the existing facing. See [§ Default rotation on Add](#default-rotation-on-add).
 
 **[v0.66.3](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.3)** — [PR #88](https://github.com/bh679/dungeon-train-mc/pull/88) — every menu edit now auto-promotes the sidecar to source in dev mode. Previously `BlockVariantPlot.save()` (called on every `Add`/`Remove`/`Clear`/`BumpWeight`/`CycleLockId` in any of the four plot types) only wrote to `run/config/dungeontrain/.../<id>.variants.json` — gitignored and per-worktree. Authored variants for `vase`, `books`, `enchant`, `2ndlevel`, `barrel`, walls/{`cracked`, `slotwindow`, `smallwindows`}, and roof/`windowed` were silently lost when their authoring worktree was deleted; PR #88 recovers all 9 sidecars and wires `EditorDevMode`-gated source-tree write-through into all 4 plot impls (`CarriagePlot` / `ContentsPlot` / `PartPlot` / `TrackPlot`). Same defect-class as [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75) for part-assignments and [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) for weights — both already auto-promoted; only block-variants were missing.
 
@@ -148,6 +149,24 @@ Both cells are **hidden** for variants whose `BlockState` has no rotation proper
 | **O** (Options) | Count `n/6`. Click opens a 3×2 floating popup with toggleable direction buttons. | Picks a random direction at spawn from the author-selected subset. |
 
 The 6 short-names map to vanilla `Direction`: `XU = EAST`, `XD = WEST`, `YU = UP`, `YD = DOWN`, `ZU = SOUTH`, `ZD = NORTH`.
+
+### Default rotation on Add
+
+Since **v0.106.0**, a freshly added variant no longer defaults to RANDOM. The Add path picks the LOCK direction by walking the cell's predecessor list backwards and taking the first entry whose `BlockState` carries a directional property — and the captured BlockState's facing is rotated to match, so the menu display, JSON serialisation, and the duplicate-variant guard all stay consistent. Authors can still cycle the row's mode pill to **R** / **O** after the fact.
+
+| Cell state when Add runs | Held block | Resulting entry |
+|---|---|---|
+| `[furnace facing east]` | furnace | LOCK east, state `furnace[facing=east]` — duplicate guard rejects |
+| `[furnace facing east]` | campfire | LOCK east, state `campfire[facing=east]` |
+| `[furnace facing east]` | oak log | LOCK east, state `oak_log[axis=x]` |
+| `[dirt, log axis=Y]` | campfire | UP invalid for HORIZONTAL_FACING → continues searching → dirt has no direction → end of list → LOCK at campfire's own default (NORTH) |
+| `[dirt]` only | furnace | dirt has no direction → end of list → LOCK at furnace's own default |
+
+Implemented as `RotationApplier.orientToPredecessors(BlockState, List<VariantState>)` returning `OrientedState(state, rotation)`. Called from both the world-space menu's `BlockVariantMenuController.applyEdit` ADD case (after the base seed is added so the loop sees it as the first predecessor on empty cells) and the older shift-click flow's `VariantBlockInteractions.buildUpdatedList` (after the predecessor list is finalised).
+
+The fallback when no predecessor offers a usable direction is `RotationApplier.lockToCurrent(newState)` — the new block is locked to whatever facing its `BlockState` already carries. Blocks with no rotation property at all keep `VariantRotation.NONE` (the menu hides the rotation cells anyway via `canRotate`).
+
+**Backwards compatible.** Old JSON / clipboard entries with omitted `rotation` still load as NONE; only entries written after this change carry an explicit LOCK. Authors who want the previous "always randomize" behavior can click the row's mode pill to cycle to **R**.
 
 ### Property probe order
 
