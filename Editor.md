@@ -94,7 +94,7 @@ Same `X` hotkey; the menu detects the plot via the server's `EditorStatusPacket`
 | Entry | What it does | Equivalent slash command |
 |---|---|---|
 | **DevMode `[ON/OFF]`** | Toggle. Green when on. When on, every save also writes through to the source tree (dev env only). | `/dt editor devmode on\|off` |
-| **Enter ▸** | Drills into a [category picker](#categories) — Tracks / Carriages / Contents / Architecture. | `/dt editor <category>` |
+| **Enter ▸** | Drills into a [category picker](#categories) — Tracks / Carriages / Contents / Architecture. The row matching your current category is **highlighted** (soft amber) and drills into a Templates list — pick any template to teleport directly to its plot. The active template in that list is also highlighted. Other rows keep the one-click category switch. _(v0.109.0 — see [Feature-Command-Menu § v0.109.0](Feature-Command-Menu#enter-template-list-v01090).)_ | `/dt editor <category>` (cross-category) / `/dt editor enter <variant>` (per-template) |
 | **Save ‖ All** *(80/20 split)* | Left: save the plot you're in. Right: save every plot in the current category, skipping empty ones. | `/dt save` / `/dt save all` |
 | **Reset ‖ Clear** *(50/50, carriages/contents/parts only)* | Reset re-stamps from the saved template (discards unsaved edits). Clear wipes interior blocks to air, keeps the template + cage. Both prompt for confirmation. | `/dt reset` / `/dt editor clear` |
 | **New ‖ Remove** *(50/50)* | New drills into a [source picker](#new-source-picker) (Blank / Current / Standard) then a typing field. Remove deletes the on-disk template, unregisters the model, wipes the plot, and teleports you to a default. | `/dt editor new <name> [source]` / `/dt editor reset <name>` |
