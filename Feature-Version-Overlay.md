@@ -1,5 +1,6 @@
 # Version + branch overlay
 
+**[v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)** — [PR #147](https://github.com/bh679/dungeon-train-mc/pull/147) — the in-game HUD now scales with the new [HUD slider](Feature-Command-Menu#options-submenu-v01070) (`X → Options → HUD`); ships at `0.4` by default. The title-screen overlay is unaffected — it draws before the client config loads, so it stays at vanilla size for legibility.
 **[v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0)** — [PR #11](https://github.com/bh679/dungeon-train-mc/pull/11) — in-game HUD overlay (top-left)
 **[v0.8.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.8.0)** — [PR #12](https://github.com/bh679/dungeon-train-mc/pull/12) — mirrored onto the main menu (`TitleScreen`)
 **[v0.34.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.34.0)** — [PR #44](https://github.com/bh679/dungeon-train-mc/pull/44) — in-game HUD now suffixes the closest-train carriage index

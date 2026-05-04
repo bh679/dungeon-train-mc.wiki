@@ -1,6 +1,9 @@
 # Feature: In-World Command Menu
 
-**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.103.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.103.0)
+**Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)
+
+<a id="options-submenu-v01070"></a>
+**[v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0)** — [PR #147](https://github.com/bh679/dungeon-train-mc/pull/147) — adds an [`Options ▸` sub-menu](#options-submenu-v01070) on the main menu (sibling of Editor / Train ▸ / Debug ▸) with three independent display-scale steppers — **All Displays**, **Worldspace**, **HUD** — each rendered as a `[-] / Label (value) / [+]` `Triple` row. Values snap to multiples of `0.1` over `[0.2, 2.0]` and persist to a new client-scoped config at `<minecraft>/config/dungeontrain-client.toml`. **Worldspace** scales the X menu, every editor menu (block-variant, parts position, container contents), the lock-id badges, and debug labels uniformly — renderers apply `poseStack.scale(ws, ws, ws)`; raycasts divide `hitX`/`hitY` by the same factor so click targets stay aligned. **HUD** scales the [version overlay](Feature-Version-Overlay) and editor status bar via a new `HudText` helper that wraps `GuiGraphics.drawString` with a `PoseStack` scale plus matching width / line-height accessors for backdrop math. **All Displays** is a master multiplier applied on top: effective scale = `channel × allScale`, so adjusting HUD never moves the All slider. New defaults — All `1.0`, Worldspace `0.7`, HUD `0.4` — ship a more compact UI out of the box; existing users can step up via the menu. Introduces a new `CommandMenuEntry.ClientAction(label, Runnable)` primitive so menu rows can mutate pure-client state without round-tripping through a slash command.
 
 <a id="chatlogs-submenu-v01030"></a>
 **[v0.103.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.103.0)** — [PR #141](https://github.com/bh679/dungeon-train-mc/pull/141) — adds a [`Chat Logs ▸` sub-menu](#chat-logs-submenu-v01030) under the [`Debug ▸` drill-in](#debug-submenu), mirroring the [Wireframes pattern](#wireframes-submenu-v0900): two per-category toggles (`Train Spawn`, `Collision`) plus an `All On / All Off` master. All chat-debug flags **default off** — the previously-always-on `[DungeonTrain] Carriage collision: new pIdx=… overlapping pIdx=… — redstone marker placed on roof` broadcast is now silenced unless `chatCollision` is opted in. The auto-spawn confirmation chat (`[DungeonTrain] Spawned group anchorPIdx=N`) is decoupled from the `nextSpawn` wireframe flag and now gated on `chatTrainSpawn` instead — wireframes control visuals, chat-logs control chat. Manual spawn still confirms in chat (deliberate user action). Brigadier: `/dt debug chatlogs <train-spawn|collision|all> on|off`.
@@ -62,6 +65,7 @@ Shown when you open the menu **outside** any editor plot.
 |---|---|
 | **Editor** | Runs `/dt editor` — drops you into the Carriages category editor, loading all carriage variant plots. |
 | **Train ▸** | Opens the Train submenu (see below). |
+| **Options ▸** (v0.107.0) | Opens the [Options submenu](#options-submenu-v01070) — three display-scale steppers (`All Displays`, `Worldspace`, `HUD`). |
 | **Debug ▸** (v0.90.0) | Opens the [Debug submenu](#debug-submenu) — `Wireframes ▸`, `Manual Spawn (J)` toggle, `Debug Scan`. Was a flat `Debug Scan` row before v0.90.0. |
 
 ### Train submenu
@@ -96,6 +100,57 @@ Range is `[1, 50]` per `DungeonTrainConfig.MIN_CARRIAGES` / `MAX_CARRIAGES`. Pic
 3. `TrainWindowManager` reads the new count next tick — extra carriages stream in at the front, surplus carriages get erased from behind, around each player.
 
 The same `[1, 50]` validation also gates `/dt carriages <count>` directly. See [Train § Usage](Feature-Train#usage) for the raw command form.
+
+### Options submenu (v0.107.0)
+
+**Since:** [v0.107.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.107.0) — [PR #147](https://github.com/bh679/dungeon-train-mc/pull/147)
+
+Drilled into from the main menu's `Options ▸` row. Three independent display-scale steppers, each rendered as a `[-] / Label (value) / [+]` [`Triple`](#stay-and-triple-primitives-v0450) row — the side cells use a new [`ClientAction`](#clientaction-primitive-v01070) entry type that runs a Java `Runnable` directly instead of dispatching a slash command, so adjusting a slider doesn't round-trip through the server.
+
+| Entry | Effective scale | Default |
+|---|---|---|
+| **`[-] All Displays (X.X) [+]`** | Master multiplier, applied on top of both channels. Pressing `±` only mutates `allScale` — neither the Worldspace nor the HUD slider follows. | `1.0` |
+| **`[-] Worldspace (X.X) [+]`** | `worldspaceChannel × allScale` — applied to the X menu, every editor menu (block-variant, parts position, container contents), the lock-id badges, and debug worldspace labels. | `0.7` |
+| **`[-] HUD (X.X) [+]`** | `hudChannel × allScale` — applied to the [version overlay](Feature-Version-Overlay) and editor status bar. | `0.4` |
+| **< Back** | Pops to the main menu. | — |
+
+Range is `[0.2, 2.0]` and values snap to the nearest `0.1` on every read and write — no `0.55` drift from float math, no half-step values lurking from a stale config file. Persists to `<minecraft>/config/dungeontrain-client.toml` (`ModConfig.Type.CLIENT`, distinct from the per-world server config) under three fields:
+
+```toml
+[display]
+  allScale = 1.0
+  worldspaceChannel = 0.7
+  hudChannel = 0.4
+```
+
+#### Worldspace path
+
+Every worldspace renderer in the mod applies a uniform `poseStack.scale(ws, ws, ws)` after rotating into panel space, where `ws = ClientDisplayConfig.getWorldspaceScale()`. Each renderer's matching raycast divides `hitX`/`hitY` by the same factor so click targets remain accurate at any scale:
+
+| Renderer | Raycast | Notes |
+|---|---|---|
+| [`CommandMenuRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuRenderer.java) | [`CommandMenuRaycast`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuRaycast.java) | The X menu itself — adjusts live as you click `±`. |
+| [`BlockVariantMenuRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuRenderer.java) | [`BlockVariantMenuRaycast`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantMenuRaycast.java) | The [Block Variant Menu](Feature-Block-Variant-Menu). |
+| [`PartPositionMenuRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/parts/PartPositionMenuRenderer.java) | [`PartPositionMenuRaycast`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/parts/PartPositionMenuRaycast.java) | The carriage parts editor menu. |
+| [`ContainerContentsMenuRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenuRenderer.java) | [`ContainerContentsMenuRaycast`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/containercontents/ContainerContentsMenuRaycast.java) | The [Container Contents Menu](Feature-Container-Contents-Menu). |
+| [`BlockVariantLockIdRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/blockvariant/BlockVariantLockIdRenderer.java) | — | Floating lock-id badges; visual only, no hit-testing. |
+| [`CarriageGroupGapDebugRenderer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/CarriageGroupGapDebugRenderer.java) | — | Multiplies its baked `TEXT_SCALE = 0.15f` by `ws`. |
+
+#### HUD path
+
+The two HUD overlays — [`VersionHudOverlay`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/VersionHudOverlay.java) and [`EditorStatusHudOverlay`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorStatusHudOverlay.java) — route every `drawString`, `font.width`, and `font.lineHeight` reference through a new [`HudText`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/HudText.java) helper. The helper wraps `pose().pushPose() / scale(s, s, 1.0f) / drawString(font, label, x/s, y/s, …) / popPose()` so the visual on-screen position equals the caller's `(x, y)` despite the scale, and exposes `scaledWidth(font, label)` / `scaledLineHeight(font)` so backdrop rectangles and `[DEV]` badge offsets shrink consistently with the smaller text.
+
+#### ClientAction primitive (v0.107.0)
+
+Adds a third row-action primitive to [`CommandMenuEntry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuEntry.java) alongside [`Run`](#stay-and-triple-primitives-v0450) and [`Stay`](#stay-and-triple-primitives-v0450):
+
+| Primitive | Closes menu? | Dispatches | Use case |
+|---|---|---|---|
+| `Run(label, command)` | yes | slash command | one-shot server actions |
+| `Stay(label, command)` | no | slash command | nudge buttons that mutate server state |
+| **`ClientAction(label, action)`** | no | Java `Runnable` | nudge buttons that mutate **client-only** state (e.g. display preferences) — no slash-command round-trip |
+
+The Options menu's six `±` cells and three middle labels are all `ClientAction` entries. Dispatch lives in [`CommandMenuState.dispatchEntry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CommandMenuState.java) — same shape as the `Stay` branch, but invokes the runnable instead of `CommandRunner.run`.
 
 ### Debug submenu
 
