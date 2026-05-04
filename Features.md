@@ -120,6 +120,14 @@ Two named prefab libraries authors curate by hand and browse via two new **left-
 
 → [Read more](Feature-Prefab-Library)
 
+## [Editor floating panels + template-type menus + on-top teleport](Feature-Editor-Floating-Panels)
+
+**Since:** [v0.115.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.115.0) ([PR #156](https://github.com/bh679/dungeon-train-mc/pull/156))
+
+Three new in-world UI families that float above editor templates plus a landing-on-top default teleport. Per-plot label panels (name + `×N` weight + `[-]`/`[+]` arrows + Save/Reset/Clear + Contents + Enter buttons) hover above each cage with a green frame for the player's current plot. Template-type menus at the start of every variant row list every variant — name click teleports, weight cell click bumps `+1` (shift `-1`), header click jumps to the first variant; the active row is tinted green. When the player is in a plot, a companion duplicate of the type menu floats next to the per-plot panel sharing its billboard frame. Every editor `enter()` (slash commands + every panel/menu name click) now lands the player **on top** of the cage instead of inside; the per-plot panel's new `[Enter]` button explicitly teleports to the floor. Both panel families scale via the Options menu's worldspace slider. Three new packets, `PROTOCOL_VERSION` 16 → 19.
+
+→ [Read more](Feature-Editor-Floating-Panels)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.112.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.112.0) ([PR #153](https://github.com/bh679/dungeon-train-mc/pull/153))
