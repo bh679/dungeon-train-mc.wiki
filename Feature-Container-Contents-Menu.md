@@ -146,6 +146,74 @@ Click "max" 5 more times                 # → 5/27 (max 5 of the 27 slots)
                                          # entry, count 1..N per slot
 ```
 
+## Linking a container to a loot prefab
+
+**Since:** [v0.121.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.121.0) — [PR #163](https://github.com/bh679/dungeon-train-mc/pull/163)
+
+Containers in editor plots can be **linked** to a [loot prefab](Feature-Prefab-Library). A linked container doesn't store its own pool data — it reads through to the prefab on every menu open, every spawn-time roll. Edits made via any linked container's menu propagate to every other linked container instantly.
+
+### How a link is created
+
+| Trigger | Result |
+|---|---|
+| Click **Save** in the C-menu on an unlinked container, name it `foo` | Container is now linked to `foo`. Action-bar: `Saved loot 'foo' (linked)`. |
+| Right-click a `foo` loot-prefab item from the [creative tab](Feature-Prefab-Library) **inside an editor plot** | The placed container is linked to `foo`. Action-bar gains the `(linked)` suffix. |
+| Right-click the same prefab item **outside** an editor plot | No link — gameplay placement is unchanged. The chest still rolls items from the prefab once at placement, but template edits will not propagate to it. |
+
+### Linked-state UI
+
+When the targeted container is linked, the C-menu draws a sub-row beneath the header:
+
+```
+Linked: foo  X
+```
+
+- The text is informational. Hovering highlights the row.
+- The right-side **X** cell unlinks. On unlink, the resolved pool is snapshotted to the local store first so the menu keeps showing the same entries.
+- The toolbar shifts down to make room.
+
+### Save and edit on a linked container
+
+- **Save** click: skips [`PrefabNameScreen`](Feature-Prefab-Library#save-flow). Action-bar: `Linked to 'foo' — edits save automatically`.
+- **Add / Remove / Clear / count / weight / fill min / fill max**: every edit is written straight to the [`LootPrefabStore`](Feature-Prefab-Library#storage) JSON for the linked prefab, then propagated.
+
+### Propagation to other linked containers
+
+Whenever a template is saved (via the C-menu Save, or via any edit on a linked container), [`ContainerContentsLinkPropagator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ContainerContentsLinkPropagator.java) scans every plot's link map and re-rolls the in-world `BlockEntity` at every linked position. A unique `nanoTime` salt is used for each propagation event so the deterministic roller produces visibly different items rather than re-deriving the placement-time roll.
+
+Editor-only by construction: links only exist for containers placed/saved inside an editor plot, so the propagator never touches gameplay-placed containers.
+
+### Storage (schema v2)
+
+Per position is **AUTHORED** XOR **LINKED** — the two states are mutually exclusive:
+
+```json
+{
+  "schemaVersion": 2,
+  "pools": {
+    "1,0,2": {
+      "fillMin": 1,
+      "fillMax": 5,
+      "entries": [
+        { "id": "minecraft:diamond", "count": 3, "weight": 1 }
+      ]
+    }
+  },
+  "links": {
+    "0,1,0": "common_loot"
+  }
+}
+```
+
+`pools` and `links` never key the same position. Setting a link drops the local pool; unlinking snapshots the resolved pool back to local. The `links` block is omitted from disk when empty. v1 files (no `links` block) load with no links. Legacy v2 files written before this PR with both `pools` and `links` for the same position silently let the link win on read.
+
+### Networking (additive)
+
+| Packet | Direction | Change |
+|---|---|---|
+| `ContainerContentsSyncPacket` | S2C | Append optional `linkedPrefabId` (boolean + UTF when present). |
+| `ContainerContentsEditPacket` | C2S | New `Op.UNLINK` op (no payload — just clears the link at `localPos`). |
+
 ## Vases (decorated_pot) — virtual single-slot container
 
 **Since:** [v0.78.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.1) — [PR #113](https://github.com/bh679/dungeon-train-mc/pull/113)

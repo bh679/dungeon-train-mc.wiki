@@ -84,6 +84,14 @@ Action-bar feedback on save:
 - Not in a plot → `Not in an editor plot` (yellow)
 - Not OP → `Save requires OP` (red)
 
+## Containers stay linked to the loot prefab they were saved as
+
+**Since:** [v0.121.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.121.0) — [PR #163](https://github.com/bh679/dungeon-train-mc/pull/163)
+
+Saving a container's pool as a loot prefab also **links** the source container to the new prefab. Subsequent C-menu Save clicks on that container skip [`PrefabNameScreen`](#save-flow) and write straight to the same template — no risk of accidentally forking by mistyping. Containers placed via the loot prefab's creative-tab item (inside an editor plot) are auto-linked too, and edits made through any linked container's menu propagate to every other linked container in real time.
+
+See [Container Contents Menu → Linking a container to a loot prefab](Feature-Container-Contents-Menu#linking-a-container-to-a-loot-prefab) for the linked-state UI, propagation behaviour, and storage schema.
+
 ## Loot prefabs capture the source container block
 
 When you save a loot prefab via the C-key menu, the server also reads the world block at the cell's position and records its block id alongside the pool. So a loot prefab saved on a `minecraft:barrel` cell appears in the tab as a barrel; saved on a chest, appears as a chest; on a dispenser, as a dispenser. Right-clicking the prefab places that exact block.
