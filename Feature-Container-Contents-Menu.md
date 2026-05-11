@@ -79,9 +79,9 @@ Container pools are wired into the carriage placement pipeline at three callsite
 
 ## Sidecar storage
 
-Per-plot JSON sidecar at `config/dungeontrain/containers/<plotKey>.contents.json` (the `:` in the plot key is replaced with `_` for filename safety on Windows). Two-tier load:
+Per-plot JSON sidecar at `config/dungeontrain/user/containers/<plotKey>.contents.json` (the `:` in the plot key is replaced with `_` for filename safety on Windows). Two-tier load:
 
-1. `config/dungeontrain/containers/<plotKey>.contents.json` (per-world authored)
+1. `config/dungeontrain/user/containers/<plotKey>.contents.json` (per-install authored)
 2. `/data/dungeontrain/containers/<plotKey>.contents.json` (bundled resource — ships authored pools with the mod)
 
 Schema:

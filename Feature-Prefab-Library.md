@@ -102,8 +102,8 @@ The schema bumps to v2 for this — files written by older code without a `block
 
 | Library | Files | Schema |
 |---|---|---|
-| Block-variant prefabs | `config/dungeontrain/prefabs/block_variants/<id>.json` | v1 — `{schemaVersion, states: [...]}`, where `states` is the same per-element shape (state, optional nbt, optional weight, optional rotation) as `CarriageVariantBlocks` cell sidecars |
-| Loot prefabs | `config/dungeontrain/prefabs/loot/<id>.json` | v2 — `{schemaVersion, block: "minecraft:chest", fillMin, fillMax, entries: [{id, count, weight}, ...]}` |
+| Block-variant prefabs | `config/dungeontrain/user/prefabs/block_variants/<id>.json` | v1 — `{schemaVersion, states: [...]}`, where `states` is the same per-element shape (state, optional nbt, optional weight, optional rotation) as `CarriageVariantBlocks` cell sidecars |
+| Loot prefabs | `config/dungeontrain/user/prefabs/loot/<id>.json` | v2 — `{schemaVersion, block: "minecraft:chest", fillMin, fillMax, entries: [{id, count, weight}, ...]}` |
 
 JSON is human-readable so you can hand-edit, copy between worlds, or commit to source control. Files dropped into the directory by hand are picked up on the next server start (or a reconnect after a save).
 
@@ -210,7 +210,7 @@ Right-click                             # places a barrel containing rolled diam
 
 ## Known limitations
 
-- **No rename / delete UI in the tab.** Manage prefabs by editing or deleting the `.json` files in `config/dungeontrain/prefabs/` and reconnecting. A `/dt prefab delete <id>` command is a follow-up.
+- **No rename / delete UI in the tab.** Manage prefabs by editing or deleting the `.json` files in `config/dungeontrain/user/prefabs/` and reconnecting. A `/dt prefab delete <id>` command is a follow-up.
 - **No mid-session hot reload.** A reload from `.json` requires a server restart; clients see new entries on next reconnect (sync packet only fires on `PlayerLoggedInEvent` and after a Save).
 - **No filtering or search inside the tabs.** Vanilla's creative search bar still searches across all tabs by item name, but won't filter by prefab id.
 - **Loot prefab doesn't preserve item NBT.** The pool stores `(itemId, count, weight)` only — the same shape as the C-key menu writes. Enchantments / damage / custom NBT are not captured.
