@@ -581,6 +581,8 @@ The menu drills into a single server command that does the actual erase. It can 
 
 Detection mirrors `/dt save` priority: parts plot first (via `CarriagePartEditor.plotContaining`), then contents (via `CarriageContentsEditor.plotContaining`), then carriage (via `CarriageEditor.plotContaining`). Outside any plot, the command fails with `editor clear: stand inside a carriage / contents / parts plot first.`
 
+**Block-variants are also cleared (v0.136.0).** After `eraseAt`, the matching block-variants sidecar is wiped via `*VariantBlocks.clearAll()` so a plot wipe doesn't leave orphaned variant metadata pointing at now-air cells. Parts and contents persist the empty sidecar immediately (matching `/dt editor variant clear` for those plot kinds); carriage variants clear in memory only and are written together with the NBT on `/dt editor save`. The success message reports the cleared count, e.g. `Editor: cleared all blocks in 'carriage_a' (and 7 variant entries). Run '/dungeontrain editor save' to persist.`
+
 ### Files (v0.42.0)
 
 - [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `clear` literal registered as a sibling of `reset` / `new`; new `runClear(CommandSourceStack)` method dispatches to the matching template's `eraseAt` based on which plot the player is standing in.
