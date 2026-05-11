@@ -9,6 +9,7 @@
 **[v0.92.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.92.0)** — [PR #129](https://github.com/bh679/dungeon-train-mc/pull/129) — [per-carriage Contents allow-list](#per-carriage-allow-list-v0920). New **Contents** drilldown in the X-menu (carriage templates only) lists every registered content with a per-row red/green Toggle — `OFF` excludes that content from this carriage's spawn pool. Stored as a `<variant-id>.contents-allow.json` sidecar next to the carriage NBT (mirrors the `<id>.parts.json` pattern). Spawn-time pick filters the pool through the allow-list; safety-net falls back to `DEFAULT` if the author excludes everything. Contents added to the registry later are automatically allowed for every existing carriage (sidecar stores only excluded ids — empty/absent file = all allowed). Protocol bumped 13 → 14.
 **[v0.95.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.95.0)** — [PR #132](https://github.com/bh679/dungeon-train-mc/pull/132) — three new bundled author-contents — `cows`, `pigs`, `sheep` — and the first bundled allow-list sidecars to go with them: the new [`pen` carriage](Feature-Train#carriage-types) only spawns farm interiors (excludes the 12 loot-style contents); `standard` and `windowed` exclude `cows`/`pigs`/`sheep` so the farm interiors don't bleed into the workshop carriages. The shipped `<id>.contents-allow.json` files are the bundled-tier override of the [allow-list loader](#per-carriage-allow-list-v0920) — players authoring their own carriages get them via the in-game X-menu Contents drilldown, players using the built-ins get the curated mix without authoring.
 **[v0.97.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.97.0)** — [PR #136](https://github.com/bh679/dungeon-train-mc/pull/136) — three more bundled author-contents — `library`, `seating`, `shop` — and **dev-mode write-through for the [allow-list](#per-carriage-allow-list-v0920) sidecar**. The X-menu Contents toggle previously only wrote to `config/dungeontrain/templates/<id>.contents-allow.json`; the source-tree mirror that already wrapped `<id>.parts.json` saves was missing for allow-list saves, so authored bundled-tier exclusions never made it into the repo without a manual copy. PR #136 adds the same `trySaveToSource` pattern to [`CarriageVariantContentsAllowStore`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantContentsAllowStore.java) so toggles in `./gradlew runClient` now ship in the next build alongside parts and weights edits. Also tunes the `standard` carriage's bundled allow-list — excludes `chest`, `ender`, `library` (theme-fit with the workshop look). Wall-part side: a new `window2` wall joins the `windowed` carriage's pool (weight 1, `sideMode either`, alongside `slotwindow` and `smallwindows`).
+**[v0.132.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.132.0)** — [PR #172](https://github.com/bh679/dungeon-train-mc/pull/172) — [contents groups & sub-variants](#contents-groups--sub-variants-v01320). A contents id can now be a **group parent** with weighted **sub-variant** members. At spawn time the parent's pick resolves to one of `[parent self, ...members]` by weight, so the parent's own `.nbt` is always the "default" sub-variant in rotation. Editor adds a new **Sub-Variants** companion menu next to the per-plot label (mirrors the existing type-row companion) with a `+ New` button that prompts for a name and atomically creates the child, joins it to the group, and teleports the player to its plot. Plots laid out as 2D — parents in the +X row at `z = PLOT_Z`, sub-variants in a +Z column from their parent (2 air blocks between cages). [Allow-list](#per-carriage-allow-list-v0920) operates at parent level only; sub-variants follow their parent's allowance. Bundles `cows` as the first group, with `chickens` as its first sub-variant (`pigs`/`sheep` were removed in the same change as standalone contents).
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -180,6 +181,111 @@ The Toggle rows can't read the sidecar directly client-side (that file lives in 
 - [`CarriageContentsAllowList.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsAllowList.java) — immutable record; `withAllowed`, `withExcluded`, `toggle`, JSON codec
 - [`CarriageVariantContentsAllowStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantContentsAllowStore.java) — three-tier sidecar load/save (config → bundled → empty), per-id cache (mirrors `CarriageVariantPartsStore`)
 - [`CarriageContentsAllowScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CarriageContentsAllowScreen.java) — X-menu DrillIn screen; one Toggle row per content + Back row
+
+## Contents groups & sub-variants (v0.132.0)
+
+Mental model: a contents id (e.g. `cows`) can be a **group parent** with weighted **sub-variant** members (e.g. `chickens`). At spawn time the parent's pick resolves to one of `[parent self, ...members]` by weight — so the parent's own `.nbt` is always the "default" sub-variant alongside any siblings authored under it.
+
+Authors who never set up a group keep the existing flat behaviour: every contents is a leaf with its own `.nbt` and is picked directly. The feature is purely additive — adding a sub-variant to a parent doesn't break or hide the parent's own interior; it just becomes one of N options.
+
+### Authoring
+
+Two entry points — pick whichever fits your workflow:
+
+**In-world (per-plot menu).** Enter a contents plot for the parent (e.g. `/dt editor contents enter cows`). A new **Sub-Variants** companion menu floats next to the per-plot label panel, listing `<parent> (default)` plus any existing members. Click the bottom `+ New` row → keyboard prompt asks for a name → child is created blank, joined to the group, and the player auto-teleports to its plot one row +Z from the parent.
+
+**Chat commands.**
+
+```
+/dungeontrain editor contents group new <parent> <name>        # atomic create + add + teleport
+/dungeontrain editor contents group add <parent> <child> [w]   # add an existing contents to the group (default weight = 1)
+/dungeontrain editor contents group remove <parent> <child>    # remove a member; deletes the group file if empty
+/dungeontrain editor contents group list <parent>              # print members + weights
+/dungeontrain editor contents group clear <parent>             # drop the whole group; parent reverts to a leaf
+```
+
+Validation at write time rejects:
+
+- Built-in parents (the `default` built-in has hardcoded fallback that conflicts with no-`.nbt` semantics)
+- Self-membership (`group add cows cows` → rejected)
+- Nested groups (a child can't itself be a group parent)
+- Cycles (a parent that's already a member of another group can't host its own group)
+
+### 2D plot layout
+
+The contents editor row is now 2D:
+
+| Axis | Used for | Step |
+|---|---|---|
+| +X | Top-level (parent / leaf) variants | `dims.length() + EditorLayout.GAP` (3 air blocks) |
+| +Z (from parent) | Sub-variants of that parent | `dims.width() + EditorLayout.SUB_VARIANT_GAP` (2 air blocks) |
+
+So a parent at `(x, 250, 80)` has its first sub-variant at `(x, 250, 80 + width + 4)`, the second at `(x, 250, 80 + 2*(width + 4))`, and so on. Top-level variants in the +X row do NOT shift when a sibling parent gains a sub-variant — children are excluded from the top-level row indexing.
+
+`EditorLayout.CONTENTS_VIEW_MAX_Z` reserves space for up to `MAX_SUB_VARIANTS_PER_PARENT = 8` rows per group, so the TRACKS view (at `TRACKS_FIRST_Z`) doesn't collide with sub-variant columns at typical group sizes. Soft cap — the 9th+ sub-variant just visually overflows into the TRACKS region; no command-side enforcement.
+
+### Resolution semantic
+
+At spawn time, the registry first does a top-level weighted pick (per `weights.json`, filtered by the variant allow-list) over **parents and leaves only** — group members are excluded from the top-level pool. If the picked id has a `<id>.group.json` sidecar, the registry then runs a second weighted draw over `[synthetic-self(weight=SELF_WEIGHT=1), ...members]` and returns the chosen entry.
+
+```java
+// CarriageContentsRegistry.resolveGroup (v0.132.0+)
+List<PoolEntry> pool = new ArrayList<>(group.members().size() + 1);
+pool.add(new PoolEntry(SELF_TOKEN, SELF_WEIGHT));        // parent's own .nbt
+for (var m : group.members()) {
+    pool.add(new PoolEntry(m.id(), m.weight()));          // explicit members
+}
+// weighted scan over pool using a child RNG derived from parentRng.nextLong()
+```
+
+The child RNG is derived from the parent's RNG via `new Random(parentRng.nextLong())` so the two streams are independent — adding members shifts the group's internal distribution without leaking back into the top-level pick.
+
+### Allow-list interaction (parent-level only)
+
+The [per-carriage allow-list](#per-carriage-allow-list-v0920) operates at **parent level only**. Once a parent passes the allow-list and is picked, its full sub-variant pool runs unfiltered — including all explicit members regardless of whether they're listed individually in the allow-list.
+
+UI surface:
+
+- The X-menu **Contents** drilldown lists only parents (and leaves with no group). Sub-variants don't get a toggle row — they follow their parent's allowance.
+- The `/dt editor carriage-contents <variant> <contents> on|off` tab-completion suggests parents only. If the player manually types a sub-variant id, the command rejects with `'<id>' is a sub-variant of '<parent>' — toggle the parent in the allow-list instead`.
+
+### Group sidecar JSON
+
+Lives next to the contents NBT:
+
+| Tier | Path |
+|---|---|
+| Per-install override | `config/dungeontrain/<user|imports>/contents/<parent-id>.group.json` |
+| Bundled with the mod | `data/dungeontrain/contents/<parent-id>.group.json` (in jar / source tree) |
+
+```jsonc
+// data/dungeontrain/contents/cows.group.json
+{
+  "schemaVersion": 1,
+  "variants": [
+    { "id": "chickens", "weight": 1 }
+  ]
+}
+```
+
+Field naming reflects the user's mental model: a group's members are themselves variants of contents, so the array key is `variants` (not `subVariants`). Weights clamp to `[0, 100]` (same range as global weights). Empty / missing list → the parent is effectively a leaf; the synthetic-self path still runs but with no other candidates.
+
+The store is three-tier (config → bundled → empty), mirroring the allow-list. Dev-mode `runClient` mirrors saves to the source tree, so authoring a group via `+ New` ships in the next build.
+
+### Bundled demo — `cows` + `chickens`
+
+PR #172 also ships the first bundled group: `cows` is now a group parent with `chickens` as its first sub-variant. The legacy `pigs.nbt` and `sheep.nbt` standalone contents were removed in the same change — they were redundant once cows could host an arbitrary list of farm-animal interiors, and the user can re-author them as sub-variants if they want. `customs.json` was updated to add `chickens` and remove `pigs`/`sheep`.
+
+### Files
+
+- [`CarriageContentsGroup.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsGroup.java) — immutable record with weighted `Member` entries, JSON codec, dedupe semantics (first occurrence wins position, last wins value)
+- [`CarriageContentsGroupStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsGroupStore.java) — three-tier sidecar store + reverse parent lookup (`findParentOf`) + child-id index (`allChildIds`) + dev-mode source mirror
+- [`CarriageContentsRegistry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsRegistry.java) — `resolveGroup` with synthetic-self injection, `.group.json` scan in both bundled + config dirs, post-reload validation pass
+- [`CarriageContentsEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsEditor.java) — 2D `plotOrigin` (top-level row in +X, sub-variants in +Z column from parent)
+- [`EditorLayout.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorLayout.java) — `SUB_VARIANT_GAP`, `MAX_SUB_VARIANTS_PER_PARENT`, expanded `CONTENTS_VIEW_MAX_Z`
+- [`VariantOverlayRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — `appendSubVariantsCompanion` builds the per-plot Sub-Variants menu
+- [`EditorTypeMenuRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/plot/EditorTypeMenuRenderer.java) / `EditorTypeMenuRaycast.java` / `EditorTypeMenuInputHandler.java` — `companionShiftX` sequencing for multiple companions + `+ New` routing into the picker
+- [`NewSourcePickerScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/NewSourcePickerScreen.java) — `Category.CONTENTS_SUB_VARIANT` mode (single-row name TypeArg dispatching `contents group new <parent> <name>`)
 
 ## Flatbed exclusion
 
