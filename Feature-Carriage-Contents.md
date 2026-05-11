@@ -10,6 +10,7 @@
 **[v0.95.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.95.0)** — [PR #132](https://github.com/bh679/dungeon-train-mc/pull/132) — three new bundled author-contents — `cows`, `pigs`, `sheep` — and the first bundled allow-list sidecars to go with them: the new [`pen` carriage](Feature-Train#carriage-types) only spawns farm interiors (excludes the 12 loot-style contents); `standard` and `windowed` exclude `cows`/`pigs`/`sheep` so the farm interiors don't bleed into the workshop carriages. The shipped `<id>.contents-allow.json` files are the bundled-tier override of the [allow-list loader](#per-carriage-allow-list-v0920) — players authoring their own carriages get them via the in-game X-menu Contents drilldown, players using the built-ins get the curated mix without authoring.
 **[v0.97.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.97.0)** — [PR #136](https://github.com/bh679/dungeon-train-mc/pull/136) — three more bundled author-contents — `library`, `seating`, `shop` — and **dev-mode write-through for the [allow-list](#per-carriage-allow-list-v0920) sidecar**. The X-menu Contents toggle previously only wrote to `config/dungeontrain/templates/<id>.contents-allow.json`; the source-tree mirror that already wrapped `<id>.parts.json` saves was missing for allow-list saves, so authored bundled-tier exclusions never made it into the repo without a manual copy. PR #136 adds the same `trySaveToSource` pattern to [`CarriageVariantContentsAllowStore`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantContentsAllowStore.java) so toggles in `./gradlew runClient` now ship in the next build alongside parts and weights edits. Also tunes the `standard` carriage's bundled allow-list — excludes `chest`, `ender`, `library` (theme-fit with the workshop look). Wall-part side: a new `window2` wall joins the `windowed` carriage's pool (weight 1, `sideMode either`, alongside `slotwindow` and `smallwindows`).
 **[v0.132.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.132.0)** — [PR #172](https://github.com/bh679/dungeon-train-mc/pull/172) — [contents groups & sub-variants](#contents-groups--sub-variants-v01320). A contents id can now be a **group parent** with weighted **sub-variant** members. At spawn time the parent's pick resolves to one of `[parent self, ...members]` by weight, so the parent's own `.nbt` is always the "default" sub-variant in rotation. Editor adds a new **Sub-Variants** companion menu next to the per-plot label (mirrors the existing type-row companion) with a `+ New` button that prompts for a name and atomically creates the child, joins it to the group, and teleports the player to its plot. Plots laid out as 2D — parents in the +X row at `z = PLOT_Z`, sub-variants in a +Z column from their parent (2 air blocks between cages). [Allow-list](#per-carriage-allow-list-v0920) operates at parent level only; sub-variants follow their parent's allowance. Bundles `cows` as the first group, with `chickens` as its first sub-variant (`pigs`/`sheep` were removed in the same change as standalone contents).
+**[v0.134.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.134.0)** — [PR #175](https://github.com/bh679/dungeon-train-mc/pull/175) — [Sub-Variants weight editor](#sub-variants-weight-editor-v01340): clicking a `×N` weight cell in the Sub-Variants companion menu now bumps the per-member weight in the parent's `.group.json` sidecar (+1; shift-click −1; clamped 0–100). Previously the click fired the top-level `editor contents weight` command which the spawn pipeline ignored for group members. New subcommand `editor contents group set-weight <parent> <child> <inc|dec|value>` routes the click through `CarriageContentsGroup.withMember` / `withSelfWeight`. The parent's `(default)` row is now editable too — `CarriageContentsGroup` schema extended with an optional `selfWeight` field (default 1; backwards compatible — pre-v1.1 sidecars without the field load with the prior hardcoded weight). Four new animal contents shipped with this PR — `armadillo`, `pigs`, `rabbits`, `sheep` — wired into the `cows` group (replacing the legacy standalone `pigs`/`sheep` entries from v0.95.0); `craft` group rebalanced with `selfWeight: 5` and kitchen/smelt weights bumped to 5.
 
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
@@ -346,6 +347,45 @@ The sidecar lives next to the contents NBT:
 | Bundled with the mod | `data/dungeontrain/contents/<id>.variants.json` (in jar / source tree) |
 
 `/dt editor variant list` and `/dt editor variant clear` work inside contents plots; entries with BE NBT print a `+nbt` annotation. Runtime call site is `CarriageContentsTemplate.placeAt(level, origin, contents, dims, seed, carriageIndex)` — the 6-arg overload added in v0.44.0; `CarriageTemplate.applyContents` threads through the seed and index already in scope.
+
+## Sub-Variants weight editor (v0.134.0)
+
+The **Sub-Variants** companion menu floats beside the per-plot panel in every contents editor plot. Its `×N` weight cell on each row is now a direct +/− control over the parent's group sidecar:
+
+| Cell | Click | Shift-click |
+|---|---|---|
+| Member row `×N` | +1 to that member's weight in `<parent>.group.json` | −1 (floored at 0) |
+| `(default)` row `×N` | +1 to the parent's `selfWeight` in `<parent>.group.json` | −1 |
+
+Weights are clamped to `[0, 100]` via [`CarriageContentsGroup.clampWeight`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsGroup.java). The default row's weight cell is hidden when the group has no explicit members — `selfWeight` has no behavioural effect without competing members.
+
+Each click runs `dungeontrain editor contents group set-weight <parent> <child> <inc|dec|value>`. When `parent == child`, the executor calls [`CarriageContentsGroup.withSelfWeight`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsGroup.java); otherwise it calls `withMember(new Member(child, newWeight))`. Either path persists through [`CarriageContentsGroupStore.save`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsGroupStore.java) and propagates to source via the dev-mode write-through.
+
+### Schema extension — `selfWeight`
+
+```jsonc
+// config/dungeontrain/contents/<parent>.group.json
+{
+  "schemaVersion": 1,
+  "selfWeight": 1,
+  "variants": [
+    { "id": "container_wooden", "weight": 5 },
+    { "id": "container_metal",  "weight": 2 }
+  ]
+}
+```
+
+The `selfWeight` field controls how often the parent's own `.nbt` is drawn from its group pool — competing with the explicit members listed in `variants`. Default `1` matches the pre-v0.134.0 hardcoded behaviour. **Backwards compatible**: pre-v1.1 sidecars without the field still load (the reader defaults missing `selfWeight` to `1` and `CarriageContentsRegistry.SELF_WEIGHT` aliases to `CarriageContentsGroup.DEFAULT_SELF_WEIGHT` so legacy callers and tests keep their semantics).
+
+### CLI
+
+```
+/dungeontrain editor contents group set-weight <parent> <child> <n>     # 0..100 — set
+/dungeontrain editor contents group set-weight <parent> <child> inc     # +1
+/dungeontrain editor contents group set-weight <parent> <child> dec     # -1
+```
+
+Tab-completes `<parent>` + `<child>` against every registered contents id. Pass `<parent>` as both args to edit the parent's `selfWeight`.
 
 ## Files
 
