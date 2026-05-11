@@ -31,6 +31,13 @@ that template.
 
 ## Template-type menu
 
+> **Superseded in [v0.135.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.135.0)
+> by the [Template navigation menu](Feature-Template-Navigation-Menu).** The
+> per-row panel was replaced with a wider nav panel that adds a category bar,
+> a tab strip across every type in the active category, and inline sub-variant
+> cells next to every variant that has children. The section below describes
+> the original v0.115.0 behaviour for archival reference.
+
 A second panel floats at the start of every variant row in the active
 category — one menu per row. Header shows the type name (e.g. `Carriages`,
 `Floor`, `Pillar Bottom`, `Tunnel Section`); below it, every variant in
