@@ -94,7 +94,7 @@ Use case: when a code change needs in-game verification across many quick test c
 The in-world editor can write directly into `src/main/resources/data/dungeontrain/templates/` so author-built carriages get committed and shipped as the mod's bundled defaults. See the [Features wiki](Features#in-world-carriage-template-editor) for the full feature description; the workflow you'll typically follow on a checkout:
 
 1. **Launch the dev client** — `./gradlew runClient`. The source-tree write paths only resolve when the game directory is `<project>/run`, which is what the dev gradle task uses.
-2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on`. Confirms the source tree is writable. The flag is session-only — resets to `off` on server stop.
+2. **Verify dev mode is on** — `/dungeontrain editor status` shows `Dev mode: ON`. **Since [v0.142.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.142.0)** ([PR #183](https://github.com/bh679/dungeon-train-mc/pull/183)) the flag auto-defaults to `on` whenever the source tree is writable (which is exactly the `./gradlew runClient` case), so you no longer need to type `/editor devmode on` before each session. The manual command still works as a mid-session override (`/editor devmode off` pauses auto-promotion); the override resets back to the writable-source default on the next world load. In a packaged jar the flag stays `off` regardless, since source writes are no-ops there anyway.
 3. **Build a carriage** — `/dungeontrain editor enter <variant>`, edit blocks inside the bedrock-cage footprint, `/dungeontrain editor save`. With dev mode on, each save writes BOTH `config/dungeontrain/templates/<variant>.nbt` (your local override) AND `src/main/resources/data/dungeontrain/templates/<variant>.nbt` (the bundled default for the next build).
 4. **Verify** — `/dungeontrain editor list` shows `bundled: yes` for any variant whose source-tree NBT exists. The mod logs `Wrote bundled template <TYPE> to .../src/main/resources/...` on every successful source write.
 5. **Commit the NBTs** — `git add src/main/resources/data/dungeontrain/templates/*.nbt && git commit`. Use the editor only for blueprint changes; the four `.nbt` files belong in the same PR as any code changes that depend on them.
@@ -145,7 +145,7 @@ Block-variant prefabs (V-key menu's Save button) and loot prefabs (C-key menu's 
 Workflow on a checkout:
 
 1. **Launch the dev client** — `./gradlew runClient`. Same source-tree resolution as the rest of the editors.
-2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on` (or `/dt devmode on`). The flag is session-only — resets to `off` on server stop.
+2. **Verify dev mode is on** — `/dungeontrain editor status` shows `Dev mode: ON`. Auto-on by default in `./gradlew runClient` sessions [since v0.142.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.142.0) ([PR #183](https://github.com/bh679/dungeon-train-mc/pull/183)) — manual `/editor devmode on|off` only needed to override the default mid-session.
 3. **Save a prefab** — open the V-key (block-variant) or C-key (loot) menu, hit Save, type a name. The action-bar feedback tells you which tiers were written:
    - `Saved prefab 'foo' (→ src)` — both config and source tree (dev mode on, source writable)
    - `Saved prefab 'foo'` — config only (dev mode off)
