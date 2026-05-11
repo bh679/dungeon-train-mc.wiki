@@ -75,6 +75,21 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Fix:** [`PlayerJoinEvents.resolveTrainCenter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java) calls `getCanonicalPos()` first and only falls back to the spawn anchor if the driver hasn't ticked yet.
 
+### Carriage-contents entities live at shipyard-absolute coords — kill-ahead must spare them
+
+**Symptom:** After a Dungeon Train ran for ~30 seconds, animals, villagers, and armor stands stopped showing up in newly visible carriages. Soak diagnostics ([PR #180](https://github.com/bh679/dungeon-train-mc/pull/180)) revealed every armor stand was discarded at `ageTicks=0` — same tick it spawned.
+
+**Cause:** Two interacting things:
+
+1. Sable transforms `Mob` (villagers, animals — entities with AI) into ship-local coords on `addFreshEntity`, so their `getX()` returns small ship-relative numbers. But non-`Mob` `LivingEntity` (e.g. `ArmorStand`) stays at *shipyard-absolute* world coords (e.g. `(20481038, 126, 20489226)`).
+2. [`TrainTickEvents.killEntitiesAhead`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) sweeps the train's runway each tick. Its "spare interior" filter is `train_aabb.contains(e.getX(), …)` where `train_aabb` is computed in *visible-world* coords. Armor stands at shipyard coords fail that check and get killed. Mobs survive the first tick but eventually drift out of the contains window as the train moves and get killed too.
+
+**Fix:** Every contents-spawned entity is now tagged `dungeontrain_contents_pidx_<N>` (see [`CarriageContentsPlacer.DT_CONTENTS_TAG_PREFIX`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java)). The kill-ahead filter exempts anything carrying that tag prefix. The tag is persistent NBT, so it survives save/load and chunk reload.
+
+**Defensive additions in the same PR:** entity spawn is now deferred until the carriage's placement-collision tracker confirms `placedSuccessfully` (60 clean ticks), and `Mob` instances get `PersistenceRequired=true` so vanilla despawn can't silently remove them either.
+
+**Diagnostics:** opt-in via `/dungeontrain debug contents-entities on` — emits per-entity JOIN/LEAVE log lines with stack trace at LEAVE, plus per-entity spawn lines with UUID. See [`ContentsEntityDiagnostics`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ContentsEntityDiagnostics.java).
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
