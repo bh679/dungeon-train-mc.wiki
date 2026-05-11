@@ -111,9 +111,13 @@ Schema:
 
 ## Dev-mode bundled-resource path
 
-When [DevMode](Editor#devmode) is enabled and the plot is a built-in (e.g. `contents:barrel`), every pool edit *also* writes to `src/main/resources/data/dungeontrain/containers/<plotKey>.contents.json` — same write-through pattern as the block-variant sidecars. This means authored pools committed to the repo ship with the next build's bundled resources and become every fresh install's default.
+When [DevMode](Editor#devmode) is enabled, saving the parent template (`/dt save <id>` for contents, parts) also writes the per-plot `containers/<plotKey>.contents.json` sidecar to `src/main/resources/data/dungeontrain/containers/` — same write-through pattern as the block-variant sidecars. Empty stores are skipped so a save with no authored pools or links does not produce a sidecar file.
 
-The `barrel` contents (the first authored pool, shipped in v0.74.0) was committed via this path.
+The promote path (`/dt save default <id>`) symmetrically copies the config-dir sidecar to source so existing config-only authoring can be shipped without re-saving. Sidecar promotion is best-effort: if the parent `.nbt` promote succeeds but the sidecar fails (missing, source tree unwritable), the parent promote is not rolled back — a warning is logged.
+
+This means authored pools *and* `links` blocks committed to the repo ship with the next build's bundled resources and become every fresh install's default. **The `links` block is the one most likely to silently disappear from the bundled tier if the sidecar is missing** — chests authored with a link to a [loot prefab](Feature-Prefab-Library) appear correctly at runtime in the dev session but spawn empty (or with stale fallback data) for end users until the sidecar is shipped.
+
+The `barrel` contents (the first authored pool, shipped in v0.74.0) was committed via this path. Container-link promotion across all contents/part plots was wired in [PR #181](https://github.com/bh679/dungeon-train-mc/pull/181) — prior to it, only `barrel` was correctly shipped because every other plot's sidecar was silently absent from the bundled tier.
 
 ## Network
 

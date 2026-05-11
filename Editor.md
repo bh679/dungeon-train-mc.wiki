@@ -404,6 +404,17 @@ X → DevMode [OFF]   →  click  →  [ON]
 
 When on, every save / variant edit / weight change additionally writes through to the source tree (`src/main/resources/data/dungeontrain/...`) — so authored templates committed to the repo become every fresh install's defaults.
 
+For a content or part save, the write-through covers four files in lockstep:
+
+| Source-tree file | Holds |
+|---|---|
+| `contents/<id>.nbt` (or `parts/<kind>/<name>.nbt`) | The block geometry of the plot. |
+| `contents/<id>.variants.json` (or `parts/<kind>/<name>.variants.json`) | Per-cell block-variant entries + per-entry `lootPrefab` links. |
+| `contents/<id>.group.json` *(if it has a sub-variant group)* | The sub-variant member list and self-weight. |
+| `containers/contents_<id>.contents.json` (or `containers/part_<kind>_<name>.contents.json`) | Per-position container pools and `links` to [loot prefabs](Feature-Container-Contents-Menu#linking-a-container-to-a-loot-prefab). |
+
+The container-links file is the easiest one to forget about — a chest linked to a saved loot prefab won't ship that link unless this sidecar is committed alongside the `.nbt`.
+
 - Yellow `[DEV]` badge in the status HUD.
 - Only works in a `./gradlew runClient` dev environment (the packaged jar has no source tree to write to).
 - Tunnels have no bundled tier so `save default` in a tunnel errors cleanly.
