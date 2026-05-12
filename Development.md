@@ -77,6 +77,7 @@ steps.
 
 **Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
 **Updated:** [v0.111.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.111.0) — [PR #151](https://github.com/bh679/dungeon-train-mc/pull/151) — flipped the default: **New World** is now the resting button on dev branches, and holding **Shift** restores the vanilla Singleplayer/world-select button. Pre-v0.111.0 the modifier ran the other way (default = Singleplayer, Shift = New World).
+**Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — added a dedicated **Train Editor** button that combines New-World + auto-`/dungeontrain editor` for one-click "drop me into the editor" iteration. See [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons) for the full UX and how the auto-open dispatch works.
 
 On dev branches (anything not `main`), the title screen replaces the vanilla **Singleplayer** button with **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names. Hold **Shift** at any time to swap back to the vanilla Singleplayer button (existing world list).
 
@@ -124,13 +125,14 @@ Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored)
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
+**Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — auto-promote now also covers shipping **custom** carriages (any variant whose `<id>.nbt` exists in `src/main/resources/data/dungeontrain/templates/`, e.g. `pen`, `black`). Previously gated on `CarriageType` enum membership only, which silently dropped pen/black part toggles into the config dir without source-tree write-through.
 
-The same source-tree write-through applies to per-carriage **part assignments** edited via the in-world block-variant menu (Walls / Floor / Roof / Doors panels — Add / Remove / Clear / BumpWeight / CycleSide). On a dev checkout, every menu mutation now writes to BOTH `config/dungeontrain/templates/<id>.parts.json` AND `src/main/resources/data/dungeontrain/templates/<id>.parts.json`, mirroring the weights flow shipped in [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73).
+The same source-tree write-through applies to per-carriage **part assignments** edited via the in-world block-variant menu (Walls / Floor / Roof / Doors panels — Add / Remove / Clear / BumpWeight / CycleSide). On a dev checkout, every menu mutation now writes to BOTH `config/dungeontrain/templates/<id>.parts.json` AND `src/main/resources/data/dungeontrain/templates/<id>.parts.json`, mirroring the weights flow shipped in [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73). The same dual-tier behaviour also applies to the per-variant **contents-allow** sidecars edited via the X-menu's `carriage-contents <variant> <contents> on|off` rows (`<id>.contents-allow.json`).
 
 Restrictions:
 
-- **Built-in carriages only** — auto-promote fires for variants in the `CarriageType` enum (`standard`, `flatbed`, `windowed`, …). Custom variants stay config-dir only because they have no bundled-resource home today.
-- **Dev mode is not required** for parts (unlike the template auto-promote above) — the gate is purely whether `src/main/resources/` is writable, which is true on any `./gradlew runClient` from a checkout.
+- **Shipping variants only** — auto-promote fires when a corresponding `<id>.nbt` is committed to `src/main/resources/data/dungeontrain/templates/`. Covers built-in (`standard`/`windowed`/`flatbed`) AND custom shipping (`pen`/`black`/...) variants. Per-install user-only variants (no shipped NBT) stay config-dir only — correct, since they don't have a shipping home.
+- **Dev mode is not required** for parts/contents-allow (unlike the template auto-promote above) — the gate is purely whether `src/main/resources/` is writable, which is true on any `./gradlew runClient` from a checkout.
 
 Look for `Wrote bundled parts assignment <TYPE> to .../src/main/resources/...` in the server log to confirm a write. A menu Clear also propagates to the bundled file via `tryDeleteFromSource`, so deleting a variant in-game doesn't leave a stale promoted file shadowing the cleared state on the next reload.
 

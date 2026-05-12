@@ -160,6 +160,14 @@ The Minecraft main menu shows the **Dungeon Train** wordmark instead of the vani
 
 → [Read more](Feature-Main-Menu-Logo)
 
+## [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons)
+
+**Since:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) ([PR #185](https://github.com/bh679/dungeon-train-mc/pull/185))
+
+Two new buttons on the vanilla title screen — **Discord** opens the project's community invite (`discord.gg/jdKAwb6rbW`) via vanilla `ConfirmLinkScreen`; **Train Editor** launches a fresh creative-mode world on the Dungeon Train default preset and automatically runs `/dungeontrain editor` once the player has spawned in (40-tick settle delay + visible chat heads-up). The Mods row is split 50/50 between the two new buttons; the existing Options + Quit Game row absorbs the displaced NeoForge Mods button at 33/33/33.
+
+→ [Read more](Feature-Main-Menu-Buttons)
+
 ## [Title screen panorama](Feature-Title-Screen-Panorama)
 
 **Since:** [v0.102.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.102.0) ([PR #140](https://github.com/bh679/dungeon-train-mc/pull/140))
