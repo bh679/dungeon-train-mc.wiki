@@ -136,6 +136,14 @@ Replaces every per-row type panel with one wider nav panel at every row start: a
 
 → [Read more](Feature-Template-Navigation-Menu)
 
+## [Editor help panel](Feature-Editor-Help-Panel)
+
+**Since:** [v0.146.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.146.0) ([PR #187](https://github.com/bh679/dungeon-train-mc/pull/187))
+
+A worldspace onboarding panel that appears beside the first [template navigation menu](Feature-Template-Navigation-Menu) every time the editor is active. Teaches the three keybinds (`X` Editor Menu, `C` Container Menu, `Z` Block Variant Menu) and frames user-content authoring. A clickable "Read the Wiki to learn more" button opens the [Editor](Editor) wiki page via vanilla `ConfirmLinkScreen` — same UX as the title-screen Discord button. The panel has its own cylindrical-billboard anchor (offset 5 blocks perpendicular to the row direction) so it stays at a stable world position and rotates independently to face the camera, instead of orbiting the nav menu's anchor. Pure client-side: one renderer, one raycast, one input handler, eight new lang keys — no new packets, no server-side touches.
+
+→ [Read more](Feature-Editor-Help-Panel)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))
@@ -159,6 +167,14 @@ Wherever the train's corridor runs through thick enough rock or dirt, a stone-br
 The Minecraft main menu shows the **Dungeon Train** wordmark instead of the vanilla "MINECRAFT" logo, with the "Java Edition" subtitle removed. Rendered at 343×41 px (≈ 1.25× vanilla `LOGO_WIDTH`), centered, 5 px below vanilla's logo origin. A `LogoRenderer.renderLogo` mixin (`@Inject(HEAD, cancellable=true)`) bypasses vanilla's two-stacked-tile blit so the single-row 1440×173 source artwork renders cleanly at its natural aspect ratio. Panorama fade-in alpha is honored via `RenderSystem.setShaderColor`. Side effect: the Mojang vertical-flash intro (which reuses `LogoRenderer`) also shows the new wordmark.
 
 → [Read more](Feature-Main-Menu-Logo)
+
+## [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons)
+
+**Since:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) ([PR #185](https://github.com/bh679/dungeon-train-mc/pull/185))
+
+Two new buttons on the vanilla title screen — **Discord** opens the project's community invite (`discord.gg/jdKAwb6rbW`) via vanilla `ConfirmLinkScreen`; **Train Editor** launches a fresh creative-mode world on the Dungeon Train default preset and automatically runs `/dungeontrain editor` once the player has spawned in (40-tick settle delay + visible chat heads-up). The Mods row is split 50/50 between the two new buttons; the existing Options + Quit Game row absorbs the displaced NeoForge Mods button at 33/33/33.
+
+→ [Read more](Feature-Main-Menu-Buttons)
 
 ## [Title screen panorama](Feature-Title-Screen-Panorama)
 

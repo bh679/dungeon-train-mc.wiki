@@ -48,6 +48,51 @@ Each row in the grid lists one pool entry. Right-to-left cell layout: **[× remo
 
 To get sparse fills, add a `minecraft:air` entry with a high weight — at roll time, slots that pick the air entry are left empty. Alternatively, lower the `max` slot cap.
 
+## Random durability and enchantment (per entry)
+
+**Since:** [v0.145.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.145.0) — [PR #186](https://github.com/bh679/dungeon-train-mc/pull/186)
+
+Each row can opt-in to spawn the rolled stack with random damage and/or a random vanilla enchantment. When at least one effect applies to the entry's item, a second sub-strip appears under the entry's main row with up to four extra cells:
+
+```
+[ Dur ✓ ]  [ 100% ]  [ Ench ✓ ]  [ 25% ]
+```
+
+| Cell | Action |
+|---|---|
+| **Dur ✓ / ✗** | Master toggle. When ✓, eligible damageable items roll a random damage value. |
+| **NN%** (left) | Click `+5`, shift-click `-5`. Range `[0, 100]` with wrap at the boundaries. Probability the durability effect applies on a given spawn. `0%` never fires, `100%` always fires. |
+| **Ench ✓ / ✗** | Master toggle. When ✓, eligible enchantable items roll a vanilla-style random enchantment. |
+| **NN%** (right) | Same controls as the durability chance, but for the enchantment effect. |
+
+Defaults for new entries: **Dur ✓ 100%**, **Ench ✓ 25%**.
+
+### Per-item applicability — cells only render when they apply
+
+The sub-strip only appears for items that support at least one of the two effects, and individual pairs only render when the item supports that specific effect:
+
+| Item class | Sub-row shape |
+|---|---|
+| Neither damageable nor enchantable (cobblestone, bread, oak_log, …) | **No sub-row.** Entry collapses back to a single-strip row. |
+| Damageable but not enchantable (flint_and_steel, shears, …) | Left two cells only: `[Dur ✓] [NN%]` |
+| Enchantable but not damageable (book, enchanted_book base, …) | Right two cells only: `[Ench ✓] [NN%]` |
+| Both (swords, armor, tools, fishing_rod, …) | All four cells |
+
+Click hit-tests honour the same gating — clicking the empty space where a hidden cell would be returns no hit. The raycast walks variable-height rows column-by-column so multi-column layouts handle mixed pools cleanly.
+
+### Roll details
+
+When an entry is picked for a slot, the roller now:
+
+1. Materializes the `ItemStack` (was: hand-built `Items` NBT). Both the chest path and the `decorated_pot` path go through the shared `rollItemStack` helper.
+2. Per-effect chance roll: if `randomDurability && stack.isDamageableItem()`, the durability-chance salt mixer rolls a value in `[0, 100)` — if it falls below `durabilityChance`, the effect applies.
+3. **Damage value:** uniform `[0, maxDamage - 1]` (independent salt) — keeps the item usable, never spawns at "next hit and it breaks".
+4. **Enchantment:** vanilla `EnchantmentHelper.enchantItem` against `EnchantmentTags.IN_ENCHANTING_TABLE` (the non-treasure set — no Mending / Curses / Frost Walker). Level uniform `[1, 30]` from a seeded `RandomSource`.
+
+All four new rolls (durability chance, durability value, enchantment chance, enchantment level seed) use distinct salts and feed the same splittable-mix that the K-roll and slot-pick rolls use, so the per-effect outcomes never correlate with the entry-pick or slot-pick rolls. Same world seed + same `(carriageIndex, localPos, slot)` → identical loot, including the damage value and the rolled enchantments.
+
+Items that fail the runtime gate (`!isDamageableItem()` or `!isEnchantable()`) simply skip the effect — the saved flag is harmless on the wrong item, which means future Minecraft versions that make new item classes damageable / enchantable would automatically pick up the flag's intent.
+
 ## Roll algorithm at spawn time
 
 Three independent deterministic rolls per container, all keyed on `(worldSeed, carriageIndex, localPos, …)`:
@@ -84,23 +129,29 @@ Per-plot JSON sidecar at `config/dungeontrain/user/containers/<plotKey>.contents
 1. `config/dungeontrain/user/containers/<plotKey>.contents.json` (per-install authored)
 2. `/data/dungeontrain/containers/<plotKey>.contents.json` (bundled resource — ships authored pools with the mod)
 
-Schema:
+Schema (v3 as of [v0.145.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.145.0)):
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "pools": {
     "1,0,2": {
       "fillMin": 1,
       "fillMax": 5,
       "entries": [
-        { "id": "minecraft:iron_door", "count": 6, "weight": 4 },
-        { "id": "minecraft:cobblestone", "count": 10, "weight": 1 }
+        { "id": "minecraft:diamond_sword", "count": 1, "weight": 4,
+          "randDur": true, "durChance": 100,
+          "randEnch": true, "enchChance": 25 },
+        { "id": "minecraft:cobblestone", "count": 10, "weight": 1,
+          "randDur": true, "durChance": 100,
+          "randEnch": true, "enchChance": 25 }
       ]
     },
     "0,1,0": {
       "entries": [
-        { "id": "minecraft:diamond", "count": 3, "weight": 1 }
+        { "id": "minecraft:diamond", "count": 3, "weight": 1,
+          "randDur": true, "durChance": 100,
+          "randEnch": true, "enchChance": 25 }
       ]
     }
   }
@@ -109,11 +160,17 @@ Schema:
 
 `fillMin` defaults to `0`, `fillMax` defaults to `-1` (sentinel for "all slots"). Both fields are omitted from disk when at default. A legacy `fillCount: N` field from an early dev iteration is read back as `min == max == N`.
 
+The four random-effect fields default to `(true, 100, true, 25)`. v2 files load with those defaults — no destructive migration. Per-cobblestone entries carry the flags too, but the runtime gate (`isDamageableItem()` / `isEnchantable()`) skips them at roll time so the data is harmless on items that don't apply.
+
 ## Dev-mode bundled-resource path
 
-When [DevMode](Editor#devmode) is enabled and the plot is a built-in (e.g. `contents:barrel`), every pool edit *also* writes to `src/main/resources/data/dungeontrain/containers/<plotKey>.contents.json` — same write-through pattern as the block-variant sidecars. This means authored pools committed to the repo ship with the next build's bundled resources and become every fresh install's default.
+When [DevMode](Editor#devmode) is enabled, saving the parent template (`/dt save <id>` for contents, parts) also writes the per-plot `containers/<plotKey>.contents.json` sidecar to `src/main/resources/data/dungeontrain/containers/` — same write-through pattern as the block-variant sidecars. Empty stores are skipped so a save with no authored pools or links does not produce a sidecar file.
 
-The `barrel` contents (the first authored pool, shipped in v0.74.0) was committed via this path.
+The promote path (`/dt save default <id>`) symmetrically copies the config-dir sidecar to source so existing config-only authoring can be shipped without re-saving. Sidecar promotion is best-effort: if the parent `.nbt` promote succeeds but the sidecar fails (missing, source tree unwritable), the parent promote is not rolled back — a warning is logged.
+
+This means authored pools *and* `links` blocks committed to the repo ship with the next build's bundled resources and become every fresh install's default. **The `links` block is the one most likely to silently disappear from the bundled tier if the sidecar is missing** — chests authored with a link to a [loot prefab](Feature-Prefab-Library) appear correctly at runtime in the dev session but spawn empty (or with stale fallback data) for end users until the sidecar is shipped.
+
+The `barrel` contents (the first authored pool, shipped in v0.74.0) was committed via this path. Container-link promotion across all contents/part plots was wired in [PR #181](https://github.com/bh679/dungeon-train-mc/pull/181) — prior to it, only `barrel` was correctly shipped because every other plot's sidecar was silently absent from the bundled tier.
 
 ## Network
 
@@ -123,8 +180,10 @@ Protocol bumped 6 → 9 in v0.74.0 — four new packets added in PR #103.
 |---|---|---|
 | `ContainerHotkeyPacket` | C2S | held boolean |
 | `ContainerContentsMenuTogglePacket` | C2S | open boolean |
-| `ContainerContentsSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[itemId, count, weight]`, fillMin, fillMax, containerSize, anchor pos / right / up |
-| `ContainerContentsEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / BUMP_COUNT / BUMP_FILL_MIN / BUMP_FILL_MAX`), plotKey, localPos, entryIndex, itemId, delta |
+| `ContainerContentsSyncPacket` | S2C | plotKey, localPos (or null = close), entries `[itemId, count, weight, randDur, durChance, randEnch, enchChance]`, fillMin, fillMax, containerSize, anchor pos / right / up |
+| `ContainerContentsEditPacket` | C2S | op (`ADD / REMOVE / CLEAR / BUMP_WEIGHT / BUMP_COUNT / BUMP_FILL_MIN / BUMP_FILL_MAX / TOGGLE_RAND_DUR / TOGGLE_RAND_ENCH / BUMP_DUR_CHANCE / BUMP_ENCH_CHANCE / UNLINK`), plotKey, localPos, entryIndex, itemId, delta |
+
+In v0.145.0 the sync packet's `Entry` record was extended with the four new fields and the edit packet's `Op` enum grew four new values (`TOGGLE_RAND_DUR`, `TOGGLE_RAND_ENCH`, `BUMP_DUR_CHANCE`, `BUMP_ENCH_CHANCE`). The packet TYPE id is unchanged — the layout grew, so old clients talking to a new server (or vice versa) would mis-decode. The editor is OP-only single-player by design.
 
 The `ADD` op with empty `itemId` signals "use main-hand item" (server-side capture); a non-empty `itemId` is the explicit-id path used by the (currently unreachable) search screen.
 
@@ -256,7 +315,7 @@ Fix: rename Container's inner class to `ContainerTickWatcher`. The class is now 
 
 - **Track and tunnel placements are not hooked.** Chest variants placed in `track:*` or tunnel plots will spawn empty even with a pool authored. Follow-up issue tracking; the wiring is mechanically the same as the carriage callsites.
 - **No item icons in the menu.** Text-only labels (matches the existing block-variant menu's text-only style).
-- **No metadata on items.** Entries store `(itemId, count, weight)` only — no enchantments, damage, or custom NBT. Authored items spawn as fresh stacks.
+- **Item NBT is limited to random damage + random enchantments.** Custom NBT (lore, attribute modifiers, hand-picked enchantments, custom names) is not yet authorable — the random effects fire from a fixed level range (`[1, 30]`) against the non-treasure enchantment tag. Fully fixed enchantments / damage / metadata is a follow-up.
 - **No clipboard copy.** Unlike the Z menu's `Copy → variant_clipboard` flow, there's no clipboard item for pools yet. Pools are duplicated by hand-editing the sidecar JSON.
 - **Per-entry count is a max, not a range.** The lower bound is hardcoded at `1`. To force exact counts, use `count = N` and accept the 1..N variance — full control of stack-size range is a follow-up.
 - **Search screen is dormant.** The `ContainerContentsSearchScreen` file ships but is unreachable from the toolbar (Add captures the held item directly, like the Z menu's Add). Files remain in case a search-by-typing path is added back.

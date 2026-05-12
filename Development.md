@@ -77,6 +77,7 @@ steps.
 
 **Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
 **Updated:** [v0.111.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.111.0) — [PR #151](https://github.com/bh679/dungeon-train-mc/pull/151) — flipped the default: **New World** is now the resting button on dev branches, and holding **Shift** restores the vanilla Singleplayer/world-select button. Pre-v0.111.0 the modifier ran the other way (default = Singleplayer, Shift = New World).
+**Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — added a dedicated **Train Editor** button that combines New-World + auto-`/dungeontrain editor` for one-click "drop me into the editor" iteration. See [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons) for the full UX and how the auto-open dispatch works.
 
 On dev branches (anything not `main`), the title screen replaces the vanilla **Singleplayer** button with **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names. Hold **Shift** at any time to swap back to the vanilla Singleplayer button (existing world list).
 
@@ -94,7 +95,7 @@ Use case: when a code change needs in-game verification across many quick test c
 The in-world editor can write directly into `src/main/resources/data/dungeontrain/templates/` so author-built carriages get committed and shipped as the mod's bundled defaults. See the [Features wiki](Features#in-world-carriage-template-editor) for the full feature description; the workflow you'll typically follow on a checkout:
 
 1. **Launch the dev client** — `./gradlew runClient`. The source-tree write paths only resolve when the game directory is `<project>/run`, which is what the dev gradle task uses.
-2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on`. Confirms the source tree is writable. The flag is session-only — resets to `off` on server stop.
+2. **Verify dev mode is on** — `/dungeontrain editor status` shows `Dev mode: ON`. **Since [v0.142.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.142.0)** ([PR #183](https://github.com/bh679/dungeon-train-mc/pull/183)) the flag auto-defaults to `on` whenever the source tree is writable (which is exactly the `./gradlew runClient` case), so you no longer need to type `/editor devmode on` before each session. The manual command still works as a mid-session override (`/editor devmode off` pauses auto-promotion); the override resets back to the writable-source default on the next world load. In a packaged jar the flag stays `off` regardless, since source writes are no-ops there anyway.
 3. **Build a carriage** — `/dungeontrain editor enter <variant>`, edit blocks inside the bedrock-cage footprint, `/dungeontrain editor save`. With dev mode on, each save writes BOTH `config/dungeontrain/templates/<variant>.nbt` (your local override) AND `src/main/resources/data/dungeontrain/templates/<variant>.nbt` (the bundled default for the next build).
 4. **Verify** — `/dungeontrain editor list` shows `bundled: yes` for any variant whose source-tree NBT exists. The mod logs `Wrote bundled template <TYPE> to .../src/main/resources/...` on every successful source write.
 5. **Commit the NBTs** — `git add src/main/resources/data/dungeontrain/templates/*.nbt && git commit`. Use the editor only for blueprint changes; the four `.nbt` files belong in the same PR as any code changes that depend on them.
@@ -124,13 +125,14 @@ Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored)
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
+**Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — auto-promote now also covers shipping **custom** carriages (any variant whose `<id>.nbt` exists in `src/main/resources/data/dungeontrain/templates/`, e.g. `pen`, `black`). Previously gated on `CarriageType` enum membership only, which silently dropped pen/black part toggles into the config dir without source-tree write-through.
 
-The same source-tree write-through applies to per-carriage **part assignments** edited via the in-world block-variant menu (Walls / Floor / Roof / Doors panels — Add / Remove / Clear / BumpWeight / CycleSide). On a dev checkout, every menu mutation now writes to BOTH `config/dungeontrain/templates/<id>.parts.json` AND `src/main/resources/data/dungeontrain/templates/<id>.parts.json`, mirroring the weights flow shipped in [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73).
+The same source-tree write-through applies to per-carriage **part assignments** edited via the in-world block-variant menu (Walls / Floor / Roof / Doors panels — Add / Remove / Clear / BumpWeight / CycleSide). On a dev checkout, every menu mutation now writes to BOTH `config/dungeontrain/templates/<id>.parts.json` AND `src/main/resources/data/dungeontrain/templates/<id>.parts.json`, mirroring the weights flow shipped in [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73). The same dual-tier behaviour also applies to the per-variant **contents-allow** sidecars edited via the X-menu's `carriage-contents <variant> <contents> on|off` rows (`<id>.contents-allow.json`).
 
 Restrictions:
 
-- **Built-in carriages only** — auto-promote fires for variants in the `CarriageType` enum (`standard`, `flatbed`, `windowed`, …). Custom variants stay config-dir only because they have no bundled-resource home today.
-- **Dev mode is not required** for parts (unlike the template auto-promote above) — the gate is purely whether `src/main/resources/` is writable, which is true on any `./gradlew runClient` from a checkout.
+- **Shipping variants only** — auto-promote fires when a corresponding `<id>.nbt` is committed to `src/main/resources/data/dungeontrain/templates/`. Covers built-in (`standard`/`windowed`/`flatbed`) AND custom shipping (`pen`/`black`/...) variants. Per-install user-only variants (no shipped NBT) stay config-dir only — correct, since they don't have a shipping home.
+- **Dev mode is not required** for parts/contents-allow (unlike the template auto-promote above) — the gate is purely whether `src/main/resources/` is writable, which is true on any `./gradlew runClient` from a checkout.
 
 Look for `Wrote bundled parts assignment <TYPE> to .../src/main/resources/...` in the server log to confirm a write. A menu Clear also propagates to the bundled file via `tryDeleteFromSource`, so deleting a variant in-game doesn't leave a stale promoted file shadowing the cleared state on the next reload.
 
@@ -145,7 +147,7 @@ Block-variant prefabs (V-key menu's Save button) and loot prefabs (C-key menu's 
 Workflow on a checkout:
 
 1. **Launch the dev client** — `./gradlew runClient`. Same source-tree resolution as the rest of the editors.
-2. **Toggle dev mode** — in chat: `/dungeontrain editor devmode on` (or `/dt devmode on`). The flag is session-only — resets to `off` on server stop.
+2. **Verify dev mode is on** — `/dungeontrain editor status` shows `Dev mode: ON`. Auto-on by default in `./gradlew runClient` sessions [since v0.142.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.142.0) ([PR #183](https://github.com/bh679/dungeon-train-mc/pull/183)) — manual `/editor devmode on|off` only needed to override the default mid-session.
 3. **Save a prefab** — open the V-key (block-variant) or C-key (loot) menu, hit Save, type a name. The action-bar feedback tells you which tiers were written:
    - `Saved prefab 'foo' (→ src)` — both config and source tree (dev mode on, source writable)
    - `Saved prefab 'foo'` — config only (dev mode off)

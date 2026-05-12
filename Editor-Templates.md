@@ -1,0 +1,164 @@
+# Templates
+
+A template is one saved train piece. Build it inside its plot, hit save, and
+from then on the train can spawn it. This page covers the six template kinds
+and how to author each.
+
+## Plot layout
+
+Every plot lives at `y=250`, wrapped in a bedrock cage. The cage marks the
+saveable footprint — anything you place inside is captured on save; anything
+outside is ignored.
+
+| Category | Where the plots are |
+|---|---|
+| **Carriages** | `+X` axis, 20 blocks apart |
+| **Carriage parts** | Beneath each carriage plot — kind on `Z`, name on `X` |
+| **Contents** | `z=80` row |
+| **Tracks** | `Z=74` row, 5 blocks apart per template |
+| **Pillars** | Stacked on `+Y` per kind |
+| **Tunnels** | Section and portal stacked on `+Y` |
+
+Use the `X` menu's **Enter ▸** submenu to jump straight to a category, or to a
+specific template within it.
+
+## Building a template
+
+The same flow works for every category:
+
+1. **Enter the category.** Open the editor (title screen or `X` → Editor) — you
+   land in Carriages. Switch categories from `X` → **Enter ▸**.
+2. **Create a new template.** `X` → **New** opens a source picker:
+   - **Blank** — empty plot, flat floor only.
+   - **Current** — copies the template you're standing in.
+   - **Standard** — copies the built-in baseline for that category.
+
+   Type a name (letters, digits, underscores, up to 32 characters) and hit
+   Enter. You're teleported into the new plot.
+3. **Build.** Place and break blocks freely inside the cage.
+4. **Save.** `X` → **Save** writes this plot. **Save All** writes every plot in
+   the category in one go, skipping empty ones.
+
+To edit an existing template, walk into its plot (or use **Enter ▸**) and start
+placing blocks. Save when ready.
+
+### Renaming and removing
+
+- **Rename** — `X` → **Rename** drops into a text field with the current name.
+  Submit to rename.
+- **Remove** — `X` → **Remove** deletes the template, wipes the plot, and
+  teleports you back to the default.
+
+Built-in templates like `standard` and `flatbed` can't be renamed or removed.
+Saving them under a new name **forks** — the built-in reverts to its bundled
+version, your edits become a new custom template.
+
+### Reset and Clear
+
+- **Reset** — restores the plot from the last save, discarding unsaved edits.
+- **Clear** — wipes the plot to air but keeps the template on disk. Use this
+  to start the geometry over without losing the name and its settings.
+
+Both ask for confirmation.
+
+## Carriages
+
+The outer shell — walls, roof, doors. Three built-in templates ship with the
+mod (`standard`, `windowed`, `flatbed`) and you can add as many custom ones as
+you like.
+
+## Carriage parts (FLOOR / WALLS / ROOF / DOORS)
+
+Reusable pieces overlaid on the carriage shell at spawn time, so one carriage
+template can have different floors, walls, roofs, or doors per car as the train
+rolls past you.
+
+| Kind | What it covers |
+|---|---|
+| **FLOOR** | The interior floor. |
+| **ROOF** | The interior roof. |
+| **WALLS** | The two long sides. Build one side — the other mirrors automatically. |
+| **DOORS** | The two short ends. Mirrored. |
+
+Part plots sit beneath each carriage plot — kind picks the row (Z), name picks
+the column (X). The status HUD reads `Editor: Carriages / Parts | <kind>:<name>`
+while you're in one.
+
+The reserved name `none` means "stamp nothing for this kind" — handy for an
+open-sided variant.
+
+### Adding parts to a carriage
+
+A carriage template lists which parts it can use, per kind, with weights. The
+**Part Variant Menu** is how you edit that list: when its toggle is on
+(default), looking at a part region inside a carriage plot pops up a panel
+showing the candidate parts. Click a name to preview it stamped on the
+carriage. Use the panel's weight cells to bias the pick, and the **Add /
+Remove / Clear** toolbar to manage the list.
+
+If a carriage has no parts list, it renders exactly as built — no overlays.
+
+## Contents
+
+The interior of a carriage — chests, decor, fixtures, mob spawners. Each
+spawned carriage rolls a contents template independently from its shell, so the
+same carriage type can have different interiors across the train.
+
+Contents plots sit at `z=80`. When you enter a contents plot, the chosen
+carriage shell is stamped around you as non-editable context — only the
+interior saves.
+
+Flatbed carriages have no walls, so they're skipped by the contents picker
+(any interior would float visibly).
+
+### Which contents can spawn in which carriages
+
+Some interiors only make sense inside a specific carriage — a farm interior
+only fits the `pen` carriage. Open the carriage editor's `X` menu → **Contents
+▸** to toggle each registered content on or off per carriage. Off means "never
+spawn this content in this carriage."
+
+## Tracks, pillars, and tunnels
+
+The bridge under the train.
+
+- **Tracks** — open-air rail tiles, 4 blocks long, tiled along the train axis.
+- **Pillars** — column sections that descend wherever the bridge floats over
+  air. Three kinds: `top`, `middle`, `bottom`. Plus `stairs` — an adjunct that
+  spawns alongside roughly every 40 blocks of bridge.
+- **Tunnels** — `section` (interior) and `portal` (entrance/exit) templates.
+
+Get there via `X` → **Enter ▸** → **Tracks**. Inside the category, **Enter ▸**
+drills into the kind picker (track / pillar top / pillar middle / pillar bottom
+/ stairs / tunnel section / tunnel portal). New, Save, Rename, and Remove work
+exactly like carriages — the only difference is each template lives under a
+kind.
+
+## Weighting
+
+Each template has a weight between 0 and 100 that biases the spawn pick.
+Default weight is `1` (uniform random). Set `standard` to `5` to make it
+dominant; set `windowed` to `0` to retire it without deleting it.
+
+Stand in the template's plot and use `X` → **Weight `[-] (N) [+]`**. Left and
+right cells nudge by 1. The middle cell drops into a typing field for an exact
+value.
+
+When a plot has a weight set, the status HUD grows a second centred line
+`weight = N` — orange when zero.
+
+## Recipes
+
+| Goal | Steps |
+|---|---|
+| **A new carriage like `windowed` but with a glass roof** | Stand in `windowed`. `X` → New → **Current** → type a name → Enter. Replace the roof blocks. `X` → Save. |
+| **Open-sided carriage** | Look at a walls region inside your carriage plot. The Part Variant Menu appears — Add → `none` to the walls slot. |
+| **Rebalance which carriages appear most** | Stand in each carriage's plot. `X` → Weight, nudge with `[-]` / `[+]` or type an exact value. |
+| **A carriage type that only spawns farm interiors** | Stand in the carriage plot. `X` → Contents ▸ → toggle off everything except the farm contents. |
+
+## See also
+
+- [Block variants](Editor-Block-Variants) — randomise blocks inside a single template.
+- [Container variants](Editor-Container-Variants) — fill chests with rolled loot.
+- [Commands](Editor-Commands) — every slash command, in one place.
+- [Packaging](Editor-Packaging) — share your library or submit it to the mod.
