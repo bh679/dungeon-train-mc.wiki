@@ -92,6 +92,13 @@ Weight `0` retires a template without deleting it. Default is `1`.
 | `/dt editor variant clear` | Remove the variant entry at the block you're looking at. |
 | `/dt editor variant overlay on\|off` | Toggle the white sparkle outline on marked blocks. |
 
+## Container variants
+
+| Command | What it does |
+|---|---|
+| `/dt debug reroll <prefabId>` | Re-roll every loaded container BE whose state matches `<prefabId>`'s source block. One-shot fix for already-spawned carriages whose contents were rolled before a template edit landed. |
+| `/dt debug loot-rolls on\|off` | Toggle per-furnace-roll diagnostics — K, fill bounds, pinned-slot counts, what each slot picked. Off by default. Also surfaced as a Toggle in the in-world Debug menu. |
+
 ## Packages
 
 | Command | What it does |
