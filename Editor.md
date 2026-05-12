@@ -58,6 +58,7 @@ Four overlays appear automatically — none of them have a toggle from the menu,
 | **Bedrock cage** | Outlines the plot footprint. 1 block outside the editable region; not captured on save; unbreakable in survival. |
 | **END_ROD particle outline** | Marks every position with a [block-variant random pool](#block-variant-random-pools-the-z-key). ~3 Hz, visible up to 24 blocks away. Toggle per-player with `/dt editor variant overlay off`. |
 | **Lock-id digit** *(on locked cells)* | A small backdrop + warm-yellow digit on each of the 6 faces, showing which [lock group](#lock-groups) the cell belongs to. Disappears when the cell unlocks or you exit the plot. |
+| **[Editor help panel](Feature-Editor-Help-Panel)** *(since v0.146.0)* | Worldspace onboarding panel beside the first nav menu. Lists the X/C/Z keybinds and links to this wiki via `ConfirmLinkScreen`. Independent cylindrical billboard — stays put and rotates to face you. |
 
 > **Screenshot:** `images/editor/status-hud.png` — top-centre `Editor: Carriages / standard` bar with `[DEV]` badge, plus a bedrock cage corner visible in the world.
 

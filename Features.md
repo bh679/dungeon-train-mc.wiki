@@ -136,6 +136,14 @@ Replaces every per-row type panel with one wider nav panel at every row start: a
 
 → [Read more](Feature-Template-Navigation-Menu)
 
+## [Editor help panel](Feature-Editor-Help-Panel)
+
+**Since:** [v0.146.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.146.0) ([PR #187](https://github.com/bh679/dungeon-train-mc/pull/187))
+
+A worldspace onboarding panel that appears beside the first [template navigation menu](Feature-Template-Navigation-Menu) every time the editor is active. Teaches the three keybinds (`X` Editor Menu, `C` Container Menu, `Z` Block Variant Menu) and frames user-content authoring. A clickable "Read the Wiki to learn more" button opens the [Editor](Editor) wiki page via vanilla `ConfirmLinkScreen` — same UX as the title-screen Discord button. The panel has its own cylindrical-billboard anchor (offset 5 blocks perpendicular to the row direction) so it stays at a stable world position and rotates independently to face the camera, instead of orbiting the nav menu's anchor. Pure client-side: one renderer, one raycast, one input handler, eight new lang keys — no new packets, no server-side touches.
+
+→ [Read more](Feature-Editor-Help-Panel)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))
