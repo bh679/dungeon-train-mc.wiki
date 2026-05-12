@@ -28,7 +28,7 @@ A one-click "fresh creative world, dropped into the editor" shortcut for content
 1. **Fresh creative world** — same code path as the [Dev TitleScreen New-World shortcut](Development#dev-titlescreen-shortcut). Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, and the `dungeontrain:dungeon_train` preset.
 2. **Auto-enter editor** — once the player has fully spawned in (server started + `mc.player`/`mc.level`/`mc.getConnection`/`mc.gameMode` all non-null + a 40-tick settle delay), the handler runs `/dungeontrain editor` via the same dispatch path the X-menu's Editor entry uses. Two chat lines confirm the dispatch (`§7[Train Editor] auto-running /dungeontrain editor` + `§e[Train Editor] please wait a few seconds…`).
 
-[`EditorDevMode.queueOnForNextStart()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) is armed before the world starts, so the post-load `ServerStartedEvent` force-flips `EditorDevMode.set(true)` regardless of the source-tree auto-derive — handy if the auto-derive ever returns false on a checkout you expect to author into.
+[`EditorDevMode.queueOnForNextStart()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) is armed before the world starts, so the post-load `ServerStartedEvent` re-asserts `EditorDevMode.set(CarriageTemplateStore.sourceTreeAvailable())`. In a dev checkout (`./gradlew runClient`) the source tree is writable → dev mode lands ON; in a packaged jar install with no writable source tree the override is a no-op → dev mode stays OFF, so the status display and dev-only overlay codepaths remain honest for end users who happen to click the button.
 
 ## How it works
 
@@ -49,7 +49,7 @@ If any of the three vanilla buttons can't be located (third-party mod has alread
 |---|---|
 | [`TitleScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenLayoutHandler.java) | Layout reshuffle + button installation |
 | [`EditorAutoOpenHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorAutoOpenHandler.java) | One-shot post-load editor dispatcher |
-| [`EditorDevMode.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) | `queueOnForNextStart()` + `ServerStartedEvent` force flip |
+| [`EditorDevMode.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) | `queueOnForNextStart()` + `ServerStartedEvent` re-derive (gated on `sourceTreeAvailable()`) |
 | [`DevQuickWorldHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevQuickWorldHandler.java) | `launchFreshWorld(Screen)` (visibility relaxed to package-private to share with the Train Editor button) |
 | `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.discord_button`, `gui.dungeontrain.editor_button` |
 
