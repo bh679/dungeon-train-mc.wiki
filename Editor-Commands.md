@@ -1,0 +1,112 @@
+# Commands
+
+Every menu action has a slash-command equivalent for chat-driven workflows.
+All commands need OP (permission level 2) — single-player creative already has
+it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
+
+## Hotkeys
+
+| Key | Action |
+|---|---|
+| `X` | Toggle the command menu. |
+| `Z` (tap) | Open the block-variant menu against the block you're looking at. |
+| `Z` (hold) + right-click | Add the held block to that position's variant pool. Empty hand adds an empty-space entry. |
+| `C` (tap) | Open the container-contents menu against the chest / barrel / hopper / etc you're looking at. |
+
+`X` and `Z` are rebindable under *Esc → Options → Controls → Dungeon Train*.
+
+## Train
+
+| Command | What it does |
+|---|---|
+| `/dt spawn [count]` | Spawn a new train with `count` carriages (default from config). |
+| `/dt speed <value>` | Set train speed in blocks/second. Persists; any live train updates. |
+| `/dt carriages <count>` | Change the default carriage count. Live trains resize. |
+| `/dt tracks on\|off` | Toggle whether the bridge auto-generates under the train. |
+
+## Editor session
+
+| Command | What it does |
+|---|---|
+| `/dt editor` | Enter the editor, teleport to the Carriages plot grid. |
+| `/dt editor exit` | Exit the editor, return to where you came from. |
+| `/dt editor carriages` | Switch to the Carriages category. |
+| `/dt editor tracks` | Switch to the Tracks category. |
+| `/dt editor contents` | Switch to the Contents category. |
+| `/dt editor pillar` | Switch to the Pillars subtree. |
+| `/dt editor enter <variant>` | Teleport directly to the named template's plot. |
+
+## Plot
+
+| Command | What it does |
+|---|---|
+| `/dt save` | Save the plot you're standing in. |
+| `/dt save all` | Save every plot in the current category, skipping empty ones. |
+| `/dt reset` | Restore the plot from its last save, discarding unsaved edits. |
+| `/dt editor clear` | Wipe interior blocks to air without removing the template. |
+
+## Templates
+
+| Command | What it does |
+|---|---|
+| `/dt editor new <name> [source]` | Create a new template. Source is `blank`, `current`, or `standard` (default: `blank`). |
+| `/dt editor save <new_name>` | Rename the current template — or fork it if it's a protected built-in. |
+| `/dt editor reset <name>` | Remove the named custom template. Built-ins can't be removed. |
+
+## Track-side templates
+
+| Command | What it does |
+|---|---|
+| `/dt editor tracks new <kind> <name>` | Create a track, pillar, stair, or tunnel template. |
+| `/dt editor tracks reset <kind>` | Remove the active template for a kind. |
+
+## Carriage parts
+
+| Command | What it does |
+|---|---|
+| `/dt editor part new <kind> <name> [source]` | Create a new part template (floor / walls / roof / doors). |
+| `/dt editor part save` | Save the current part plot. |
+| `/dt editor part reset <kind> <name>` | Remove a part template. |
+| `/dt editor part set <variant> <kind> <name>` | Replace a carriage's part list for a kind with one entry. |
+| `/dt editor part add <variant> <kind> <name>` | Append a part to a carriage's list for a kind. |
+| `/dt editor part remove <variant> <kind> <name>` | Remove a part from a carriage's list. |
+| `/dt editor partmenu on\|off` | Toggle the auto-opening Part Variant Menu inside carriage plots. |
+
+The reserved part name `none` means "stamp nothing for this kind."
+
+## Weighting
+
+| Command | What it does |
+|---|---|
+| `/dt editor weight <variant> <0-100>` | Set a carriage template's spawn weight. |
+| `/dt editor tracks weight <kind> <name> <0-100>` | Set a track-side template's weight. |
+| `/dt editor contents weight <id> <0-100>` | Set a contents template's weight. |
+
+Weight `0` retires a template without deleting it. Default is `1`.
+
+## Block variants
+
+| Command | What it does |
+|---|---|
+| `/dt editor variant list` | Print every position with a variant pool in the current plot. |
+| `/dt editor variant clear` | Remove the variant entry at the block you're looking at. |
+| `/dt editor variant overlay on\|off` | Toggle the white sparkle outline on marked blocks. |
+
+## Packages
+
+| Command | What it does |
+|---|---|
+| `/dt package list` | List every installed package and its state. |
+| `/dt package save <name>` | Save the active package's folder as `dtpacks/<name>.zip`. |
+| `/dt package activate <name>` | Make `<name>` the active package — new edits land there. |
+| `/dt package enable <name>` | Enable a package's content in the spawn pool. |
+| `/dt package disable <name>` | Disable a package's content without deleting it. |
+| `/dt editor import` | Re-scan `dtpacks/` for new zips and folders. |
+
+## See also
+
+- [Editor](Editor) — overview of the editor.
+- [Templates](Editor-Templates) — the menu-driven authoring guide.
+- [Block variants](Editor-Block-Variants) — the menu-driven Z-key flow.
+- [Container variants](Editor-Container-Variants) — the menu-driven C-key flow.
+- [Packaging](Editor-Packaging) — the menu-driven Package flow.
