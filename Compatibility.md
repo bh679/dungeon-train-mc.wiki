@@ -90,6 +90,24 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Diagnostics:** opt-in via `/dungeontrain debug contents-entities on` — emits per-entity JOIN/LEAVE log lines with stack trace at LEAVE, plus per-entity spawn lines with UUID. See [`ContentsEntityDiagnostics`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ContentsEntityDiagnostics.java).
 
+### Plot-culled pending spawns stall the appender forever
+
+**Symptom:** Train extends normally for ~15 carriages, then a far-edge spawn stops settling and *no* new carriages spawn in that direction for the rest of the session. Server log shows `Appender about to spawn forward=true(N) backward=true(M)` every tick with no actual `Spawned group` lines following.
+
+**Cause:** Two-step interaction with Sable's player-relative plot:
+
+1. The lane-placement gate in [`TrainCarriageAppender.isLanePlacementGateClear`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java) waits for the previous spawn's `placedSuccessfully` flag to flip. That flag flips inside the per-tick `runPlacementCollisionTracker`, whose loop iterates only ships in `Shipyards.findAll()`.
+2. When a fresh spawn at the edge of the train drifts outside Sable's plot before reaching 60 clean ticks, Sable transitions it to `SubLevelRemovalReason.UNLOADED` (cached in `HoldingSubLevel` storage, not currently visible). The tracker never sees it again, the flag stays false, and the gate stays closed.
+
+**Fix** ([PR #221](https://github.com/bh679/dungeon-train-mc/pull/221)): the gate now also clears the lane when the pending sub-level has dropped out of `currentTrain` for longer than `CULL_DETECTION_GRACE_TICKS = 60` (matches the normal placement window so registration lag doesn't false-trigger). To prevent a cull-then-clear cascade from spawning unboundedly past the player, the cull-clear path is gated by a one-shot `CULL_CLEARED_FORWARD` / `_BACKWARD` latch — armed only after the next natural `placedSuccessfully` (i.e. the train has caught up). A separate proximity check in `updateTrain` re-arms the latch when the player's pIdx passes the registry edge (on foot or in creative flight), at which point `cleanupGhostAnchors` unregisters every anchor past the visible end *and* calls `Shipyards.delete(ship)` on each one, so Sable's holding-storage entry is dropped (`SubLevelRemovalReason.REMOVED`) and the freshly-respawned anchor can't collide with a resurrected ghost. `needsForward` was also made symmetric with `needsBackward` — the old unconditional `needsForward = true` had relied on the placement gate as a rate limiter, which the cull-clear path removes.
+
+**Sable API notes (collected while building this fix):**
+- `SubLevelRemovalReason` is a two-value enum: `UNLOADED` (plot moved away, retained in `HoldingSubLevel` cache, may reload if the plot returns) vs `REMOVED` (gone for good).
+- `SubLevelContainer.addObserver(SubLevelObserver)` fires `onSubLevelAdded(SubLevel)` / `onSubLevelRemoved(SubLevel, SubLevelRemovalReason)` / `tick(SubLevelContainer)`. Currently unused; a future refactor could replace the polling-with-grace approach with event-driven cull detection.
+- [`SableShipyard.delete`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableShipyard.java) calls `SubLevel.markRemoved()` which the container converts to `REMOVED` on its next tick.
+
+**Cosmetic side-effect:** the client occasionally logs `[Sable/ERROR] Received a sub-level movement packet for a non-existent sub-level` clustered ~170ms after each cleanup — a stale-packet race between the server's delete and the client's processing of a few last movement updates. Benign; gameplay is unaffected.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
