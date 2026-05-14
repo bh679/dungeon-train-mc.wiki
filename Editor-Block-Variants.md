@@ -50,6 +50,37 @@ are sometimes open or roofs that occasionally show sky.
 The action bar confirms with `(empty-space)` and the entry shows as `nothing`
 in the list.
 
+## Mob entries (since v0.174.0)
+
+Hold a vanilla **spawn egg** instead of a block and the pool gets a *mob*
+entry — when it rolls at carriage spawn, the cell becomes air and the mob
+spawns at that position. Same `Z` + right-click flow, same **Add** button in
+the menu — both accept spawn eggs.
+
+The action bar confirms with light-purple `+ minecraft:zombie (mob)` and the
+menu row shows the spawn-egg icon next to the mob's name (e.g. `zombie (mob)`).
+
+A pool of `[command_block (nothing), zombie, skeleton]` rolls one of three
+each time — sometimes nothing, sometimes a zombie, sometimes a skeleton. Mix
+mob and block entries freely; weights apply across the whole pool.
+
+Mobs spawn through the same **48-block player-distance gate** that template-
+baked enemies use — they don't pop into existence ahead of you. They also get
+`PersistenceRequired` so vanilla despawn doesn't eat them.
+
+A renamed or NBT-tagged spawn egg (via anvil or `/give`) carries its
+`EntityTag` into the variant — so you can pre-equip a zombie with custom
+armor, give it a name, etc., and the variant remembers.
+
+A few caveats for v1:
+- Mob variants on **track / pillar / tunnel** sidecars parse but don't spawn
+  yet — the cell becomes air at world-gen with a single WARN per cell. A
+  follow-up will add the queueing infrastructure for non-carriage mobs.
+- The **rotation** field is parsed and stored but not yet applied — mobs
+  always spawn at 0° yaw.
+- The editor's in-place template restamp deliberately **doesn't** spawn mob
+  variants, so re-entering a plot doesn't dump random mobs around you.
+
 ## Lock groups
 
 Lock groups make several blocks share the same random pick — so every corner
@@ -90,6 +121,7 @@ same behaviour.
 | **A roof that rolls a few wood types** | Place oak planks. Hold `Z` + right-click with spruce planks in hand. Tap `Z`, then **Add** with birch planks held. Now each carriage rolls oak, spruce, or birch. |
 | **All four corners of a window match** | Tap `Z` on corner A → **Lock** → **Copy**. Place the clipboard at corner B, then C, then D. All four corners now share one pick. |
 | **A pattern of decorative blocks across many cars** | Build the pattern with block variants per position. Use lock groups for any blocks that need to match each other. |
+| **A pad that sometimes spawns an enemy** | Pick the pad cell. Hold a zombie spawn egg + Z + right-click. Hold a husk spawn egg + Z + right-click. Now each carriage rolls between the empty pad, a zombie, and a husk at that position — they spawn when you walk close. |
 
 ## See also
 
