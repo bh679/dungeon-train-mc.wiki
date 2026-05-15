@@ -176,6 +176,14 @@ Two new buttons on the vanilla title screen — **Discord** opens the project's 
 
 → [Read more](Feature-Main-Menu-Buttons)
 
+## [Death screen — New World / Same World + buggy-respawn confirmation](Feature-Death-Screen-Buttons)
+
+**Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) ([PR #222](https://github.com/bh679/dungeon-train-mc/pull/222))
+
+Two new buttons on the vanilla `DeathScreen` (singleplayer Dungeon Train worlds only): **New World** launches a fresh save with a random seed, **Same World** launches a fresh save reusing the current world's seed (identical terrain, fresh player spawn). Both inherit the dying world's game mode, difficulty, hardcore, data packs, and Dungeon Train options (trainY, dims, generation mode, group size, starting dimension) via [`PendingWorldChoices`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/PendingWorldChoices.java) and [`PendingStartingDimension`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/worldgen/PendingStartingDimension.java). The Respawn button is wrapped in a `ConfirmScreen` warning that respawn is currently buggy — "Continue anyway" performs the vanilla respawn, "Okay" opens a dedicated **Choose a Fresh Start** screen with New World / Same World / Back. The in-world → fresh-world transition mirrors vanilla "Save and Quit to Title" (`ClientLevel.disconnect()` → `Minecraft.disconnect(Screen)` → `createFreshLevel`) and pre-drains Sable train sub-levels for 60 ticks on the server thread before disconnect to avoid the Sable issue #679 `chunkMap.hasWork()` shutdown spin on the "freshly-created world → immediate disconnect" stress path.
+
+→ [Read more](Feature-Death-Screen-Buttons)
+
 ## [Title screen panorama](Feature-Title-Screen-Panorama)
 
 **Since:** [v0.102.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.102.0) ([PR #140](https://github.com/bh679/dungeon-train-mc/pull/140))
