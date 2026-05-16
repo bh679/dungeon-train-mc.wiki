@@ -160,6 +160,14 @@ The first **custom block** in the codebase and the first **light-emitting block*
 
 → [Read more](Feature-Narrative-Lectern)
 
+## [Random books — chest-loot flavour with per-player read tracking](Feature-Random-Books)
+
+**Since:** [v0.182.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.182.0) ([PR #228](https://github.com/bh679/dungeon-train-mc/pull/228))
+
+A parallel content track to the [narrative lectern](Feature-Narrative-Lectern): standalone flavour books that scatter through carriage loot as vanilla written books. Each `data/dungeontrain/narratives/random_books/<id>.json` declares a book with `title`, `author`, `generation`, `weight`, and a `variants[]` array of body strings. A new editor-only placeholder item `dungeontrain:random_book` is the only thing authors place — at carriage-spawn time, `ContainerContentsRoller.rollItemStack` substitutes it with a stamped vanilla `WRITTEN_BOOK` rolled deterministically per `(worldSeed, carriageIndex, localPos, slot)`. Every rolled book carries a `RandomBookTag` identity component `(basename, variantIndex)`; a `LivingEquipmentChangeEvent` handler marks `(book, variant)` tuples as seen the first time a player holds them, and on re-hold of an already-seen tuple swaps the stack's `WRITTEN_BOOK_CONTENT` to an unseen pick via `RandomBookFactory.pickUnseenForPlayer` (cycle resets silently once everything's been seen). Pre-mutation happens on equip rather than on right-click because `WrittenBookItem.use` opens the book screen client-side from the local stack before the server's response arrives. New `Dungeon Train — Narrative` creative tab groups the random book + narrative lectern; `dungeontrain:random_book` is also seeded into 16 prefab loot tables (pot=9, mining/villager/horse/loot_irongold=2, others=1). Ships with one bundled book: `musings_of_faulthurst` (16 short musings). Commands under `/dungeontrain narrative randombook …`: `list`, `give`, `progress`, `reset`. Two long-standing editor bugs were fixed along the way: the C-menu save flow now re-rolls local-pool chests immediately (was only working for linked templates), and `CarriageContentsPlacer` now rolls locally-authored pool cells at carriage spawn (was previously a no-op — only linked cells rolled).
+
+→ [Read more](Feature-Random-Books)
+
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.85.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.85.0)
