@@ -1,8 +1,9 @@
 # Login spawn placement
 
 **Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)
+**Updated:** [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227) — every accepted spawn candidate now has a verified line of sight to the train (server-side raycast via `Level.clip`). When the original anchor X has no LOS-clear candidate within ±60 perpendicular blocks, the search **slides the anchor along the track** (±60 .. ±300 blocks) before falling to the on-train roof — terrain that rises above the carriage roof in every nearby direction is the only path to the last-resort fallback now.
 
-The first frame the player sees on a fresh world is already at the cached spawn placement next to the train — no vanilla `(0, ~64, 0)` flash, no visible jump, no rotation snap. This page covers the full pipeline that gets us there: cached `SpawnPlacement`, `PlayerFudgeSpawnMixin`, deferred-retry queue for the Sable race, buffered-X scan, perpendicular walk, and an on-train-roof last resort so the player never lands on the rails or in water.
+The first frame the player sees on a fresh world is already at the cached spawn placement next to the train — no vanilla `(0, ~64, 0)` flash, no visible jump, no rotation snap. This page covers the full pipeline that gets us there: cached `SpawnPlacement`, `PlayerFudgeSpawnMixin`, deferred-retry queue for the Sable race, buffered-X scan, perpendicular walk, **per-candidate LOS check**, **X-slide along the track**, and an on-train-roof last resort so the player never lands on the rails or in water.
 
 The pre-v0.83.0 login flow (random `(x, z)` alongside the train, `lookAt` after teleport) is on [Feature-Starter-Train § Player placement — on login](Feature-Starter-Train#player-placement--on-login).
 
@@ -59,20 +60,31 @@ If no buffered window exists in scan range, fall back to the first non-tunnel X 
 
 #### Random retry
 
-`pickPlayerTarget(level, anchorX, geom, trainCenter)` runs up to `MAX_ATTEMPTS = 20` random samples around the anchor:
+`pickPlayerTarget(level, anchorX, geom, tunnelGeometry, trainCenter)` runs up to `MAX_ATTEMPTS = 20` random samples around the anchor:
 
 - `±X_JITTER_MAX = 30` blocks along corridor axis.
 - Random `+Z` or `−Z` side, `PERP_MIN = 10` to `PERP_MAX = 40` blocks perpendicular to corridor.
 - `findGroundY` walks down through air / fluid / leaves / vines until non-passable.
 - `isSafePlayerPos` validates: above void clearance, below ceiling clearance, no fluid at body or head, **no leaves at body or head** (catches the "spawned inside a tree" case).
+- **`hasLineOfSight` raycasts** from the player's eye (`groundY + 1 + EYE_HEIGHT`) to `(trainCenter.x, trainCenter.y + 8, trainCenter.z)` using `Level.clip` with `ClipContext.Block.COLLIDER` and `ClipContext.Fluid.NONE`. The +8 Y offset lifts the aim into the open air above the carriage roof so the ray clears the trench wall — what we're actually verifying is that nothing overhead (trees, cliff faces) blocks the player's downward view into the corridor.
 
 #### Widened perpendicular walk
 
-If all 20 random attempts fail (typically deep ocean perpendicular), walk perpendicular outward from `PERP_MIN = 10` to `MAX_FALLBACK_PERP = 60` blocks on alternating sides. First column whose ground+1 passes `isSafePlayerPos` wins. Tightened from 256 to 60 in v0.83.0 patch; 256 was placing players hundreds of blocks from the train.
+If all 20 random attempts fail (typically deep ocean perpendicular, or every random pick fails the LOS check), walk perpendicular outward from `PERP_MIN = 10` to `MAX_FALLBACK_PERP = 60` blocks on alternating sides. First column whose ground+1 passes **both** `isSafePlayerPos` **and** `hasLineOfSight` wins. Tightened from 256 to 60 in v0.83.0 patch; 256 was placing players hundreds of blocks from the train.
+
+#### X-slide along the track
+
+**Since:** v0.181.0 — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227).
+
+If the random retry + perpendicular walk both fail to find an LOS-clear candidate at the original anchor X, the search **slides the anchor along the track in both directions** and re-runs the whole random + perpendicular search at each new anchor. Stride = `2 * X_JITTER_MAX = 60` blocks (non-overlapping with the previous random range); cap = `MAX_X_SLIDE = 300` blocks each direction, so up to 10 alternate anchors are tried before falling to the on-train roof.
+
+Each slide anchor must be **above ground at the corridor centerline** — `TunnelGenerator.isColumnUnderground` filters out tunnel-buried X columns, so the player never spawns above a buried corridor with no train view. The camera direction stays anchored at the original `lookX` (the train area), so a slid spawn just means the player ends up further down the tracks looking back at the train.
+
+In testing, sliding 60–300 blocks east or west rescues most mountain / dense-forest seeds that the original anchor couldn't satisfy. Worlds that still fall to the on-train roof are typically the rare seeds where terrain rises above `trainCenter.y + 8` in every direction within ±300 blocks of the train.
 
 #### On-train-roof last resort
 
-If neither the random retry nor the widened walk finds dry land within ±60 perpendicular (rare — happens on tiny-island biomes where the corridor is on a strip of land surrounded by deep ocean), spawn the player on top of the carriage roof at `(trainCenter.x, trainCenter.y + 8, trainCenter.z)`. Better than drowning on a seabed; the player can step off the roof when the train stops.
+If neither the random retry, the widened walk, nor any X-slide anchor finds an LOS-clear column within `±MAX_X_SLIDE` (rare — happens on tiny-island biomes where the corridor is on a strip of land surrounded by deep ocean, OR in dense mountain biomes that wall off the train in every direction), spawn the player on top of the carriage roof at `(trainCenter.x, trainCenter.y + 8, trainCenter.z)`. The player is literally on the train, so LOS to the train is trivially satisfied. Better than drowning on a seabed; the player can step off the roof when the train stops.
 
 ### Step 5 — yaw / pitch math
 
@@ -92,10 +104,11 @@ The `referencePoint` Y is `bedY + 1.5` (rail surface). `EYE_HEIGHT` is the playe
 ## Fallback chain (summary)
 
 1. **Cached placement** (first-time login on a fresh world): exact match. Mixin lands the player there from frame 1.
-2. **Buffered reference X + random retry**: 40-block clear window, jittered perpendicular spawn on natural ground. The common path for subsequent logins.
+2. **Buffered reference X + random retry with LOS check**: 40-block clear window, jittered perpendicular spawn on natural ground, every candidate raycast-verified to have a clear sight line to the train. The common path for subsequent logins.
 3. **Lookup-only fallback**: no buffered window — first non-tunnel X, accept that the player may be near a tunnel mouth.
-4. **Widened perpendicular walk** (≤ 60 blocks): when random retry exhausts (deep ocean perpendicular).
-5. **On-train roof**: tiny-island corner case. Player on the carriage roof, looking +X.
+4. **Widened perpendicular walk** (≤ 60 blocks) with LOS check: when random retry exhausts.
+5. **X-slide along the track** (≤ ±300 blocks): re-run random + perp walk at non-tunnel anchors stepped by 60 blocks. Camera still points at the train area; the player just ends up further down the tracks. *(Since v0.181.0.)*
+6. **On-train roof**: corner case. Player on the carriage roof — trivially has LOS to the train.
 
 ## Constants ([PlayerJoinEvents.java](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java))
 
@@ -110,6 +123,7 @@ The `referencePoint` Y is `bedY + 1.5` (rail surface). `EYE_HEIGHT` is the playe
 | `CEILING_CLEARANCE` | 10 | min headroom below `level.getMaxBuildHeight()` |
 | `MAX_ABOVEGROUND_SCAN` | 128 | each-direction scan budget for `findBufferedReferenceX` / `findAboveGroundReferenceX` |
 | `MAX_FALLBACK_PERP` | 60 | each-side perpendicular walk budget after random retry exhausts |
+| `MAX_X_SLIDE` | 300 | each-side X-slide budget when no LOS-clear anchor is found at the original X (since v0.181.0) |
 | `EYE_HEIGHT` | 1.62 | standing eye height (blocks above feet) |
 | `MAX_RETRY_TICKS` | 100 | 5 s at 20 TPS — tick budget for the deferred retry queue |
 

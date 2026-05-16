@@ -12,9 +12,9 @@ The core feature — `/dungeontrain spawn [count]` builds an N-carriage train mo
 
 ## [Login spawn placement](Feature-Login-Spawn)
 
-**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) ([PR #120](https://github.com/bh679/dungeon-train-mc/pull/120))
+**Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) ([PR #120](https://github.com/bh679/dungeon-train-mc/pull/120)) · latest: [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) ([PR #227](https://github.com/bh679/dungeon-train-mc/pull/227))
 
-The first frame the player sees on a fresh world is already at the cached spawn placement next to the train — no vanilla `(0, ~64, 0)` flash, no visible jump. A `PlayerFudgeSpawnMixin` overrides `ServerPlayer.adjustSpawnLocation` to short-circuit to a `SpawnPlacement` cached at server-start. Multi-stage fallback: buffered-X scan with 40-block clear window → random retry → perpendicular walk capped at 60 blocks → on-train-roof last resort. Never lands on the rails, never in water, never inside a leaf canopy.
+The first frame the player sees on a fresh world is already at the cached spawn placement next to the train — no vanilla `(0, ~64, 0)` flash, no visible jump. A `PlayerFudgeSpawnMixin` overrides `ServerPlayer.adjustSpawnLocation` to short-circuit to a `SpawnPlacement` cached at server-start. Multi-stage fallback: buffered-X scan with 40-block clear window → random retry → perpendicular walk capped at 60 blocks → **X-slide along the track ±300 blocks** → on-train-roof last resort. Never lands on the rails, never in water, never inside a leaf canopy. v0.181.0 adds a **per-candidate raycast LOS check** (`Level.clip` to `trainCenter.y + 8`) so every accepted spawn has an unobstructed sight line to the train; when no candidate at the original anchor passes LOS, the X-slide phase steps the anchor along the track (skipping tunnel-buried columns) until one does.
 
 → [Read more](Feature-Login-Spawn)
 

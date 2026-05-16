@@ -90,6 +90,25 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Diagnostics:** opt-in via `/dungeontrain debug contents-entities on` — emits per-entity JOIN/LEAVE log lines with stack trace at LEAVE, plus per-entity spawn lines with UUID. See [`ContentsEntityDiagnostics`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ContentsEntityDiagnostics.java).
 
+### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
+
+**Symptom:** After clicking **New World** / **Same World** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
+
+**Cause:** Sable's [`dev.ryanhcode.sable.plot.ChunkMapMixin`](https://github.com/ryanhcode/sable) tries to filter `PlotChunkHolder` entries out of vanilla's `ChunkMap.hasWork()` check via a `@Redirect` on `Long2ObjectLinkedOpenHashMap.isEmpty()`. Its own javadoc admits the fix is incomplete: *"TODO: Remove when plot chunks are unloaded with their plots."* When DT sub-levels are removed, Sable evicts them from `getAllSubLevels()` quickly but the `PlotChunkHolder` entries linger in `ChunkMap.updatingChunkMap` until async cleanup completes. If vanilla's `MinecraftServer.stopServer()` wait loop starts before that cleanup finishes, it spins on `chunkMap.hasWork()` returning true forever.
+
+**Upstream tracker:** [ryanhcode/sable#679](https://github.com/ryanhcode/sable/issues/679). DT side tracker: [bh679/dungeon-train-mc#226](https://github.com/bh679/dungeon-train-mc/issues/226).
+
+**Partial mitigation** (since [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0)):
+
+- [`DeathScreenLayoutHandler.preDrainTrainSubLevels`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) deletes DT sub-levels and runs `container.tick()` in a wall-clock-bound loop (~1 s) with `Thread.yield()` between ticks BEFORE the disconnect chain — giving Sable's async chunk-map cleanup threads CPU time before the stop sequence begins.
+- [`ShipShutdownEvents.onServerStopping`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ShipShutdownEvents.java) runs a second wall-clock drain (~1 s per Sable-active level) unconditionally on every shutdown — catches the cull-race case where DT sub-levels were already evicted from Sable's list before this event fired.
+
+**Why wall-clock-bound, not tick-count-bound:** `container.tick()` is a synchronous queue-pump that returns instantly when nothing's queued, but Sable's plot-chunk cleanup runs on OTHER threads. A tight tick-count loop completes in milliseconds — too fast for those threads to be scheduled. Wall-clock looping with `Thread.yield()` gives them CPU time.
+
+**Why this is "mitigation" not "fix":** the wall-clock drain reduces hang frequency dramatically but doesn't eliminate it. The proper fix would be a DT mixin into vanilla `ChunkMap.hasWork()` that polls Sable's plot-chunk-holder state directly and returns false when all DT sub-levels are truly cleaned up — tracked in [#226](https://github.com/bh679/dungeon-train-mc/issues/226).
+
+**Cost:** ~3 s extra on every clean shutdown for default 3-dimension worlds. Acceptable trade for the rate of hangs prevented.
+
 ### Plot-culled pending spawns stall the appender forever
 
 **Symptom:** Train extends normally for ~15 carriages, then a far-edge spawn stops settling and *no* new carriages spawn in that direction for the rest of the session. Server log shows `Appender about to spawn forward=true(N) backward=true(M)` every tick with no actual `Spawned group` lines following.

@@ -88,6 +88,24 @@ On dev branches (anything not `main`), the title screen replaces the vanilla **S
 
 Use case: when a code change needs in-game verification across many quick test cycles (collision tweaks, render tuning, content edits), the shortcut cuts the test loop from ~10 clicks + typing a world name down to a single click — and since v0.111.0, no Shift modifier needed.
 
+## `/new-world` — re-roll a fresh world from inside the current world
+
+**Since:** [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227)
+
+The `/new-world` client command short-circuits the **death-screen → New World** flow so you can re-roll a world without dying or returning to the title screen first. Useful when iterating on world-gen, spawn placement, or any feature that depends on a fresh seed.
+
+```
+/new-world          fresh seed, current preset (default)
+/new-world fresh    same as the no-arg form (explicit)
+/new-world same     re-roll the SAME seed — useful for reproducing a specific bug
+```
+
+Implementation: [`NewWorldCommand`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/NewWorldCommand.java) (client-only, registered via `RegisterClientCommandsEvent`) calls into the same `DeathScreenLayoutHandler.launchWorld(Screen, boolean)` entry point the death-screen buttons use. That means the **Sable pre-drain runs identically** to the death-screen path — see [Compatibility § Save hangs on `Saving worlds` after rapid world-switch](Compatibility) for the chunk-map race this avoids.
+
+Refuses to run on multiplayer servers (`mc.getSingleplayerServer() == null` → "/new-world only works in singleplayer.").
+
+This command is **always available**, not branch-gated — it's a thin shortcut over an existing UI path, not a separate code path that would diverge from release behavior. The branch-gated dev-iteration shortcut on the title screen is [Dev TitleScreen shortcut](#dev-titlescreen-shortcut) above.
+
 ## Authoring carriage templates that ship with the mod
 
 **Since:** [v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0) — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33)
