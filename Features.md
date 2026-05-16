@@ -176,6 +176,14 @@ Two new buttons on the vanilla title screen — **Discord** opens the project's 
 
 → [Read more](Feature-Main-Menu-Buttons)
 
+## [Narrative loader — lectern + book per Letter, with per-player progression](Feature-Narrative-Loader)
+
+**Since:** [v0.178.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.178.0) ([PR #223](https://github.com/bh679/dungeon-train-mc/pull/223))
+
+Loads ~50 KB of long-form narrative content from the original itch.io game into Minecraft as signed-book + lectern primitives. Six stories (~120 Letters) ship as JSON in `data/dungeontrain/narratives/stories/` (loaded on `ServerStartingEvent` via the [`TrackVariantRegistry`](Feature-Track-Variants) pattern). A new `narrative_lectern` block always renders with a book on top but resolves its content **lazily per-player on right-click** — picking the player's next-unread Letter, or a random uncompleted story if they haven't started one. Atomic resolve + read-mark on right-click ensures a one-and-done viewer still advances. Per-player progression persists per-overworld via `SavedData` (`<world>/data/dungeontrain_narratives.dat`); read detection fires on both lectern right-clicks (`PlayerInteractEvent.RightClickBlock`) and inventory book opens (`PlayerInteractEvent.RightClickItem`), with each book stamped with its `(story, letter)` identity in `DataComponents.CUSTOM_DATA`. Books are paginated to vanilla limits (≤ 256 chars/page, ≤ 100 pages) on the paragraph → sentence → word boundary chain. New `narrative` content cell + `narrative.group.json` ship two themed sub-variants (`dungeonnarrative`, `seatingnarrative`) whitelisted in `black`/`cracked`/`pen`/`windowed` carriage templates. A one-shot Python converter at `scripts/narrative/txt_to_json.py` parses the original Unity-era `.txt` format (`Letter X-` chapters, `Alt`/`Alt 2-` variant blocks, `[bracketed editor notes]` stripped + captured with `(variant, offset, text)` records). First registered block in the codebase — uses `BlockEntityTypeAddBlocksEvent` to reuse vanilla `LecternBlockEntity` instead of registering a custom BE type. Commands: `/dungeontrain narrative {list,book,lectern,spawnlectern,progress,reset,reload}`.
+
+→ [Read more](Feature-Narrative-Loader)
+
 ## [Death screen — New World / Same World + buggy-respawn confirmation](Feature-Death-Screen-Buttons)
 
 **Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) ([PR #222](https://github.com/bh679/dungeon-train-mc/pull/222))
