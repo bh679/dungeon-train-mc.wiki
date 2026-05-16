@@ -2,11 +2,11 @@
 
 # Random Books
 
-Standalone flavour books that spawn in carriage chests as vanilla written books — rolled from a JSON pool at carriage-spawn time, tracked per-player so re-reads don't repeat until everything's been seen.
+Standalone flavour books that spawn in carriage chests as vanilla written books — rolled from a JSON pool at carriage-spawn time, tracked **per-world** so re-reads don't repeat until everything's been seen.
 
 ## Overview
 
-A parallel content track to the [Narrative Lectern](Feature-Narrative-Lectern). Where the lectern delivers long-form ordered narratives one Letter at a time with per-player progression, **Random Books** are short standalone musings that get scattered through carriage loot at varied weights.
+A parallel content track to the [Narrative Lectern](Feature-Narrative-Lectern). Where the lectern delivers long-form ordered narratives one Letter at a time, **Random Books** are short standalone musings that get scattered through carriage loot at varied weights. As of v0.184.0, both systems share **world-scoped** progression.
 
 Two layers of randomness:
 - **Pool layer:** which book file wins the slot (weighted by each book's `weight` field).
@@ -14,14 +14,14 @@ Two layers of randomness:
 
 A single editor-only placeholder item `dungeontrain:random_book` is the only thing authors interact with. At chest-spawn time, `ContainerContentsRoller.rollItemStack` substitutes it with a stamped vanilla `WRITTEN_BOOK` from the pool. Players never see the placeholder — only the rolled written book sits in the chest.
 
-## Per-player read tracking
+## World-scoped read tracking (v0.184.0)
 
-Every spawned random book carries an identity tag `(bookBasename, variantIndex)` in `DataComponents.CUSTOM_DATA`. When a player equips the book (hand-held in main or off-hand), a `LivingEquipmentChangeEvent` handler:
+Every spawned random book carries an identity tag `(bookBasename, variantIndex)` in `DataComponents.CUSTOM_DATA`. When *any* player on the world equips the book (hand-held in main or off-hand), a `LivingEquipmentChangeEvent` handler:
 
-1. On first equip of that tuple → mark it seen in `NarrativeProgressData`, do nothing else.
-2. On equip of an already-seen tuple → ask `RandomBookFactory.pickUnseenForPlayer` for an alternative, mutate the stack's `WRITTEN_BOOK_CONTENT` and identity tag in place, mark the new tuple seen.
+1. On first equip of that tuple → mark it seen on the world in `NarrativeProgressData`, do nothing else.
+2. On equip of an already-world-seen tuple → ask `RandomBookFactory.pickUnseenForWorld` for an alternative, mutate the stack's `WRITTEN_BOOK_CONTENT` and identity tag in place, mark the new tuple world-seen.
 
-When every variant of every loaded book has been seen, the player's tracking resets silently and the cycle starts over.
+When every variant of every loaded book has been seen by the world, the random-book tracking resets silently and the cycle starts over.
 
 Pre-mutation happens on equip (not on right-click to read) because `WrittenBookItem.use` opens the book screen client-side from the local stack before the server's response arrives — mutating later is too late.
 
@@ -58,8 +58,8 @@ Pre-mutation happens on equip (not on right-click to read) because `WrittenBookI
 |---|---|
 | `/dungeontrain narrative randombook list` | Chat-print every loaded random book with variant count + weight + generation |
 | `/dungeontrain narrative randombook give [basename]` | Give the calling player a rolled vanilla written book; no basename → pool-weighted random pick |
-| `/dungeontrain narrative randombook progress` | Show the player's seen-variant count per book |
-| `/dungeontrain narrative randombook reset` | Clear the player's random-book read tracking |
+| `/dungeontrain narrative randombook progress` | Show the world's seen-variant count per book |
+| `/dungeontrain narrative randombook reset` | Clear the world's random-book read tracking |
 | `/dungeontrain narrative reload` | Re-scan both random books and stories |
 
 All gated on permission level 2 (OP).
@@ -76,11 +76,11 @@ A new **Dungeon Train — Narrative** creative tab (icon: vanilla written book) 
 
 ## Persistence
 
-Per-player tracking lives in the existing `NarrativeProgressData` saved-data (overworld-keyed). A second map alongside the story-progress map records `Map<UUID, Map<bookBasename, Set<variantIndex>>>` serialised under `TAG_PLAYER_RANDOM_BOOKS` in `<world>/data/dungeontrain_narratives.dat`. Old saves load with an empty random-book map — no migration needed.
+World-scoped tracking lives in the existing `NarrativeProgressData` saved-data (overworld-keyed). The map shape is `Map<bookBasename, Set<variantIndex>>` serialised under `random_books` at the root of `<world>/data/dungeontrain_narratives.dat`. Pre-v0.184.0 saves had a per-player layout (`TAG_PLAYER_RANDOM_BOOKS` under each player entry); on first load with v0.184.0+ that legacy data is silently dropped and the world starts fresh.
 
-## Multiplayer caveat
+## Multiplayer
 
-The mutate-on-equip approach swaps the shared server-side stack. Two players each holding their own copy of the same physical book at the same time can race; the mod is primarily single-player so this is accepted. Single-player and the "find and read at your own pace" loop work correctly.
+Tracking is world-scoped, so every player shares the same seen-set. The first player to encounter a `(book, variant)` tuple marks it world-seen; subsequent holders of an already-seen tuple get swapped to an unseen pick. The mutate-on-equip approach still races if two players grab tuples on the same tick — fine for single-player and small-server use.
 
 ## Out of scope
 
