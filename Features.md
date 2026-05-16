@@ -168,6 +168,14 @@ A parallel content track to the [narrative lectern](Feature-Narrative-Lectern): 
 
 → [Read more](Feature-Random-Books)
 
+## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
+
+**Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))
+
+A third narrative-pool track, sibling to [Random Books](Feature-Random-Books) and the [Narrative Lectern](Feature-Narrative-Lectern). On first login and every respawn after death, a cosmetic **colored lightning strike** lands 2 blocks in front of the player — vanilla `LightningBolt` with `setVisualOnly(true)` for the flash + thunder, overlaid by a 25-block vertical column + ground burst of tinted `DustParticleOptions` particles (HSV random hue, full saturation/value — distinct vibrant color every strike). A vanilla `WRITTEN_BOOK` `ItemEntity` lands at the strike point with a 1 s pickup delay, carrying one of the 12 bundled welcome messages (12 books, 19 total variants — Brennan Intro, The Game, Blank Pages, A Paper Algorithm, etc., generated from the original itch.io game's `unused/Welcome Messages/` drafts). The strike defers 10 ticks after `PlayerLoggedInEvent` so [Login spawn placement](Feature-Login-Spawn)'s placement-retry loop finishes teleporting the player first. Closing the book screen sends a client `ScreenEvent.Closing` → server `StartingBookClosedPacket` (PROTOCOL 20 → 21); the server drops the book forward via `Player.drop(stack, false, false)` and registers it for the burn lifecycle. A single `EntityJoinLevelEvent` handler catches every starting-book `ItemEntity` (close-flow drop, Q-throw, death-drop), tags it for 60 ticks of `FLAME` + `SMOKE` particles, sets a vanilla fire block on the supporting surface, then extinguishes + discards on burn-out with a `FIRE_EXTINGUISH` poof. The lightning-spawned welcome book itself is exempt from burn via a per-entity `dt_starting_spawn_book` persistent-data flag set before `addFreshEntity`. Pagination uses a stricter rule than the other narrative loaders — every `\n\n` in the source is exactly one page break (no greedy collapse), so authors can place blank pages between sections via doubled-up breaks; locked down by 11 unit tests in `StartingBookPaginationTest`. Per-player first-login receipt persists in `NarrativeProgressData` (`starting_book_received` root-level UUID list) alongside the world-scoped story + random-book maps. Commands under `/dungeontrain narrative startingbook …`: `list`, `give`, `reload`, `reset`.
+
+→ [Read more](Feature-Starting-Books)
+
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.85.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.85.0)
