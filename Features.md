@@ -152,6 +152,14 @@ A worldspace point-and-click menu toggled by the `X` key that mirrors a curated 
 
 → [Read more](Feature-Command-Menu)
 
+## [Narrative lectern + book progression](Feature-Narrative-Lectern)
+
+**Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) ([PR #223](https://github.com/bh679/dungeon-train-mc/pull/223)) · latest: [v0.180.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.180.0) ([PR #225](https://github.com/bh679/dungeon-train-mc/pull/225))
+
+The first **custom block** in the codebase and the first **light-emitting block** — a vanilla-lectern look-alike that loads ~50 KB of long-form narrative from the [original itch.io game](https://brennanhatton.itch.io/dungeontrain) as signed-book + lectern primitives with per-player progression tracked in overworld `SavedData`. Six stories parse from `data/dungeontrain/narratives/stories/` on `ServerStartingEvent`; right-clicking a `narrative_lectern` resolves the next-unread letter for that specific player via `BookFactory.buildOrRandomForPlayer`, swaps it into the vanilla `LecternBlockEntity` (reused via `BlockEntityTypeAddBlocksEvent` — no custom BE), and marks it read atomically so a one-and-done viewer still advances. A `narrative` content cell ships in `black` / `cracked` / `pen` / `windowed` carriage templates so the lecterns drop into worlds without authoring. Commands under `/dungeontrain narrative …`: `list`, `book`, `lectern`, `spawnlectern`, `progress`, `reset`, `reload`. v0.180.0 adds `.lightLevel(s -> 12)` to the block properties so the lectern always glows — between glowstone (15) and a soul torch (10) — making it visible from a distance in dark carriages and reading as interactive at a glance.
+
+→ [Read more](Feature-Narrative-Lectern)
+
 ## [Auto-generating stone-brick tunnels](Feature-Tunnel-Generation)
 
 **Since:** [v0.23.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.23.0) · latest: [v0.85.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.85.0)
