@@ -72,6 +72,14 @@ A second catalogue of NBT templates — this time *inside* the carriage shell. `
 
 → [Read more](Feature-Carriage-Contents)
 
+## [Procedural item naming](Feature-Item-Naming)
+
+**Since:** [v0.191.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.191.0) ([PR #237](https://github.com/bh679/dungeon-train-mc/pull/237))
+
+Naturally-spawned weapons, tools, shields, and armor roll a procedurally-composed display name at chest/pot generation time — *"Doombringer of Dreams, Wraith of Iron Blade"*, *"Pope of Cherry Grove Hoofs"*, *"Supreme World Overlord of TechnoBlade"*. Ports the original Unity DungeonTrain `SharedLines` weighted-text system: ~1,400 entries across 33 themed pools (Title Prefix, Title Post-Prefix, Food, Places, Animals, Names, Music, Discord People, Colors, Feelings, Materials/Elements, plus 11 MC-themed pools — Dimensions, Biomes, Hostile Mobs, Lore, TechnoBlade epithets, Minigames, Enchantments, etc.). 30% naming gate for plain items, 50% for enchanted (enchanted items roll the longer 4-segment chain). Material slot reads the item's actual material (Iron, Diamond, Netherite, ...) 50% of the time, or rolls a fantasy element (Mithril, The Night, Crystal) the other 50%. Item-type synonym suffix (Blade / Tunic / Hoofs / Wood-Wrecker / Stocking-Things) attaches with weighted placement — 65% none, 30% end, 4% start, 1% "X of …". Deterministic per chest position — same world seed always rolls the same names. Crafted items stay vanilla-named; the hook is wired to `ContainerContentsRoller.rollItemStack` only.
+
+→ [Read more](Feature-Item-Naming)
+
 ## [Weighted carriage selection](Feature-Carriage-Weighting)
 
 **Since:** [v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)
