@@ -2,7 +2,7 @@
 
 # Starting Books
 
-Per-player welcome book delivered by a vibrant **colored lightning strike** in front of the player on first login and every respawn. Reading the book — or dropping/throwing it — burns it: 3 s of flames, a vanilla fire block on the surface beneath it, then extinguish + book consumed.
+Per-player welcome book delivered by a vibrant **colored lightning strike** in front of the player on first login and every respawn. Reading the book — or dropping/throwing it — burns it: 3 s of flames + a **client-only fire visual** on the surface beneath it, then extinguish + book consumed.
 
 ## Overview
 
@@ -51,10 +51,13 @@ A single `EntityJoinLevelEvent` handler covers every path that produces a starti
 Registered entries get a 60-tick burn timer in a static `Map<UUID, BurnState>` keyed by the ItemEntity's UUID, plus a `FIRE_AMBIENT` ignition sound. The shared `LevelTickEvent.Post` handler (also drives the spawn-strike queue) advances every active burn each tick:
 
 - **Visual**: every other tick, emit a small burst of `FLAME` + `SMOKE` particles at the entity's position.
-- **Block fire**: once the item lands (`onGround()`), pick the air block above its resting surface (provided the surface is `isFaceSturdy(Direction.UP)` so vanilla fire doesn't decay early), set a vanilla `FIRE` block there.
-- **Decrement**: when the timer hits zero — play `FIRE_EXTINGUISH` + `LARGE_SMOKE`, restore the fire block to air (only if it's still `Blocks.FIRE` — defensive against player intervention), and `itemEntity.discard()`.
+- **Block fire (client-only, since v0.186.0)**: once the item lands (`onGround()`), anchor on the air block above its resting surface (provided the surface is `isFaceSturdy(Direction.UP)`). Every tick after that, send a `ClientboundBlockUpdatePacket(pos, Blocks.FIRE.defaultBlockState())` to every player tracking that chunk. The **server level is never modified** — clients render the vanilla "block on fire" animation for the full 3 s, but no real fire block exists, so there is **no fire spread, no entity damage, and no chunk state diff**. Re-sending each tick is defensive against incidental chunk refreshes that would re-assert the server state (air). The packet is skipped if the server has a non-air block at that position (player placed something there during the burn — leave their block alone).
+- **Decrement**: when the timer hits zero — send one more block-update packet with the **real** server state (air, or the player's block) to clear the client-only fire from every tracking client, play `FIRE_EXTINGUISH` + `LARGE_SMOKE`, and `itemEntity.discard()`.
 
-If the entity disappears mid-burn (pickup-by-player can't happen — pickup delay is set to the full burn duration — but chunk unload or `/kill` can), the tracker extinguishes the fire block and drops the entry.
+If the entity disappears mid-burn (pickup-by-player can't happen — pickup delay is set to the full burn duration — but chunk unload or `/kill` can), the same client-side clear runs before the tracker drops the entry.
+
+### History
+- **v0.186.0** (PR #232): switched the block-fire from a real `Blocks.FIRE` placement to a per-tick client-only `ClientboundBlockUpdatePacket`. The original real-block approach decayed in ~1–2 s on non-flammable surfaces (visible bug — fire vanished before the book finished burning) and had real fire side effects (spread on flammable surfaces, entity damage). The client-only approach lasts the full 3 s and has no side effects.
 
 ## Pagination
 
