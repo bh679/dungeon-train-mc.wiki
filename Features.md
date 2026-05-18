@@ -80,6 +80,14 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 → [Read more](Feature-Item-Naming)
 
+## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
+
+**Since:** [v0.193.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.193.0) ([PR #241](https://github.com/bh679/dungeon-train-mc/pull/241))
+
+Naturally-spawned armor now rolls two independent cosmetic effects alongside the existing naming gate. **Leather** pieces have a 30 % chance to be dyed in one of the 16 vanilla `DyeColor`s (white, orange, magenta, … black) via the standard `DYED_COLOR` data component. **Any `ArmorItem`** (leather + chainmail + iron + gold + diamond + netherite + turtle) has an independent 15 % chance to receive a random armor trim — pattern picked uniformly across the registered patterns, material weighted toward common metals (iron / copper / redstone / quartz at weight 3, gold / lapis / amethyst at 2, diamond / emerald / netherite at 1). A leather chestplate can roll both a dye AND a trim on the same spawn. Rolls share the existing `(world seed, carriage index, slot)` determinism mix and use five independent salts (`SALT_DYE_*`, `SALT_TRIM_*`), so adding the effect leaves prior durability/enchantment/name outcomes untouched on old worlds. Crafted armor is unaffected — the hook lives in `ContainerContentsRoller.rollItemStack`, the same single entry point used by procedural item naming.
+
+→ [Read more](Feature-Armor-Appearance)
+
 ## [Weighted carriage selection](Feature-Carriage-Weighting)
 
 **Since:** [v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)
