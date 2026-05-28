@@ -1,0 +1,91 @@
+# Achievements & advancements
+
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: [v0.245.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.245.0) ([PR #306](https://github.com/bh679/dungeon-train-mc/pull/306))
+
+Two custom advancement tabs ship with the mod: **Dungeon Train** for player-facing milestones (riding, exploring, reading, chest-hunting) and **Editor** for content-authoring milestones. Both tabs persist across worlds via a sidecar JSON store at `<minecraft>/global/dungeontrain_achievements/<uuid>.json` — earning an advancement in one world unlocks it on every subsequent world for the same player UUID. Open the vanilla advancement screen (`L`) in any Dungeon Train world to view both tabs.
+
+## Dungeon Train tab
+
+Player-facing achievements awarded by gameplay signals. All "in a single life" counters reset on death.
+
+| Advancement | Condition | Notes |
+|---|---|---|
+| **Dungeon Train** *(root)* | First time the player is detected on board the train. | Tab unlocks here. |
+| **Respect The Rules** | Open 100 distinct chests in a single life. Opening the same chest twice resets the streak. | |
+| **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Counter is **absolute** — both forward and backward leader-anchor movement count (see [v0.245.0](#the-long-way-back-v02450-pr-306) below). |
+| **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Same absolute counter as Explorer. |
+| **Nearing Infinity** | Traverse 10,000 carriages in a single life. | Same absolute counter. |
+| **The Long Way Back** | Traverse 100 carriages forward **and** 100 carriages back in a single life. | New in v0.245.0 — see below. |
+| **Settling In** | Spend 30 minutes on board the train. Time accumulates across every world. | Cross-world cumulative via `GlobalPlayerStats`. |
+| **Enjoying the Ride** | Spend 2 hours on board. | Cross-world cumulative. |
+| **I Live Here Now** | Spend 24 hours on board. | The platform is gone. The horizon is just track. |
+| **Collecting Stories** | Read a single [narrative-lectern story](Feature-Narrative-Lectern) from start to finish for the first time. | |
+| **A Library In Motion** | Read every letter of every narrative story carried by the train. | |
+| **Taking Notes** | Read every variant of every Faulthurst [random book](Feature-Random-Books). | |
+| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
+
+## Editor tab
+
+Authoring milestones — encourages users to explore the content pipeline.
+
+| Advancement | Condition |
+|---|---|
+| **Editor** *(root)* | Open the editor for the first time. |
+| **Architect** | Create a new carriage from scratch in the editor. |
+| **Modular Thinking** | Save a new carriage part template. |
+| **Loot Master** | Define a new contents pool. |
+| **More Variety** | Add a new entry to a contents pool. |
+| **Curator** | Save a contents template to disk. |
+| **Roll With It** | Edit a container's contents pool. |
+| **Block Variants** | Apply a block-variant entry to a cell via the [block-variant menu](Feature-Block-Variant-Menu). |
+| **Locked In** | Use a block-variant lock id to keep cells in sync. |
+| **Trackmaker** | Save a new [track tile](Feature-Track-Variants) variant. |
+| **Tunnel Vision** | Save a new [tunnel](Feature-Tunnel-Generation) variant. |
+| **Pillar of the Community** | Save a new pillar section variant. |
+| **Step By Step** | Save a new stair (pillar adjunct) variant. |
+| **Packaged** | Save your authored content as a package. |
+| **Ship It** | Export a package zip ready to share. |
+
+## The Long Way Back (v0.245.0, [PR #306](https://github.com/bh679/dungeon-train-mc/pull/306))
+
+New side-branch advancement off **Dungeon Train Explorer**. Awarded when the player has traversed ≥100 carriages forward AND ≥100 carriages backward in a single life — proves you actually paced the train rather than just being carried by it. Frame: `goal`, icon: `minecraft:recovery_compass`.
+
+Shipped alongside a semantic change to the underlying counter:
+
+- **Before v0.245.0:** the per-life carriage counter recorded **net forward** movement only — walking backward was silently dropped. A player who walked 5 forward then 5 back was credited 0.
+- **From v0.245.0:** the counter records **total absolute** carriages traversed — both directions count. A player who walks 5 forward then 5 back is credited 10. Explorer (100), Long-Haul (1,000), and Nearing Infinity (10,000) all fire on absolute traversal.
+
+Existing achievement holders are unaffected (they already met the threshold). Mid-run players in older saves load cleanly: their stored "forward" value becomes the new "absolute" value with backward subtotal 0 — consistent with how they actually moved.
+
+## Cross-world persistence
+
+`GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
+
+Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) is similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
+
+## How the carts counter works
+
+[`BoardingProgressEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/BoardingProgressEvents.java) scans every 10 ticks for boarded players, finds the leader's current carriage AABB, and computes `delta = current - data.lastLeaderCarriage()` — naturally signed. The delta is passed to [`AchievementEvents.notifyCartAdvance`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java), which calls `PlayerRunState.recordCartMovement(signedDelta)`:
+
+- `cartsSinceDeath += |signedDelta|` (absolute total)
+- if `signedDelta < 0`: `cartsBackwardSinceDeath += |signedDelta|`
+
+The forward subtotal is derived as `cartsSinceDeath − cartsBackwardSinceDeath`. Two custom triggers fire per advance: `dungeontrain:carts_in_run` (matches absolute total ≥ threshold) and `dungeontrain:carts_both_directions` (matches when both forward and backward subtotals ≥ threshold).
+
+## Implementation entry points
+
+- [`advancement/CartsInRunTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsInRunTrigger.java) — single-threshold tier trigger (Explorer / Long-Haul / Nearing Infinity).
+- [`advancement/CartsBothDirectionsTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsBothDirectionsTrigger.java) — dual-direction trigger (The Long Way Back).
+- [`advancement/ModAdvancementTriggers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/ModAdvancementTriggers.java) — registry for all five trigger types: `unique_chests_opened`, `carts_in_run`, `carts_both_directions`, `story_set_completed`, `editor_action`, `train_time`.
+- [`advancement/GlobalAchievementStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalAchievementStore.java) — cross-world per-UUID sidecar reader/writer.
+- [`advancement/GlobalPlayerStats.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java) — cross-world cumulative train-time store.
+- [`player/PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — per-life counters (chest streak + carts forward/backward).
+- [`event/AchievementEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java) — wires gameplay signals to triggers and reset-on-respawn.
+- Advancement JSONs: `src/main/resources/data/dungeontrain/advancement/dungeon_train/` and `…/editor/`.
+
+## Related
+
+- [Narrative lectern](Feature-Narrative-Lectern) — drives `Collecting Stories` and `A Library In Motion`.
+- [Random books](Feature-Random-Books) — drives `Taking Notes`.
+- [Starting books](Feature-Starting-Books) — drives `Inter-Reality Passenger`.
+- [Carriage editor](Feature-Carriage-Editor) — most Editor-tab achievements trigger here.

@@ -248,6 +248,14 @@ Displays `Dungeon Train v<version> (<branch>)` in the top-left corner of both th
 
 → [Read more](Feature-Version-Overlay)
 
+## [Achievements & advancements](Feature-Achievements)
+
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: [v0.245.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.245.0) ([PR #306](https://github.com/bh679/dungeon-train-mc/pull/306))
+
+Two custom advancement tabs — **Dungeon Train** (player milestones: riding, exploring, chest streaks, narrative reading) and **Editor** (content-authoring milestones). Both persist across worlds via a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/`, so earning a milestone in one save unlocks it on every subsequent save. The carts-per-life tier (Dungeon Train Explorer / Long-Haul Passenger / Nearing Infinity) is driven by [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) counters reset on death; time-on-train milestones (Settling In / Enjoying the Ride / I Live Here Now) accumulate cross-world via `GlobalPlayerStats`. v0.245.0 redefines the carts counter as **absolute** (forward + backward both count) and adds **The Long Way Back** — a side-branch goal off Dungeon Train Explorer that requires ≥100 carriages forward AND ≥100 carriages back in a single life, gated by a new `dungeontrain:carts_both_directions` trigger.
+
+→ [Read more](Feature-Achievements)
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
