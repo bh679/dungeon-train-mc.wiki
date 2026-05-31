@@ -14,6 +14,23 @@ Three independent surfaces:
 2. **Read-side**: client `ScreenEvent.Closing` on the `BookViewScreen` → server packet → book drops + burns.
 3. **Drop-side**: any starting-book `ItemEntity` joining the world (Q-throw, death-drop, our own close-flow drop) is registered for the burn lifecycle via `EntityJoinLevelEvent`.
 
+## Dimension-routed welcome books (Nether & End)
+
+Since `v0.266.0` ([PR #329](https://github.com/bh679/dungeon-train-mc/pull/329)), a run that **starts** in the Nether or the End (World Type → `dungeon_train_nether` / `dungeon_train_end`, see [World Type](Feature-World-Type)) gets a **dimension-specific** first-login welcome instead of the generic one.
+
+- Books live in context subfolders — `starting_books/nether/` and `starting_books/end/` — mapped by `StartingBookContext.NETHER` / `END`.
+- `StartingBookEvents.resolveLoginContext` reads the world's `StartingDimension` and routes the first-login strike to the matching pool, **ahead of** the multiplayer/new-world lifecycle contexts.
+- **One-each playlist (per installation):** each new Nether/End run shows a welcome the player hasn't seen yet. The seen set is tracked **across worlds** in the gamedir marker (`players_seen/<uuid>.properties`, key `seen_dimension_variants`) — not per-world. Once every `(book, variant)` in a dimension's pool has been shown, further runs in that dimension **fall through** to the normal new-world/default welcome. Nether and End exhaust independently.
+- **First-spawn only** — respawns are unchanged (they still roll the RESPAWN pool).
+- The roll reuses the RESPAWN cycling machinery (`StartingBookFactory.rollForDimension` mirrors `rollForRespawn`); an empty dimension pool is treated as "exhausted" and falls through.
+
+Shipped books:
+
+| Subfolder | Basename | Title | Variants |
+|---|---|---|---|
+| `nether/` | `why_the_nether` | The Nether? | 3 |
+| `end/` | `begin_at_the_end` | The End? | 3 |
+
 ## Lightning-strike spawn
 
 On `PlayerLoggedInEvent` (gated by per-player first-login flag) or `PlayerRespawnEvent` (skipping End-credits return), `StartingBookEvents` enqueues a 10-tick deferred strike. Deferring is required for first-login because `PlayerJoinEvents`' retry loop teleports the player to the train area over the next 1–5 ticks — firing the strike immediately would target their pre-teleport coordinates.
@@ -105,7 +122,8 @@ Lock-down in `StartingBookPaginationTest` (11 cases including doubled-up breaks,
 | `/dungeontrain narrative startingbook list` | Chat-print every loaded starting book with variant count + weight + generation |
 | `/dungeontrain narrative startingbook give [basename]` | Give the calling player a starting book directly (bypasses the spawn-strike flow); no basename → pool-weighted random |
 | `/dungeontrain narrative startingbook reload` | Re-scan the `starting_books/` pool |
-| `/dungeontrain narrative startingbook reset` | Clear the caller's first-login flag — next login fires a fresh welcome strike |
+| `/dungeontrain narrative startingbook fire [context]` | Fire a welcome strike immediately for testing; `context` = `default`/`new_world`/`joined_world`/`respawn`/`nether`/`end`. Dimension contexts preview **without** consuming the per-install playlist |
+| `/dungeontrain narrative startingbook reset` | Clear the caller's first-login flag **and the per-install Nether/End playlist** (`seen_dimension_variants`) — next login fires a fresh welcome strike |
 
 All gated on permission level 2 (OP), inherited from the `dungeontrain` root literal.
 
@@ -159,7 +177,7 @@ Bumps `PROTOCOL_VERSION` 20 → 21 with one new packet:
 ## Out of scope
 
 - Custom item / texture for the starting book (uses vanilla `Items.WRITTEN_BOOK`).
-- Per-player unseen-variant tracking like `random_books` has (the user opted for plain weighted random — if it gets repetitive over many deaths, add tracking later).
+- Per-player unseen-variant tracking for the **DEFAULT** pool (still plain weighted random there). The Nether/End dimension pools *do* cycle per-installation (see [Dimension-routed welcome books](#dimension-routed-welcome-books-nether--end)); the RESPAWN pool cycles per-world.
 - Authoring tools for new welcome messages (drop a JSON in the folder, run reload).
 - Lightning strike at arbitrary positions (always 2 blocks in front of the player).
 
