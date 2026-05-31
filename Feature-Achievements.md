@@ -1,6 +1,6 @@
 # Achievements & advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: [v0.245.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.245.0) ([PR #306](https://github.com/bh679/dungeon-train-mc/pull/306))
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: [v0.268.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.268.0) ([PR #331](https://github.com/bh679/dungeon-train-mc/pull/331))
 
 Two custom advancement tabs ship with the mod: **Dungeon Train** for player-facing milestones (riding, exploring, reading, chest-hunting) and **Editor** for content-authoring milestones. Both tabs persist across worlds via a sidecar JSON store at `<minecraft>/global/dungeontrain_achievements/<uuid>.json` — earning an advancement in one world unlocks it on every subsequent world for the same player UUID. Open the vanilla advancement screen (`L`) in any Dungeon Train world to view both tabs.
 
@@ -11,6 +11,8 @@ Player-facing achievements awarded by gameplay signals. All "in a single life" c
 | Advancement | Condition | Notes |
 |---|---|---|
 | **Dungeon Train** *(root)* | First time the player is detected on board the train. | Tab unlocks here. |
+| **Inter-Dimensional Passenger** | Board the train while in the **Nether**. | Dimension-gated boarding — the existing boarding trigger with a vanilla `location.dimension` predicate. New in v0.268.0. |
+| **Void Passenger** | Board the train while in the **End**. | New in v0.268.0. |
 | **Respect The Rules** | Open 100 distinct chests in a single life. Opening the same chest twice resets the streak. | |
 | **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Counter is **absolute** — both forward and backward leader-anchor movement count (see [v0.245.0](#the-long-way-back-v02450-pr-306) below). |
 | **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Same absolute counter as Explorer. |
@@ -22,7 +24,9 @@ Player-facing achievements awarded by gameplay signals. All "in a single life" c
 | **Collecting Stories** | Read a single [narrative-lectern story](Feature-Narrative-Lectern) from start to finish for the first time. | |
 | **A Library In Motion** | Read every letter of every narrative story carried by the train. | |
 | **Taking Notes** | Read every variant of every Faulthurst [random book](Feature-Random-Books). | |
-| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
+| **Nether Return Again** | Read every **Nether** starting book — every variant. | Folder-driven set (`nether_starting_books`). New in v0.268.0. |
+| **End of the Line** | Read every **End** starting book — every variant. | Folder-driven set (`end_starting_books`). New in v0.268.0. |
+| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | **Grand slam** as of v0.268.0 — now spans every context, **Nether & End included**, and caps the dimension chain. See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
 
 ## Editor tab
 
@@ -57,6 +61,21 @@ Shipped alongside a semantic change to the underlying counter:
 
 Existing achievement holders are unaffected (they already met the threshold). Mid-run players in older saves load cleanly: their stored "forward" value becomes the new "absolute" value with backward subtotal 0 — consistent with how they actually moved.
 
+## Dimension advancements + folder-driven sets (v0.268.0, [PR #331](https://github.com/bh679/dungeon-train-mc/pull/331))
+
+Four new Dungeon Train–tab advancements tied to the Nether and the End, plus an engine change that makes future book-set advancements **zero-code**.
+
+**The chain.** The five link into one lineage (display-only — the parent link organises the tree, it does **not** gate earning):
+
+`Dungeon Train (root) → Inter-Dimensional Passenger → Void Passenger → Nether Return Again → End of the Line → Inter-Reality Passenger`
+
+- **Inter-Dimensional Passenger / Void Passenger** reuse the existing `editor_action` `boarded` trigger with a vanilla `player` → `location.dimension` predicate (`minecraft:the_nether` / `minecraft:the_end`) — no Java. Earnable once the train is boarded in a run that started in that dimension (see [World Type](Feature-World-Type), [Login spawn](Feature-Login-Spawn)).
+- **Nether Return Again / End of the Line** complete the per-dimension [starting-book](Feature-Starting-Books) sets (`nether_starting_books` / `end_starting_books`). Like Inter-Reality Passenger, completion is *delivery*-tracked — credited once every welcome-book variant for that dimension has been handed to you across that many dimension-start runs (per-installation cycling).
+
+**Folder = set (zero engine code).** Set membership derives entirely from the starting-book folders. `StartingBookContext.achievementSetId()` is the single place a folder is declared an achievement set (`nether` → `nether_starting_books`, `end` → `end_starting_books`); `AchievementEvents.notifyStoryProgress` loops the folders and fires whatever it declares. Adding books, variants, or a whole new dimension folder auto-extends the relevant sets with **no achievement-code change**.
+
+**Inter-Reality Passenger → grand slam.** `allStartingBooksSeen` was reworked to a per-context check (dimension folders → per-install delivery store; lifecycle folders → world snapshot), so it now requires the Nether/End books too and auto-includes any future folder. Players who already earned it keep it (vanilla never revokes).
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
@@ -80,12 +99,13 @@ The forward subtotal is derived as `cartsSinceDeath − cartsBackwardSinceDeath`
 - [`advancement/GlobalAchievementStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalAchievementStore.java) — cross-world per-UUID sidecar reader/writer.
 - [`advancement/GlobalPlayerStats.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java) — cross-world cumulative train-time store.
 - [`player/PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — per-life counters (chest streak + carts forward/backward).
-- [`event/AchievementEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java) — wires gameplay signals to triggers and reset-on-respawn.
+- [`event/AchievementEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java) — wires gameplay signals to triggers and reset-on-respawn; the folder-loop that fires the per-dimension book sets + the grand-slam `allStartingBooksSeen` live here.
+- [`narrative/StartingBookContext.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/narrative/StartingBookContext.java) — `achievementSetId()` is the single declaration of which starting-book folders are achievement sets (the folder-driven engine).
 - Advancement JSONs: `src/main/resources/data/dungeontrain/advancement/dungeon_train/` and `…/editor/`.
 
 ## Related
 
 - [Narrative lectern](Feature-Narrative-Lectern) — drives `Collecting Stories` and `A Library In Motion`.
 - [Random books](Feature-Random-Books) — drives `Taking Notes`.
-- [Starting books](Feature-Starting-Books) — drives `Inter-Reality Passenger`.
+- [Starting books](Feature-Starting-Books) — drives `Inter-Reality Passenger`, `Nether Return Again`, and `End of the Line`.
 - [Carriage editor](Feature-Carriage-Editor) — most Editor-tab achievements trigger here.
