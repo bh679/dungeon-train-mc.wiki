@@ -92,7 +92,7 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
-**Symptom:** After clicking **New World** / **Same World** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
+**Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
 
 **Cause:** Sable's [`dev.ryanhcode.sable.plot.ChunkMapMixin`](https://github.com/ryanhcode/sable) tries to filter `PlotChunkHolder` entries out of vanilla's `ChunkMap.hasWork()` check via a `@Redirect` on `Long2ObjectLinkedOpenHashMap.isEmpty()`. Its own javadoc admits the fix is incomplete: *"TODO: Remove when plot chunks are unloaded with their plots."* When DT sub-levels are removed, Sable evicts them from `getAllSubLevels()` quickly but the `PlotChunkHolder` entries linger in `ChunkMap.updatingChunkMap` until async cleanup completes. If vanilla's `MinecraftServer.stopServer()` wait loop starts before that cleanup finishes, it spins on `chunkMap.hasWork()` returning true forever.
 

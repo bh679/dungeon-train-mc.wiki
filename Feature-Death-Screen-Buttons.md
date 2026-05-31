@@ -1,115 +1,128 @@
-# Death screen — New World / Same World / buggy-respawn confirmation
+# Death screen — run recap, loadout & New World / Title Screen
 
 **Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) — [PR #222](https://github.com/bh679/dungeon-train-mc/pull/222)
+**Current layout:** [v0.264.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.264.1) — [PR #327](https://github.com/bh679/dungeon-train-mc/pull/327)
 
-Adds two new buttons to the vanilla Minecraft `DeathScreen` (singleplayer Dungeon Train worlds only) and wraps the Respawn click in a confirmation dialog warning that respawn is currently buggy. Players can choose to keep playing the same generated world from a fresh start (**Same World**) or roll a new seed (**New World**), both inheriting every setting the dying world used.
+Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train worlds into a compact **death recap**: a single-row run-stats strip, a separate weapon + armor loadout strip, and two actions — **New World** and **Title Screen**. In Dungeon Train, death ends the run; there is no in-world respawn from the death screen.
 
 ## What the player sees
 
-The death screen is reshuffled into three rows:
+```
+                       You Died!
+                      Killed by <mob>
 
-| Row | Slot | Action |
-|---|---|---|
-| Top (full width) | **New World** | Launch a fresh save with a random seed. |
-| Middle (50 / 50) | **Respawn** \| **Same World** | Respawn opens a confirmation dialog (see below). Same World launches a fresh save reusing the current world's seed (terrain identical, player starts at a fresh spawn). |
-| Bottom (full width) | **Title Screen** | Vanilla — shifted down one row to make room. |
+   [ DIST   TIME   CARTS   MOBS   LOOT   BOOKS ]   ← run-stats strip
+   [ Weapon [▣]                 Armor [▣][▣][▣][▣] ]   ← loadout strip
 
-Clicking **Respawn** opens a vanilla `ConfirmScreen`:
+        [   New World   ][   Title Screen   ]
+```
 
-> ### Respawning is currently buggy
-> You're better off making a new world
->
-> **[ Continue anyway ]** **[ Okay ]**
+- **Run-stats strip** — six cells, each a small uppercase label above its value: **DIST** (metres travelled), **TIME** (run duration), **CARTS** (carriages traversed), **MOBS** (mobs killed), **LOOT** (loot containers opened), **BOOKS** (books read). Translucent dark panel with a thin red top-edge accent.
+- **Loadout strip** — **Weapon** (label + the run's most-used weapon icon) left-anchored, **Armor** (label + the four worn armour pieces) right-anchored. Hovering any icon shows the item tooltip. Empty slots render as faint placeholders so the layout never shifts.
+- **New World** (bottom-left) — launches a fresh save with a random seed, inheriting the dying world's settings (see [What's carried over](#whats-carried-over)).
+- **Title Screen** (bottom-right) — exits straight to the title screen (no vanilla "Are you sure you want to give up?" confirm), tearing the integrated server down cleanly via the [Sable pre-drain](#sable-sub-level-pre-drain-sable-issue-679).
 
-**Continue anyway** performs the regular vanilla respawn (`player.respawn()` + close the death screen). **Okay** opens a dedicated **Choose a Fresh Start** screen with **New World**, **Same World**, and **Back** — Back returns to the original death screen (cause-of-death line preserved). Pressing **Esc** on the Choose-a-Fresh-Start screen does the same as Back.
+The vanilla "You Died!" title is left in place; its subtitle (the cause-of-death line) is relocated just below the title so it no longer collides with the stats strip. On very small windows / high GUI scales where there isn't ≥95 px of headroom above the buttons, both panels are skipped and the screen falls back to title + buttons only.
+
+### Changed in v0.264.0 (PR #327)
+
+| Before | After |
+|---|---|
+| Opaque black stats panel, no padding, "You Died!" overlapping it | Two translucent panels with padding + red accent; subtitle moved clear of the panel |
+| Four buttons: New World / Respawn / Same World / Title Screen | Two buttons: **New World** / **Title Screen** |
+| 2-column × 3-row stats grid | Single-row scoreboard strip (label above value) |
+| Weapon + armour share one row, both labelled "loadout"-style | **Weapon** and **Armor** are distinct labelled groups |
+
+The **Respawn** and **Same World** buttons were removed — death ends the run, and same-seed re-runs remain available from the title-screen world picker. The earlier "buggy respawn" `ConfirmScreen` and the `ChooseWorldScreen` sub-screen are no longer part of the flow.
+
+## Run-stats tracking
+
+The six stats and the loadout are gathered server-side per life and pushed to the client on death.
+
+- [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) accumulates counters on [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) (a per-player attachment that resets on respawn): mob kills, carriages traversed, distance, run ticks, containers opened, books read, and a per-item **weapon-kill tally**.
+- On `LivingDeathEvent` (LOW priority, so other kill-credit handlers finish first), the dying player's stats — plus a snapshot of worn armour and the resolved most-used weapon — are sent to the client in a `DeathStatsPacket`.
+- [`DeathStatsCache`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) holds the packet client-side; `DeathScreenLayoutHandler` reads it when rendering. If no packet has arrived for the current death, the panels render nothing.
+
+### Most-used weapon attribution
+
+The weapon slot shows the item credited with the most kills this run. Attribution is captured **at the moment of each kill**, with correct handling for projectiles (fixed in v0.264.0):
+
+- **Arrow kills** (bow / crossbow) credit the firing weapon via `AbstractArrow#getWeaponItem()`.
+- **Thrown-trident kills** credit the trident via `ThrownTrident#getWeaponItem()`.
+- **Everything else** (melee, or projectiles with no firing weapon such as snowballs) credits the killer's current main-hand item.
+- **Bare-hand kills** are tallied as `minecraft:air` and filtered out of the final pick.
+
+Before v0.264.0 the slot snapshotted the killer's main-hand at the instant of `LivingDeathEvent`. For ranged kills the arrow lands several ticks after firing, so a player who swapped to a pickaxe mid-flight would see the **pickaxe** credited for a bow kill. Reading the weapon off the projectile fixes this.
 
 ## What's carried over
 
-**New World** and **Same World** both reuse the dying world's settings:
+**New World** reuses the dying world's settings on a fresh random seed:
 
-| Setting | Source | Same? |
+| Setting | Source | Carried? |
 |---|---|---|
-| World seed | `IntegratedServer.getWorldData().worldGenOptions().seed()` | **Same World**: same · **New World**: `WorldOptions.randomSeed()` |
+| World seed | `WorldOptions.randomSeed()` | New random seed |
 | Game mode, difficulty, hardcore, allowCommands | `WorldData.getLevelSettings()` | Same |
 | Data pack configuration | `WorldData.getDataConfiguration()` | Same |
 | `generateStructures`, `generateBonusChest` | `WorldData.worldGenOptions()` | Same |
 | Train Y, starts-with-train, carriage dims | `DungeonTrainWorldData` on the live overworld | Same (via `PendingWorldChoices`) |
 | Generation mode, group size | `DungeonTrainConfig` (per-save TOML) | Same (via `PendingWorldChoices`) |
-| Starting dimension preset | `DungeonTrainWorldData.startingDimension()` → `dungeon_train` / `_nether` / `_end` | Same (via `PendingStartingDimension`) |
-| Per-world DT generation seed | re-seeded from new world's overworld random at `ServerStartedEvent` | **Different** — carriage variant selection re-rolls |
-| Player spawn position | `PlayerJoinEvents.pickPlayerTarget` jitter | **Different** — see [known limitations](#known-limitations) |
-
-## Buggy-respawn confirmation
-
-Vanilla respawn in Dungeon Train currently has known issues — spawn placement near the train can land in odd states, train re-attachment isn't always clean, and the dimension routing in [Nether / End worlds](Feature-World-Type) can put the player in the overworld. Rather than ship a partial fix, the death screen now nudges players toward starting a fresh world instead.
-
-"Continue anyway" performs the full vanilla respawn flow — same code path as before, no behavioural change. "Okay" routes to the choose-world screen so the player picks a fresh start path explicitly.
+| Starting dimension | rolled fresh — 94% Overworld / 5% Nether / 1% End | New roll (via `PendingStartingDimension`) |
 
 ## Hardcore and multiplayer
 
-- **Hardcore worlds:** vanilla `DeathScreen` doesn't have a Respawn button (the world is sealed). The handler bails when it can't find the Respawn button — death screen renders untouched, the player gets the vanilla Title Screen / Spectate buttons.
-- **LAN / multiplayer:** `Minecraft.getInstance().getSingleplayerServer()` returns `null`. The handler bails — no New World / Same World / confirmation. We can't tear down and re-create someone else's server, and the buggy-respawn warning is singleplayer-specific anyway.
+- **Hardcore worlds:** vanilla `DeathScreen` has no Respawn button (the world is sealed). The handler can't find the Respawn anchor it reshuffles around, logs, and bails — the death screen renders untouched.
+- **LAN / multiplayer:** `Minecraft.getInstance().getSingleplayerServer()` returns `null`; the handler bails. We can't tear down and re-create someone else's server.
 
 ## How it works
 
-[`DeathScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) hooks `ScreenEvent.Init.Post` on `DeathScreen` and:
+[`DeathScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) hooks `ScreenEvent.Init.Post` and `ScreenEvent.Render.Post` on `DeathScreen`:
 
-1. Bails immediately on `getSingleplayerServer() == null` (LAN / multiplayer).
-2. Finds the vanilla Respawn + Title Screen buttons by translation key (`deathScreen.respawn`, `deathScreen.titleScreen`). Missing either → logs and bails (hardcore, or another mod has rewritten the screen).
-3. Captures the Respawn button's slot (`x`, `y`, `width`, `height`), computes `halfW = (width - GAP)/2` and `rowSpacing = height + GAP` (GAP = 4, matches [`TitleScreenLayoutHandler`](Feature-Main-Menu-Buttons)).
-4. Removes the vanilla Respawn button (its `onPress` doesn't show the confirmation), shifts the Title Screen button down one row, and adds three new buttons — a full-width New World at the original Respawn slot, and a half-width Respawn + half-width Same World on the row below.
+1. **Init:** bail on `getSingleplayerServer() == null` (LAN / multiplayer). Find the vanilla Respawn + Title Screen buttons by translation key (`deathScreen.respawn`, `deathScreen.titleScreen`); missing either → log and bail (hardcore, or another mod rewrote the screen).
+2. Capture the Respawn slot geometry, compute the two-up button row (`halfW = (width - GAP)/2`), and the two panel rectangles above it (loadout strip directly above the buttons, stats strip above that). If there isn't ≥95 px of headroom, mark the panels inactive.
+3. Remove the vanilla Respawn + Title buttons and add **New World** (left half) + a direct-exit **Title Screen** (right half).
+4. **Render:** if the panels are active and a `DeathStatsPacket` is cached, draw the translucent stats strip (6 centred cells) and loadout strip (weapon left, armour right, per-icon hover tooltips).
 
-[`ChooseWorldScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ChooseWorldScreen.java) is a thin `Screen` subclass — three centred 200×20 buttons (New World, Same World, Back) and `isPauseScreen()` → `true` so the integrated server pauses while the player decides. `onClose()` routes to the originating death screen instance instead of the title screen, so the cause-of-death line stays.
+The vanilla subtitle relocation is a one-line constant tweak in [`DeathScreenMoveTextMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/DeathScreenMoveTextMixin.java) (`@ModifyConstant` moves the subtitle y from 85 → 82 and hides the always-zero "Score" line off-screen).
 
 ### World launch
 
-`DeathScreenLayoutHandler.launchWorld(Screen lastScreen, boolean sameSeed)` mirrors the [TitleScreen "New World" shortcut](Feature-Main-Menu-Buttons#train-editor-button) but reads the live `IntegratedServer` for vanilla settings instead of using `DevQuickWorldHandler` defaults:
+`DeathScreenLayoutHandler.launchWorld(Screen lastScreen, boolean sameSeed)` reads the live `IntegratedServer` for vanilla settings:
 
 1. Capture `LevelSettings` / `WorldOptions` / `WorldDataConfiguration` from the running server.
-2. Read `DungeonTrainWorldData` from the overworld, populate `PendingWorldChoices` (trainY, startsWithTrain, dims, generation mode, group size) and `PendingStartingDimension` so [`WorldLifecycleEvents.onServerStarted`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) commits them to the new world's data on first start.
-3. Pick the preset key from the current starting dimension: `dungeon_train` / `dungeon_train_nether` / `dungeon_train_end`.
+2. Read `DungeonTrainWorldData` from the overworld; populate `PendingWorldChoices` (trainY, startsWithTrain, dims, generation mode, group size) and `PendingStartingDimension` so [`WorldLifecycleEvents.onServerStarted`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) commits them to the new world on first start.
+3. Roll the starting dimension (94 / 5 / 1) and pick the preset key: `dungeon_train` / `dungeon_train_nether` / `dungeon_train_end`.
 4. Pre-drain Sable train sub-levels on the server thread (see below).
-5. Tear down the integrated server with the vanilla "Save and Quit to Title" sequence — `mc.level.disconnect()` to send the network disconnect packet that triggers `IntegratedServer.halt`, then `mc.disconnect(new GenericMessageScreen("menu.savingLevel"))` to synchronously wait for shutdown.
-6. Call `mc.createWorldOpenFlows().createFreshLevel(...)` with `new TitleScreen()` as the fallback `lastScreen`. New world name is `Dungeon Train <System.currentTimeMillis()>` so consecutive launches never collide on save folder.
+5. Tear down the integrated server with the vanilla "Save and Quit to Title" sequence — `mc.level.disconnect()` to send the disconnect packet that triggers `IntegratedServer.halt`, then `mc.disconnect(new GenericMessageScreen("menu.savingLevel"))` to synchronously wait for shutdown.
+6. Call `mc.createWorldOpenFlows().createFreshLevel(...)`. The new world name is `Dungeon Train <System.currentTimeMillis()>` so consecutive launches never collide on a save folder.
+
+`Title Screen` runs the same pre-drain + disconnect dance, then `mc.setScreen(new TitleScreen())`.
 
 ### Sable sub-level pre-drain (Sable issue #679)
 
-[`ShipShutdownEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ShipShutdownEvents.java) already exists to work around an upstream Sable bug where `MinecraftServer.stopServer`'s `while (chunkMap.hasWork())` wait loop spins forever when sub-level `PlotChunkHolder`s are still queued on shutdown. It runs a 20-tick `ServerSubLevelContainer.tick()` drain in `ServerStoppingEvent` — sufficient for normal Save and Quit, but **not** enough on the "freshly-created world → immediate disconnect" stress path that this feature exercises (player creates a world, dies before chunks stabilise, clicks Same World).
+[`ShipShutdownEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ShipShutdownEvents.java) works around an upstream Sable bug where `MinecraftServer.stopServer`'s `while (chunkMap.hasWork())` wait loop spins forever when sub-level `PlotChunkHolder`s are still queued on shutdown. Its `ServerStoppingEvent` drain (a short tick budget) is enough for normal Save and Quit, but **not** for the "freshly-created world → immediate disconnect" stress path this feature exercises.
 
-`launchWorld` runs the same train-deletion + sub-level drain at 60 ticks on the server thread **before** triggering disconnect, blocking the render thread up to 10 seconds. By the time `mc.disconnect(Screen)` runs, the chunk map has no work left and vanilla's wait loop exits cleanly. `ShipShutdownEvents.onServerStopping` still fires during the resulting shutdown but finds no trains to delete (`deletedHere == 0`) and skips its own drain.
-
-Side effect: ~2-3 seconds between clicking New World / Same World and the "Saving level…" screen appearing, during which the in-world view keeps rendering and trains visibly dissolve.
+`launchWorld` / `goToTitleScreen` therefore delete train sub-levels and pump `ServerSubLevelContainer.tick()` for up to ~1 s per level on the server thread **before** triggering disconnect (bounded by a 10 s hard ceiling). By the time `mc.disconnect(Screen)` runs, the chunk map has no work left and vanilla's wait loop exits cleanly. See the project's "save-and-quit hang" notes for the upstream context.
 
 ### Disconnect-then-load
 
-`Minecraft.createWorldOpenFlows().createFreshLevel(...)` called by itself from in-world hangs on a black screen — the new server can't start while the old one still holds state. The handler mirrors the [vanilla "Save and Quit to Title" sequence in `PauseScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java#L185-L201):
-
-1. `mc.level.disconnect()` sends the network disconnect packet that triggers the integrated server to halt.
-2. `mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")))` synchronously waits for the `IntegratedServer.isShutdown()` flag (running ticks while it waits).
-3. Once shutdown completes, `createFreshLevel` spins up a new server cleanly.
-
-`mc.disconnect(Screen)` alone skips step 1 and stalls forever on step 2 — the wait loop has nothing to signal the server to halt.
-
-## Known limitations
-
-- **Same-seed reload does not pin player spawn position.** `PlayerJoinEvents.pickPlayerTarget` ([line 410](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java)) intentionally jitters the player's X offset, side-of-track, and perpendicular distance from `level.getRandom()`, which is **not** seeded from the world seed — it's a fresh `RandomSource` initialized when the level loads. Same seed → identical terrain, but a different spawn point each load. Deterministic Same-World spawning is a separate feature if wanted.
-- **Per-world DT generation seed is re-rolled.** `WorldLifecycleEvents.onServerStarted` derives a new `generationSeed` from the new world's `overworld.random.nextLong()`. With the same world seed, terrain matches; carriage variants in `RANDOM` / `RANDOM_GROUPED` modes may differ.
-- **Pre-drain blocks the render thread up to 10 seconds.** Usually completes in well under a second, but a sufficiently broken sub-level state could push it longer. The 10 s timeout is a hard ceiling — past that, the handler logs and proceeds anyway, accepting a small risk of the shutdown wait loop hanging.
+`createFreshLevel` called by itself from in-world hangs on a black screen — the new server can't start while the old one still holds state. The handler mirrors the vanilla `PauseScreen` "Save and Quit to Title" order: `mc.level.disconnect()` (send the disconnect packet) → `mc.disconnect(Screen)` (synchronously wait for `IntegratedServer` shutdown) → `createFreshLevel`. Calling `mc.disconnect(Screen)` alone skips the halt signal and stalls forever.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| [`DeathScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) | `ScreenEvent.Init.Post` handler, button installation, world launch, pre-drain. |
-| [`ChooseWorldScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ChooseWorldScreen.java) | Dedicated sub-screen opened from "Okay". |
-| [`PendingWorldChoices.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/PendingWorldChoices.java) | Existing client-side staging area for DT options, now also populated from the death-screen handler. |
-| [`PendingStartingDimension.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/worldgen/PendingStartingDimension.java) | Existing starting-dimension staging, now set by the death-screen handler so Nether/End DT players stay in their dimension. |
-| `assets/dungeontrain/lang/en_us.json` | 8 new `gui.dungeontrain.death.*` keys. |
+| [`DeathScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) | Init/render hooks, two-panel layout, two-button row, world launch, pre-drain. |
+| [`DeathScreenMoveTextMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/DeathScreenMoveTextMixin.java) | Relocates the vanilla subtitle / hides the score line so they clear the panels. |
+| [`RunStatsEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) | Per-run stat tracking; weapon attribution; sends `DeathStatsPacket` on death. |
+| [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) | Per-life counters + weapon-kill tally; resolves the most-used weapon. |
+| [`DeathStatsPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java) / [`DeathStatsCache.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) | Carry the stats + loadout to the client and cache them for render. |
+| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.death.*` keys, including the short stat labels (DIST/TIME/CARTS/MOBS/LOOT/BOOKS). |
 
 ## Tuning
 
 | Constant | File | Effect |
 |---|---|---|
-| `GAP` | `DeathScreenLayoutHandler.java` | Pixel gap between buttons in the row reshuffle (default 4, matches the title-screen reshuffle). |
-| `60` (pre-drain ticks) | `DeathScreenLayoutHandler.preDrainTrainSubLevels` | Sable sub-level drain budget on the server thread. Increase if the chunk-map wait loop still hangs on first invocation; decrease to shorten the "world dissolving" window. |
-| `10` (timeout seconds) | `DeathScreenLayoutHandler.preDrainTrainSubLevels` | Hard ceiling on render-thread block before proceeding with disconnect anyway. |
+| `GAP`, `PANEL_GAP` | `DeathScreenLayoutHandler.java` | Pixel gaps between buttons and between the two panels (default 4). |
+| `PANEL_BG`, `PANEL_BORDER` | `DeathScreenLayoutHandler.java` | Panel translucency (`0xB8101010`) and the red top-accent colour. |
+| `MIN_STATS_TOP_Y` | `DeathScreenLayoutHandler.java` | Minimum headroom (95 px) above the stats strip; below it both panels are skipped. |
+| pre-drain ~1 s / level, 10 s ceiling | `DeathScreenLayoutHandler.preDrainTrainSubLevels` | Sable sub-level drain budget on the server thread before disconnect. |
