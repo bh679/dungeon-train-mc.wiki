@@ -40,7 +40,7 @@ At fire time:
 - **Strike point** = player position + 2 blocks along XZ-projected view direction, snapped to block grid. Uses the player's current Y (no height-map lookup) so on-train-roof respawns hit the deck, not the world ground.
 - **Visual** = cosmetic `LightningBolt` with `setVisualOnly(true)` (screen flash + thunder, no damage, no fire) plus a 25-block vertical column + ground burst of tinted `DustParticleOptions`. Vanilla lightning has no color recolouring API; the tinted dust column composites the per-strike color on top of the white bolt.
 - **Color** = HSV (random hue, full saturation, full value) → RGB. Vibrant by construction — no dull or dark rolls.
-- **Book entity** = vanilla `WRITTEN_BOOK` ItemEntity at the strike point, small upward pop, 1 s pickup delay. Carries the `StartingBookTag` marker (for close + drop detection) plus a per-entity `dt_starting_spawn_book` persistent-data flag (so the burn-on-drop handler ignores its own spawn).
+- **Book entity** = vanilla `WRITTEN_BOOK` ItemEntity at the strike point, small upward pop, 1 s pickup delay. Carries the `StartingBookTag` marker — including a `(basename, variant)` identity (close + drop detection, **and** read-tracking — see below) — plus a per-entity `dt_starting_spawn_book` persistent-data flag (so the burn-on-drop handler ignores its own spawn).
 
 ## Close-and-burn flow
 
@@ -53,8 +53,9 @@ Vanilla `BookViewScreen` is a client-only screen — opening or closing a writte
 Server side (`StartingBookEvents.handleStartingBookClosed`):
 
 1. Find + remove the stamped book from mainhand → offhand → full inventory.
-2. `Player.drop(stack, false, false)` — vanilla forward-throw, returns the `ItemEntity`.
-3. The drop fires `EntityJoinLevelEvent` synchronously; the burn handler picks it up.
+2. **Read-tracking (v0.269.0):** read the book's `StartingBookTag` identity and mark `(basename, variant)` seen via `NarrativeProgressData.markStartingBookVariantSeen`, then re-evaluate [Inter-Reality Passenger](Feature-Achievements). Lifecycle books (DEFAULT / `new_world` / `joined_world`) land in the world snapshot the advancement reads; dimension books are already delivery-tracked, so their entry here is inert. Stacks without identity (random books that share the burnable close-flow, or pre-v0.269.0 welcome books) are a graceful no-op.
+3. `Player.drop(stack, false, false)` — vanilla forward-throw, returns the `ItemEntity`.
+4. The drop fires `EntityJoinLevelEvent` synchronously; the burn handler picks it up.
 
 ## Burn lifecycle
 

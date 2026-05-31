@@ -26,7 +26,7 @@ Player-facing achievements awarded by gameplay signals. All "in a single life" c
 | **Taking Notes** | Read every variant of every Faulthurst [random book](Feature-Random-Books). | |
 | **Nether Return Again** | Read every **Nether** starting book — every variant. | Folder-driven set (`nether_starting_books`). New in v0.268.0. |
 | **End of the Line** | Read every **End** starting book — every variant. | Folder-driven set (`end_starting_books`). New in v0.268.0. |
-| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | **Grand slam** as of v0.268.0 — now spans every context, **Nether & End included**, and caps the dimension chain. See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
+| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | **Grand slam** as of v0.268.0 — now spans every context, **Nether & End included**, and caps the dimension chain. Lifecycle (non-dimension) books are credited **on read** as of v0.269.0. See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
 
 ## Editor tab
 
@@ -70,11 +70,13 @@ Four new Dungeon Train–tab advancements tied to the Nether and the End, plus a
 `Dungeon Train (root) → Inter-Dimensional Passenger → Void Passenger → Nether Return Again → End of the Line → Inter-Reality Passenger`
 
 - **Inter-Dimensional Passenger / Void Passenger** reuse the existing `editor_action` `boarded` trigger with a vanilla `player` → `location.dimension` predicate (`minecraft:the_nether` / `minecraft:the_end`) — no Java. Earnable once the train is boarded in a run that started in that dimension (see [World Type](Feature-World-Type), [Login spawn](Feature-Login-Spawn)).
-- **Nether Return Again / End of the Line** complete the per-dimension [starting-book](Feature-Starting-Books) sets (`nether_starting_books` / `end_starting_books`). Like Inter-Reality Passenger, completion is *delivery*-tracked — credited once every welcome-book variant for that dimension has been handed to you across that many dimension-start runs (per-installation cycling).
+- **Nether Return Again / End of the Line** complete the per-dimension [starting-book](Feature-Starting-Books) sets (`nether_starting_books` / `end_starting_books`). Completion is *delivery*-tracked — credited once every welcome-book variant for that dimension has been handed to you across that many dimension-start runs (per-installation cycling). These two dimension sets are the delivery-tracked half of Inter-Reality Passenger; its lifecycle half is **read**-tracked (see below).
 
 **Folder = set (zero engine code).** Set membership derives entirely from the starting-book folders. `StartingBookContext.achievementSetId()` is the single place a folder is declared an achievement set (`nether` → `nether_starting_books`, `end` → `end_starting_books`); `AchievementEvents.notifyStoryProgress` loops the folders and fires whatever it declares. Adding books, variants, or a whole new dimension folder auto-extends the relevant sets with **no achievement-code change**.
 
 **Inter-Reality Passenger → grand slam.** `allStartingBooksSeen` was reworked to a per-context check (dimension folders → per-install delivery store; lifecycle folders → world snapshot), so it now requires the Nether/End books too and auto-includes any future folder. Players who already earned it keep it (vanilla never revokes).
+
+**v0.269.0 — lifecycle half made earnable ([PR #332](https://github.com/bh679/dungeon-train-mc/pull/332)).** The world-snapshot store for the lifecycle folders (DEFAULT / `new_world` / `joined_world`) was never written on a normal install — only the (empty) RESPAWN cycling path could write it — so the non-dimension half could never complete. It is now marked **on read**: every delivered starting book carries a `(basename, variant)` identity on its `StartingBookTag`, and reading it (the [close-and-burn flow](Feature-Starting-Books)) records the variant via `NarrativeProgressData.markStartingBookVariantSeen`, matching the *"Read every starting book"* wording. **Single-player caveat:** `joined_world` is only delivered in multiplayer, so the grand slam is completable in multiplayer (or via creative / the `give` command), not in pure single-player.
 
 ## Cross-world persistence
 
