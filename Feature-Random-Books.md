@@ -14,6 +14,18 @@ Two layers of randomness:
 
 A single editor-only placeholder item `dungeontrain:random_book` is the only thing authors interact with. At chest-spawn time, `ContainerContentsRoller.rollItemStack` substitutes it with a stamped vanilla `WRITTEN_BOOK` from the pool. Players never see the placeholder — only the rolled written book sits in the chest.
 
+## Bookshelf drops (v0.265.1)
+
+A second, organic source alongside the editor placeholder. When a player breaks a vanilla `minecraft:bookshelf`, each book that would drop has a **1-in-N chance** — server config `narrative.randomBookFromBookshelfOneIn`, default **100** (≈1%); `0` disables — to be replaced by a Random Book rolled from the same pool via `RandomBookFactory.rollFromPool`. The total drop count is unchanged: one plain book is swapped for one narrative book.
+
+Handled by `RandomBookDropEvents`, a server-side `BlockDropsEvent` listener:
+
+- **Only** `minecraft:bookshelf` — Silk Touch drops the block (no books → natural no-op), and chiseled bookshelves are excluded so player-stored books are never converted.
+- **Only** player-broken blocks.
+- New `ItemEntity`s inherit the replaced drop's position + velocity, so a book dropped on a **moving Sable carriage** rides the ship exactly like the books it replaces.
+
+Freshly-rolled books carry no `held` marker, so per `BurnableBookTag` (see [Starting Books](Feature-Starting-Books)' burn lifecycle) they are **non-burnable until a player picks them up** — they land on the ground and can be collected, just like a random book falling out of a broken pot.
+
 ## World-scoped read tracking (v0.184.0)
 
 Every spawned random book carries an identity tag `(bookBasename, variantIndex)` in `DataComponents.CUSTOM_DATA`. When *any* player on the world equips the book (hand-held in main or off-hand), a `LivingEquipmentChangeEvent` handler:
@@ -67,6 +79,8 @@ All gated on permission level 2 (OP).
 ## Where it ships
 
 `v0.182.0` ([PR #228](https://github.com/bh679/dungeon-train-mc/pull/228)) seeds `dungeontrain:random_book` into 16 prefab loot tables at varied weights — `pot` is the most book-heavy at weight 9, narrative/themed prefabs (`mining`, `villager`, `horse`, `loot_irongold`) at 2, the rest at 1. The bundled pool ships one book — `musings_of_faulthurst` (16 short musings on the train and its passengers).
+
+`v0.265.1` ([PR #328](https://github.com/bh679/dungeon-train-mc/pull/328)) adds **bookshelf-break drops** (see above) as a second source, and rebalances the `bricks`/`fish`/`mining` prefab pools (raising non-book weights / lowering `random_book` weight) so random books read rarer in chest loot.
 
 ## Creative tab
 
