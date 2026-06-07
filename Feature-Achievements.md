@@ -1,6 +1,6 @@
 # Achievements & advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: [v0.268.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.268.0) ([PR #331](https://github.com/bh679/dungeon-train-mc/pull/331))
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.271.0 ([PR #335](https://github.com/bh679/dungeon-train-mc/pull/335))
 
 Two custom advancement tabs ship with the mod: **Dungeon Train** for player-facing milestones (riding, exploring, reading, chest-hunting) and **Editor** for content-authoring milestones. Both tabs persist across worlds via a sidecar JSON store at `<minecraft>/global/dungeontrain_achievements/<uuid>.json` — earning an advancement in one world unlocks it on every subsequent world for the same player UUID. Open the vanilla advancement screen (`L`) in any Dungeon Train world to view both tabs.
 
@@ -13,6 +13,7 @@ Player-facing achievements awarded by gameplay signals. All "in a single life" c
 | **Dungeon Train** *(root)* | First time the player is detected on board the train. | Tab unlocks here. |
 | **Inter-Dimensional Passenger** | Board the train while in the **Nether**. | Dimension-gated boarding — the existing boarding trigger with a vanilla `location.dimension` predicate. New in v0.268.0. |
 | **Void Passenger** | Board the train while in the **End**. | New in v0.268.0. |
+| **Come Along With Me** | Join a multiplayer world, or have someone join yours. | Login-time grant when the session is multiplayer; awards every online player. New in v0.271.0 — see below. |
 | **Respect The Rules** | Open 100 distinct chests in a single life. Opening the same chest twice resets the streak. | |
 | **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Counter is **absolute** — both forward and backward leader-anchor movement count (see [v0.245.0](#the-long-way-back-v02450-pr-306) below). |
 | **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Same absolute counter as Explorer. |
@@ -78,6 +79,17 @@ Four new Dungeon Train–tab advancements tied to the Nether and the End, plus a
 
 **v0.269.0 — lifecycle half made earnable ([PR #332](https://github.com/bh679/dungeon-train-mc/pull/332)).** The world-snapshot store for the lifecycle folders (DEFAULT / `new_world` / `joined_world`) was never written on a normal install — only the (empty) RESPAWN cycling path could write it — so the non-dimension half could never complete. It is now marked **on read**: every delivered starting book carries a `(basename, variant)` identity on its `StartingBookTag`, and reading it (the [close-and-burn flow](Feature-Starting-Books)) records the variant via `NarrativeProgressData.markStartingBookVariantSeen`, matching the *"Read every starting book"* wording. **Single-player caveat:** `joined_world` is only delivered in multiplayer, so the grand slam is completable in multiplayer (or via creative / the `give` command), not in pure single-player.
 
+## Multiplayer advancement (v0.271.0, [PR #335](https://github.com/bh679/dungeon-train-mc/pull/335))
+
+**Come Along With Me** — the first advancement that recognises playing with others. Granted on `PlayerLoggedInEvent` when the joined session is multiplayer:
+
+- **Dedicated server** (or any host the player doesn't own) → multiplayer on its own (`MinecraftServer.isSingleplayerOwner` is always `false` on a dedicated server).
+- **Integrated LAN host** → multiplayer once a second player connects.
+
+When detected, **every currently-online player** is awarded — so the LAN host earns *"someone joined yours"* at the same moment the guest earns *"joined a multiplayer world"*. Opening a single-player world to LAN does not re-login the host, so awarding all online players when the guest connects is what retroactively grants the host. Idempotent: vanilla advancement dedupe makes the repeated firing a no-op once earned.
+
+Backed by a new marker trigger `dungeontrain:multiplayer_join` ([`MultiplayerJoinTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/MultiplayerJoinTrigger.java)) — carries only the optional `player` predicate, no extra conditions. Persists cross-world via the existing sidecar like every other `dungeontrain:*` advancement. The title is an Adventure Time *"Dungeon Train"* (S5E36) reference.
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
@@ -97,7 +109,8 @@ The forward subtotal is derived as `cartsSinceDeath − cartsBackwardSinceDeath`
 
 - [`advancement/CartsInRunTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsInRunTrigger.java) — single-threshold tier trigger (Explorer / Long-Haul / Nearing Infinity).
 - [`advancement/CartsBothDirectionsTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsBothDirectionsTrigger.java) — dual-direction trigger (The Long Way Back).
-- [`advancement/ModAdvancementTriggers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/ModAdvancementTriggers.java) — registry for all five trigger types: `unique_chests_opened`, `carts_in_run`, `carts_both_directions`, `story_set_completed`, `editor_action`, `train_time`.
+- [`advancement/ModAdvancementTriggers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/ModAdvancementTriggers.java) — registry for all trigger types: `unique_chests_opened`, `carts_in_run`, `carts_both_directions`, `story_set_completed`, `editor_action`, `train_time`, `random_books_read`, `starting_books_read`, `multiplayer_join`.
+- [`advancement/MultiplayerJoinTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/MultiplayerJoinTrigger.java) — marker trigger for **Come Along With Me**; fired from `AchievementEvents.onPlayerLoggedIn` for every online player when the session is multiplayer.
 - [`advancement/GlobalAchievementStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalAchievementStore.java) — cross-world per-UUID sidecar reader/writer.
 - [`advancement/GlobalPlayerStats.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java) — cross-world cumulative train-time store.
 - [`player/PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — per-life counters (chest streak + carts forward/backward).
