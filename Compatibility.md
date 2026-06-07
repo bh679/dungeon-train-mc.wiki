@@ -153,6 +153,20 @@ NeoForge cleaned up the event-bus subscriber annotation. Drop the `Mod.` prefix.
 
 `vertex(...)` / `color(...)` / `endVertex()` chain on `BufferBuilder` was replaced by `addVertex(...)` / `setColor(...)`. Affects every custom render. ([commit `504ef03`](https://github.com/bh679/dungeon-train-mc/commit/504ef03))
 
+## Adventure Item Names (AIN)
+
+DT bundles the sibling mod [Adventure Item Names](https://github.com/bh679/adventureitemnames-mc) (AIN) via jarJar (`adventureitemnames_version` in `gradle.properties`). AIN names loot items and, standalone, also names **mobs** — every villager (100%) and passive animal (5%) at spawn, everywhere in the world, via a blanket `Mob.finalizeSpawn` mixin.
+
+### Mob naming is gated to the train
+
+**Since:** DT 0.272.0 ([PR #337](https://github.com/bh679/dungeon-train-mc/pull/337)) — requires AIN ≥ 0.39.0.
+
+With DT installed, AIN's ambient mob naming is restricted to entities **on the train**: off-train / vanilla-world villagers and passive animals are no longer auto-named. On-train mobs (carriage villagers, on-train mob-group passives) are named as before. **PlayerMob naming is unaffected** — it bypasses the gate inside AIN.
+
+**How it works:** AIN 0.39.0 exposes a generic veto hook — `NamingConfig.registerMobNameGate(Predicate<Mob>)`, consulted by `NameComposer.applyMobName` for villagers + passive animals only. DT registers [`TrainMembership::isOnTrain`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainMembership.java) in `DungeonTrain.commonSetup`. The predicate is a cheap tag-prefix check (`dungeontrain_contents_pidx_*` — the same tag carriage contents and on-train mob-group spawns already carry), so it runs allocation-free on every mob spawn. AIN stays train-agnostic: with no DT present it registers no gate and names everything as before.
+
+It is a **pure veto** — it can only suppress off-train naming, never break on-train naming. Loot/item naming is unaffected; only ambient mob naming is gated. `TrainMembership` is also the single source of truth that `VillagerTrainSpawnEvents` and `MobDifficultyEvents` use for their own on-train checks.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
