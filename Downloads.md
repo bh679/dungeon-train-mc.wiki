@@ -2,13 +2,13 @@
 
 > **First time installing?** Read [Installation](Installation) first — Dungeon Train needs NeoForge 1.21.1 and Sable to work, and they all have to match versions.
 
-## Latest release: v0.73.0
+## Latest release: v0.281.0
 
-**Released:** 2026-04-27
+**Released:** 2026-06-12
 
-[**Download `dungeontrain-0.73.0.jar` (935 KB)**](https://github.com/bh679/dungeon-train-mc/releases/download/v0.73.0/dungeontrain-0.73.0.jar)
+[**Download `dungeontrain-0.281.0.jar` (7.3 MB)**](https://github.com/bh679/dungeon-train-mc/releases/download/v0.281.0/dungeontrain-0.281.0.jar)
 
-[Release notes on GitHub →](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.73.0)
+[Release notes on GitHub →](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.281.0)
 
 ---
 
