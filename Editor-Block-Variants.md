@@ -72,6 +72,12 @@ A renamed or NBT-tagged spawn egg (via anvil or `/give`) carries its
 `EntityTag` into the variant — so you can pre-equip a zombie with custom
 armor, give it a name, etc., and the variant remembers.
 
+**Slimes and magma cubes** roll a random size (1–4) each time they spawn from
+a spawn-egg variant *(since v0.282.0)* — the variant path skips vanilla's
+spawn-time size roll, so otherwise they'd all appear at the smallest size. A
+spawn egg tagged with an explicit `Size` (anvil / `EntityTag`) keeps that size
+instead.
+
 A few caveats for v1:
 - Mob variants on **track / pillar / tunnel** sidecars parse but don't spawn
   yet — the cell becomes air at world-gen with a single WARN per cell. A
