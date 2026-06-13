@@ -167,6 +167,27 @@ With DT installed, AIN's ambient mob naming is restricted to entities **on the t
 
 It is a **pure veto** — it can only suppress off-train naming, never break on-train naming. Loot/item naming is unaffected; only ambient mob naming is gated. `TrainMembership` is also the single source of truth that `VillagerTrainSpawnEvents` and `MobDifficultyEvents` use for their own on-train checks.
 
+## Discord Presence
+
+DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. DT does not compile against it; it hooks vanilla player + advancement events only.
+
+### v0.2.0 — per-player threads + advancement embeds
+
+**Since:** DT 0.284.0 ([PR #351](https://github.com/bh679/dungeon-train-mc/pull/351)) — bundles discordpresence 0.2.0.
+
+v0.2.0 adds **persistent per-player Discord threads** (one thread per player, anchored to their first-join message; later joins, deaths and advancements route into it) and **colour-coded advancement embeds** (green = task/goal, purple = challenge, matching the in-game frame colour).
+
+**New bot permissions required**, on top of v0.1.0's Add Reactions / Read Message History / View Channel: **Create Public Threads**, **Send Messages in Threads**, **Embed Links**. Without *Embed Links* the thread + messages still post but advancement embeds won't render; without the thread permissions the per-player thread is never created.
+
+**Advancement embeds need the bot token, not just the webhook** — they post *into* the per-player thread, and webhooks cannot create or post in threads. With a webhook but no bot token you get join/death messages only, no advancements.
+
+**Config keys** (`config/discordpresence-server.toml`, server-deploy only — DT ships no bundled config):
+
+- `advancementNamespaces` — which advancement namespaces to announce. Default `[]` = **all** namespaces; set `["dungeontrain"]` to announce only DT's advancements.
+- `createThreadOnJoin` (default `true`), `threadNameTemplate`, `threadAutoArchiveMinutes`, `firstJoinMessageTemplate`, `onlyDisplayAdvancements`, `advancementMessageTemplate`.
+
+**Gotcha — silent when unconfigured:** with blank `webhookUrl`/`botToken` the mod is **disabled entirely**. A player earning an advancement in-game then posts nothing to Discord — that's expected, not a bug. The per-player thread mapping (UUID → thread id) persists to `config/discordpresence-threads.json`; its appearance after a join is the sign the bot authenticated and created the thread.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
