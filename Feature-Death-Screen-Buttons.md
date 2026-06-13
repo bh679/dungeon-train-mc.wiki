@@ -1,9 +1,9 @@
 # Death screen — run recap, loadout & New World / Title Screen
 
 **Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) — [PR #222](https://github.com/bh679/dungeon-train-mc/pull/222)
-**Current layout:** [v0.264.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.264.1) — [PR #327](https://github.com/bh679/dungeon-train-mc/pull/327)
+**Current layout:** [v0.288.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.288.0) — [PR #356](https://github.com/bh679/dungeon-train-mc/pull/356) (combat row + top-anchored stack); two-panel layout [v0.264.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.264.1) — [PR #327](https://github.com/bh679/dungeon-train-mc/pull/327)
 
-Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train worlds into a compact **death recap**: a single-row run-stats strip, a separate weapon + armor loadout strip, and two actions — **New World** and **Title Screen**. In Dungeon Train, death ends the run; there is no in-world respawn from the death screen.
+Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train worlds into a compact **death recap**: a run-stats strip, a combat strip, a separate weapon + armor loadout strip, and two actions — **New World** and **Title Screen**. In Dungeon Train, death ends the run; there is no in-world respawn from the death screen.
 
 ## What the player sees
 
@@ -11,18 +11,20 @@ Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train world
                        You Died!
                       Killed by <mob>
 
-   [ DIST   TIME   CARTS   MOBS   LOOT   BOOKS ]   ← run-stats strip
+   [ DIST   TIME   CARTS   LOOT   BOOKS ]            ← run-stats strip
+   [ MET  KILLED  FRIENDS  MOBS  DEALT  TAKEN ]      ← combat strip
    [ Weapon [▣]                 Armor [▣][▣][▣][▣] ]   ← loadout strip
 
         [   New World   ][   Title Screen   ]
 ```
 
-- **Run-stats strip** — six cells, each a small uppercase label above its value: **DIST** (metres travelled), **TIME** (run duration), **CARTS** (carriages traversed), **MOBS** (mobs killed), **LOOT** (loot containers opened), **BOOKS** (books read). Translucent dark panel with a thin red top-edge accent.
+- **Run-stats strip** — five cells, each a small uppercase label above its value: **DIST** (metres travelled), **TIME** (run duration), **CARTS** (carriages traversed), **LOOT** (loot containers opened), **BOOKS** (books read). Translucent dark panel with a thin red top-edge accent.
+- **Combat strip** — six cells covering the run's encounters with the train's passengers (PlayerMobs): **MET** (distinct players encountered), **KILLED** (players killed), **FRIENDS** (players befriended), **MOBS** (total mobs killed — PlayerMobs included), **DEALT** (damage dealt), **TAKEN** (damage taken). Same styling as the run-stats strip; `MOBS` moved here from the run-stats strip in v0.288.0.
 - **Loadout strip** — **Weapon** (label + the run's most-used weapon icon) left-anchored, **Armor** (label + the four worn armour pieces) right-anchored. Hovering any icon shows the item tooltip. Empty slots render as faint placeholders so the layout never shifts.
 - **New World** (bottom-left) — launches a fresh save with a random seed, inheriting the dying world's settings (see [What's carried over](#whats-carried-over)).
 - **Title Screen** (bottom-right) — exits straight to the title screen (no vanilla "Are you sure you want to give up?" confirm), tearing the integrated server down cleanly via the [Sable pre-drain](#sable-sub-level-pre-drain-sable-issue-679).
 
-The vanilla "You Died!" title is left in place; its subtitle (the cause-of-death line) is relocated just below the title so it no longer collides with the stats strip. On very small windows / high GUI scales where there isn't ≥95 px of headroom above the buttons, both panels are skipped and the screen falls back to title + buttons only.
+The vanilla "You Died!" title is left in place; its subtitle (the cause-of-death line) is relocated just below the title so it no longer collides with the stats strip. The three panels stack above the buttons, which are pushed **down** as far as needed so the top panel always clears the title (≥95 px). Only when that would push the buttons off the bottom of the screen (a tiny window / very high GUI scale) is the recap skipped, falling back to title + buttons only.
 
 ### Changed in v0.264.0 (PR #327)
 
@@ -35,11 +37,22 @@ The vanilla "You Died!" title is left in place; its subtitle (the cause-of-death
 
 The **Respawn** and **Same World** buttons were removed — death ends the run, and same-seed re-runs remain available from the title-screen world picker. The earlier "buggy respawn" `ConfirmScreen` and the `ChooseWorldScreen` sub-screen are no longer part of the flow.
 
+### Changed in v0.288.0 (PR #356)
+
+A second **combat strip** joins the recap — **MET / KILLED / FRIENDS / MOBS / DEALT / TAKEN** — and `MOBS` moves out of the run-stats strip (now five cells) into it.
+
+| Added | Detail |
+|---|---|
+| Combat strip | Distinct players encountered / killed / befriended, total mobs killed, damage dealt / taken. |
+| Top-anchored stack | The stack now pushes the buttons **down** to fit instead of growing up into the title. Adding the third panel had otherwise lifted the top past the `MIN_STATS_TOP_Y` guard and suppressed the *entire* recap. |
+| Damage sanitising | Damage dealt/taken ignore instakill / command sources (`/kill`, void — anything tagged `bypasses_invulnerability`) and any single event above a sane cap, so a `/kill` can't post `Float.MAX_VALUE` (~3.4e38). Large totals abbreviate (`12.3k` / `1.2M`) so the cell never overflows. |
+| Encounter feed | A 10-tick proximity scan tallies each distinct PlayerMob within ~16 blocks; the same signal also drives the [So Many Potential Friends!](Feature-Achievements) achievement (encounter 1,000 players, all-time). |
+
 ## Run-stats tracking
 
 The six stats and the loadout are gathered server-side per life and pushed to the client on death.
 
-- [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) accumulates counters on [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) (a per-player attachment that resets on respawn): mob kills, carriages traversed, distance, run ticks, containers opened, books read, and a per-item **weapon-kill tally**.
+- [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) accumulates counters on [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) (a per-player attachment that resets on respawn): mob kills, **player (PlayerMob) kills**, carriages traversed, distance, run ticks, containers opened, books read, **damage dealt / taken** (from `LivingDamageEvent.Post`, with instakill/command sources filtered out), the distinct PlayerMobs **encountered** (16-block, 10-tick proximity scan) and **befriended** (mutual gift exchange) this run, and a per-item **weapon-kill tally**.
 - On `LivingDeathEvent` (LOW priority, so other kill-credit handlers finish first), the dying player's stats — plus a snapshot of worn armour and the resolved most-used weapon — are sent to the client in a `DeathStatsPacket`.
 - [`DeathStatsCache`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) holds the packet client-side; `DeathScreenLayoutHandler` reads it when rendering. If no packet has arrived for the current death, the panels render nothing.
 
@@ -116,7 +129,7 @@ The vanilla subtitle relocation is a one-line constant tweak in [`DeathScreenMov
 | [`RunStatsEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) | Per-run stat tracking; weapon attribution; sends `DeathStatsPacket` on death. |
 | [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) | Per-life counters + weapon-kill tally; resolves the most-used weapon. |
 | [`DeathStatsPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java) / [`DeathStatsCache.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) | Carry the stats + loadout to the client and cache them for render. |
-| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.death.*` keys, including the short stat labels (DIST/TIME/CARTS/MOBS/LOOT/BOOKS). |
+| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.death.*` keys, including the short stat labels (DIST/TIME/CARTS/LOOT/BOOKS + MET/KILLED/FRIENDS/MOBS/DEALT/TAKEN). |
 
 ## Tuning
 
@@ -124,5 +137,5 @@ The vanilla subtitle relocation is a one-line constant tweak in [`DeathScreenMov
 |---|---|---|
 | `GAP`, `PANEL_GAP` | `DeathScreenLayoutHandler.java` | Pixel gaps between buttons and between the two panels (default 4). |
 | `PANEL_BG`, `PANEL_BORDER` | `DeathScreenLayoutHandler.java` | Panel translucency (`0xB8101010`) and the red top-accent colour. |
-| `MIN_STATS_TOP_Y` | `DeathScreenLayoutHandler.java` | Minimum headroom (95 px) above the stats strip; below it both panels are skipped. |
+| `MIN_STATS_TOP_Y` | `DeathScreenLayoutHandler.java` | Minimum headroom (95 px) the top panel must clear below the title; the buttons drop to honour it, and the recap is skipped only if that would push them off-screen. |
 | pre-drain ~1 s / level, 10 s ceiling | `DeathScreenLayoutHandler.preDrainTrainSubLevels` | Sable sub-level drain budget on the server thread before disconnect. |

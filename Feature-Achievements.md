@@ -1,6 +1,6 @@
 # Achievements & advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.271.0 ([PR #335](https://github.com/bh679/dungeon-train-mc/pull/335))
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.288.0 ([PR #356](https://github.com/bh679/dungeon-train-mc/pull/356))
 
 Two custom advancement tabs ship with the mod: **Dungeon Train** for player-facing milestones (riding, exploring, reading, chest-hunting) and **Editor** for content-authoring milestones. Both tabs persist across worlds via a sidecar JSON store at `<minecraft>/global/dungeontrain_achievements/<uuid>.json` — earning an advancement in one world unlocks it on every subsequent world for the same player UUID. Open the vanilla advancement screen (`L`) in any Dungeon Train world to view both tabs.
 
@@ -14,6 +14,7 @@ Player-facing achievements awarded by gameplay signals. All "in a single life" c
 | **Inter-Dimensional Passenger** | Board the train while in the **Nether**. | Dimension-gated boarding — the existing boarding trigger with a vanilla `location.dimension` predicate. New in v0.268.0. |
 | **Void Passenger** | Board the train while in the **End**. | New in v0.268.0. |
 | **Come Along With Me** | Join a multiplayer world, or have someone join yours. | Login-time grant when the session is multiplayer; awards every online player. New in v0.271.0 — see below. |
+| **So Many Potential Friends!** | Encounter 1,000 distinct players (PlayerMobs) across all your runs. | Cross-world cumulative via `GlobalPlayerStats.playersEncountered`; each PlayerMob within ~16 blocks counts once per run. Sits on the social branch under *That's What Friends Are For*. New in v0.288.0 — see below. |
 | **Respect The Rules** | Open 100 distinct chests in a single life. Opening the same chest twice resets the streak. | |
 | **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Counter is **absolute** — both forward and backward leader-anchor movement count (see [v0.245.0](#the-long-way-back-v02450-pr-306) below). |
 | **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Same absolute counter as Explorer. |
@@ -90,11 +91,23 @@ When detected, **every currently-online player** is awarded — so the LAN host 
 
 Backed by a new marker trigger `dungeontrain:multiplayer_join` ([`MultiplayerJoinTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/MultiplayerJoinTrigger.java)) — carries only the optional `player` predicate, no extra conditions. Persists cross-world via the existing sidecar like every other `dungeontrain:*` advancement. The title is an Adventure Time *"Dungeon Train"* (S5E36) reference.
 
+## So Many Potential Friends! (v0.288.0, [PR #356](https://github.com/bh679/dungeon-train-mc/pull/356))
+
+Encounter **1,000 distinct players** (PlayerMobs) across your whole Dungeon Train career. An "encounter" is recorded the first time a given PlayerMob comes within ~16 blocks during a run — a 10-tick proximity scan in [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) feeds both the death-screen **MET** cell (per-run) and an all-time cumulative counter. Frame: `challenge`, icon: `minecraft:player_head`. The title is an Adventure Time reference, on theme with its parent *Come On, Grab Your Friends*.
+
+It reuses the same all-time pattern as the train-time milestones: a new tier trigger [`EncounteredPlayersTrigger`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/EncounteredPlayersTrigger.java) (`dungeontrain:encountered_players`, matches cumulative count ≥ `threshold`) backed by a fourth cumulative field `playersEncountered` on [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java). Each new per-run encounter bumps the counter once and fires the trigger via `AchievementEvents.notifyEncounter`.
+
+**Tree placement.** It extends the social branch as a child of *That's What Friends Are For*:
+
+`Simon's Desperation → Come On, Grab Your Friends → That's What Friends Are For → So Many Potential Friends!`
+
+The same PR also re-parents **Murderous Intent** under **Reboarder** (helped a passenger off the train → killed one). The per-run encounter / kill / befriend / damage figures it shares are shown on the [death-screen combat strip](Feature-Death-Screen-Buttons).
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
 
-Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) is similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
+Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) and the player-encounter total (`So Many Potential Friends!`) are similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
 
 ## How the carts counter works
 
@@ -109,7 +122,7 @@ The forward subtotal is derived as `cartsSinceDeath − cartsBackwardSinceDeath`
 
 - [`advancement/CartsInRunTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsInRunTrigger.java) — single-threshold tier trigger (Explorer / Long-Haul / Nearing Infinity).
 - [`advancement/CartsBothDirectionsTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/CartsBothDirectionsTrigger.java) — dual-direction trigger (The Long Way Back).
-- [`advancement/ModAdvancementTriggers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/ModAdvancementTriggers.java) — registry for all trigger types: `unique_chests_opened`, `carts_in_run`, `carts_both_directions`, `story_set_completed`, `editor_action`, `train_time`, `random_books_read`, `starting_books_read`, `multiplayer_join`.
+- [`advancement/ModAdvancementTriggers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/ModAdvancementTriggers.java) — registry for all trigger types: `unique_chests_opened`, `carts_in_run`, `carts_both_directions`, `story_set_completed`, `editor_action`, `train_time`, `random_books_read`, `starting_books_read`, `multiplayer_join`, `encountered_players`.
 - [`advancement/MultiplayerJoinTrigger.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/MultiplayerJoinTrigger.java) — marker trigger for **Come Along With Me**; fired from `AchievementEvents.onPlayerLoggedIn` for every online player when the session is multiplayer.
 - [`advancement/GlobalAchievementStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalAchievementStore.java) — cross-world per-UUID sidecar reader/writer.
 - [`advancement/GlobalPlayerStats.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java) — cross-world cumulative train-time store.
@@ -120,6 +133,7 @@ The forward subtotal is derived as `cartsSinceDeath − cartsBackwardSinceDeath`
 
 ## Related
 
+- [Death screen recap](Feature-Death-Screen-Buttons) — its combat strip shows the per-run encounter / kill / befriend / damage stats; **So Many Potential Friends!** counts the same encounters all-time.
 - [Narrative lectern](Feature-Narrative-Lectern) — drives `Collecting Stories` and `A Library In Motion`.
 - [Random books](Feature-Random-Books) — drives `Taking Notes`.
 - [Starting books](Feature-Starting-Books) — drives `Inter-Reality Passenger`, `Nether Return Again`, and `End of the Line`.
