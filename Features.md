@@ -248,6 +248,14 @@ Displays `Dungeon Train v<version> (<branch>)` in the top-left corner of both th
 
 → [Read more](Feature-Version-Overlay)
 
+## [Difficulty scaling — mob gear & villager trades](Feature-Difficulty-Scaling)
+
+**Since:** [v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0) ([PR #279](https://github.com/bh679/dungeon-train-mc/pull/279)) · latest: [v0.290.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.290.0) ([PR #358](https://github.com/bh679/dungeon-train-mc/pull/358))
+
+The train gets harder the further you ride. Every hostile mob spawned in a carriage rolls armor / weapon / enchantments / potion effects scaled to a **difficulty tier** = `abs(travelledCarriageIndex) / carriagesPerTier` (default 20 carriages per tier), derived from the furthest-progressed boarded player this life — reset on death, lowered by walking the train backward. v0.230.0 replaced the original 5-rung `tiers.json` ladder with a smooth **procedural curve** ([`ProceduralTiers`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ProceduralTiers.java)): overlapping leather→chainmail→iron→diamond→netherite material bands, ramping slot/weapon/enchant chances, and potion effects that layer in (Speed @ tier 15, Strength @25, … Slow Fall @90) with `+1` amplifier every 25 tiers. Rolled gear is [AIN](Feature-Item-Naming)-named + AIS-statted, hostile-only, and [PlayerMobs](Feature-Carriage-Contents) scale on the same tier (no effects). **v0.290.0** caps carriage **villager** trade level to the dominant mob weapon stage — none→1, wood→2, stone→3, iron→4, diamond→5 — so merchant strength tracks the mobs you're fighting. Both default-on; `difficultyEnabled` / `carriagesPerTier` live in `dungeontrain-server.toml`.
+
+→ [Read more](Feature-Difficulty-Scaling)
+
 ## [Achievements & advancements](Feature-Achievements)
 
 **Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.271.0 ([PR #335](https://github.com/bh679/dungeon-train-mc/pull/335))
