@@ -79,7 +79,7 @@ for f in sorted(ADV_DIR.glob("**/*.json")):
         parent=d.get("parent"),
     )
 
-assert len(advs) == 47, f"expected 47 advancements, found {len(advs)}"
+assert len(advs) == 52, f"expected 52 advancements, found {len(advs)}"
 
 # children map per tab
 children = {aid: [] for aid in advs}
@@ -105,9 +105,11 @@ def _http(url, timeout=15):
         return r.read()
 
 def _from_jar(slug):
-    # flat fallback: exact item, then animated item frame, then block face
+    # flat fallback: exact item, then block face, then block top face
+    # (path/slab/etc. blocks have no flat `<slug>.png` — only `<slug>_top.png`)
     names = [f"assets/minecraft/textures/item/{slug}.png",
-             f"assets/minecraft/textures/block/{slug}.png"]
+             f"assets/minecraft/textures/block/{slug}.png",
+             f"assets/minecraft/textures/block/{slug}_top.png"]
     for n in names:
         if n in _jar.namelist():
             return _jar.read(n)

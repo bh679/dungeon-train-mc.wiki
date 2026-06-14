@@ -1,11 +1,11 @@
 # Advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **47 advancements** as of v0.298.0.
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **52 advancements** as of v0.301.0.
 
 Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advancement screen
 (press **`L`** in any Dungeon Train world):
 
-- **Dungeon Train** (32) — player-facing milestones: riding, exploring, chest-hunting,
+- **Dungeon Train** (37) — player-facing milestones: riding, exploring, chest-hunting,
   reading the train's books, and befriending (or murdering) your fellow passengers.
 - **Editor** (15) — content-authoring milestones that walk you through the build pipeline.
 
@@ -26,7 +26,7 @@ below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/player_head__goal.png" width="36" height="36" alt="Come Along With Me"> | **Come Along With Me** | Join a multiplayer world, or have someone join yours. | Goal | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/rail__goal.png" width="36" height="36" alt="Reboarder"> | **Reboarder** | Help a passenger off the moving train. If they come back, they won't talk about it. Most are lying. | Goal | Come Along With Me |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/iron_sword__goal.png" width="36" height="36" alt="Murderous Intent"> | **Murderous Intent** | Kill a fellow passenger — a PlayerMob, or another player. Nobody saw anything. | Goal | Reboarder |
-| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/poppy__task.png" width="36" height="36" alt="Simon's Desperation"> | **Simon's Desperation** | Give an item to a passenger and get nothing in return. You give anyway. | Task | Come Along With Me |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/poppy__task.png" width="36" height="36" alt="Simon's Desperation"> | **Simon's Desperation** | Give an item to a passenger and get nothing in return. Perhaps you'll get better luck next time. | Task | Come Along With Me |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/emerald__goal.png" width="36" height="36" alt="Come On, Grab Your Friends"> | **Come On, Grab Your Friends** | Trade gifts both ways with the same passenger. You give, they give. On this train, that's everything. | Goal | Simon's Desperation |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/shield__goal.png" width="36" height="36" alt="That's What Friends Are For"> | **That's What Friends Are For** | Kill a monster that was attacking a passenger. Dying together sucks a little less than dying alone. | Goal | Come On, Grab Your Friends |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/player_head__challenge.png" width="36" height="36" alt="So Many Potential Friends!"> | **So Many Potential Friends!** | Encounter 1,000 players across all your runs. | Challenge | That's What Friends Are For |
@@ -51,6 +51,11 @@ below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/enchanted_book__challenge.png" width="36" height="36" alt="Faulthurst's Favourite"> | **Faulthurst's Favourite** | Read every variant of every Faulthurst book. The margins are full now. | Challenge | I Must Know |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chorus_fruit__task.png" width="36" height="36" alt="The Same But Different"> | **The Same But Different** | Open ten starting books. They're not quite the same. They're not quite different. | Task | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/popped_chorus_fruit__goal.png" width="36" height="36" alt="Welcome Back"> | **Welcome Back** | Read at least one variant of every starting book the train hands out. | Goal | The Same But Different |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/rail__task.png" width="36" height="36" alt="Track Record"> | **Track Record** | Drop off the train and stand on the rails it rides. The ground moves differently down here. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/dirt_path__task.png" width="36" height="36" alt="Off the Rails"> | **Off the Rails** | Leave the train and the tracks behind. The world is bigger than the corridor — and quieter. | Task | Track Record |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/cobblestone_stairs__task.png" width="36" height="36" alt="Beneath the Candy Kingdom"> | **Beneath the Candy Kingdom** | Use a tunnel stairwell — down from the surface, or up from the dark. | Task | Off the Rails |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_stairs__task.png" width="36" height="36" alt="Taking the Stairs"> | **Taking the Stairs** | Climb the stairs beside a bridge pillar. Somebody built these. Nobody knows who. | Task | Off the Rails |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Back on Track"> | **Back on Track** | Get off the train, then climb back aboard. From the rails or from a running leap — the train doesn't ask. | Task | Taking the Stairs |
 
 ## Editor tab
 
@@ -135,6 +140,25 @@ A first-run nudge that points new players at this screen. The first time you ear
 - **Quietly self-terminating** — opening the advancements screen flips a per-install client flag (`advancementsHint.openedBefore` in `dungeontrain-client.toml`); the hint never returns once you've seen the tab.
 
 **How it's wired.** The earn is detected server-side in [`AchievementEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java) (any `dungeontrain:` advancement not under `editor/`), which sends a marker [`AdvancementsHintPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/AdvancementsHintPacket.java) to that player. The "have you opened it" flag and the keybind are client-only, so the client decides whether to show the hint and renders it with the live key (~1 s later, via a client-tick countdown). The login-replay that re-fires every stored advancement is guarded, so returning players are not spammed; creative-mode earns produce no hint (gameplay advancements are gated there already).
+
+## Train-traversal advancements (v0.301.0, [PR #382](https://github.com/bh679/dungeon-train-mc/pull/382))
+
+Five new **Dungeon Train**–tab advancements that recognise *where you are relative to the train* as it rides the world — the rails beneath it, the world beside it, and the staircases and tunnel stairwells along the route.
+
+`Track Record → Off the Rails → { Taking the Stairs → Back on Track, Beneath the Candy Kingdom }`
+
+- **Track Record** — stand on the rail bed below the train (off the carriages, on the tracks it rides).
+- **Off the Rails** — off every carriage *and* off the corridor: stepped off the side, out into the world.
+- **Back on Track** — board a carriage again after getting off, whether you dropped to the tracks or leapt off entirely.
+- **Taking the Stairs** — climb a bridge-pillar side staircase.
+- **Beneath the Candy Kingdom** — use a tunnel stairwell (the surface entrance pavilion or its descending shaft). An Adventure Time reference — the Candy Kingdom tunnels of S5's *"Beneath the Candy Kingdom"*.
+
+**How it's wired.** All five fire one parameterised marker trigger `dungeontrain:gameplay_action` ([`GameplayActionTrigger`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GameplayActionTrigger.java), the gameplay analogue of `editor_action`); like every `dungeon_train/*` advancement they are gated to survival/adventure by the game-mode mixin.
+
+- **Landing / leaving / returning** — [`TrackPresenceEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrackPresenceEvents.java) scans every 10 ticks. The corridor is static world geometry (the train only moves +X), read from the live train's [`TrackGeometry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGeometry.java); "on a carriage" uses the carriage `worldAABB` with *strict* horizontal bounds (so standing or towering up beside the train does not count) plus a short off-grace, so coupling-seam crossings and roof-running don't misfire.
+- **Stairs** — [`TrackGenerator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) records each placed pillar-stairs and tunnel entrance+shaft footprint into a per-dimension `StairsLocationData` `SavedData` at worldgen; [`StairsUsageEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/StairsUsageEvents.java) fires the marker when a player stands inside one. Indexing is metadata only — no placed-block changes — and covers chunks generated from this version onward.
+
+The same PR also reworded **Simon's Desperation** (*"…Perhaps you'll get better luck next time."*).
 
 ## Cross-world persistence
 
