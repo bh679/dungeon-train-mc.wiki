@@ -125,6 +125,17 @@ It reuses the same all-time pattern as the train-time milestones: a new tier tri
 
 The same PR also re-parents **Murderous Intent** under **Reboarder** (helped a passenger off the train → killed one). The per-run encounter / kill / befriend / damage figures it shares are shown on the [death-screen combat strip](Feature-Death-Screen-Buttons).
 
+## Advancements keybind hint (v0.301.0, [PR #381](https://github.com/bh679/dungeon-train-mc/pull/381))
+
+A first-run nudge that points new players at this screen. The first time you earn a **Dungeon Train** gameplay advancement *before* you have ever opened the advancements screen, a short, train-flavoured line appears in chat about a second later — e.g. *"All aboard! Press **L** to see all your Dungeon Train advancements."* It reappears on each earn until you open the advancements screen once, then never shows again.
+
+- **Live keybind, never hardcoded** — the key shown is read from your controls (`options.keyAdvancements`), so it reflects your actual binding and updates if you rebind "Advancements".
+- **Random wording** — one of twelve conductor-style lines per showing.
+- **Grey, no sender** — a plain grey system line (no `[Dungeon Train]` prefix), shown one second after the advancement so it lands just below the vanilla *"… has made the advancement"* message.
+- **Quietly self-terminating** — opening the advancements screen flips a per-install client flag (`advancementsHint.openedBefore` in `dungeontrain-client.toml`); the hint never returns once you've seen the tab.
+
+**How it's wired.** The earn is detected server-side in [`AchievementEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java) (any `dungeontrain:` advancement not under `editor/`), which sends a marker [`AdvancementsHintPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/AdvancementsHintPacket.java) to that player. The "have you opened it" flag and the keybind are client-only, so the client decides whether to show the hint and renders it with the live key (~1 s later, via a client-tick countdown). The login-replay that re-fires every stored advancement is guarded, so returning players are not spammed; creative-mode earns produce no hint (gameplay advancements are gated there already).
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
