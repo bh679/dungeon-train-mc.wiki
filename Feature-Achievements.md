@@ -1,56 +1,78 @@
-# Achievements & advancements
+# Advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.288.0 ([PR #356](https://github.com/bh679/dungeon-train-mc/pull/356))
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **47 advancements** as of v0.298.0.
 
-Two custom advancement tabs ship with the mod: **Dungeon Train** for player-facing milestones (riding, exploring, reading, chest-hunting) and **Editor** for content-authoring milestones. Both tabs persist across worlds via a sidecar JSON store at `<minecraft>/global/dungeontrain_achievements/<uuid>.json` — earning an advancement in one world unlocks it on every subsequent world for the same player UUID. Open the vanilla advancement screen (`L`) in any Dungeon Train world to view both tabs.
+Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advancement screen
+(press **`L`** in any Dungeon Train world):
+
+- **Dungeon Train** (32) — player-facing milestones: riding, exploring, chest-hunting,
+  reading the train's books, and befriending (or murdering) your fellow passengers.
+- **Editor** (15) — content-authoring milestones that walk you through the build pipeline.
+
+Both tabs **persist across worlds** by player UUID — earning an advancement in one world unlocks
+it on every later world (see [Cross-world persistence](#cross-world-persistence) below). Icons
+below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **Challenge** (spiked).
 
 ## Dungeon Train tab
 
-Player-facing achievements awarded by gameplay signals. All "in a single life" counters reset on death.
+![Dungeon Train advancement tree](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/tree-dungeon-train.png)
 
-| Advancement | Condition | Notes |
-|---|---|---|
-| **Dungeon Train** *(root)* | First time the player is detected on board the train. | Tab unlocks here. |
-| **Inter-Dimensional Passenger** | Board the train while in the **Nether**. | Dimension-gated boarding — the existing boarding trigger with a vanilla `location.dimension` predicate. New in v0.268.0. |
-| **Void Passenger** | Board the train while in the **End**. | New in v0.268.0. |
-| **Come Along With Me** | Join a multiplayer world, or have someone join yours. | Login-time grant when the session is multiplayer; awards every online player. New in v0.271.0 — see below. |
-| **So Many Potential Friends!** | Encounter 1,000 distinct players (PlayerMobs) across all your runs. | Cross-world cumulative via `GlobalPlayerStats.playersEncountered`; each PlayerMob within ~16 blocks counts once per run. Sits on the social branch under *That's What Friends Are For*. New in v0.288.0 — see below. |
-| **Respect The Rules** | Open 100 distinct chests in a single life. Opening the same chest twice resets the streak. | |
-| **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Counter is **absolute** — both forward and backward leader-anchor movement count (see [v0.245.0](#the-long-way-back-v02450-pr-306) below). |
-| **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Same absolute counter as Explorer. |
-| **Nearing Infinity** | Traverse 10,000 carriages in a single life. | Same absolute counter. |
-| **The Long Way Back** | Traverse 100 carriages forward **and** 100 carriages back in a single life. | New in v0.245.0 — see below. |
-| **Settling In** | Spend 30 minutes on board the train. Time accumulates across every world. | Cross-world cumulative via `GlobalPlayerStats`. |
-| **Enjoying the Ride** | Spend 2 hours on board. | Cross-world cumulative. |
-| **I Live Here Now** | Spend 24 hours on board. | The platform is gone. The horizon is just track. |
-| **Collecting Stories** | Read a single [narrative-lectern story](Feature-Narrative-Lectern) from start to finish for the first time. | |
-| **A Library In Motion** | Read every letter of every narrative story carried by the train. | |
-| **Taking Notes** | Read every variant of every Faulthurst [random book](Feature-Random-Books). | |
-| **Nether Return Again** | Read every **Nether** starting book — every variant. | Folder-driven set (`nether_starting_books`). New in v0.268.0. |
-| **End of the Line** | Read every **End** starting book — every variant. | Folder-driven set (`end_starting_books`). New in v0.268.0. |
-| **Inter-Reality Passenger** | Read every starting book — every variant, every context. | **Grand slam** as of v0.268.0 — now spans every context, **Nether & End included**, and caps the dimension chain. Lifecycle (non-dimension) books are credited **on read** as of v0.269.0. See [Starting Books](Feature-Starting-Books) for the variant catalogue. |
+| Icon | Advancement | Description | Type | Unlocks from |
+|:---:|---|---|:---:|---|
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Dungeon Train"> | **Dungeon Train** | All aboard. | Task | — *(root)* |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/book__task.png" width="36" height="36" alt="Collecting Stories"> | **Collecting Stories** | Read a single story from start to finish for the first time. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/knowledge_book__challenge.png" width="36" height="36" alt="A Library In Motion"> | **A Library In Motion** | Read every letter of every narrative story carried by the train. | Challenge | Collecting Stories |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/enchanted_book__challenge.png" width="36" height="36" alt="Every Reality, Every Word"> | **Every Reality, Every Word** | Read every variant of every letter of every narrative story. | Challenge | A Library In Motion |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/player_head__goal.png" width="36" height="36" alt="Come Along With Me"> | **Come Along With Me** | Join a multiplayer world, or have someone join yours. | Goal | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/rail__goal.png" width="36" height="36" alt="Reboarder"> | **Reboarder** | Help a passenger off the moving train. If they come back, they won't talk about it. Most are lying. | Goal | Come Along With Me |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/iron_sword__goal.png" width="36" height="36" alt="Murderous Intent"> | **Murderous Intent** | Kill a fellow passenger — a PlayerMob, or another player. Nobody saw anything. | Goal | Reboarder |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/poppy__task.png" width="36" height="36" alt="Simon's Desperation"> | **Simon's Desperation** | Give an item to a passenger and get nothing in return. You give anyway. | Task | Come Along With Me |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/emerald__goal.png" width="36" height="36" alt="Come On, Grab Your Friends"> | **Come On, Grab Your Friends** | Trade gifts both ways with the same passenger. You give, they give. On this train, that's everything. | Goal | Simon's Desperation |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/shield__goal.png" width="36" height="36" alt="That's What Friends Are For"> | **That's What Friends Are For** | Kill a monster that was attacking a passenger. Dying together sucks a little less than dying alone. | Goal | Come On, Grab Your Friends |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/player_head__challenge.png" width="36" height="36" alt="So Many Potential Friends!"> | **So Many Potential Friends!** | Encounter 1,000 players across all your runs. | Challenge | That's What Friends Are For |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/name_tag__task.png" width="36" height="36" alt="The Denamed"> | **The Denamed** | Give a passenger a name. Most of them have forgotten their own. | Task | Come Along With Me |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Dungeon Train Explorer"> | **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chest_minecart__goal.png" width="36" height="36" alt="Long-Haul Passenger"> | **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Goal | Dungeon Train Explorer |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/furnace_minecart__challenge.png" width="36" height="36" alt="Nearing Infinity"> | **Nearing Infinity** | Traverse 10,000 carriages in a single life. | Challenge | Long-Haul Passenger |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_slab__challenge.png" width="36" height="36" alt="Skip the Grind"> | **Skip the Grind** | Run the length of 3 carriage groups along the train roof — in one go, without dropping inside. | Challenge | Dungeon Train Explorer |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/recovery_compass__goal.png" width="36" height="36" alt="The Long Way Back"> | **The Long Way Back** | Traverse 100 carriages forward and 100 carriages back in a single life. | Goal | Dungeon Train Explorer |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/clock__task.png" width="36" height="36" alt="Enjoying the Ride"> | **Enjoying the Ride** | Spend two hours on board the train. Time accumulates across every world. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/red_bed__goal.png" width="36" height="36" alt="Settling In"> | **Settling In** | Keep riding. Time spent on the train accumulates across every world. | Goal | Enjoying the Ride |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/painting__challenge.png" width="36" height="36" alt="I Live Here Now"> | **I Live Here Now** | The platform has long since gone. The horizon is just track. The train is home. | Challenge | Settling In |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/iron_bars__challenge.png" width="36" height="36" alt="Help, I Can't Get Off"> | **Help, I Can't Get Off** | Three days on the rails. You've tried the doors. They don't open. They never did. | Challenge | I Live Here Now |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/magma_block__goal.png" width="36" height="36" alt="Inter-Dimensional Passenger"> | **Inter-Dimensional Passenger** | Board the train in the Nether. | Goal | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/end_stone__goal.png" width="36" height="36" alt="Void Passenger"> | **Void Passenger** | Board the train adrift in the End. | Goal | Inter-Dimensional Passenger |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/knowledge_book__challenge.png" width="36" height="36" alt="Nether Return Again"> | **Nether Return Again** | Read every Nether starting book — every variant, every context. Nothing left down here to come back for. | Challenge | Void Passenger |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/enchanted_book__challenge.png" width="36" height="36" alt="End of the Line"> | **End of the Line** | Read every End starting book — every variant, every context. | Challenge | Nether Return Again |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/ender_pearl__challenge.png" width="36" height="36" alt="Inter-Reality Passenger"> | **Inter-Reality Passenger** | Read every starting book — every variant, every context. | Challenge | End of the Line |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chest__challenge.png" width="36" height="36" alt="Respect The Rules"> | **Respect The Rules** | Open 100 distinct chests in a single life. Open the same chest twice and the streak resets. | Challenge | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/writable_book__task.png" width="36" height="36" alt="Taking Notes"> | **Taking Notes** | Open ten random books. Re-reads count. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/written_book__goal.png" width="36" height="36" alt="I Must Know"> | **I Must Know** | Read at least one variant of every Faulthurst volume. | Goal | Taking Notes |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/enchanted_book__challenge.png" width="36" height="36" alt="Faulthurst's Favourite"> | **Faulthurst's Favourite** | Read every variant of every Faulthurst book. The margins are full now. | Challenge | I Must Know |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chorus_fruit__task.png" width="36" height="36" alt="The Same But Different"> | **The Same But Different** | Open ten starting books. They're not quite the same. They're not quite different. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/popped_chorus_fruit__goal.png" width="36" height="36" alt="Welcome Back"> | **Welcome Back** | Read at least one variant of every starting book the train hands out. | Goal | The Same But Different |
 
 ## Editor tab
 
-Authoring milestones — encourages users to explore the content pipeline.
+![Editor advancement tree](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/tree-editor.png)
 
-| Advancement | Condition |
-|---|---|
-| **Editor** *(root)* | Open the editor for the first time. |
-| **Architect** | Create a new carriage from scratch in the editor. |
-| **Modular Thinking** | Save a new carriage part template. |
-| **Loot Master** | Define a new contents pool. |
-| **More Variety** | Add a new entry to a contents pool. |
-| **Curator** | Save a contents template to disk. |
-| **Roll With It** | Edit a container's contents pool. |
-| **Block Variants** | Apply a block-variant entry to a cell via the [block-variant menu](Feature-Block-Variant-Menu). |
-| **Locked In** | Use a block-variant lock id to keep cells in sync. |
-| **Trackmaker** | Save a new [track tile](Feature-Track-Variants) variant. |
-| **Tunnel Vision** | Save a new [tunnel](Feature-Tunnel-Generation) variant. |
-| **Pillar of the Community** | Save a new pillar section variant. |
-| **Step By Step** | Save a new stair (pillar adjunct) variant. |
-| **Packaged** | Save your authored content as a package. |
-| **Ship It** | Export a package zip ready to share. |
+| Icon | Advancement | Description | Type | Unlocks from |
+|:---:|---|---|:---:|---|
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/command_block__task.png" width="36" height="36" alt="Editor"> | **Editor** | Build the train you ride. | Task | — *(root)* |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Architect"> | **Architect** | Create a new carriage from scratch in the editor. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/command_block__task.png" width="36" height="36" alt="Block Variants"> | **Block Variants** | Apply a block-variant entry to a cell. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/iron_bars__task.png" width="36" height="36" alt="Locked In"> | **Locked In** | Use a block-variant lock id to keep cells in sync. | Task | Block Variants |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chest__task.png" width="36" height="36" alt="Loot Master"> | **Loot Master** | Define a new contents pool. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/trapped_chest__task.png" width="36" height="36" alt="More Variety"> | **More Variety** | Add a new entry to a contents pool. | Task | Loot Master |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/iron_block__task.png" width="36" height="36" alt="Modular Thinking"> | **Modular Thinking** | Save a new carriage part template. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/paper__task.png" width="36" height="36" alt="Packaged"> | **Packaged** | Save your authored content as a package. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/writable_book__goal.png" width="36" height="36" alt="Ship It"> | **Ship It** | Export a package zip ready to share. | Goal | Packaged |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_wall__task.png" width="36" height="36" alt="Pillar of the Community"> | **Pillar of the Community** | Save a new pillar section variant. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_stairs__task.png" width="36" height="36" alt="Step By Step"> | **Step By Step** | Save a new stair (pillar adjunct) variant. | Task | Pillar of the Community |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/hopper__task.png" width="36" height="36" alt="Roll With It"> | **Roll With It** | Edit a container's contents pool. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/shulker_box__task.png" width="36" height="36" alt="Curator"> | **Curator** | Save a contents template to disk. | Task | Roll With It |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/rail__task.png" width="36" height="36" alt="Trackmaker"> | **Trackmaker** | Save a new track tile variant. | Task | Editor |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/tube_coral_block__task.png" width="36" height="36" alt="Tunnel Vision"> | **Tunnel Vision** | Save a new tunnel variant. | Task | Editor |
 
 ## The Long Way Back (v0.245.0, [PR #306](https://github.com/bh679/dungeon-train-mc/pull/306))
 
