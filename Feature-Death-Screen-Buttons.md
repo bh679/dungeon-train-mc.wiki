@@ -67,6 +67,19 @@ The weapon slot shows the item credited with the most kills this run. Attributio
 
 Before v0.264.0 the slot snapshotted the killer's main-hand at the instant of `LivingDeathEvent`. For ranged kills the arrow lands several ticks after firing, so a player who swapped to a pickaxe mid-flight would see the **pickaxe** credited for a bow kill. Reading the weapon off the projectile fixes this.
 
+## Discord mirror
+
+When a server enables `deathReportToDiscord`, the same recap is posted to Discord as a **"💀 &lt;player&gt; — Run Ended"** embed through the bundled [Discord Presence](Compatibility#discord-presence) mod: the death cause as the description, the run-stats and combat strips as embed fields, and the most-used weapon + worn armour composed into the embed image. It is **off by default** and posts via the same relay/webhook the Discord Presence integration uses.
+
+[`RunStatsEvents.postRunSummary`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) builds the field list straight from the same `DeathStatsPacket` the death screen renders, so the embed stays in lockstep with the on-screen recap.
+
+| Since | Change |
+|---|---|
+| v0.287.0 ([PR #355](https://github.com/bh679/dungeon-train-mc/pull/355)) | Death posts the run-stats strip (Distance, Time, Carts, Loot, Books + Mobs killed) and the loadout image to Discord. |
+| v0.292.0 ([PR #361](https://github.com/bh679/dungeon-train-mc/pull/361)) | The embed gains the **combat strip** — Players encountered / killed / befriended, Damage dealt / taken — so the report matches the death screen's two rows (**11 fields**). `Mobs killed` joins the combat group, mirroring the screen. |
+
+Damage values reuse the death screen's rounded-HP / `k`·`M` abbreviation (`12.3k` / `1.2M`) via the shared, unit-tested [`DeathReportFormat`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/DeathReportFormat.java) formatters.
+
 ## What's carried over
 
 **New World** reuses the dying world's settings on a fresh random seed:
