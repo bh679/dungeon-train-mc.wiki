@@ -1,14 +1,15 @@
 # Difficulty scaling — mob gear & villager trades by carriage tier
 
-**Since:** [v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0) ([PR #279](https://github.com/bh679/dungeon-train-mc/pull/279)) · latest: [v0.290.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.290.0) ([PR #358](https://github.com/bh679/dungeon-train-mc/pull/358))
+**Since:** [v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0) ([PR #279](https://github.com/bh679/dungeon-train-mc/pull/279)) · latest: [v0.293.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.293.0) ([PR #364](https://github.com/bh679/dungeon-train-mc/pull/364))
 
 **[v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0)** — [PR #279](https://github.com/bh679/dungeon-train-mc/pull/279) — carriage-index-based mob progression: hostile mobs spawned inside train carriages receive tiered armor / weapons / effects based on how far the run has travelled. Original 5-rung data-driven `tiers.json` ladder.
 **[v0.230.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.230.0)** — [PR #283](https://github.com/bh679/dungeon-train-mc/pull/283), [PR #284](https://github.com/bh679/dungeon-train-mc/pull/284), [PR #285](https://github.com/bh679/dungeon-train-mc/pull/285) — rolled equipment gets [Adventure Item Names](Feature-Item-Naming) display names + Adventure Item Stats modifiers; the fixed 5-rung ladder is replaced by the **procedural tier curve** (`ProceduralTiers` — smooth material bands from level 1→50 with infinite post-cap effect scaling); progression **pauses when no player is boarded**; buffs are **restricted to hostile (`Enemy`) mobs** — passive carriage animals keep their vanilla/variant gear.
 **[v0.255.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.255.0)** — [PR #317](https://github.com/bh679/dungeon-train-mc/pull/317) — mob difficulty **resets on player death** (the tier is computed from `max(travelledCarriageIndex)` across online players, and each player's counter zeroes on death).
 **[v0.271.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.271.0)** — [PR #336](https://github.com/bh679/dungeon-train-mc/pull/336) — PlayerMobs scale on the same tier (difficulty-scaled equipment, no potion effects).
 **[v0.290.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.290.0)** — [PR #358](https://github.com/bh679/dungeon-train-mc/pull/358) — **villager trade level capped to the mob weapon stage** (see [Villager trade cap](#villager-trade-cap-v02900)).
+**[v0.293.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.293.0)** — [PR #364](https://github.com/bh679/dungeon-train-mc/pull/364) — **gentle first level**: a one-level progression delay, plus a first-tier-band "easy mobs" swap (carriage hostiles → small slimes / magma cubes) and a starter-loot downgrade (see [Gentle first level](#gentle-first-level-v02930)).
 
-The train gets harder the further you ride. Every hostile mob that spawns in a carriage rolls armor, a weapon, enchantments and potion effects scaled to a **difficulty tier** derived from how far the furthest-progressed boarded player has travelled this life. As of v0.290.0 the same tier also caps the trade level of carriage **villagers**, so merchant strength tracks the mobs you're fighting. Both default-on and tunable from one config.
+The train gets harder the further you ride. Every hostile mob that spawns in a carriage rolls armor, a weapon, enchantments and potion effects scaled to a **difficulty tier** derived from how far the furthest-progressed boarded player has travelled this life. As of v0.290.0 the same tier also caps the trade level of carriage **villagers**, so merchant strength tracks the mobs you're fighting. As of v0.293.0 the **opening band is gentled** — the curve is delayed a level and the first tier band swaps hostiles for small slimes/magma cubes and rich chests for starter loot. All default-on and tunable from the one `[difficulty]` config.
 
 ## Difficulty tier
 
@@ -16,11 +17,13 @@ The tier is a pure function of the **leader's progress** this life:
 
 ```java
 // DifficultyProgression
-tier = abs( max( travelledCarriageIndex over all online players ) ) / max(1, carriagesPerTier)
+rawTier = abs( max( travelledCarriageIndex over all online players ) ) / max(1, carriagesPerTier)
+tier    = max(0, rawTier - progressionLevelDelay)   // effective/displayed tier (delay default 1)
 ```
 
 - [`travelledCarriageIndex`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) is the signed net carriages a player has traversed while boarded (forward `+`, backward `−`), stored per-player in `PlayerRunState` and **reset to 0 on death**. The tier uses the `max` across online players, so a wipe drops difficulty back to the next live leader (or tier 0 when solo). Walking the train backward lowers the tier.
 - `carriagesPerTier` (default **20**) sets how many carriages a tier is worth — tier `T` ≈ `20·T` carriages travelled by default. The same value drives the boarding-progress HUD tier and is centralised in [`DifficultyProgression.tierForTravelled`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyProgression.java) (one formula shared by the mob applier, the HUD packet, and the villager cap).
+- `progressionLevelDelay` (default **1**, since v0.293.0) subtracts from the raw tier — `tier = max(0, rawTier − delay)` — so the whole curve (mob gear, effects, villager cap, HUD `Diff-Level`) arrives `delay` levels later. The **raw** tier is still used by the [first-band features](#gentle-first-level-v02930), so the easy-mob / starter-loot opening keeps its length regardless of the delay. `0` = original curve.
 - **Tier 0 = vanilla baseline** — [`ProceduralTiers.tierFor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ProceduralTiers.java) returns `null` for tier ≤ 0, so freshly-boarded mobs get no gear, effects, or enchants.
 
 ## Mob gear scaling
@@ -66,14 +69,29 @@ newLevel = min( pickLevel(),                                  // same weighted [
 - Honours `difficultyEnabled`: with difficulty off, villagers fall back to the full random `[1, 5]` range.
 - Sticky like the mob path — a villager tagged `dungeontrain_trades_rerolled` keeps its level across reloads; the cap only applies to **newly-spawned** villagers.
 
+## Gentle first level (v0.293.0)
+
+[v0.293.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.293.0) ([PR #364](https://github.com/bh679/dungeon-train-mc/pull/364)) softens the **opening band** of every run so new players and fresh respawns get an easier landing. Three independent, default-on behaviours in the `[difficulty]` config:
+
+- **One-level progression delay** (`progressionLevelDelay`, default `1`) — shifts the whole difficulty curve back one tier (`tier = max(0, rawTier − delay)`); see [Difficulty tier](#difficulty-tier). Mob gear, effects, the villager cap and the HUD `Diff-Level` all arrive a level later. `0` restores the original curve.
+- **Easy first-band mobs** (`firstLevelEasyMobs`, default `true`) — while the leader is still in the **raw first tier band** (raw tier 0 — the first `carriagesPerTier` carriages, *independent* of the delay), every hostile (`Enemy`) authored into a carriage is replaced at spawn with a **small slime** (size 1–2), or a **small magma cube** for nether / pillager-raider mobs. The substitute is tagged + persisted exactly like a normal carriage mob, so kill-ahead, despawn and diagnostics treat it identically. Classification is data-driven via the [`dungeontrain:first_band_magma_mobs`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/tags/entity_type/first_band_magma_mobs.json) entity-type tag (`#minecraft:raiders` + the nether roster) — tunable without recompiling. Passive / neutral non-`Enemy` mobs (villagers, animals, PlayerMobs) are untouched, and editor previews keep the authored mobs.
+- **Starter first-band loot** (`firstLevelStarterLoot`, default `true`) — in the same raw first band, carriage chests linked to the rich `loot` / `loot_irongold` loot prefabs instead roll the `starter` prefab (starter-tier gear, not late-game loot). All other loot prefabs (wood, stone, mining, villager, pot, …) are unchanged. Swapped at the variant-placement seam in [`CarriageContentsPlacer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java); editor previews keep the authored loot.
+
+Both first-band swaps key off the **raw** (un-delayed) tier, so the gentle opening stays the same length regardless of `progressionLevelDelay`, and — like the rest of difficulty — they are **leader-anchored** (the furthest-progressed boarded player decides whether the run is still in the first band) and decided at **spawn / placement time**. They run independently of `difficultyEnabled` (each has its own toggle).
+
 ## Configuration
 
-Both knobs live in the `[difficulty]` table of the **server** config (`config/dungeontrain-server.toml`, also editable from *Esc → Mods → Dungeon Train → Config* while in a world — title-screen edits no-op because the server config isn't loaded there):
+The knobs live in the `[difficulty]` table of the **server** config (`config/dungeontrain-server.toml`, also editable from *Esc → Mods → Dungeon Train → Config* while in a world — title-screen edits no-op because the server config isn't loaded there):
 
 | Key | Default | Range | Effect |
 |---|---|---|---|
 | `difficultyEnabled` | `true` | bool | Master switch for mob gear/effects **and** the villager trade cap. |
 | `carriagesPerTier` | `20` | `[1, 1000]` | Carriages per tier step. Set to `1` for fast-paced / testing progression (tier == carriages travelled). |
+| `progressionLevelDelay` | `1` | `[0, 100]` | Delay the whole difficulty curve by this many levels (`tier = max(0, rawTier − this)`). `0` = original curve. |
+| `firstLevelEasyMobs` | `true` | bool | In the raw first tier band, replace authored carriage hostiles with small slimes (small magma cubes for nether / raider mobs per the `dungeontrain:first_band_magma_mobs` tag). |
+| `firstLevelStarterLoot` | `true` | bool | In the raw first tier band, swap rich `loot` / `loot_irongold` carriage chests for the `starter` loot prefab. |
+
+`difficultyAffectsBabyMobs` (default `false`) also lives here — when `true`, baby mobs receive gear/effects too. The two `firstLevel*` swaps and `progressionLevelDelay` are evaluated independently of `difficultyEnabled`.
 
 ## PlayerMobs
 
@@ -81,14 +99,16 @@ Both knobs live in the `[difficulty]` table of the **server** config (`config/du
 
 ## Files
 
-- [`DifficultyProgression.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyProgression.java) — leader-progress → tier math (`maxTravelledCarriageIndex`, `tierForTravelled`, `currentTier`)
+- [`DifficultyProgression.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyProgression.java) — leader-progress → tier math (`maxTravelledCarriageIndex`, `rawTier`/`effectiveTier`, `tierForTravelled`, `currentTier`) + first-band gates (`inFirstBand`, `firstLevelEasyMobs`, `downgradeLootId`/`effectiveLootPrefabId`)
 - [`ProceduralTiers.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ProceduralTiers.java) — procedural material/effect curves; `tierFor`, `dominantWeaponStage`
 - [`DifficultyTier.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyTier.java) — immutable per-tier armor/weapon/effect/enchant spec
 - [`DifficultyApplier.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyApplier.java) — rolls + applies a tier to a mob (`dungeontrain_difficulty_applied` sticky tag)
 - [`MobDifficultyEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/MobDifficultyEvents.java) — hostile-only spawn hook
+- [`CarriageContentsPlacer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java) — first-band mob substitution (`trySpawnFirstBandSubstitute`) + loot-prefab swap at the variant-placement seam
+- [`first_band_magma_mobs.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/tags/entity_type/first_band_magma_mobs.json) — entity-type tag classifying which first-band hostiles become magma cubes (nether + `#minecraft:raiders`)
 - [`VillagerTrainSpawnEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/VillagerTrainSpawnEvents.java) — trade re-roll + weapon-stage level cap
 - [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — `travelledCarriageIndex` per-life counter
-- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`
+- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`, `progressionLevelDelay`, `firstLevelEasyMobs`, `firstLevelStarterLoot`
 
 ## Known limitations
 
