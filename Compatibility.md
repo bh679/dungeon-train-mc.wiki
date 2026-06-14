@@ -127,6 +127,14 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Cosmetic side-effect:** the client occasionally logs `[Sable/ERROR] Received a sub-level movement packet for a non-existent sub-level` clustered ~170ms after each cleanup — a stale-packet race between the server's delete and the client's processing of a few last movement updates. Benign; gameplay is unaffected.
 
+### Player rides the flatbed on spawn; the spawn-cinematic camera is render-only
+
+**Since:** v0.293.0 ([PR #365](https://github.com/bh679/dungeon-train-mc/pull/365)).
+
+On first entry the player is now teleported **onto a flatbed deck of the live train** (feet at `trainY + 1`; front-pad-centre X derived from the group's `canonicalPos` plus `halfPadLen` / `subLevelStride` geometry — see `PlayerJoinEvents.computeFlatbedTarget`) and **rides it via Sable's normal entity carry** — there is no DT carry code; it's the same path carriage contents and PlayerMobs already use. The player body needs none of the `dungeontrain_contents_pidx_*` tagging the kill-ahead exemption requires: [`TrainTickEvents.killEntitiesAhead`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/TrainTickEvents.java) already spares `Player` unconditionally.
+
+The [spawn cinematic](Feature-Spawn-Cinematic) camera is a **pure render-viewpoint override** (`CameraCinematicMixin` on `Camera.setup`) — it never touches the player's position or Sable physics, so detaching it has no effect on the ride, and it tracks the local player each frame so the framing stays correct even if the player slips off the deck. Verified in-game: the player is carried along the moving flatbed after the cinematic ends.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
@@ -195,6 +203,6 @@ Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin
 - **Server-side:**
   - `PlayerFudgeSpawnMixin` — overrides `ServerPlayer.adjustSpawnLocation` for first-time login cached-placement (see Sable section above).
   - `DecoratedPotBlockEntityPotLootMixin` — round-trips the `dt_pot_loot` NBT field that the rolled-content writer adds to vases.
-- **Client-side:** several `CreateWorldScreen*Mixin`s that wire the "Dungeon Train Options…" button into the World tab and inject the dimension picker, plus `CreativeModeInventoryScreenPrefabMixin` for the prefab side-tabs and `AbstractContainerScreenPrefabTintMixin` for the uncommitted-prefab yellow tint.
+- **Client-side:** several `CreateWorldScreen*Mixin`s that wire the "Dungeon Train Options…" button into the World tab and inject the dimension picker, plus `CreativeModeInventoryScreenPrefabMixin` for the prefab side-tabs and `AbstractContainerScreenPrefabTintMixin` for the uncommitted-prefab yellow tint. `client.CameraCinematicMixin` overrides `Camera.setup` to drive the spawn-intro cinematic camera (see [Spawn cinematic](Feature-Spawn-Cinematic)).
 
 If a mixin fails to apply at startup (`InvalidInjectionException` in the FATAL log), the mod won't load — most often the cause is a method rename in a Minecraft / NeoForge minor version, since SpongePowered Mixins target methods by name. Fix by retargeting to the new name; see [`fix(login): retarget fudge mixin to ServerPlayer`](https://github.com/bh679/dungeon-train-mc/commit/e46b826) for the canonical example.

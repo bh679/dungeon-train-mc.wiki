@@ -18,6 +18,14 @@ The first frame the player sees on a fresh world is already at the cached spawn 
 
 → [Read more](Feature-Login-Spawn)
 
+## [Spawn cinematic + spawn-on-train](Feature-Spawn-Cinematic)
+
+**Since:** v0.293.0 ([PR #365](https://github.com/bh679/dungeon-train-mc/pull/365))
+
+On first entry to a world the player now spawns **standing on a flatbed of the moving train**, and a locked fly-up **intro camera** reveals the train before handing over control (Space to skip; no HUD during the shot). The [login-spawn](Feature-Login-Spawn) ground pose is repurposed as the camera's start (now allowed over water), and the [welcome-book lightning](Feature-Starting-Books) is held until the cinematic ends. Plays once per player per world; toggle via `introCinematicEnabled`.
+
+→ [Read more](Feature-Spawn-Cinematic)
+
 ## ~~[Successor-train chain](Feature-Train-Chain)~~ — *retired*
 
 **Active:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0) – [v0.82.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.0). The Sable migration (per-carriage sub-levels, [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) eliminated the 128-chunk shipyard wall this feature worked around, so the entire mechanism — `TrainChainManager`, `spawnSuccessor`, `forwardLimit`/`backwardLimit` — was removed. Page kept as historical context only.
