@@ -53,7 +53,7 @@ Vanilla `BookViewScreen` is a client-only screen — opening or closing a writte
 Server side (`StartingBookEvents.handleStartingBookClosed`):
 
 1. Find + remove the stamped book from mainhand → offhand → full inventory.
-2. **Read-tracking (v0.269.0):** read the book's `StartingBookTag` identity and mark `(basename, variant)` seen via `NarrativeProgressData.markStartingBookVariantSeen`, then re-evaluate [Inter-Reality Passenger](Feature-Achievements). Lifecycle books (DEFAULT / `new_world` / `joined_world`) land in the world snapshot the advancement reads; dimension books are already delivery-tracked, so their entry here is inert. Stacks without identity (random books that share the burnable close-flow, or pre-v0.269.0 welcome books) are a graceful no-op.
+2. **Read-tracking (v0.269.0):** read the book's `StartingBookTag` identity and mark `(basename, variant)` seen via `NarrativeProgressData.markStartingBookVariantSeen`, then re-evaluate [Inter-Reality Passenger](Feature-Advancements). Lifecycle books (DEFAULT / `new_world` / `joined_world`) land in the world snapshot the advancement reads; dimension books are already delivery-tracked, so their entry here is inert. Stacks without identity (random books that share the burnable close-flow, or pre-v0.269.0 welcome books) are a graceful no-op.
 3. `Player.drop(stack, false, false)` — vanilla forward-throw, returns the `ItemEntity`.
 4. The drop fires `EntityJoinLevelEvent` synchronously; the burn handler picks it up.
 

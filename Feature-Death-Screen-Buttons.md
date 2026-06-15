@@ -46,7 +46,7 @@ A second **combat strip** joins the recap — **MET / KILLED / FRIENDS / MOBS / 
 | Combat strip | Distinct players encountered / killed / befriended, total mobs killed, damage dealt / taken. |
 | Top-anchored stack | The stack now pushes the buttons **down** to fit instead of growing up into the title. Adding the third panel had otherwise lifted the top past the `MIN_STATS_TOP_Y` guard and suppressed the *entire* recap. |
 | Damage sanitising | Damage dealt/taken ignore instakill / command sources (`/kill`, void — anything tagged `bypasses_invulnerability`) and any single event above a sane cap, so a `/kill` can't post `Float.MAX_VALUE` (~3.4e38). Large totals abbreviate (`12.3k` / `1.2M`) so the cell never overflows. |
-| Encounter feed | A 10-tick proximity scan tallies each distinct PlayerMob within ~16 blocks; the same signal also drives the [So Many Potential Friends!](Feature-Achievements) achievement (encounter 1,000 players, all-time). |
+| Encounter feed | A 10-tick proximity scan tallies each distinct PlayerMob within ~16 blocks; the same signal also drives the [So Many Potential Friends!](Feature-Advancements) advancement (encounter 1,000 players, all-time). |
 
 ## Run-stats tracking
 

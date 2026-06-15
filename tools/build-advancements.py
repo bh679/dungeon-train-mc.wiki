@@ -6,7 +6,7 @@ Reads the mod's advancement JSONs + lang file + the local vanilla `client-extra.
 then emits:
   - images/advancements/<item>__<frame>.png  : item icon composited into its vanilla frame
   - images/advancements/tree-dungeon-train.svg, tree-editor.svg : self-contained tree diagrams
-  - Feature-Achievements.md  : rebuilt gallery (tree + detail table per tab), preserving the
+  - Feature-Advancements.md  : rebuilt gallery (tree + detail table per tab), preserving the
                                hand-curated mechanics sections from "## Cross-world persistence" on.
 
 Re-runnable: just run it again when advancements change.
@@ -27,7 +27,7 @@ WIKI_REPO = TOOLS_DIR.parent
 DEFAULT_MOD_REPO = WIKI_REPO.parent            # …/DungeonTrainCraft (main checkout)
 CACHE_DIR = Path("/tmp/dt-adv-icons")
 IMG_DIR = WIKI_REPO / "images" / "advancements"
-PAGE = WIKI_REPO / "Feature-Achievements.md"
+PAGE = WIKI_REPO / "Feature-Advancements.md"
 # Keep this heading + everything after it verbatim (curated changelog notes + mechanics
 # sections). The gallery replaces only the intro + the old text-table tabs above this point.
 PRESERVE_FROM = "## The Long Way Back"
@@ -79,7 +79,7 @@ for f in sorted(ADV_DIR.glob("**/*.json")):
         parent=d.get("parent"),
     )
 
-assert len(advs) == 52, f"expected 52 advancements, found {len(advs)}"
+assert len(advs) == 53, f"expected 53 advancements, found {len(advs)}"
 
 # children map per tab
 children = {aid: [] for aid in advs}
