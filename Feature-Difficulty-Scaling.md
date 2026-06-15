@@ -14,6 +14,22 @@
 
 The train gets harder the further you ride. Every hostile mob that spawns in a carriage rolls armor, a weapon, enchantments and potion effects scaled to a **difficulty tier** derived from how far the furthest-progressed boarded player has travelled this life. As of v0.290.0 the same tier also caps the trade level of carriage **villagers**, so merchant strength tracks the mobs you're fighting. As of v0.293.0 the **opening band is gentled** — the curve is delayed a level and the first tier band swaps hostiles for small slimes/magma cubes and rich chests for starter loot. All default-on and tunable from the one `[difficulty]` config.
 
+## Progression at a glance
+
+Generated from the live curves by `tools/build-difficulty-graphs.py` in the wiki repo (re-run it whenever the curves are retuned — it mirrors the `ProceduralTiers` / `DifficultyProgression` formulas). Everything below keys off the **difficulty level** (`max(0, ⌊carriages ÷ carriagesPerTier⌋ − progressionLevelDelay)`), so at the defaults level `L` begins around carriage `20·(L + 1)`.
+
+![Difficulty progression overview — onboarding bands, mob armour and weapon material curves, equip rates, and the villager trade cap across difficulty levels 0–52](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/difficulty/progression-overview.png)
+
+The whole gentle onboarding lives inside **level 0** (carriages 0–24); authored hostiles only begin rolling gear at **level 1** (≈ carriage 40), and gear tops out at netherite around **level 50**. Past that, difficulty keeps climbing through the potion-buff ladder — nine infinite-duration buffs layering on from level 15 to level 90:
+
+![Potion-buff ladder — nine infinite-duration mob buffs entering from Speed at level 15 to Slow falling at level 90, amplifiers ticking every 25 levels](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/difficulty/buff-ladder.png)
+
+### Early game (levels 0–3)
+
+The first ~100 carriages in detail: level 0 is fully vanilla, gear switches on at level 1, and only leather armour + wood weapons appear (chainmail / stone don't enter until level 5). Equip rates ramp gently — armour `0 → 8 → 16 → 24 %` per slot, weapons `0 → 10 → 20 → 30 %` — with no potion effects and villagers capped at Apprentice:
+
+![Early game, difficulty levels 0–3 — onboarding ribbon, equip-rate bars, and leather/wood material weight across the first 100 carriages](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/difficulty/early-game-levels-0-3.png)
+
 ## Difficulty tier
 
 The tier is a pure function of the **leader's progress** this life:
@@ -36,6 +52,8 @@ Eligible mobs ([`Enemy`](https://github.com/bh679/dungeon-train-mc/blob/main/src
 **Default & ranged equipment (v0.296.0).** Variant spawn-egg mobs run vanilla `finalizeSpawn` at spawn ([`CarriageContentsPlacer.spawnVariantMob`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java)), so they carry their natural default weapon — a pillager's crossbow, a skeleton's / bogged's bow — even at **tier 0**, before any difficulty roll. Because the tier pass fills only empty slots, a mob already holding a **ranged** weapon keeps it: the roll **enchants the existing bow/crossbow** (Power, Quick Charge, …) rather than overwriting it with the tier's melee weapon, so ranged mobs stay ranged as the difficulty climbs. Mobs authored with explicit NBT (anvil-renamed eggs) keep their baked equipment as before.
 
 [`ProceduralTiers`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ProceduralTiers.java) builds the tier from overlapping trapezoidal **material curves** so transitions are gradual rather than stepped. The dominant material by tier:
+
+![Mob armour and weapon material weight by difficulty level — leather / wood through netherite, with overlapping bands so transitions are gradual rather than stepped](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/difficulty/gear-materials.png)
 
 | Tier | Armor (most likely) | Weapon (most likely) | Armor slot chance | Weapon chance | Enchant chance (max lvl) | New effects |
 |---|---|---|---|---|---|---|
@@ -122,6 +140,7 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 - [`VillagerTrainSpawnEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/VillagerTrainSpawnEvents.java) — trade re-roll + weapon-stage level cap
 - [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — `travelledCarriageIndex` per-life counter
 - [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`, `progressionLevelDelay`, `firstLevelNoHostiles`, `firstLevelNoHostilesCarriages`, `firstLevelEasyMobs`, `firstLevelEasyMobsCarriages`, `firstLevelStarterLoot`
+- `tools/build-difficulty-graphs.py` (wiki repo) — regenerates the [progression graphs](#progression-at-a-glance) above (matplotlib; mirrors the `ProceduralTiers` / `DifficultyProgression` formulas)
 
 ## Known limitations
 
