@@ -135,6 +135,24 @@ On first entry the player is now teleported **onto a flatbed deck of the live tr
 
 The [spawn cinematic](Feature-Spawn-Cinematic) camera is a **pure render-viewpoint override** (`CameraCinematicMixin` on `Camera.setup`) — it never touches the player's position or Sable physics, so detaching it has no effect on the ride, and it tracks the local player each frame so the framing stays correct even if the player slips off the deck. Verified in-game: the player is carried along the moving flatbed after the cinematic ends.
 
+### Jade (WAILA) tooltip is blank for blocks on the moving train
+
+**Since:** observed with [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) `15.10.5+neoforge` on Sable `1.2.1+mc1.21.1` (NeoForge 1.21.1). DT ships Jade as an opt-in add-on from v0.305.0 ([PR #395](https://github.com/bh679/dungeon-train-mc/pull/395)).
+
+**Symptom:** With Jade installed, aiming at a block that sits **on the train** (carriage chest, lantern, deck block — anything in a Sable sub-level) renders **no tooltip**. Jade works normally for every block **off** the train (terrain, structures, the station).
+
+**This is not a missing-compat problem.** Sable already ships explicit Jade compatibility in `sable.mixins.json` (common section):
+
+- `compatibility.jade.BlockAccessorImplMixin` → `snownee.jade.impl.BlockAccessorImpl`
+- `compatibility.jade.RayTracingMixin` → `snownee.jade.overlay.RayTracing` — a MixinExtras `@WrapOperation` on `AABB.clip(Vec3, Vec3)` that re-projects the look-ray into sub-level space via `ActiveSableCompanion.getContaining` + `ClientSubLevel.renderPose().transformPositionInverse`.
+- `compatibility.jadeaddons.CreatePluginMixin`, plus the general `clip_overwrite.*` raytrace overrides (`BlockGetter` / `ClientLevel` / `GameRenderer` / `ClipContext` / `HitResult` / `Entity`) so vanilla block picks resolve sub-level blocks.
+
+Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **zero apply failures** against Jade 15.10.5 (confirmed in a dev-client `debug.log`). So the compat layer loads and applies — the blank tooltip is a deeper sub-level/runtime gap, not an unsupported Jade version. DT itself has no Jade plugin (`grep -ri jade src/` is empty).
+
+**Leading hypotheses (unconfirmed):** (a) DT trains are *always* moving, so a render-pose-timing problem in the `@WrapOperation` reprojection; or (b) `RayTracingMixin` re-projects the entity `AABB.clip` path while Jade's **block** pick takes a route the `clip_overwrite.*` mixins don't fully cover. Pinning it down needs an in-world repro (drop the Jade jar into `run/mods/` + `runClient`, load a train world, aim at a carriage chest).
+
+**Status:** Known limitation — **documented, not fixed**. Jade ships as an opt-in CurseForge `optionalDependency` relation (declared, not bundled — see [`modpack/README.md`](https://github.com/bh679/dungeon-train-mc/blob/main/modpack/README.md)); recommended for off-train use, with on-train tooltips a known gap. No upstream Sable issue filed yet.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
