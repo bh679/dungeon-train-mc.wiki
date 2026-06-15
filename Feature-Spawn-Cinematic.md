@@ -47,9 +47,10 @@ Entirely client-side — a render-camera override, no physics involvement. `Came
 | Input | Effect |
 |---|---|
 | **Space** | Skip the cinematic immediately |
-| Any other key / mouse / scroll | Surfaces the "Press Space to skip" prompt; otherwise swallowed |
+| **Esc** / switch windows (alt-tab) | Opens the pause menu — fully usable (mouse + Esc); the cinematic suspends and resumes when you close it |
+| Any other in-world key / mouse / scroll | Surfaces the "Press Space to skip" prompt; otherwise swallowed |
 
-Input is frozen by swapping `LocalPlayer.input` for a no-op `Input` (so held keys can't drive movement through `aiStep`); mouse buttons, the interaction key-mappings, scroll, and screen-open events are cancelled, so nothing leaks through and the pause menu can't open (which keeps the tick clock running).
+Input is frozen by swapping `LocalPlayer.input` for a no-op `Input` (so held keys can't drive movement through `aiStep`); in-world mouse buttons, the interaction key-mappings, and scroll are cancelled so nothing leaks into the world. The **pause menu is allowed**, though — pressing **Esc** or switching windows (`pauseOnLostFocus`) opens a fully usable `PauseScreen`. While any screen owns input the in-world blockers stand down and the cinematic **suspends** (the tick clock freezes), then **resumes from where it left off** once the screen closes. Inventory / chat stay blocked, to keep the shot clean. (Fixed in [PR #402](https://github.com/bh679/dungeon-train-mc/pull/402).)
 
 ## No UI
 
