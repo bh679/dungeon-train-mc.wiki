@@ -16,6 +16,11 @@ world: `/dt editor` or press `X` → Editor.
 
 Entering the Editor teleports you to the Carriages plot grid.
 
+A couple of seconds after you first enter the editor each session, a short welcome
+message appears in chat with a quick orientation and a clickable `@brennanhatton`
+mention — click it to message Brennan directly (it reaches him on Discord), so you
+can ask questions or show off what you're building.
+
 ## Plots
 
 You stand in a **plot** — a bedrock-caged region, one per template. The status HUD
