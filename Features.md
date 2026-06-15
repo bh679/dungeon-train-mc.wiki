@@ -272,6 +272,14 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 → [Read more](Feature-Advancements)
 
+## [Feedback survey — death-screen NPS + difficulty poll](Feature-Feedback-Survey)
+
+**Since:** v0.309.0 ([PR #411](https://github.com/bh679/dungeon-train-mc/pull/411)) — via [Discord Presence](Compatibility#discord-presence) 0.19.0
+
+A **Give Feedback** button on the [death screen](Feature-Death-Screen-Buttons) opens a short survey that walks the player through one question at a time — a 0–10 rating + optional comment each — posting every answer to the community Discord. DT ships one question ("How would you rate the difficulty progression?") after Discord Presence's built-in NPS question; an answered question is never re-asked, and the button hides once everything's answered. The survey system lives in Discord Presence and loads questions from `data/<ns>/dp_surveys/*.json` data files, so any mod or datapack can add more with no code.
+
+→ [Read more](Feature-Feedback-Survey)
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):

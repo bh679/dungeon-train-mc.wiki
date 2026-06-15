@@ -5,6 +5,8 @@
 
 Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train worlds into a compact **death recap**: a run-stats strip, a combat strip, a separate weapon + armor loadout strip, and two actions — **New World** and **Title Screen**. In Dungeon Train, death ends the run; there is no in-world respawn from the death screen.
 
+> A third button, **Give Feedback**, also appears on this screen (added by [Discord Presence](Compatibility#discord-presence)) whenever the player has unanswered survey questions — see [Feedback survey](Feature-Feedback-Survey).
+
 ## What the player sees
 
 ```

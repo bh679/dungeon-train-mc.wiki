@@ -1,0 +1,76 @@
+# Feedback survey — death-screen NPS + difficulty poll
+
+**Since:** [v0.309.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.309.0) ([PR #411](https://github.com/bh679/dungeon-train-mc/pull/411)) — powered by [Discord Presence](Compatibility#discord-presence) 0.19.0
+
+When you die, a **Give Feedback** button appears on the [death screen](Feature-Death-Screen-Buttons). It opens a short survey that walks you through one question at a time — a **0–10 rating** plus an **optional comment** each — and posts every answer to the community Discord. Dungeon Train ships one question ("How would you rate the difficulty progression?"); [Discord Presence](Compatibility#discord-presence) contributes a built-in **NPS** question ("How likely are you to recommend this game to a friend?") that is always asked first.
+
+The survey system is **owned by Discord Presence**, not Dungeon Train — DT only contributes its question as a data file, so any mod or datapack can add questions the same way (see [Adding questions](#adding-questions)).
+
+## What the player sees
+
+```
+                You Died!   (run recap)
+        [  New World  ][  Title Screen  ]
+              [  Give Feedback  ]          ← while you have unanswered questions
+
+  click ─▶   Question 1 of 2
+             How likely are you to recommend this game to a friend?
+             [0][1][2][3][4][5][6][7][8][9][10]      ← pick a rating (selected one is outlined)
+             [ What's the main reason for your score? (optional) ]
+             [ Submit & next ]  [ Skip ]
+
+  submit ─▶  Question 2 of 2
+             How would you rate the difficulty progression?
+             [0]…[10]   [ comment… ]   [ Submit ]  [ Skip ]      ← last one reads "Submit"
+
+  submit ─▶  closes back to the death screen; both answers are now in Discord
+```
+
+- The button sits at the bottom of the death screen, clear of the recap and the New World / Title Screen row.
+- One question per screen. **Submit & next** posts that answer to Discord and advances; the last question's button reads **Submit**. **Skip** advances without recording (you'll be offered it again next death).
+- A question you've answered is **never asked again** — answers are tracked per player. Once you've answered everything, the button stops appearing.
+
+## How it works
+
+The whole survey lives in **[Discord Presence](Compatibility#discord-presence)** (so it's reusable by any mod); Dungeon Train contributes only data:
+
+- On death, the server sends the player their **unanswered** questions in ask-order; the client shows the **Give Feedback** button only while that list is non-empty (re-evaluated each frame, so a question that arrives just after the screen opens still surfaces the button).
+- The survey screen walks the list locally — each **Submit** sends the answer to the server, which validates + records it (per player, persisted) and posts it to Discord, then the client advances to the next question.
+- Each answer posts into the player's own **Discord thread** (the same thread as their join / death / advancement messages) as a small embed: the question as the description, plus a **Rating** (`8 / 10`) and an optional **Comment** field.
+- The built-in **NPS** question is always first; data-driven questions follow, ordered by an optional `order` field.
+
+Responses go out through the same relay/webhook the rest of the [Discord Presence](Compatibility#discord-presence) integration uses, so on a default Dungeon Train install they land in the community feed. The survey only runs when Discord is configured (and, in singleplayer, after the one-time network-consent prompt).
+
+## Adding questions
+
+Questions are **data files** — drop a JSON at `data/<namespace>/dp_surveys/<name>.json` in any mod or datapack and Discord Presence loads it (reloadable with `/reload`). The file's resource id (`<namespace>:<name>`) becomes the question's stable id.
+
+```json
+{
+  "prompt": "How would you rate the difficulty progression?",
+  "scale_min": 0,
+  "scale_max": 10,
+  "allow_comment": true,
+  "order": 100
+}
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `prompt` | *(required)* | Question text shown to the player and used as the Discord embed description. |
+| `scale_min` / `scale_max` | `0` / `10` | Rating range — one button per value in the row. |
+| `allow_comment` | `true` | Whether an optional free-text comment box is shown. |
+| `order` | `1000` | Sort key among data-driven questions (lower = earlier). The built-in NPS question is always first. |
+
+Dungeon Train's own question lives at [`data/dungeontrain/dp_surveys/difficulty_progression.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/dp_surveys/difficulty_progression.json) — add more DT questions by dropping more files there, no code required.
+
+## Notes
+
+- **Persistence / reset:** answers are stored per player UUID in `config/discordpresence-surveys.json`. Delete that file to re-offer every question (handy for testing).
+- **Config:** Discord Presence's `surveyEnabled` (default on) gates the whole feature; `surveyEmbedColor` sets the embed colour.
+- **Version trail:** Discord Presence **0.17.0** introduced the survey + death-screen button + the built-in NPS question; **0.18.0** made questions data-driven (the `dp_surveys` data files); **0.19.0** added the one-sitting multi-question walk. Dungeon Train **0.309.0** wires it up and ships the difficulty question.
+
+## Related
+
+- [Death screen — run recap & buttons](Feature-Death-Screen-Buttons) — the survey button shares this screen.
+- [Compatibility › Discord Presence](Compatibility#discord-presence) — the bundled mod that owns the survey and posts to Discord.
