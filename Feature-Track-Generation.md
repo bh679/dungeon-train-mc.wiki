@@ -11,6 +11,7 @@
 **[v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)** — [PR #60](https://github.com/bh679/dungeon-train-mc/pull/60) — track-side template **variants**: track tile, all 3 pillar sections, stairs adjunct, and both tunnel kinds now support multiple named NBTs per kind (weighted random pick per instance) and per-block randomization sidecars (`*.variants.json` schema-v1, shared with the carriage path). Editor plots laid out on a unified 5-block-gap grid — track-side row at `Z=74`, variants along `+Z` per kind, pillar parts and tunnel kinds stacked on `+Y`. New `/dungeontrain editor tracks new <kind> <name>` clones the variant the player is standing on; `/dungeontrain editor tracks reset <kind>` deletes the current variant. Legacy paths (`pillars/pillar_*.nbt`, `pillars/adjunct_stairs.nbt`, `tunnels/section.nbt`, `tunnels/portal.nbt`, `tracks/track.nbt`) auto-migrate to `<kind>/default.nbt` on first server start
 **post-v0.74.0** — [PR #105](https://github.com/bh679/dungeon-train-mc/pull/105) — pillars and stair adjuncts now skip placement when their entire footprint is over **pure void** (every column passes through air all the way to the world floor). Most visible in [the Dungeon Train (End) start](Feature-World-Type#starting-in-the-nether-or-end-pr-105), where the End is mostly void — pillars used to anchor at the world floor and hang up through empty space. Both call sites now ignore `probeGroundY`'s "no ground found" return (`minBuildHeight + 1`); columns that hit existing terrain anywhere on the way down still anchor normally, so the rule is "skip when no block exists below" not "skip when shallow ground"
 **[v0.75.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.75.0)** — [PR #110](https://github.com/bh679/dungeon-train-mc/pull/110) — bed + rails are now placed during chunk generation by a Forge worldgen `Feature` (`TrackBedFeature`), wired through three biome modifiers (overworld / nether / end). Tracks become a property of the chunk save with zero ongoing tick cost — no more drain backlog when a player flies past spawn into freshly-generated chunks. Pillars + stair adjuncts stay on the legacy post-load drain because they need cross-chunk heightmap reads (±40 X) that aren't safe inside per-chunk worldgen. Also: `TrackGenerator.bootstrapPendingChunks` now probes the bed-block at corridor centre and skips chunks the Feature already painted, sparing the heavy pillar precompute drain at spawn (was wedging "Joining World" behind ~13 s of post-load work)
+**v0.305.0** — [PR #399](https://github.com/bh679/dungeon-train-mc/pull/399) — **arch taper**: tall pillars (height ≥ 5) fade toward their neighbours with a stepped corbel hanging from the pillar top — `3·2·1·1` blocks per side, `5·3·2·1·1·1` at height ≥ 10 — built from the pillar's own `top`/`middle` blocks extruded along the train axis. Worldgen-only (`placePillarsAtWorldgen`); see [Arch taper between pillars](#arch-taper-between-pillars-v03050)
 
 A 5-wide stone-brick bridge deck with two parallel east-west rails auto-generates in world space directly below every Dungeon Train, with stone-brick pillars dropping to solid terrain wherever the bed floats over air, water, or forest canopy. Short pillars sit on the legacy 8-block grid; tall pillars spread out and thicken along the train axis — see [Height-scaled pillars](#height-scaled-pillars-v0220). The bed extends to the server's view distance in both X directions and fills in as new chunks load. Once placed the blocks are plain world state, so they stay behind the train as it rolls past — fly back and the full bridge is still there.
 
@@ -64,7 +65,23 @@ Formula: `thickness = max(1, spacing / 6)`. Thickness grows along the X axis (tr
 
 **How placement decisions are made.** `TrackGenerator.ensureTracksForChunk` precomputes a `NavigableMap<centerX, PillarSpec>` over `[chunkMinX − 40, chunkMaxX + 40]` — probing ground depth at every X in the expanded range and emitting a pillar entry wherever `worldX % spacing(height) == 0`. Column rendering then does O(log n) containment lookups against the map to decide whether a given (X, Z) is inside a pillar's footprint. The ±40-block margin is essential — it ensures thick pillars whose center sits just outside the current chunk still paint into this chunk.
 
-Arches between tall pillars were scaffolded and deliberately removed in the same branch — the precompute + `PillarSpec` infrastructure stays in place so arches can be re-layered cleanly in a future iteration.
+Arches between tall pillars are now implemented as a top-anchored taper — see [Arch taper between pillars](#arch-taper-between-pillars-v03050) below.
+
+## Arch taper between pillars (v0.305.0)
+
+Tall pillars no longer stand as bare posts over a chasm — each one **fades toward its neighbours** with a stepped corbel that hangs from the pillar top (`bedY − 1`) and steps *up* into the gap, so a span between two pillars reads as the springing of an arch.
+
+The per-side step profile is chosen by the pillar's gating height (the centre-column probe):
+
+| Pillar height | Taper columns (block counts, stepping outward from each side) |
+|---|---|
+| `< 5` | none |
+| `5–9` | `3, 2, 1, 1` |
+| `≥ 10` | `5, 3, 2, 1, 1, 1` (an extra column by the pillar + one reaching further into the gap) |
+
+Each taper column **copies the pillar's own face extruded along the train (X) axis** — it reads the same `top` / `middle` section paint (and per-block variant) the slab uses, keyed by the same pillar centre, so a themed or variant pillar arches in its own material rather than plain stone brick. Columns hang from the cap downward and are truncated to the step height; an authored air cell in the pillar face stays as a gap in the arch too.
+
+Placement is worldgen-only — `TrackGenerator.placeArchTaperWorldgen`, called from `placePillarsAtWorldgen` immediately after each pillar slab, so the slab wins on overlap. The taper writes only into passable cells, so where two pillars' tapers overlap — or where gap terrain rises into them — the result is the per-column maximum (the arch embeds into a hill instead of carving it). A taper never reaches the adjacent pillar (spacing is always ≥ 8, which exceeds the taper's reach), so each is stamped exactly once by its own pillar's chunk and affects only **newly generated** chunks.
 
 ## Editable pillar section templates (v0.30.0)
 
