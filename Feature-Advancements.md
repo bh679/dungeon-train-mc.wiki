@@ -10,7 +10,9 @@ Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advanc
 - **Editor** (15) — content-authoring milestones that walk you through the build pipeline.
 
 Both tabs **persist across worlds** by player UUID — earning an advancement in one world unlocks
-it on every later world (see [Cross-world persistence](#cross-world-persistence) below). Icons
+it on every later world. **Since [v0.310.0](https://github.com/bh679/dungeon-train-mc/pull/413)
+this extends to _every_ advancement** — vanilla Minecraft and other mods included, not just the
+two Dungeon Train tabs (see [Cross-world persistence](#cross-world-persistence) below). Icons
 below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **Challenge** (spiked).
 
 ## Dungeon Train tab
@@ -163,7 +165,16 @@ The same PR also reworded **Simon's Desperation** (*"…Perhaps you'll get bette
 
 ## Cross-world persistence
 
-`GlobalAchievementStore` mirrors every earned `dungeontrain:*` advancement to a per-UUID JSON sidecar at `<minecraft>/global/dungeontrain_achievements/<uuid>.json`. On `PlayerLoggedInEvent`, the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's vanilla state, so `/advancement revoke` sticks across worlds.
+`GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
+
+### Every advancement, not just Dungeon Train's (v0.310.0, [PR #413](https://github.com/bh679/dungeon-train-mc/pull/413))
+
+Originally only `dungeontrain:*` advancements were stored. As of v0.310.0 the store keeps **every advancement that appears in the advancements screen** — vanilla Minecraft (Story / Nether / The End / Adventure / Husbandry), Dungeon Train, and any other mod — so your full vanilla and modded progress now follows you into every new world, exactly as the Dungeon Train tabs always have.
+
+- **What carries:** any advancement with a display. One policy — `shouldPersist(holder) = holder.value().display().isPresent()` — is shared by the earn-append, login back-fill, and logout revoke-reconcile sites in [`AchievementEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java).
+- **What doesn't:** the hidden, display-less `recipes/*` tree (the hundreds of recipe-unlock advancements). Recipe-book unlocks stay per-world — a fresh world still discovers recipes through normal play. This is the same display-less partition the *Everything Burrito* capstone uses to skip recipe advancements.
+- **Existing saves are back-filled:** on login the world's already-earned advancements are swept into the store *before* replay, so progress earned before this update — which never re-fires `AdvancementEarnEvent` — still carries forward to your next world.
+- **No migration:** the sidecar JSON schema is unchanged; existing files just start accumulating vanilla/mod ids.
 
 Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) and the player-encounter total (`So Many Potential Friends!`) are similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
 
