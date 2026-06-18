@@ -1,6 +1,6 @@
 # Advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **53 advancements** as of v0.304.0.
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **54 advancements** as of v0.321.1.
 
 Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advancement screen
 (press **`L`** in any Dungeon Train world):
@@ -36,7 +36,8 @@ below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Dungeon Train Explorer"> | **Dungeon Train Explorer** | Traverse 100 carriages in a single life. | Task | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/chest_minecart__goal.png" width="36" height="36" alt="Long-Haul Passenger"> | **Long-Haul Passenger** | Traverse 1,000 carriages in a single life. | Goal | Dungeon Train Explorer |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/furnace_minecart__challenge.png" width="36" height="36" alt="Nearing Infinity"> | **Nearing Infinity** | Traverse 10,000 carriages in a single life. | Challenge | Long-Haul Passenger |
-| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_slab__challenge.png" width="36" height="36" alt="Skip the Grind"> | **Skip the Grind** | Run the length of 3 carriage groups along the train roof — in one go, without dropping inside. | Challenge | Dungeon Train Explorer |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_stairs__task.png" width="36" height="36" alt="Over the Top"> | **Over the Top** | Run across the roof of a carriage group without dropping inside. | Task | Dungeon Train Explorer |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_slab__challenge.png" width="36" height="36" alt="Skip the Grind"> | **Skip the Grind** | Run the length of 3 carriage groups along the train roof — in one go, without dropping inside. | Challenge | Over the Top |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/recovery_compass__goal.png" width="36" height="36" alt="The Long Way Back"> | **The Long Way Back** | Traverse 100 carriages forward and 100 carriages back in a single life. | Goal | Dungeon Train Explorer |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/clock__task.png" width="36" height="36" alt="Enjoying the Ride"> | **Enjoying the Ride** | Spend two hours on board the train. Time accumulates across every world. | Task | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/red_bed__goal.png" width="36" height="36" alt="Settling In"> | **Settling In** | Spend ten hours aboard the train — long enough to settle in. Time accumulates across every world. | Goal | Enjoying the Ride |
@@ -162,6 +163,18 @@ Five new **Dungeon Train**–tab advancements that recognise *where you are rela
 - **Stairs** — [`TrackGenerator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/track/TrackGenerator.java) records each placed pillar-stairs and tunnel entrance+shaft footprint into a per-dimension `StairsLocationData` `SavedData` at worldgen; [`StairsUsageEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/StairsUsageEvents.java) fires the marker when a player stands inside one. Indexing is metadata only — no placed-block changes — and covers chunks generated from this version onward.
 
 The same PR also reworded **Simon's Desperation** (*"…Perhaps you'll get better luck next time."*).
+
+## Over the Top (v0.321.1, [PR #459](https://github.com/bh679/dungeon-train-mc/pull/459))
+
+New stepping-stone advancement that sits **between Dungeon Train Explorer and Skip the Grind**:
+
+`Dungeon Train Explorer (100 carts) → Over the Top → Skip the Grind`
+
+- **Over the Top** — traverse the roof of one enclosed carriage group in a single continuous run, landing on the coupling pad on the far side, without ever dropping inside. Frame: `task`, icon: `minecraft:stone_brick_stairs`.
+
+**What counts.** A run is the player's uninterrupted time above roof height — scanning every 10 ticks. "Above roof height" includes: standing on the glass roof, standing on the edge-stair blocks at the roof ends, and towering up immediately adjacent to the carriage sides. Only dropping inside an enclosed carriage (below the interior ceiling) or falling off the train entirely ends the streak.
+
+**How it's wired.** [`RoofRunEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RoofRunEvents.java) classifies each player as `ON_ROOF`, `ON_TOP_OTHER` (coupling pad / airborne over the top), `BELOW_ROOF`, or `OFF`. When the player transitions from `ON_ROOF` to `ON_TOP_OTHER` (reaching the pad after a roof run), the trigger fires with `groups = 1`; the existing `dungeontrain:roof_run_groups` trigger (threshold ≥ 1) awards this advancement. Skip the Grind uses threshold ≥ 3 and fires when the player has covered three distinct group roofs. Reuses `HORIZONTAL_PADDING = 2.0` and `ENCLOSED_END_PADDING = 1.0` constants for edge-case detection.
 
 ## Cross-world persistence
 
