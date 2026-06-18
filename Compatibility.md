@@ -214,6 +214,30 @@ v0.2.0 adds **persistent per-player Discord threads** (one thread per player, an
 
 **Gotcha — silent when unconfigured:** with blank `webhookUrl`/`botToken` the mod is **disabled entirely**. A player earning an advancement in-game then posts nothing to Discord — that's expected, not a bug. The per-player thread mapping (UUID → thread id) persists to `config/discordpresence-threads.json`; its appearance after a join is the sign the bot authenticated and created the thread.
 
+## FerriteCore
+
+**Since:** DT 0.318.0 ([PR #445](https://github.com/bh679/dungeon-train-mc/pull/445)).
+
+The Dungeon Train **modpack** ships [FerriteCore](https://www.curseforge.com/minecraft/mc-mods/ferritecore) (CurseForge project `429235`) as an on-by-default **Include** — a memory-usage reducer that deduplicates in-memory data structures (block-state neighbour/shape caches, property→value maps, data-component maps, and on the client baked models / quads). It is referenced as the pack's own CurseForge file, never bundled into DT's jar. Players can untick it at install; the standalone mod is unaffected.
+
+### Why it is safe with Sable
+
+FerriteCore touches **no rendering, physics, collision, or chunk logic** — it only deduplicates data structures at registry/model load. It therefore never crosses the surfaces Sable rewrites (sub-level collision, the kinematic driver, chunk-map plot handling), so there is no interaction to break. Verified in a dev `runClient`: FerriteCore co-loads with Sable + DT, all ten of its mixin configs (`blockstatecache`, `fastmap`, `dedupmultipart`, `datacomponents`, `dedupbakedquad`, …) apply cleanly, and the client reaches the title screen with zero crashes.
+
+### Memory benchmark
+
+DT is content-heavy — it jarJars AIN/AIS/PlayerMob/Discord Presence/Ender Chest Persistence into its own jar — so a running instance holds a lot of block-state/registry/model data. That is exactly the profile FerriteCore helps. The table below is an A/B of **retained heap** (used memory after a forced full GC — the live set, with garbage filtered out), measured with FerriteCore as the only variable.
+
+| Where | Without FerriteCore | With FerriteCore | Saved |
+|---|---|---|---|
+| Client — title screen (post model-bake) | 339.7 MB | 279.4 MB | **−60.3 MB (17.8%)** |
+| Dedicated server — vanilla world (spawn) | 299.8 MB | 274.4 MB | **−25.4 MB (8.5%)** |
+| Dedicated server — DT world preset (spawn) | 284.7 MB | 230.5 MB | **−54.2 MB (19.0%)** |
+
+The **DT world preset** shows the strongest saving — DT's repeated dungeon block-states are prime dedup targets. The client title screen additionally benefits from FerriteCore's model / baked-quad dedup on top of the block-state dedup, which the server (no models) does not get. The cost is ~+0.6 MB of metaspace (FerriteCore's own classes); there is no FPS or CPU effect — it is a memory-only optimization.
+
+**Method:** for each arm the FerriteCore jar is toggled in `run/mods/`, the JVM is launched headless, and retained heap is read with `jcmd <pid> GC.run` then `jcmd <pid> GC.heap_info`, taking the median of three steady-state readings (confirmed by flat metaspace). Numbers come from a dev (deobfuscated) build, which runs heavier than a production install, so the **percentage is the portable figure**, not the absolute megabytes.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
