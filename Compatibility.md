@@ -4,9 +4,32 @@ Notes on interactions with [Sable](https://github.com/ryanhcode/sable) (the sub-
 
 For the archived Forge 1.20.1 / VS 2.4.11 notes, see [Compatibility (VS legacy)](Compatibility-VS-Legacy).
 
-## Sable 1.2.1+mc1.21.1
+## Sable 2.0.2+mc1.21.1
 
-All entries below apply to `dev.ryanhcode:sable:1.2.1+mc1.21.1` running on NeoForge 1.21.1 (21.1.228).
+All entries below apply to `dev.ryanhcode:sable:2.0.2+mc1.21.1` running on NeoForge 1.21.1 (21.1.228). (Upgraded from `1.2.1` in DT v0.319.0; the public API DT consumes is unchanged, so the earlier notes still apply.)
+
+### Upgrade 1.2.1 → 2.0.2 — verification & benchmark (DT v0.319.0)
+
+Sable shipped a major upstream release (1.2.1 → 2.0.0 → 2.0.2). DT bumped `sable_version` to `2.0.2+mc1.21.1`. Upstream notes: <https://github.com/ryanhcode/sable/releases>. Changes relevant to DT: reworked sub-level load/unload, fixed POIs not updating on assembly, fixed item-dup on assembly, a client render-pose caching fix, graceful Rapier-panic handling, and a new force-load ticket API (`ServerSubLevelContainer.addForceLoadTicket`).
+
+**API compatibility — verified by bytecode diff of all 15 Sable classes DT imports:** every difference is *additive* (new methods/config only); no method DT calls was removed, renamed, or had its signature changed. The bundled `sable-companion` math jar is **byte-identical** (`1.6.0` in both versions). The NeoForge floor `[21.1.228,)` is exactly DT's version, and `create`/`flywheel` are optional deps, so the "DT + Sable" modpack is unaffected. → DT compiles and runs against 2.0.2 with **zero source changes**.
+
+**Functional tests (DT v0.319.0):**
+
+- Build clean; unit tests pass.
+- Runtime: DT + Sable 2.0.2 + Sable Companion 1.6.0 load, all Sable mixin configs apply, and the train assembles and runs (dedicated server **and** client).
+- **Save & Quit** — the old [Sable #679](https://github.com/ryanhcode/sable/issues/679) hang (`ChunkMap.hasWork()` never clears while leaked `PlotChunkHolder`s sit in `updatingChunkMap`) **no longer fires**: a clean world exit took ~0.4 s with **0 leaked PlotChunkHolders swept**. Sable 2.0.0's sub-level-unload rework fixes the leak upstream, so [`ShipShutdownEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ShipShutdownEvents.java)' PlotChunkHolder sweep is now a no-op for that path (its separate vanilla-ticket drain still runs).
+
+**Performance A/B — server tick time, 2.0.2 vs 1.2.1:** headless dedicated server, fixed seed `1234567890`, DT preset, one riding player keeping a ~10–12-carriage train loaded, simulation-distance 10. 4 runs/version × 8 `tick query` samples after a 30 s warmup = **32 samples each**; machine otherwise idle.
+
+| Metric | **2.0.2** (new) | **1.2.1** (old) | Δ |
+|---|---|---|---|
+| Mean avg MSPT | 18.6 ms | 18.2 ms | +1.7% (≈ equal) |
+| Mean P95 | 25.8 ms | 29.9 ms | −13.7% |
+| Peak P99 | 115.8 ms | 264.2 ms | **−56%** |
+| MSPT / carriage | 1.69 | 1.78 | −5.3% |
+
+**Read:** average tick time is statistically unchanged (within run-to-run noise, sd ≈ 4 ms), and 2.0.2 roughly **halves the worst-case lag spikes** (peak P99 116 ms vs 264 ms) — consistent with the sub-level / render-pose reworks. 2.0.2 even carried slightly more carriages per run, so the comparison mildly understates it. Server-side physics only; client FPS not measured.
 
 ### Why Sable?
 
