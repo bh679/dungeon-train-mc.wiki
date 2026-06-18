@@ -261,6 +261,30 @@ The **DT world preset** shows the strongest saving — DT's repeated dungeon blo
 
 **Method:** for each arm the FerriteCore jar is toggled in `run/mods/`, the JVM is launched headless, and retained heap is read with `jcmd <pid> GC.run` then `jcmd <pid> GC.heap_info`, taking the median of three steady-state readings (confirmed by flat metaspace). Numbers come from a dev (deobfuscated) build, which runs heavier than a production install, so the **percentage is the portable figure**, not the absolute megabytes.
 
+## ModernFix
+
+**Added:** [PR #451](https://github.com/bh679/dungeon-train-mc/pull/451) — modpack only; lands in the next DT release.
+
+The Dungeon Train **modpack** ships [ModernFix](https://www.curseforge.com/minecraft/mc-mods/modernfix) (CurseForge project `790626`, pinned to `modernfix-neoforge-5.27.14+mc1.21.1`) as an on-by-default **Include** — a launch-time, world-load, and memory optimiser (lazy registry/resource loading, deferred model baking, optional dynamic resources). It is referenced as the pack's own CurseForge file, never bundled into DT's jar. Players can untick it at install; the standalone mod is unaffected.
+
+### Why it is (mostly) safe with Sable
+
+Unlike FerriteCore (pure data-structure dedup), ModernFix applies a **large mixin set** and has an optional *dynamic resources* feature, so it touches more surfaces — a higher (though still low) chance of interacting with Sable's sub-level / render rewrites or DT's own mixins than a pure memory mod. In practice it co-loads cleanly: across many dev-client runs and a dedicated-server run, ModernFix's mixins applied with **zero apply failures and zero crashes** alongside the full DT + Sable stack (Sable, Sable Companion, Veil, AIN/AIS/PlayerMob/Discord Presence). A DT world loaded and the train assembled with the player riding the moving flatbed, ModernFix active, no crash. Its `dynamic_resources` feature is **off by default**, and every feature is individually togglable in ModernFix's config if anything ever conflicts with Sable or DT's mixins.
+
+### Performance A/B
+
+ModernFix's headline wins (launch-time JAR scanning, client render / model / resource memory) show most on a **production install with many mods**. Measured here in two constrained environments, with ModernFix as the only variable:
+
+| Environment | Metric | Without ModernFix | With ModernFix | Δ |
+|---|---|---|---|---|
+| Dev client (exploded classpath) | launch → main menu | ~9.7 s | ~9.7 s | ~0 (see note) |
+| Dedicated server (real JARs) | startup `Done()` | 3.95 s | 3.81 s | **−3.5%** |
+| Dedicated server (real JARs) | steady-state RSS | 1360 MB | 1313 MB | **−47 MB (−3.5%)** |
+
+The **dev client shows no launch difference** — expected: a dev `runClient` loads mods from an exploded classpath (no JARs to scan/dedup, ModernFix's main launch lever) and runs only ~12 mods. The **dedicated server** (real JARs) shows a small, consistent win on both startup and memory (both ModernFix runs beat both baseline runs). The larger client-side gains (rendering / model / resource memory, large-pack launch) are not exercised here — they need a production *client* install (the real modpack), where ModernFix is designed to shine.
+
+**Method:** ModernFix toggled in `run/mods/`. Dev-client launch from the `Game took Xs to start` / Veil `Finished uploading vanilla shaders` log markers (paired runs). Server startup from NeoForge's `Done (Xs)!` line; RSS via `ps -o rss` at steady state, 2 runs per arm, full DT + Sable stack on a vanilla world (no crashes, no mixin-apply failures in any run). Dev (deobfuscated) numbers run heavier than production, so treat the **percentages as the portable figures**, not the absolute megabytes.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
