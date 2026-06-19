@@ -79,7 +79,7 @@ for f in sorted(ADV_DIR.glob("**/*.json")):
         parent=d.get("parent"),
     )
 
-assert len(advs) == 53, f"expected 53 advancements, found {len(advs)}"
+assert len(advs) > 0, "no advancement JSONs found"   # count grows over time — don't pin it
 
 # children map per tab
 children = {aid: [] for aid in advs}
@@ -91,6 +91,7 @@ for aid, a in advs.items():
         roots[a["tab"]] = aid
 for aid in children:
     children[aid].sort(key=lambda c: advs[c]["title"].lower())
+assert {"dungeon_train", "editor"} <= set(roots), f"missing tab root(s): found {sorted(roots)}"
 
 # ---- icon sourcing -----------------------------------------------------------
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -270,6 +271,15 @@ for tab, heading, scale in [("dungeon_train", "Dungeon Train", 3000), ("editor",
 # ---- markdown ----------------------------------------------------------------
 def tbl(s): return s.replace("|", "\\|")
 
+def hint_for(a):
+    """Hint shown in the wiki's Hint column, mirroring the in-game tooltip for an
+    unearned advancement: the `advancements.dungeontrain.<tab>.<name>.hint` lang
+    string, or `???` when none is written. Roots and the editor tab have no
+    hidden-description hint (their descriptions show in-game) → em dash."""
+    if a["name"] == "root" or a["tab"] == "editor":
+        return "—"
+    return LANG.get(f"advancements.dungeontrain.{a['tab']}.{a['name']}.hint", "???")
+
 def table(tab):
     root = roots[tab]
     order = []
@@ -277,14 +287,14 @@ def table(tab):
         order.append(nid)
         for k in children[nid]: walk(k)
     walk(root)
-    rows = ["| Icon | Advancement | Description | Type | Unlocks from |",
-            "|:---:|---|---|:---:|---|"]
+    rows = ["| Icon | Advancement | Description | Hint | Type | Unlocks from |",
+            "|:---:|---|---|---|:---:|---|"]
     for aid in order:
         a = advs[aid]
         url = f"{WIKI_IMG_URL}/{a['icon']}__{a['frame']}.png"
         ic = f'<img src="{url}" width="36" height="36" alt="{esc(a["title"])}">'
         parent = advs[a["parent"]]["title"] if a["parent"] in advs else "— *(root)*"
-        rows.append(f"| {ic} | **{tbl(a['title'])}** | {tbl(a['desc'])} | "
+        rows.append(f"| {ic} | **{tbl(a['title'])}** | {tbl(a['desc'])} | {tbl(hint_for(a))} | "
                     f"{a['frame'].capitalize()} | {tbl(parent)} |")
     return "\n".join(rows)
 
@@ -313,8 +323,12 @@ Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advanc
 - **Editor** ({n_ed}) — content-authoring milestones that walk you through the build pipeline.
 
 Both tabs **persist across worlds** by player UUID — earning an advancement in one world unlocks
-it on every later world (see [Cross-world persistence](#cross-world-persistence) below). Icons
+it on every later world. **Since [v0.310.0](https://github.com/bh679/dungeon-train-mc/pull/413)
+this extends to _every_ advancement** — vanilla Minecraft and other mods included, not just the
+two Dungeon Train tabs (see [Cross-world persistence](#cross-world-persistence) below). Icons
 below are framed by tier: ⬛ **Task** (plain), 🟡 **Goal** (rounded), 🟣 **Challenge** (spiked).
+The **Hint** column mirrors the in-game tooltip shown for an advancement you haven't earned yet
+(`???` where no hint is written).
 
 ## Dungeon Train tab
 
