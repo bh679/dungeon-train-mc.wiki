@@ -1,90 +1,191 @@
-# Death screen — run recap, loadout & New World / Title Screen
+# Death screen — the narrative recap
 
-**Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) — [PR #222](https://github.com/bh679/dungeon-train-mc/pull/222)
-**Current layout:** [v0.288.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.288.0) — [PR #356](https://github.com/bh679/dungeon-train-mc/pull/356) (combat row + top-anchored stack); two-panel layout [v0.264.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.264.1) — [PR #327](https://github.com/bh679/dungeon-train-mc/pull/327)
+**Since:** [v0.315.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.315.0) — [PR #427](https://github.com/bh679/dungeon-train-mc/pull/427) (paginated narrative rewrite)
+**Current layout:** [v0.323.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.323.0)
 
-Rewrites the vanilla Minecraft `DeathScreen` on singleplayer Dungeon Train worlds into a compact **death recap**: a run-stats strip, a combat strip, a separate weapon + armor loadout strip, and two actions — **New World** and **Title Screen**. In Dungeon Train, death ends the run; there is no in-world respawn from the death screen.
+When you die on a singleplayer Dungeon Train world, the vanilla `DeathScreen` is replaced
+wholesale by **`NarrativeDeathScreen`** — a slow, single-button retrospective the train tells
+*about you*. It walks through six kinds of page, one at a time, over a cinematic cross-fade,
+and ends on a platform offering a fresh world or the title screen. In Dungeon Train, death
+ends the run — there is no respawn-in-place, so even hardcore worlds get this screen.
 
-> A third button, **Give Feedback**, also appears on this screen (added by [Discord Presence](Compatibility#discord-presence)) whenever the player has unanswered survey questions — see [Feedback survey](Feature-Feedback-Survey).
+> This page documents the **current** narrative screen. The pre-[#427](https://github.com/bh679/dungeon-train-mc/pull/427)
+> layout — a static "two-panel run recap" with a `New World` / `Title Screen` button row
+> (v0.177.0 – v0.288.0) — has been **superseded**; the run-stats it showed now live across the
+> *fall*, *deeds* and *cargo* pages below.
 
-## What the player sees
+> The **renderings on this page are schematic mock-ups**, not in-game screenshots — they are
+> generated from the screen's actual layout code (palette, geometry, on-screen text) by
+> [`tools/render-death-screens.py`](#regenerating-the-renderings), drawn over the flat-overlay
+> background (the no-photo fallback). In game, a [ride photo](#backgrounds--transitions) usually
+> sits behind the text.
 
-```
-                       You Died!
-                      Killed by <mob>
+## Page flow
 
-   [ DIST   TIME   CARTS   LOOT   BOOKS ]            ← run-stats strip
-   [ MET  KILLED  FRIENDS  MOBS  DEALT  TAKEN ]      ← combat strip
-   [ Weapon [▣]                 Armor [▣][▣][▣][▣] ]   ← loadout strip
+![Death screen page flow](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/flow-overview.png)
 
-        [   New World   ][   Title Screen   ]
-```
+A single centred **Continue** advances; a bare back-arrow returns. The number of *creator's
+ledger* pages depends on how many feedback-survey questions you have left unanswered (often
+one or two; none once you've answered them all). **reboard** and **leave the line** sit in the
+top corner throughout.
 
-- **Run-stats strip** — five cells, each a small uppercase label above its value: **DIST** (metres travelled), **TIME** (run duration), **CARTS** (carriages traversed), **LOOT** (loot containers opened), **BOOKS** (books read). Translucent dark panel with a thin red top-edge accent.
-- **Combat strip** — six cells covering the run's encounters with the train's passengers (PlayerMobs): **MET** (distinct players encountered), **KILLED** (players killed), **FRIENDS** (players befriended), **MOBS** (total mobs killed — PlayerMobs included), **DEALT** (damage dealt), **TAKEN** (damage taken). Same styling as the run-stats strip; `MOBS` moved here from the run-stats strip in v0.288.0.
-- **Loadout strip** — **Weapon** (label + the run's most-used weapon icon) left-anchored, **Armor** (label + the four worn armour pieces) right-anchored. Hovering any icon shows the item tooltip. Empty slots render as faint placeholders so the layout never shifts.
-- **New World** (bottom-left) — launches a fresh save with a random seed, inheriting the dying world's settings (see [What's carried over](#whats-carried-over)).
-- **Title Screen** (bottom-right) — exits straight to the title screen (no vanilla "Are you sure you want to give up?" confirm), tearing the integrated server down cleanly via the [Sable pre-drain](#sable-sub-level-pre-drain-sable-issue-679).
+| # | Page (`Kind`) | Kicker | What it shows |
+|:-:|---|---|---|
+| 1 | `FALL` | *the fall* / death cause | This-life headline: carriage, distance, time aboard |
+| 2 | `DEEDS` | *the deeds* | This-life combat grid + a portrait of the passenger the run was about |
+| 3 | `GEAR` | *the cargo* | Most-used weapon + worn armour, loot containers, books read |
+| 4 | `LIVES` | *all your lives* | Cross-world lifetime totals |
+| 5 | `SURVEY` | *the creator's ledger* | One unanswered [feedback-survey](Feature-Feedback-Survey) question per page |
+| 6 | `PLATFORM` | *the platform* | Epitaph + **Board anew** / **Leave the line** |
 
-The vanilla "You Died!" title is left in place; its subtitle (the cause-of-death line) is relocated just below the title so it no longer collides with the stats strip. The three panels stack above the buttons, which are pushed **down** as far as needed so the top panel always clears the title (≥95 px). Only when that would push the buttons off the bottom of the screen (a tiny window / very high GUI scale) is the recap skipped, falling back to title + buttons only.
+---
 
-### Changed in v0.264.0 (PR #327)
+## The pages
 
-| Before | After |
-|---|---|
-| Opaque black stats panel, no padding, "You Died!" overlapping it | Two translucent panels with padding + red accent; subtitle moved clear of the panel |
-| Four buttons: New World / Respawn / Same World / Title Screen | Two buttons: **New World** / **Title Screen** |
-| 2-column × 3-row stats grid | Single-row scoreboard strip (label above value) |
-| Weapon + armour share one row, both labelled "loadout"-style | **Weapon** and **Armor** are distinct labelled groups |
+### 1 · the fall
 
-The **Respawn** and **Same World** buttons were removed — death ends the run, and same-seed re-runs remain available from the title-screen world picker. The earlier "buggy respawn" `ConfirmScreen` and the `ChooseWorldScreen` sub-screen are no longer part of the flow.
+![The fall page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-1-fall.png)
 
-### Changed in v0.288.0 (PR #356)
+The opening headline. Since [v0.318.0](https://github.com/bh679/dungeon-train-mc/pull/444) the
+title is the **second-person cause of death** ("You fell from a high place"), captured from the
+damage source; if the server sent none it falls back to the static *the fall* kicker. A rolled
+narrative question + line sit under the train, above three cells: **carriage** (carriages
+traversed), **distance** (metres ridden), **time aboard** (run duration).
 
-A second **combat strip** joins the recap — **MET / KILLED / FRIENDS / MOBS / DEALT / TAKEN** — and `MOBS` moves out of the run-stats strip (now five cells) into it.
+### 2 · the deeds
 
-| Added | Detail |
-|---|---|
-| Combat strip | Distinct players encountered / killed / befriended, total mobs killed, damage dealt / taken. |
-| Top-anchored stack | The stack now pushes the buttons **down** to fit instead of growing up into the title. Adding the third panel had otherwise lifted the top past the `MIN_STATS_TOP_Y` guard and suppressed the *entire* recap. |
-| Damage sanitising | Damage dealt/taken ignore instakill / command sources (`/kill`, void — anything tagged `bypasses_invulnerability`) and any single event above a sane cap, so a `/kill` can't post `Float.MAX_VALUE` (~3.4e38). Large totals abbreviate (`12.3k` / `1.2M`) so the cell never overflows. |
-| Encounter feed | A 10-tick proximity scan tallies each distinct PlayerMob within ~16 blocks; the same signal also drives the [So Many Potential Friends!](Feature-Advancements) advancement (encounter 1,000 players, all-time). |
+![The deeds page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-2-deeds.png)
 
-## Run-stats tracking
+Who you became out there — a 3×2 grid of this-life combat: **mobs felled**, **passengers met**
+(distinct PlayerMobs encountered), **slain**, **befriended**, **damage dealt**, **damage taken**.
+Since [v0.319.0](https://github.com/bh679/dungeon-train-mc/pull/454) an **animated full-body
+portrait** of the passenger the run was *about* sits beside the grid — the one you **befriended**
+(drawn left) or, failing that, **killed** (drawn right), with their name beneath. The grid
+shrinks to make room; if neither applies it stays full-width.
 
-The six stats and the loadout are gathered server-side per life and pushed to the client on death.
+### 3 · the cargo
 
-- [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) accumulates counters on [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) (a per-player attachment that resets on respawn): mob kills, **player (PlayerMob) kills**, carriages traversed, distance, run ticks, containers opened, books read, **damage dealt / taken** (from `LivingDamageEvent.Post`, with instakill/command sources filtered out), the distinct PlayerMobs **encountered** (16-block, 10-tick proximity scan) and **befriended** (mutual gift exchange) this run, and a per-item **weapon-kill tally**.
-- On `LivingDeathEvent` (LOW priority, so other kill-credit handlers finish first), the dying player's stats — plus a snapshot of worn armour and the resolved most-used weapon — are sent to the client in a `DeathStatsPacket`.
-- [`DeathStatsCache`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) holds the packet client-side; `DeathScreenLayoutHandler` reads it when rendering. If no packet has arrived for the current death, the panels render nothing.
+![The cargo page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-3-cargo.png)
 
-### Most-used weapon attribution
+What you carried into the dark — a loadout strip of the run's **most-used weapon** + your four
+worn **armour** pieces (hover any slot for its item tooltip; empty slots render as faint
+placeholders). Below it, two cells: **loot containers** opened and **books read** this run.
 
-The weapon slot shows the item credited with the most kills this run. Attribution is captured **at the moment of each kill**, with correct handling for projectiles (fixed in v0.264.0):
+### 4 · all your lives
 
-- **Arrow kills** (bow / crossbow) credit the firing weapon via `AbstractArrow#getWeaponItem()`.
-- **Thrown-trident kills** credit the trident via `ThrownTrident#getWeaponItem()`.
-- **Everything else** (melee, or projectiles with no firing weapon such as snowballs) credits the killer's current main-hand item.
-- **Bare-hand kills** are tallied as `minecraft:air` and filtered out of the final pick.
+![All your lives page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-4-lives.png)
 
-Before v0.264.0 the slot snapshotted the killer's main-hand at the instant of `LivingDeathEvent`. For ranged kills the arrow lands several ticks after firing, so a player who swapped to a pickaxe mid-flight would see the **pickaxe** credited for a bow kill. Reading the weapon off the projectile fixes this.
+The line remembers every ride. Six **cross-world lifetime** totals (from `GlobalPlayerStats`,
+persisted by player UUID): **total aboard**, **carriages**, **distance**, **deaths**, **friends
+made**, **books read**. An optional sub-line under the question carries a rolled flavour beat.
 
-## Discord mirror
+### 5 · the creator's ledger
 
-When a server enables `deathReportToDiscord`, the same recap is posted to Discord as a **"💀 &lt;player&gt; — Run Ended"** embed through the bundled [Discord Presence](Compatibility#discord-presence) mod: the death cause as the description, the run-stats and combat strips as embed fields, and the most-used weapon + worn armour composed into the embed image. It is **off by default** and posts via the same relay/webhook the Discord Presence integration uses.
+![The creator's ledger page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-5-ledger.png)
 
-[`RunStatsEvents.postRunSummary`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) builds the field list straight from the same `DeathStatsPacket` the death screen renders, so the embed stays in lockstep with the on-screen recap.
+One page **per unanswered [feedback-survey](Feature-Feedback-Survey) question** — a **0–N rating
+row** plus an optional comment, or a free-text answer box for open-ended questions. The survey
+system lives in the bundled [Discord Presence](Compatibility#discord-presence) mod; answers post
+to the community Discord through its public API, and an answered question is never re-asked. If
+you have no unanswered questions, this page set is empty and the flow skips straight to the
+platform.
 
-| Since | Change |
-|---|---|
-| v0.287.0 ([PR #355](https://github.com/bh679/dungeon-train-mc/pull/355)) | Death posts the run-stats strip (Distance, Time, Carts, Loot, Books + Mobs killed) and the loadout image to Discord. |
-| v0.292.0 ([PR #361](https://github.com/bh679/dungeon-train-mc/pull/361)) | The embed gains the **combat strip** — Players encountered / killed / befriended, Damage dealt / taken — so the report matches the death screen's two rows (**11 fields**). `Mobs killed` joins the combat group, mirroring the screen. |
+### 6 · the platform
 
-Damage values reuse the death screen's rounded-HP / `k`·`M` abbreviation (`12.3k` / `1.2M`) via the shared, unit-tested [`DeathReportFormat`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/DeathReportFormat.java) formatters.
+![The platform page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-6-platform.png)
 
-## What's carried over
+The end of the line. A closing question, narration and an **epitaph**, then the two actions —
+**Board anew** (the prominent primary) launches a fresh world; **Leave the line** exits to the
+title screen. There is no Continue button here; the train motif has filled the whole rail,
+"a train that completes itself exactly as the narrative ends."
 
-**New World** reuses the dying world's settings on a fresh random seed:
+---
+
+## Chrome & controls
+
+- **Top bar** — the `dungeon train` brand on the left; **reboard** and **leave the line** chips
+  on the right, present on every page. They mirror the platform's two actions, so you can bail
+  to a fresh world or the title at any point.
+- **Footer** — a centred **Continue** on every page except the platform, and a bare back-arrow
+  (`←`) to its left (hidden on the first page).
+- **Advancing** — only a **click on Continue** advances. Since
+  [v0.323.0](https://github.com/bh679/dungeon-train-mc/pull/461) **Space and Enter no longer
+  advance** the screen (they were dismissing it instantly on respawn); a click during a running
+  fade skips that fade rather than acting on the controls beneath it.
+
+### Backgrounds & transitions
+
+- **Ride-photo backgrounds** — since [v0.317.0](https://github.com/bh679/dungeon-train-mc/pull/440)
+  the game quietly takes third-person photos of your journey and uses them as page backdrops.
+  Each page is assigned one photo up-front, **preferring unused shots** so pages don't repeat
+  ([v0.319.0](https://github.com/bh679/dungeon-train-mc/pull/448)), chosen from thematic chains
+  (scenic / combat / gear / social). With ride snapshots **off** or none captured, the screen
+  falls back to the flat dark overlay shown in the renderings above.
+- **Cinematic page turns** — since [v0.321.0](https://github.com/bh679/dungeon-train-mc/pull/452)
+  moving between pages plays a slow fade: the UI fades out over the held photo (fully revealing
+  it), the bare photo holds for a beat, then the next page's UI fades in while the photo dips to
+  black and the next one rises from black beneath it over a long ~10 s reveal.
+- **Train engine** — the engine sound is full on the first page (as if still aboard) and fades
+  evenly to silence by the last, rising again if you step back. The screen **does not pause** the
+  world (it keeps ticking behind the fade), and `Esc` does nothing.
+
+---
+
+## How it works
+
+### The swap
+
+[`DeathScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java)
+listens for `ScreenEvent.Opening`. When the screen being opened is a vanilla `DeathScreen` **and**
+an integrated (singleplayer) server is present, it swaps in a fresh `NarrativeDeathScreen`. The
+replacement isn't a `DeathScreen`, so the re-fired `Opening` event for it is a no-op — no
+recursion. **LAN / dedicated-server** deaths are left on the vanilla screen: the singleplayer
+guard (`getSingleplayerServer() == null`) bails, because the mod can't tear down and recreate a
+world it doesn't own.
+
+### Data flow
+
+Everything the screen renders is gathered **server-side per life** and pushed to the dying client
+in one packet:
+
+- [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java)
+  accumulates counters on [`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java)
+  (a per-player attachment that resets on respawn). On `LivingDeathEvent` (LOW priority, so other
+  kill-credit handlers finish first) it builds a
+  [`DeathStatsPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java)
+  carrying: the per-run figures, worn armour + resolved most-used weapon, the **cross-world
+  lifetime totals** (from `GlobalPlayerStats`), the second-person **death cause**, the DEEDS
+  **portrait subject**, and a [`DeathNarrative`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathNarrative.java).
+- `DeathNarrative` is the server-rolled story (question / narration / sub-line / epitaph per
+  page), drawn from the `death_lore` data pool by `DeathLoreStore`. The client lacks the death
+  context and the pool, so it renders exactly what the server picked. The *creator's ledger*
+  pages are **not** in here — they come from the Discord Presence survey system.
+- [`DeathStatsCache`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java)
+  holds the packet client-side; the screen reads it live each frame, so a one-tick-late packet
+  simply fills in. Any change to the packet layout must bump `DungeonTrainNet.PROTOCOL_VERSION`.
+
+### World launch — Board anew / reboard
+
+`DeathScreenLayoutHandler.launchWorld(...)` reads the live integrated server for the dying
+world's settings and creates a fresh save:
+
+1. Capture `LevelSettings` / `WorldOptions` / data-pack config from the running server.
+2. Read `DungeonTrainWorldData` from the overworld and stash it in `PendingWorldChoices` (train
+   Y, starts-with-train, carriage dims) along with the generation mode + group size; roll a fresh
+   starting dimension into `PendingStartingDimension`. `WorldLifecycleEvents` commits these to the
+   new world on first start.
+3. If `keepInventory` is on, snapshot the player's inventory + XP (re-applied on the next world's
+   first login by `KeepInventoryCarryEvents`) and mirror the gamerule onto the new world.
+4. [Pre-drain Sable train sub-levels](#sable-sub-level-pre-drain-sable-issue-679) on the server
+   thread, then tear down the integrated server with the vanilla "Save and Quit to Title"
+   sequence (`mc.level.disconnect()` → `mc.disconnect(Screen)`) before `createFreshLevel(...)`.
+
+**Leave the line** runs the same pre-drain + disconnect dance, then `mc.setScreen(new TitleScreen())`
+— skipping vanilla's "Are you sure you want to give up?" confirm.
+
+#### What's carried over
+
+**Board anew** reuses the dying world's settings on a fresh random seed:
 
 | Setting | Source | Carried? |
 |---|---|---|
@@ -94,63 +195,105 @@ Damage values reuse the death screen's rounded-HP / `k`·`M` abbreviation (`12.3
 | `generateStructures`, `generateBonusChest` | `WorldData.worldGenOptions()` | Same |
 | Train Y, starts-with-train, carriage dims | `DungeonTrainWorldData` on the live overworld | Same (via `PendingWorldChoices`) |
 | Generation mode, group size | `DungeonTrainConfig` (per-save TOML) | Same (via `PendingWorldChoices`) |
-| Starting dimension | rolled fresh — 94% Overworld / 5% Nether / 1% End | New roll (via `PendingStartingDimension`) |
+| Starting dimension | rolled fresh — 94 % Overworld / 5 % Nether / 1 % End | New roll (via `PendingStartingDimension`) |
 
-## Hardcore and multiplayer
+#### Sable sub-level pre-drain (Sable issue #679)
 
-- **Hardcore worlds:** vanilla `DeathScreen` has no Respawn button (the world is sealed). The handler can't find the Respawn anchor it reshuffles around, logs, and bails — the death screen renders untouched.
-- **LAN / multiplayer:** `Minecraft.getInstance().getSingleplayerServer()` returns `null`; the handler bails. We can't tear down and re-create someone else's server.
+Train carriages are Sable sub-levels. `launchWorld` / `goToTitleScreen` delete them and pump
+`ServerSubLevelContainer.tick()` for up to ~1 s per level (10 s hard ceiling) **before** triggering
+disconnect, so `MinecraftServer.stopServer`'s `while (chunkMap.hasWork())` loop doesn't spin
+forever on the "freshly-created world → immediate disconnect" path. See the project's
+["save-and-quit hang" notes](Compatibility#save-and-quit-hang) for upstream context.
 
-## How it works
+## Discord mirror
 
-[`DeathScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) hooks `ScreenEvent.Init.Post` and `ScreenEvent.Render.Post` on `DeathScreen`:
+When a server enables `deathReportToDiscord`, the same recap is posted to Discord as a
+**"💀 &lt;player&gt; — Run Ended"** embed through the bundled
+[Discord Presence](Compatibility#discord-presence) mod: the death cause as the description, the
+run-stats + combat figures as embed fields, and the most-used weapon + worn armour composed into
+the embed image.
+[`RunStatsEvents.postRunSummary`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java)
+builds the field list from the **same `DeathStatsPacket`** the screen renders, so the embed stays
+in lockstep with the on-screen pages. It is **off by default** and posts via the same relay /
+webhook the Discord Presence integration uses. Damage values reuse the rounded-HP / `k`·`M`
+abbreviation via the shared, unit-tested
+[`DeathReportFormat`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/DeathReportFormat.java)
+formatters. The death message in `#minor-updates` is in third person (the screen's is second
+person — see [`SecondPersonDeathMessage`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/util/SecondPersonDeathMessage.java)).
 
-1. **Init:** bail on `getSingleplayerServer() == null` (LAN / multiplayer). Find the vanilla Respawn + Title Screen buttons by translation key (`deathScreen.respawn`, `deathScreen.titleScreen`); missing either → log and bail (hardcore, or another mod rewrote the screen).
-2. Capture the Respawn slot geometry, compute the two-up button row (`halfW = (width - GAP)/2`), and the two panel rectangles above it (loadout strip directly above the buttons, stats strip above that). If there isn't ≥95 px of headroom, mark the panels inactive.
-3. Remove the vanilla Respawn + Title buttons and add **New World** (left half) + a direct-exit **Title Screen** (right half).
-4. **Render:** if the panels are active and a `DeathStatsPacket` is cached, draw the translucent stats strip (6 centred cells) and loadout strip (weapon left, armour right, per-icon hover tooltips).
+## Hardcore & multiplayer
 
-The vanilla subtitle relocation is a one-line constant tweak in [`DeathScreenMoveTextMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/DeathScreenMoveTextMixin.java) (`@ModifyConstant` moves the subtitle y from 85 → 82 and hides the always-zero "Score" line off-screen).
+- **Singleplayer (incl. hardcore):** the narrative screen replaces the vanilla death screen.
+  Death ends the run regardless of hardcore — Board anew / Leave the line are the only ways off.
+- **LAN / multiplayer:** `getSingleplayerServer()` is `null`, so the swap is skipped and the
+  **vanilla death screen** is shown — we can't recreate someone else's world.
 
-### World launch
+---
 
-`DeathScreenLayoutHandler.launchWorld(Screen lastScreen, boolean sameSeed)` reads the live `IntegratedServer` for vanilla settings:
+## Where the advancements section will fit (proposed)
 
-1. Capture `LevelSettings` / `WorldOptions` / `WorldDataConfiguration` from the running server.
-2. Read `DungeonTrainWorldData` from the overworld; populate `PendingWorldChoices` (trainY, startsWithTrain, dims, generation mode, group size) and `PendingStartingDimension` so [`WorldLifecycleEvents.onServerStarted`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/WorldLifecycleEvents.java) commits them to the new world on first start.
-3. Roll the starting dimension (94 / 5 / 1) and pick the preset key: `dungeon_train` / `dungeon_train_nether` / `dungeon_train_end`.
-4. Pre-drain Sable train sub-levels on the server thread (see below).
-5. Tear down the integrated server with the vanilla "Save and Quit to Title" sequence — `mc.level.disconnect()` to send the disconnect packet that triggers `IntegratedServer.halt`, then `mc.disconnect(new GenericMessageScreen("menu.savingLevel"))` to synchronously wait for shutdown.
-6. Call `mc.createWorldOpenFlows().createFreshLevel(...)`. The new world name is `Dungeon Train <System.currentTimeMillis()>` so consecutive launches never collide on a save folder.
+> **Status: proposed — not yet built.** This section scopes the planned "advancements on the
+> death screen" feature so the layout is agreed before any code (Gate 1). The mock-up below is
+> illustrative.
 
-`Title Screen` runs the same pre-drain + disconnect dance, then `mc.setScreen(new TitleScreen())`.
+![Proposed accolades page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/proposed-accolades.png)
 
-### Sable sub-level pre-drain (Sable issue #679)
+The goal: a section showing **advancements earned this life**, plus a button to **view all
+advancements**. The paginated structure makes this a clean fit as a **new page** — *"the
+accolades"* — slotted **after *all your lives* and before *the creator's ledger*** (so the
+personal recap finishes, then the survey/platform outro follows). It would carry:
 
-[`ShipShutdownEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ShipShutdownEvents.java) works around an upstream Sable bug where `MinecraftServer.stopServer`'s `while (chunkMap.hasWork())` wait loop spins forever when sub-level `PlotChunkHolder`s are still queued on shutdown. Its `ServerStoppingEvent` drain (a short tick budget) is enough for normal Save and Quit, but **not** for the "freshly-created world → immediate disconnect" stress path this feature exercises.
+- A **tier-framed list** of the advancements earned **this run** (⬛ task / 🟡 goal / 🟣
+  challenge — the same framing as the [advancement screen](Feature-Advancements)), with an
+  empty-state line for a run that earned none.
+- A **"View all advancements"** button that opens the vanilla advancements screen
+  (`AdvancementsScreen`) — the mod already has read accessors on it
+  (`AdvancementsScreenAccessor`), so it can open straight to the Dungeon Train tab.
 
-`launchWorld` / `goToTitleScreen` therefore delete train sub-levels and pump `ServerSubLevelContainer.tick()` for up to ~1 s per level on the server thread **before** triggering disconnect (bounded by a 10 s hard ceiling). By the time `mc.disconnect(Screen)` runs, the chunk map has no work left and vanilla's wait loop exits cleanly. See the project's "save-and-quit hang" notes for the upstream context.
+**Plumbing note (for Gate 1):** per-life advancement data does **not** reach the client today —
+the existing `AdvancementsHintPacket` is only a keybind-hint nudge, and `DeathStatsPacket`
+carries no advancement list. The feature needs **new server→client data**: track which
+advancements were awarded since the run started (a list on `PlayerRunState`, populated from the
+advancement-earn hook in `AchievementEvents`) and add it to `DeathStatsPacket` (bumping the
+protocol version) or a sibling packet — mirroring how the run stats already flow.
 
-### Disconnect-then-load
+**Open questions for the plan:**
 
-`createFreshLevel` called by itself from in-world hangs on a black screen — the new server can't start while the old one still holds state. The handler mirrors the vanilla `PauseScreen` "Save and Quit to Title" order: `mc.level.disconnect()` (send the disconnect packet) → `mc.disconnect(Screen)` (synchronously wait for `IntegratedServer` shutdown) → `createFreshLevel`. Calling `mc.disconnect(Screen)` alone skips the halt signal and stalls forever.
+- New dedicated page vs. a section appended to an existing page (*the deeds* / *all your lives*)?
+- Does "this life" mean the current run only, or "since you last saw the death screen"?
+- Should the *all your lives* page host the "View all" button instead, since it's the
+  cross-world page?
+- How to show a run with **many** earned advancements (scroll, "+N more", or cap with a count)?
+
+See [Advancements](Feature-Advancements) for the full tab + cross-world-persistence model.
+
+---
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| [`DeathScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) | Init/render hooks, two-panel layout, two-button row, world launch, pre-drain. |
-| [`DeathScreenMoveTextMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/DeathScreenMoveTextMixin.java) | Relocates the vanilla subtitle / hides the score line so they clear the panels. |
-| [`RunStatsEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) | Per-run stat tracking; weapon attribution; sends `DeathStatsPacket` on death. |
-| [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) | Per-life counters + weapon-kill tally; resolves the most-used weapon. |
-| [`DeathStatsPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java) / [`DeathStatsCache.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) | Carry the stats + loadout to the client and cache them for render. |
-| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.death.*` keys, including the short stat labels (DIST/TIME/CARTS/LOOT/BOOKS + MET/KILLED/FRIENDS/MOBS/DEALT/TAKEN). |
+| [`NarrativeDeathScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/NarrativeDeathScreen.java) | The paginated screen — page renderers, chrome, transitions, click handling. |
+| [`DeathScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java) | Swaps in the screen on `Opening`; world launch + Sable pre-drain. |
+| [`DeathScreenMoveTextMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/DeathScreenMoveTextMixin.java) | Vanilla-death-screen text tweak (the fallback / multiplayer path). |
+| [`DeathStatsPacket.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java) / [`DeathNarrative.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathNarrative.java) | Carry the run + lifetime stats, narrative, death cause, portrait to the client. |
+| [`DeathStatsCache.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathStatsCache.java) | Client-side cache the screen reads each frame. |
+| [`RunStatsEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) / [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) | Per-run stat tracking; builds the packet; the Discord mirror. |
+| `client/snapshot/` (`DeathBackgroundAssigner`, `DeathBackgroundPainter`, `RideSnapshotGallery`) | Ride-photo capture, per-page assignment, and painting. |
+| [`DeathPortraitRenderer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathPortraitRenderer.java) | The DEEDS-page animated PlayerMob portrait. |
+| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.death.*` keys (kickers, cell labels, button text). |
+| `wiki/tools/render-death-screens.py` | Generates the schematic renderings on this page. |
 
-## Tuning
+## Regenerating the renderings
 
-| Constant | File | Effect |
-|---|---|---|
-| `GAP`, `PANEL_GAP` | `DeathScreenLayoutHandler.java` | Pixel gaps between buttons and between the two panels (default 4). |
-| `PANEL_BG`, `PANEL_BORDER` | `DeathScreenLayoutHandler.java` | Panel translucency (`0xB8101010`) and the red top-accent colour. |
-| `MIN_STATS_TOP_Y` | `DeathScreenLayoutHandler.java` | Minimum headroom (95 px) the top panel must clear below the title; the buttons drop to honour it, and the recap is skipped only if that would push them off-screen. |
-| pre-drain ~1 s / level, 10 s ceiling | `DeathScreenLayoutHandler.preDrainTrainSubLevels` | Sable sub-level drain budget on the server thread before disconnect. |
+The mock-ups are generated from the layout code, so re-run the tool after a layout change:
+
+```bash
+cd wiki
+python3 tools/render-death-screens.py     # writes images/death-screen/*.png
+```
+
+It mirrors `NarrativeDeathScreen`'s palette + geometry with [Pillow](https://python-pillow.org/)
+(no game launch required). Edit the example stat values / narration at the top of each `page_*`
+function. If the on-screen layout changes materially, update the matching draw helper so the
+renderings stay faithful.
