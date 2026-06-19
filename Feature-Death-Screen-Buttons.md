@@ -1,7 +1,7 @@
 # Death screen — the narrative recap
 
 **Since:** [v0.315.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.315.0) — [PR #427](https://github.com/bh679/dungeon-train-mc/pull/427) (paginated narrative rewrite)
-**Current layout:** [v0.323.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.323.0)
+**Current layout:** [v0.325.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.325.0) — advancements + chest/book icons on the [cargo page](#3--the-cargo) ([PR #471](https://github.com/bh679/dungeon-train-mc/pull/471))
 
 When you die on a singleplayer Dungeon Train world, the vanilla `DeathScreen` is replaced
 wholesale by **`NarrativeDeathScreen`** — a slow, single-button retrospective the train tells
@@ -72,11 +72,15 @@ make room; if neither applies it stays full-width.
 
 ![The cargo page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-3-cargo.png)
 
-The line asks **"What are you meant to do?"** over a loadout strip of the run's **most-used
-weapon** + your four worn **armour** pieces (hover any slot for its item tooltip; empty slots
-render as faint placeholders). Below it, two cells: **loot containers** opened and **books read**
-this run. The default narration: "Iron and edge, gathered from the dark and carried this far.
-None of it was enough — perhaps that was never the point."
+The line asks **"What are you meant to do?"** over a **gear row**: the run's **most-used weapon**
++ your four worn **armour** pieces, then a **chest icon** and a **purple (enchanted) book icon**
+carrying the **loot-containers-opened** and **books-read** counts in the native item-stack number
+style (hover any slot for its tooltip — the gear shows item tooltips; the chest/book show
+"Containers Opened" / "Books read"). The default narration: "Iron and edge, gathered from the
+dark and carried this far. None of it was enough — perhaps that was never the point."
+
+Below the gear row sits the **advancements row** ([since v0.325.0](https://github.com/bh679/dungeon-train-mc/pull/471))
+— see [Advancements on the cargo page](#advancements-on-the-cargo-page).
 
 ### 4 · all your lives
 
@@ -320,63 +324,39 @@ person — see [`SecondPersonDeathMessage`](https://github.com/bh679/dungeon-tra
 
 ---
 
-## Where the advancements section will fit (proposed)
+## Advancements on the cargo page
 
-> **Status: proposed — not yet built.** This section scopes the planned "advancements on the
-> death screen" feature so the layout is agreed before any code (Gate 1). The mock-up below is
-> illustrative.
+**Since:** [v0.325.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.325.0) — [PR #471](https://github.com/bh679/dungeon-train-mc/pull/471)
 
-![Proposed accolades page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/proposed-accolades.png)
+Shipped as a second row on the cargo page, below the gear row: the **Dungeon Train advancements
+you earned this life**, each drawn in its **real vanilla advancement frame box** (per-tier —
+⬛ task / 🟡 goal / 🟣 challenge), floating on the **Dungeon Train advancements-tab background**
+(the same texture the L-screen tiles) inside a thin framed panel.
 
-The goal: a section showing **advancements earned this life**, plus a button to **view all
-advancements**. The paginated structure makes this a clean fit as a **new page** — *"the
-accolades"* — slotted **after *all your lives* and before *the creator's ledger*** (so the
-personal recap finishes, then the survey/platform outro follows). It would carry:
+- **Scope:** Dungeon Train advancements only — excludes vanilla, other mods, and the Editor tab —
+  matching the **"see all advancements"** button, which opens the Dungeon Train tab.
+- **Hover** a box for the menu-style tooltip (title + tier-coloured description).
+- **Scrollable** when you've earned more than fit (~10): the row clips to a scroll viewport you
+  can wheel through; a thin scrollbar shows position.
+- The **"see all advancements"** icon button sits **outside** the scroll viewport and opens the
+  vanilla advancements screen on the Dungeon Train tab (via the existing `DefaultAdvancementsTab`
+  auto-select); closing it returns to the cargo page (`new AdvancementsScreen(advancements, this)`).
+- The whole section **fades with the page** on Continue — background + frame boxes via
+  `setColor` + `RenderSystem.enableBlend()` (the vanilla `LoadingOverlay` pattern), border /
+  scrollbar / button via the page fade. The **item icons can't alpha-fade** (Minecraft's GUI item
+  renderer ignores tint — the same limit the loadout row has), so they pop in/out with the page's
+  other item icons.
 
-- A **tier-framed list** of the advancements earned **this run** (⬛ task / 🟡 goal / 🟣
-  challenge — the same framing as the [advancement screen](Feature-Advancements)), with an
-  empty-state line for a run that earned none.
-- A **"View all advancements"** button that opens the vanilla advancements screen
-  (`AdvancementsScreen`) — the mod already has read accessors on it
-  (`AdvancementsScreenAccessor`), so it can open straight to the Dungeon Train tab.
+### Data flow
 
-**Plumbing note (for Gate 1):** per-life advancement data does **not** reach the client today —
-the existing `AdvancementsHintPacket` is only a keybind-hint nudge, and `DeathStatsPacket`
-carries no advancement list. The feature needs **new server→client data**: track which
-advancements were awarded since the run started (a list on `PlayerRunState`, populated from the
-advancement-earn hook in `AchievementEvents`) and add it to `DeathStatsPacket` (bumping the
-protocol version) or a sibling packet — mirroring how the run stats already flow.
-
-**Open questions for the plan:**
-
-- New dedicated page vs. a section appended to an existing page (*the deeds* / *all your lives*)?
-- Does "this life" mean the current run only, or "since you last saw the death screen"?
-- Should the *all your lives* page host the "View all" button instead, since it's the
-  cross-world page?
-- How to show a run with **many** earned advancements (scroll, "+N more", or cap with a count)?
-
-### Draft copy (in the death_lore voice)
-
-To match the existing pages (see [The narrative text](#the-narrative-text-death_lore)), the
-accolades copy should sit in the same `death_lore` pool — second person, addressed by the line,
-existential. Sitting **after** *all your lives* (where the line says *"These are all good
-questions"*), the natural beat is the line conceding it has no answers, but pointing to what you
-*did*. Candidates:
-
-| Slot | Draft (used in the mock-up) | Alternatives |
-|---|---|---|
-| Question | "And what did you take from the dark?" | "What will the line remember you by?" · "What did you carve from the dark?" · "What is there to show for it?" |
-| Narration (≥1 earned) | "`{advancements}` marks earned this life — small defiances, each one, against a line that does not stop." | "`{advancements}` times you made the dark give something back. The line counts these too." |
-| Narration (none earned) | — | "No marks this life. The dark gave nothing back — but the line is patient, and offers another chance to take something." |
-
-- **`{advancements}` is a proposed new placeholder** — it would need adding to `DeathLoreStore`'s
-  substitution list + `Context` (and the per-run advancement count plumbed through, per the note
-  above). Heed the ordinal warning — don't write `{advancements}th`.
-- The **button label** can stay literal (**"View all advancements"**) for clarity, or take an
-  in-voice form like *"every mark, all your lives"*.
-- If a dedicated page feels like too much for a low-earn run, the alternative is a compact
-  **section on the *all your lives* page** (it's already the cross-world page, a natural home for
-  the "View all" button).
+Per-life earned advancements are tracked **server-side**: `AchievementEvents.onAdvancementEarn`
+records each genuine (non-login-replay) `dungeontrain:` non-editor earn into a per-life set on
+[`PlayerRunState`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java)
+(in-memory — the codec is at its 16-field cap, like `narrativeLetters`), shipped in
+[`DeathStatsPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/DeathStatsPacket.java)
+(`PROTOCOL_VERSION` 30→31) and resolved client-side from the connection's advancement tree
+(icon / title / description / tier). Frame boxes are blitted directly from the obtained-frame
+textures (`task/goal/challenge_frame_obtained`) so they fade with the page.
 
 See [Advancements](Feature-Advancements) for the full tab + cross-world-persistence model.
 

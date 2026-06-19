@@ -412,10 +412,57 @@ def page_gear():
     y = narration(c, y, "Iron and edge, gathered from the dark and carried this far. "
                         "None of it was enough — perhaps that was never the point.")
     y += 8
-    loadout(c, y, "weapon", [True, True, True, True, True])
-    y += 18 + 10
-    cell(c, CX - 52, y, "14", "loot containers")
-    cell(c, CX + 52, y, "6", "books read")
+
+    # Row 1: 5 worn-gear slots + chest + book cargo icons (counts in item-stack style).
+    SLOT, gap, cargo_gap = 18, 6, 12
+    equip_w = 5 * SLOT + 4 * gap
+    row_w = equip_w + cargo_gap + (2 * SLOT + gap)
+    sx = CX - row_w // 2
+
+    def slot(x):
+        c.rect(x, y, SLOT, SLOT, hexc(SLOT_BG))
+        c.rect(x, y, SLOT, 1, hexc(SLOT_DARK)); c.rect(x, y, 1, SLOT, hexc(SLOT_DARK))
+        c.rect(x, y + SLOT - 1, SLOT, 1, hexc(SLOT_LIGHT)); c.rect(x + SLOT - 1, y, 1, SLOT, hexc(SLOT_LIGHT))
+
+    for i in range(5):
+        x = sx + i * (SLOT + gap)
+        slot(x)
+        c.rect(x + 4, y + 4, SLOT - 8, SLOT - 8, hexc(0xFF6E6457))
+        c.border(x + 4, y + 4, SLOT - 8, SLOT - 8, hexc(0xFF9A8F74))
+    chest_x = sx + equip_w + cargo_gap
+    book_x = chest_x + SLOT + gap
+    slot(chest_x)  # chest glyph
+    c.rect(chest_x + 3, y + 7, 12, 8, hexc(0xFF6E5A37)); c.rect(chest_x + 3, y + 5, 12, 3, hexc(0xFF7D6A42)); c.rect(chest_x + 8, y + 8, 2, 3, hexc(0xFF2A2117))
+    c.text(chest_x + SLOT - 1, y + SLOT - 9, "14", "#ffffff", "end", size=8)
+    slot(book_x)   # purple book glyph
+    c.rect(book_x + 4, y + 3, 11, 13, hexc(0xFF6A3FA0)); c.rect(book_x + 4, y + 3, 2, 13, hexc(0xFF46286F))
+    c.rect(book_x + 7, y + 6, 7, 1, hexc(0xFFD8C9EF)); c.rect(book_x + 7, y + 9, 7, 1, hexc(0xFFCDBBE9)); c.rect(book_x + 7, y + 12, 7, 1, hexc(0xFFCDBBE9))
+    c.text(book_x + SLOT - 1, y + SLOT - 9, "6", "#ffffff", "end", size=8)
+    y += SLOT + 12
+
+    # Row 2: advancements earned this life — framed boxes on the DT tab background panel + border,
+    # plus a "see all" button outside the panel.
+    box, adv_gap, pad = 26, 4, 7
+    pitch = box + adv_gap
+    nvis = 6
+    vp_w = nvis * pitch - adv_gap
+    btn_gap, btn = 10, 26
+    panel_w, panel_h = vp_w + 2 * pad, box + 2 * 6
+    px = CX - (panel_w + btn_gap + btn) // 2
+    c.rect(px, y, panel_w, panel_h, hexc(0xFF15110B))               # bg panel (DT tab texture in-game)
+    c.border(px, y, panel_w, panel_h, hexc(0xFF120D08))             # 2px frame
+    c.border(px + 1, y + 1, panel_w - 2, panel_h - 2, hexc(0xFF8A7355))
+    frame = {"task": 0xFF4A443C, "goal": 0xFFB6892E, "challenge": 0xFF8A4FB0}
+    for i, t in enumerate(["task", "goal", "task", "challenge", "task", "goal"]):
+        bxp = px + pad + i * pitch
+        c.rect(bxp, y + 6, box, box, hexc(SLOT_BG))
+        c.border(bxp, y + 6, box, box, hexc(frame[t]))
+        c.rect(bxp + 5, y + 11, box - 10, box - 10, hexc(0xFF6E6457))
+    bx = px + panel_w + btn_gap
+    by = y + (panel_h - btn) // 2
+    bevel(c, bx, by, btn, btn, "", BTN_BG, BTN_LIGHT, BTN_DARK, BTN_TEXT)  # "see all" icon button
+    c.rect(bx + 7, by + 8, 4, 4, hexc(0xFFD6C79A)); c.rect(bx + 13, by + 8, 4, 4, hexc(0xFFD6C79A))
+    c.rect(bx + 7, by + 14, 4, 4, hexc(0xFFD6C79A)); c.rect(bx + 13, by + 14, 4, 4, hexc(0xFFD6C79A))
     footer(c)
     return c
 
@@ -540,13 +587,6 @@ def flow_overview():
         if not last:
             ax = x + bw + gap // 2
             c.text(ax, y + bh // 2 - 5, "›", hexc(KICKER), "middle", size=14)
-    # proposed insertion marker between 'all your lives' and 'the creator's ledger'
-    ins_x = sx + 4 * (bw + gap) - gap // 2
-    c.rect(ins_x - 40, y + bh + 18, 80, 26, hexc(0xFF241b2b))
-    c.border(ins_x - 40, y + bh + 18, 80, 26, hexc(ACCENT_HINT))
-    c.text(ins_x, y + bh + 18 + 6, "the accolades", hexc(ACCENT_HINT), "middle", size=8, weight="bold")
-    c.text(ins_x, y + bh + 18 + 16, "(proposed)", hexc(ACCENT_HINT), "middle", size=7)
-    c.text(ins_x, y + bh + 6, "↓", hexc(ACCENT_HINT), "middle", size=12)
     return c
 
 # ---------------------------------------------------------------- main
@@ -558,7 +598,6 @@ PAGES = {
     "page-4-lives": page_lives,
     "page-5-ledger": page_survey,
     "page-6-platform": page_platform,
-    "proposed-accolades": page_accolades,
     "flow-overview": flow_overview,
 }
 
