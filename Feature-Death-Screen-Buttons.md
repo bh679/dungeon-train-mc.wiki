@@ -48,56 +48,146 @@ top corner throughout.
 
 The opening headline. Since [v0.318.0](https://github.com/bh679/dungeon-train-mc/pull/444) the
 title is the **second-person cause of death** ("You fell from a high place"), captured from the
-damage source; if the server sent none it falls back to the static *the fall* kicker. A rolled
-narrative question + line sit under the train, above three cells: **carriage** (carriages
-traversed), **distance** (metres ridden), **time aboard** (run duration).
+damage source; if the server sent none it falls back to the static *the fall* kicker. Below the
+train the line asks its first question — by default **"What is the Dungeon Train?"** — over a
+rolled narration ("Carriage *thirty-seven*. That is where the dark reached you…"), then three
+cells: **carriage** (carriages traversed), **distance** (metres ridden), **time aboard** (run
+duration). Stat figures woven into the narration are coloured white. The exact lines are rolled
+from the [`death_lore` pool](#the-narrative-text-death_lore) — see that section for every variant.
 
 ### 2 · the deeds
 
 ![The deeds page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-2-deeds.png)
 
-Who you became out there — a 3×2 grid of this-life combat: **mobs felled**, **passengers met**
-(distinct PlayerMobs encountered), **slain**, **befriended**, **damage dealt**, **damage taken**.
-Since [v0.319.0](https://github.com/bh679/dungeon-train-mc/pull/454) an **animated full-body
-portrait** of the passenger the run was *about* sits beside the grid — the one you **befriended**
-(drawn left) or, failing that, **killed** (drawn right), with their name beneath. The grid
-shrinks to make room; if neither applies it stays full-width.
+The line asks **"Why are you here?"** over a 3×2 grid of this-life combat: **mobs felled**,
+**passengers met** (distinct PlayerMobs encountered), **slain**, **befriended**, **damage
+dealt**, **damage taken**. The narration recounts the same figures ("You felled *eighty-four*
+things in the dark, and bled for it with *two hundred and five* hearts…"). Since
+[v0.319.0](https://github.com/bh679/dungeon-train-mc/pull/454) an **animated full-body portrait**
+of the passenger the run was *about* sits beside the grid — the one you **befriended** (drawn
+left) or, failing that, **killed** (drawn right), with their name beneath. The grid shrinks to
+make room; if neither applies it stays full-width.
 
 ### 3 · the cargo
 
 ![The cargo page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-3-cargo.png)
 
-What you carried into the dark — a loadout strip of the run's **most-used weapon** + your four
-worn **armour** pieces (hover any slot for its item tooltip; empty slots render as faint
-placeholders). Below it, two cells: **loot containers** opened and **books read** this run.
+The line asks **"What are you meant to do?"** over a loadout strip of the run's **most-used
+weapon** + your four worn **armour** pieces (hover any slot for its item tooltip; empty slots
+render as faint placeholders). Below it, two cells: **loot containers** opened and **books read**
+this run. The default narration: "Iron and edge, gathered from the dark and carried this far.
+None of it was enough — perhaps that was never the point."
 
 ### 4 · all your lives
 
 ![All your lives page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-4-lives.png)
 
-The line remembers every ride. Six **cross-world lifetime** totals (from `GlobalPlayerStats`,
-persisted by player UUID): **total aboard**, **carriages**, **distance**, **deaths**, **friends
-made**, **books read**. An optional sub-line under the question carries a rolled flavour beat.
+Here the line stops asking and reflects: by default the question is the wry **"These are all
+good questions"** (a callback to the three it just posed), over six **cross-world lifetime**
+totals (from `GlobalPlayerStats`, persisted by player UUID): **total aboard**, **carriages**,
+**distance**, **deaths**, **friends made**, **books read**. The narration weaves in your death
+count ("…Across all *ten* — every dark you have boarded…"). On your **first** death a different
+variant runs — question **"Is one life so easily spent?"** with the sub-line *"your first fall on
+the line."*
 
 ### 5 · the creator's ledger
 
 ![The creator's ledger page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-5-ledger.png)
 
 One page **per unanswered [feedback-survey](Feature-Feedback-Survey) question** — a **0–N rating
-row** plus an optional comment, or a free-text answer box for open-ended questions. The survey
-system lives in the bundled [Discord Presence](Compatibility#discord-presence) mod; answers post
-to the community Discord through its public API, and an answered question is never re-asked. If
-you have no unanswered questions, this page set is empty and the flow skips straight to the
-platform.
+row** plus an optional comment, or a free-text answer box for open-ended questions. All pages
+share the fixed intro lang line *"Before the train carries you back into the dark, the line's
+creator keeps a ledger — not of carriages, but of the travellers who ride."* The actual
+questions:
+
+| Order | Question | From | Type |
+|---|---|---|---|
+| 1 | "How likely are you to recommend this game to a friend? (0 = not at all, 10 = extremely)" | Discord Presence (built-in NPS, `SurveyRegistry`) | 0–10 scale + comment |
+| 100 | "If you could change one thing about the mod, what would it be?" | Dungeon Train (`data/dungeontrain/dp_surveys/change_one_thing.json`) | free text |
+
+The survey system lives in the bundled [Discord Presence](Compatibility#discord-presence) mod;
+answers post to the community Discord through its public API, and an answered question is never
+re-asked. If you have no unanswered questions, this page set is empty and the flow skips straight
+to the platform.
 
 ### 6 · the platform
 
 ![The platform page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-6-platform.png)
 
-The end of the line. A closing question, narration and an **epitaph**, then the two actions —
-**Board anew** (the prominent primary) launches a fresh world; **Leave the line** exits to the
-title screen. There is no Continue button here; the train motif has filled the whole rail,
-"a train that completes itself exactly as the narrative ends."
+The end of the line. The line asks **"Will you board again, or step off into the quiet?"** over a
+closing narration ("The platform is empty. The whistle sounds far down the line…") and a muted
+**epitaph** ("the *tenth* to fall. perhaps not the last."), then the two actions — **Board anew**
+(the prominent primary) launches a fresh world; **Leave the line** exits to the title screen.
+There is no Continue button here; the train motif has filled the whole rail, "a train that
+completes itself exactly as the narrative ends."
+
+---
+
+## The narrative text (death_lore)
+
+Every question, narration, sub-line and epitaph on pages 1–4 + 6 is **data-driven**, rolled per
+death from a weighted pool — [`data/dungeontrain/death_lore/default.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/death_lore/default.json).
+Per-install files in `config/dungeontrain/user/death_lore/*.json` **add** more variety (they
+never override by id). At death the server rolls **one weighted entry per page** whose
+`conditions` match, substitutes placeholders, and ships the result inside `DeathStatsPacket`
+(see [`DeathLoreStore`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/narrative/DeathLoreStore.java)).
+The *creator's ledger* (page 5) is **not** here — those come from the survey system.
+
+**Placeholders** are substituted as English **words** and drawn **white** in-screen:
+`{carriage}` `{friends}` `{books}` `{mobs}` `{met}` `{slain}` `{hearts}` `{deaths}` — plus
+`{distance}` as grouped numerals. So `{deaths}` = 10 → "ten".
+
+> ⚠ **Voice note for any new copy:** because `{deaths}` renders as a *word*, the platform epitaph
+> template `the {deaths}th to fall` yields "the **ten**th to fall" — clean at 10, but "the
+> **twenty-threeth** to fall" at 23 (no ordinal grammar). Avoid `{number}th` ordinals in new
+> lines, or phrase around them.
+
+### The pool, verbatim
+
+**the fall** — the question is always *"What is the Dungeon Train?"*
+
+| Wt | Condition | Narration |
+|:--:|---|---|
+| 3 | — | "Carriage `{carriage}`. That is where the dark reached you. Do you know it now? The Dungeon Train does not stop — it only goes on, deeper, forever." |
+| 1 | ≥100 carriages | "`{carriage}` carriages into the dark. Few ride so far before the line takes them. Fewer still board again." |
+| 1 | ≤3 carriages | "Carriage `{carriage}`. Barely aboard, and already the dark had you. The line is patient — it can afford to be." |
+
+**the deeds**
+
+| Wt | Condition | Question | Narration |
+|:--:|---|---|---|
+| 3 | — | "Why are you here?" | "You felled `{mobs}` things in the dark, and bled for it with `{hearts}` hearts.<br>Of the `{met}` souls you met, `{slain}` you ended — and `{friends}` you called friend." |
+| 1 | ≥5 friends | "Were they worth it?" | "You made `{friends}` friends on the line, and still it took you. Perhaps that is the only number that was ever yours to keep." |
+| 1 | ≥200 mobs | "How much of the dark did you answer in kind?" | "`{mobs}` things fell to your hand before you fell to theirs. The line does not judge. It only counts." |
+
+**the cargo** (`gear`)
+
+| Wt | Condition | Question | Narration |
+|:--:|---|---|---|
+| 3 | — | "What are you meant to do?" | "Iron and edge, gathered from the dark and carried this far. None of it was enough — perhaps that was never the point." |
+| 1 | ≥5 books | "What are you meant to do?" | "You read `{books}` of the line's books and still carried steel. Knowledge and a blade, and the dark took both." |
+
+**all your lives** (`lives`)
+
+| Wt | Condition | Question | Narration / sub-line |
+|:--:|---|---|---|
+| 3 | ≥2 deaths | "These are all good questions" | "These are not the marks of a single life. Across all `{deaths}` — every dark you have boarded, every time the line took you and still you returned — this is the whole of your journey." |
+| 1 | =1 death | "Is one life so easily spent?" | sub-line *"your first fall on the line."* — "There are no other lives to weigh against this one — not yet. This is the whole of you: everything done since first you boarded. The line will remember it. So should you." |
+| 1 | ≥10 deaths | "These are all good questions" | "These are not the marks of a single life. `{deaths}` times the dark has taken you, and `{deaths}` times you boarded again." |
+
+**the platform**
+
+| Wt | Condition | Question | Narration + epitaph |
+|:--:|---|---|---|
+| 3 | ≥2 deaths | "Will you board again, or step off into the quiet?" | "The platform is empty. The whistle sounds far down the line. It runs without end — and so, it seems, do you." · epitaph: "the `{deaths}`th to fall. perhaps not the last." |
+| 1 | =1 death | "Will you board again — now that you know how it ends?" | "The platform is empty, the same as it was when first you stepped aboard. The whistle sounds far down the line. You have fallen once. Whether there is a second time is, as ever, yours to decide." · epitaph: "the first to fall. the line is patient — it will wait for the rest." |
+| 1 | ≥20 deaths | "Need you even ask?" | "The platform knows your face by now. The whistle sounds the way it always does. You already know what comes next." · epitaph: "the `{deaths}`th to fall — and not, it seems, the last." |
+
+**Voice summary** (for new copy): second person, addressed *to* the dead passenger by the line
+itself; archaic and unhurried; recurring imagery — *the dark*, *the line*, *the platform*, *the
+whistle*, boarding/falling, the train that *does not stop*. The fall/deeds/cargo questions are
+existential ("What is…", "Why are you…", "What are you meant to…"); *all your lives* deflects
+("These are all good questions"); the platform turns outward ("Will you board again…?").
 
 ---
 
@@ -264,6 +354,29 @@ protocol version) or a sibling packet — mirroring how the run stats already fl
 - Should the *all your lives* page host the "View all" button instead, since it's the
   cross-world page?
 - How to show a run with **many** earned advancements (scroll, "+N more", or cap with a count)?
+
+### Draft copy (in the death_lore voice)
+
+To match the existing pages (see [The narrative text](#the-narrative-text-death_lore)), the
+accolades copy should sit in the same `death_lore` pool — second person, addressed by the line,
+existential. Sitting **after** *all your lives* (where the line says *"These are all good
+questions"*), the natural beat is the line conceding it has no answers, but pointing to what you
+*did*. Candidates:
+
+| Slot | Draft (used in the mock-up) | Alternatives |
+|---|---|---|
+| Question | "And what did you take from the dark?" | "What will the line remember you by?" · "What did you carve from the dark?" · "What is there to show for it?" |
+| Narration (≥1 earned) | "`{advancements}` marks earned this life — small defiances, each one, against a line that does not stop." | "`{advancements}` times you made the dark give something back. The line counts these too." |
+| Narration (none earned) | — | "No marks this life. The dark gave nothing back — but the line is patient, and offers another chance to take something." |
+
+- **`{advancements}` is a proposed new placeholder** — it would need adding to `DeathLoreStore`'s
+  substitution list + `Context` (and the per-run advancement count plumbed through, per the note
+  above). Heed the ordinal warning — don't write `{advancements}th`.
+- The **button label** can stay literal (**"View all advancements"**) for clarity, or take an
+  in-voice form like *"every mark, all your lives"*.
+- If a dedicated page feels like too much for a low-earn run, the alternative is a compact
+  **section on the *all your lives* page** (it's already the cross-world page, a natural home for
+  the "View all" button).
 
 See [Advancements](Feature-Advancements) for the full tab + cross-world-persistence model.
 

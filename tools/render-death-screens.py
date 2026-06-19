@@ -128,8 +128,117 @@ class Canvas:
             col = _blend(col, BG_RGB, opacity)
         self.d.text((round(x * S), round(y_top * S)), s, fill=col,
                     font=self._font(size, weight), anchor=_ANCHOR[anchor])
+    def rich(self, cx, y, s, base_argb, max_w, size=9):
+        """Centred, word-wrapped text where number-spans (between the U+0001/U+0002
+        sentinels, as the screen marks them) are drawn white over the base colour.
+        Mirrors NarrativeDeathScreen.styled() + drawCentered(). Returns the y below."""
+        font = self._font(size, "normal")
+        base = _rgb(hexc(base_argb))
+        white = (255, 255, 255)
+        space_w = font.getlength(" ")
+        max_w_img = max_w * S
+
+        def word_w(word):
+            return sum(font.getlength(t) for t, _ in word)
+
+        def draw_line(words_line, yy):
+            total = sum(word_w(w) for w in words_line) + space_w * max(0, len(words_line) - 1)
+            x = cx * S - total / 2.0
+            for wi, word in enumerate(words_line):
+                if wi > 0:
+                    x += space_w
+                for t, wh in word:
+                    self.d.text((round(x), round(yy * S)), t, font=font,
+                                fill=(white if wh else base), anchor="la")
+                    x += font.getlength(t)
+
+        for hard in s.split("\n"):
+            words = _to_words(hard)
+            cur, cur_w = [], 0.0
+            for word in words:
+                ww = word_w(word)
+                add = ww + (space_w if cur else 0)
+                if cur and cur_w + add > max_w_img:
+                    draw_line(cur, y); y += LH
+                    cur, cur_w = [word], ww
+                else:
+                    cur.append(word); cur_w += add
+            if cur:
+                draw_line(cur, y); y += LH
+            elif not words:
+                y += LH
+        return y
     def save(self, path):
         self.img.save(path)
+
+
+# ---- Real death-screen text: example context + placeholder substitution ----
+# Mirrors DeathLoreStore.sub()/words(): {x} → English words wrapped in white
+# sentinels, {distance} → grouped numerals. Values chosen so the narration words
+# match the numeric stat cells (carriage 37, deaths 10 → clean "tenth", etc.).
+CTX = dict(carriage=37, friends=3, books=6, mobs=84, met=12, slain=2,
+           hearts=205, distance=4120.0, deaths=10, advancements=4)  # advancements = proposed
+SENT_A, SENT_B = "\x01", "\x02"
+_ONES = ["zero","one","two","three","four","five","six","seven","eight","nine","ten",
+         "eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen",
+         "eighteen","nineteen"]
+_TENS = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"]
+
+def _words(n):
+    if n < 0: return str(n)
+    if n < 20: return _ONES[n]
+    if n < 100:
+        t, r = divmod(n, 10)
+        return _TENS[t] if r == 0 else f"{_TENS[t]}-{_ONES[r]}"
+    if n < 1000:
+        h, r = divmod(n, 100)
+        return f"{_ONES[h]} hundred" if r == 0 else f"{_ONES[h]} hundred and {_words(r)}"
+    if n < 1_000_000:
+        k, r = divmod(n, 1000)
+        return f"{_words(k)} thousand" if r == 0 else f"{_words(k)} thousand {_words(r)}"
+    m, r = divmod(n, 1_000_000)
+    return f"{_words(m)} million" if r == 0 else f"{_words(m)} million {_words(r)}"
+
+def _numw(v):
+    return SENT_A + _words(int(v)) + SENT_B
+
+def sub(t):
+    if not t or "{" not in t:
+        return t or ""
+    out = t
+    for key in ("carriage", "friends", "books", "mobs", "met", "slain", "hearts", "deaths", "advancements"):
+        out = out.replace("{" + key + "}", _numw(CTX[key]))
+    out = out.replace("{distance}", SENT_A + f"{CTX['distance']:,.0f}" + SENT_B)
+    return out
+
+def _seg_split(s):
+    """str with U+0001/U+0002 sentinels → list of (text, is_white)."""
+    segs, white, buf = [], False, ""
+    for ch in s:
+        if ch == SENT_A:
+            if buf: segs.append((buf, white)); buf = ""
+            white = True
+        elif ch == SENT_B:
+            if buf: segs.append((buf, white)); buf = ""
+            white = False
+        else:
+            buf += ch
+    if buf: segs.append((buf, white))
+    return segs
+
+def _to_words(s):
+    """Tokenise into words (split on spaces) keeping per-segment white flags, so a
+    word straddling a sentinel (e.g. 'tenth' = ten|th) keeps mixed colours."""
+    words, cur = [], []
+    for text, white in _seg_split(s):
+        for k, part in enumerate(text.split(" ")):
+            if k > 0 and cur:
+                words.append(cur); cur = []
+            if part:
+                cur.append((part, white))
+    if cur:
+        words.append(cur)
+    return words
 
 # ---- Shared geometry (mirrors the Java constants) ----
 CONTENT_W = min(360, W - 40)
@@ -176,18 +285,16 @@ def train(c, y, advance, total_pages):
     c.text(LEFT + CONTENT_W - 12, rail_y - 8, "∞", hexc(INF))  # ∞
     return y + 46
 
-def lines(c, y, rows, color, size=9, gap_before=0, italic=False):
-    y += gap_before
-    for row in rows:
-        c.text(CX, y, row, color, "middle", size=size, italic=italic)
-        y += LH
-    return y
+# All page text below is the REAL death_lore / lang content (raw templates), wrapped
+# and number-coloured exactly like the screen via Canvas.rich().
+def question(c, y, raw):
+    return c.rich(CX, y + 2, sub(raw), QUESTION, CONTENT_W - 8) + 2 if raw else y
 
-def question(c, y, rows):
-    return lines(c, y, rows, hexc(QUESTION), gap_before=2) + 2 if rows else y
+def narration(c, y, raw):
+    return c.rich(CX, y + 4, sub(raw), NARR, CONTENT_W - 8) if raw else y
 
-def narration(c, y, rows):
-    return lines(c, y, rows, hexc(NARR), gap_before=4) if rows else y
+def subline(c, y, raw):
+    return c.rich(CX, y, sub(raw), SUBLINE, CONTENT_W - 8) if raw else y
 
 def cell(c, center_x, y, value, label, cw=96):
     ch = 26
@@ -251,11 +358,13 @@ TOTAL = 6  # fall, deeds, gear, lives, 1×survey, platform
 def page_fall():
     c = Canvas(); top_bar(c)
     y = 40
+    # Title is the second-person cause of death when the server sent one (#444),
+    # else the static "the fall" kicker.
     c.text(CX, y, "You fell from a high place", hexc(KICKER), "middle"); y += 14 + 3
     y = train(c, y, 0, TOTAL)
-    y = question(c, y, ["Was the height worth the view?"])
-    y = narration(c, y, ["The rails ran out beneath you, and for a moment",
-                         "the dark was very wide."])
+    y = question(c, y, "What is the Dungeon Train?")
+    y = narration(c, y, "Carriage {carriage}. That is where the dark reached you. Do you know it now? "
+                        "The Dungeon Train does not stop — it only goes on, deeper, forever.")
     y += 10
     third = CONTENT_W // 3
     cell(c, LEFT + third // 2, y, "37", "carriage")
@@ -268,8 +377,9 @@ def page_deeds():
     c = Canvas(); top_bar(c)
     y = kicker(c, 40, "the deeds")
     y = train(c, y, 1, TOTAL)
-    y = question(c, y, ["Who did you become out there?"])
-    y = narration(c, y, ["Twelve passengers crossed your path. Three you", "called friend."])
+    y = question(c, y, "Why are you here?")
+    y = narration(c, y, "You felled {mobs} things in the dark, and bled for it with {hearts} hearts.\n"
+                        "Of the {met} souls you met, {slain} you ended — and {friends} you called friend.")
     y += 10
     reserve = 72
     grid_left = LEFT + reserve          # friend → portrait on the left
@@ -298,8 +408,9 @@ def page_gear():
     c = Canvas(); top_bar(c)
     y = kicker(c, 40, "the cargo")
     y = train(c, y, 2, TOTAL)
-    y = question(c, y, ["What did you carry into the dark?"])
-    y = narration(c, y, ["An iron edge, some borrowed plate, and pockets", "full of other people's stories."])
+    y = question(c, y, "What are you meant to do?")
+    y = narration(c, y, "Iron and edge, gathered from the dark and carried this far. "
+                        "None of it was enough — perhaps that was never the point.")
     y += 8
     loadout(c, y, "weapon", [True, True, True, True, True])
     y += 18 + 10
@@ -312,16 +423,19 @@ def page_lives():
     c = Canvas(); top_bar(c)
     y = kicker(c, 40, "all your lives")
     y = train(c, y, 3, TOTAL)
-    y = question(c, y, ["The line remembers every ride."])
-    y = lines(c, y, ["23 deaths, and still you reboard."], hexc(SUBLINE)) + 2
-    y = narration(c, y, ["Across every world, the train has carried you", "a long way from where you started."])
+    y = question(c, y, "These are all good questions")
+    # (the first-death variant adds a subline "your first fall on the line."; this
+    # example has 10 deaths, which rolls the no-subline min_deaths>=2 variant)
+    y = narration(c, y, "These are not the marks of a single life. Across all {deaths} — every dark you "
+                        "have boarded, every time the line took you and still you returned — this is the "
+                        "whole of your journey.")
     y += 10
     third = CONTENT_W // 3
     cell(c, LEFT + third // 2, y, "6h 12m", "total aboard")
     cell(c, LEFT + third + third // 2, y, "1,204", "carriages")
     cell(c, LEFT + 2 * third + third // 2, y, "412,000 m", "distance")
     y2 = y + 30
-    cell(c, LEFT + third // 2, y2, "23", "deaths")
+    cell(c, LEFT + third // 2, y2, "10", "deaths")
     cell(c, LEFT + third + third // 2, y2, "41", "friends made")
     cell(c, LEFT + 2 * third + third // 2, y2, "88", "books read")
     footer(c)
@@ -331,11 +445,12 @@ def page_survey():
     c = Canvas(); top_bar(c)
     y = kicker(c, 40, "the creator's ledger")
     y = train(c, y, 4, TOTAL)
-    y = narration(c, y, ["Before the train carries you back into the dark, the",
-                         "line's creator keeps a ledger — not of carriages,",
-                         "but of the travellers who ride."])
+    y = narration(c, y, "Before the train carries you back into the dark, the line's creator keeps a "
+                        "ledger — not of carriages, but of the travellers who ride.")
     y += 6
-    y = question(c, y, ["How likely are you to recommend this game?"])
+    # The first ledger page is Discord Presence's built-in NPS question (0–10 scale).
+    y = question(c, y, "How likely are you to recommend this game to a friend? "
+                       "(0 = not at all, 10 = extremely)")
     y += 4
     n, tile, gap = 11, 22, 4
     row_w = n * tile + (n - 1) * gap
@@ -359,10 +474,11 @@ def page_platform():
     c = Canvas(); top_bar(c)
     y = kicker(c, 40, "the platform")
     y = train(c, y, 5, TOTAL)
-    y = question(c, y, ["Will you board again?"])
-    y = narration(c, y, ["The platform is empty but for the hum of the rails,", "and a door already open."])
+    y = question(c, y, "Will you board again, or step off into the quiet?")
+    y = narration(c, y, "The platform is empty. The whistle sounds far down the line. "
+                        "It runs without end — and so, it seems, do you.")
     y += 6
-    y = lines(c, y, ["— here lies a passenger who rode 412 km —"], hexc(SUBLINE), italic=True)
+    y = subline(c, y, "the {deaths}th to fall. perhaps not the last.")
     y += 14
     bevel(c, CX - 90, y, 180, 22, "Board anew", BTN_PRI_BG, BTN_PRI_LIGHT, BTN_DARK, 0xFFFFFFFF)
     y += 22 + 8
@@ -376,12 +492,12 @@ def page_accolades():
     """PROPOSED: a new 'the accolades' page (this-life advancements + View all button)."""
     c = Canvas(); top_bar(c)
     y = 40
-    c.text(CX, 24, "PROPOSED — new page", hexc(ACCENT_HINT), "middle", size=8, weight="bold")
+    c.text(CX, 24, "PROPOSED — draft copy, in the death_lore voice", hexc(ACCENT_HINT), "middle", size=8, weight="bold")
     c.text(CX, y, "the accolades", hexc(KICKER), "middle"); y += 14
     y = train(c, y, 4, 7)
-    y = question(c, y, ["What did you earn this life?"])
-    y = narration(c, y, ["Four milestones fell to you on this run alone —",
-                         "framed by tier, the same as the L-screen."])
+    y = question(c, y, "And what did you take from the dark?")
+    y = narration(c, y, "{advancements} marks earned this life — small defiances, each one, "
+                        "against a line that does not stop.")
     y += 12
     # a tidy list of advancements earned this run: tier-framed icon + full name.
     items = [("Far Afield", "task"), ("The Denamed", "task"),
