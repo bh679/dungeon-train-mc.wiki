@@ -1,11 +1,11 @@
 # Advancements
 
-**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **70 advancements** as of v0.323.0.
+**Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) — **71 advancements** as of v0.328.1.
 
 Dungeon Train ships **two custom advancement tabs**, shown on the vanilla advancement screen
 (press **`L`** in any Dungeon Train world):
 
-- **Dungeon Train** (55) — player-facing milestones: riding, exploring, chest-hunting,
+- **Dungeon Train** (56) — player-facing milestones: riding, exploring, chest-hunting,
   reading the train's books, and befriending (or murdering) your fellow passengers.
 - **Editor** (15) — content-authoring milestones that walk you through the build pipeline.
 
@@ -24,7 +24,7 @@ The **Hint** column mirrors the in-game tooltip shown for an advancement you hav
 | Icon | Advancement | Description | Hint | Type | Unlocks from |
 |:---:|---|---|---|:---:|---|
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/minecart__task.png" width="36" height="36" alt="Dungeon Train"> | **Dungeon Train** | All aboard. | — | Task | — *(root)* |
-| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/book__task.png" width="36" height="36" alt="Collecting Stories"> | **Collecting Stories** | Read a single story from start to finish for the first time. | The lecterns are key. | Task | Dungeon Train |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/book__task.png" width="36" height="36" alt="Collecting Stories"> | **Collecting Stories** | Read a single story from start to finish for the first time. | The lecterns hold the key. | Task | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/knowledge_book__challenge.png" width="36" height="36" alt="A Library In Motion"> | **A Library In Motion** | Read every letter of every narrative story carried by the train. | How many stories are there? | Challenge | Collecting Stories |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/enchanted_book__challenge.png" width="36" height="36" alt="Every Reality, Every Word"> | **Every Reality, Every Word** | Read every variant of every letter of every narrative story. | The stories change, re-reading is key. | Challenge | A Library In Motion |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/player_head__goal.png" width="36" height="36" alt="Come Along With Me"> | **Come Along With Me** | Join a multiplayer world, or have someone join yours. | The game is better with friends | Goal | Dungeon Train |
@@ -55,6 +55,7 @@ The **Hint** column mirrors the in-game tooltip shown for an advancement you hav
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/furnace_minecart__challenge.png" width="36" height="36" alt="Nearing Infinity"> | **Nearing Infinity** | Traverse 10,000 carriages in a single life. | Absurdly far. | Challenge | Long-Haul Passenger |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_stairs__task.png" width="36" height="36" alt="Over the Top"> | **Over the Top** | Run across the roof of a carriage group without dropping inside. | Skip a carriage | Task | Dungeon Train Explorer |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/stone_brick_slab__challenge.png" width="36" height="36" alt="Skip the Grind"> | **Skip the Grind** | Run the length of 3 carriage groups along the train roof — in one go, without dropping inside. | Dont touch the ground, dont leave the train. | Challenge | Over the Top |
+| <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/writable_book__challenge.png" width="36" height="36" alt="The Far Start"> | **The Far Start** | Carry your starting book beyond 150 carriages. | How far can you take that first book? | Challenge | Dungeon Train Explorer |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/recovery_compass__goal.png" width="36" height="36" alt="The Long Way Back"> | **The Long Way Back** | Traverse 100 carriages forward and 100 carriages back in a single life. | Sunken Cost Fallacy on going back? | Goal | Dungeon Train Explorer |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/map__task.png" width="36" height="36" alt="Far Afield"> | **Far Afield** | Ride through 10 different biomes in a single life. | the biomes are counting. | Task | Dungeon Train |
 | <img src="https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/advancements/compass__goal.png" width="36" height="36" alt="Many Lands"> | **Many Lands** | Ride through 17 different biomes in a single life. | the biomes are counting further. | Goal | Far Afield |
