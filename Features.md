@@ -224,6 +224,14 @@ Two new buttons on the vanilla title screen — **Discord** opens the project's 
 
 → [Read more](Feature-Main-Menu-Buttons)
 
+## [Pause menu buttons — Abandon This Run](Feature-Pause-Menu-Buttons)
+
+**Since:** [v0.333.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.333.0) ([PR #492](https://github.com/bh679/dungeon-train-mc/pull/492))
+
+The singleplayer pause menu's vanilla **"Save and Quit to Title"** slot becomes a single **red "Abandon This Run"** button — one click kills the player and opens the [narrative death screen](Feature-Death-Screen-Buttons), ending the run like any in-world death (via a serverbound `AbandonRunPacket` → `player.kill()`). Holding **Shift** swaps the red button in-place for the normal exits: **Exit to Title** (grey) and **Quit Game** (dark grey), both of which save the world and reuse the death screen's Sable-safe teardown (no [#679](https://github.com/ryanhcode/sable/issues/679) "Saving world…" hang). Singleplayer only — multiplayer keeps the vanilla Disconnect button.
+
+→ [Read more](Feature-Pause-Menu-Buttons)
+
 ## [Narrative loader — lectern + book per Letter, with world-scoped progression](Feature-Narrative-Loader)
 
 **Since:** [v0.178.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.178.0) ([PR #223](https://github.com/bh679/dungeon-train-mc/pull/223)) · world-scoped + lock-on-first-read: [v0.184.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.184.0) ([PR #230](https://github.com/bh679/dungeon-train-mc/pull/230))
