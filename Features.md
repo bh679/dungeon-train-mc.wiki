@@ -288,6 +288,14 @@ A **Give Feedback** button on the [death screen](Feature-Death-Screen-Buttons) o
 
 → [Read more](Feature-Feedback-Survey)
 
+## [World disintegration — repeating Void & End bands](Feature-World-Disintegration)
+
+**Since:** v0.347.0 ([PR #533](https://github.com/bh679/dungeon-train-mc/pull/533))
+
+As the train travels, the world periodically breaks apart into a repeating cycle — **Overworld → Void → End islands → Void → (repeat forever)** — anchored to a fixed block distance from spawn. The void stretches show the floating track suspended in empty space with the sky and fog turned to the End; the island stretches are **real End world-gen** (islands generated from the actual End noise router and trilinearly interpolated like the End's own `NoiseChunk`, with vanilla chorus plants clustered in `end_highlands` patches). Only endermen spawn in the broken bands, and the [train](Feature-Train) rides level through the whole thing on its preserved bed + rails. Phase lengths are config-driven (default 500 blocks each).
+
+→ [Read more](Feature-World-Disintegration)
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
