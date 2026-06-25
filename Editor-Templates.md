@@ -176,6 +176,38 @@ value.
 When a plot has a weight set, the status HUD grows a second centred line
 `weight = N` — orange when zero.
 
+## Spawn gating (level + phase)
+
+A weighted template can be limited to **where on the run** it appears. Two
+independent gates sit beside Weight:
+
+- **Level band** — a min/max [Diff-Level](Feature-Difficulty-Scaling) range. A
+  template with min `5` won't appear until the run reaches Diff-Level 5; max `all`
+  (the default) means no upper bound.
+- **Phase set** — which of the four worldgen phases the template may spawn in:
+  **Overworld**, **Nether**, **Void**, **End**. (Phase is the band the corridor is
+  passing through, not the Minecraft dimension — the whole train rides in the
+  overworld.)
+
+Stand in the plot and open `X`: **Min Lv `[-] (N) [+]`**, **Max Lv `[-] (N) [+]`**
+(decrement past 0 to reach `all`), and a **Phases** drilldown with a checkbox per
+phase. The floating world-space panels carry the same controls per row — the
+`≥` / `≤` level cells and four phase letters **O N V E** (green = on) you click to
+toggle.
+
+The generator filters the weighted candidate pool by both gates **before** the
+pick, so a template that's out of band or out of phase simply isn't a candidate
+there; if a gate would empty the pool the unfiltered pool is used so the train
+never stalls. Picks stay deterministic.
+
+The first content built on this ships in the **Nether band**: blackstone track
+tiles, tunnel sections, and tunnel portals (`nethertracks`, `darktunnel`,
+`darkportal`) gated to **Nether-only**, with the default stone-brick variants
+gated to Overworld/Void/End so the dark set is exclusive there.
+
+Gates are saved with the template (in its `weights.json`). Set them from chat
+too — see [Commands ▸ Spawn gating](Editor-Commands#spawn-gating-level--phase).
+
 ## Recipes
 
 | Goal | Steps |

@@ -93,6 +93,25 @@ The reserved part name `none` means "stamp nothing for this kind."
 
 Weight `0` retires a template without deleting it. Default is `1`.
 
+## Spawn gating (level + phase)
+
+Beyond weight, each weighted template can be **limited to where it spawns** — a
+difficulty-level range and a set of worldgen phases.
+
+| Command | What it does |
+|---|---|
+| `/dt editor minlevel <variant> inc\|dec\|<0-100>` | Lowest [Diff-Level](Feature-Difficulty-Scaling) a carriage may spawn at. |
+| `/dt editor maxlevel <variant> inc\|dec\|<-1-100>` | Highest Diff-Level; `-1` (`dec` past 0) = no cap ("all"). |
+| `/dt editor phase <variant> <overworld\|nether\|void\|end> on\|off` | Toggle a worldgen phase the carriage may spawn in. |
+| `/dt editor contents minlevel\|maxlevel\|phase <id> …` | The same three, for a contents template. |
+| `/dt editor tracks minlevel\|maxlevel\|phase <kind> <name> …` | The same three, for a track / pillar / tunnel template. |
+
+Defaults — min `0`, max `all`, all four phases — mean "spawns everywhere", so an
+untouched template behaves exactly as before. The `X` menu has matching **Min Lv
+/ Max Lv** steppers and a **Phases** selector; the floating world-space panels
+show the same per row (four `O N V E` phase letters you click to toggle). See
+[Templates ▸ Spawn gating](Editor-Templates#spawn-gating-level--phase).
+
 ## Block variants
 
 | Command | What it does |
