@@ -53,6 +53,15 @@ it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
 | `/dt editor save <new_name>` | Rename the current template — or fork it if it's a protected built-in. |
 | `/dt editor reset <name>` | Remove the named custom template. Built-ins can't be removed. |
 
+## Mirroring
+
+| Command | What it does |
+|---|---|
+| `/dt editor mirror x\|y\|z on\|off` | Toggle a mirror axis on the plot you're standing in (any category). Edits reflect live across the plot centre. |
+| `/dt editor tracks mirror <kind> <name> x\|y\|z on\|off` | Toggle a mirror axis on a named track-side template (scripting / out-of-plot). |
+
+Off by default everywhere except tunnels (X + Z on). The `X` → **Mirror** row has the same toggles. See [Templates ▸ Mirroring](Editor-Templates#mirroring).
+
 ## Track-side templates
 
 | Command | What it does |

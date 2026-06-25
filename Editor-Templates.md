@@ -61,6 +61,35 @@ version, your edits become a new custom template.
 
 Both ask for confirmation.
 
+## Mirroring
+
+Mirroring reflects your edits across the centre of the plot, so you build one
+half (or quarter, or octant) and the rest is filled in for you. It's a
+build-time convenience — the saved template and everything generated from it are
+identical to building both sides by hand.
+
+Open `X` and the **Mirror** row shows three per-axis toggles:
+
+| Axis | Reflects | Typical use |
+|---|---|---|
+| **X** | length, front ↔ back | symmetric carriages, tunnel ends |
+| **Y** | height, floor ↔ ceiling | vaulted or symmetric ceilings |
+| **Z** | width, left ↔ right | most train geometry |
+
+A toggle is **green** when on, **grey** when off. With an axis enabled, every
+block you place or break is reflected **live** into its mirror cell(s) — no save
+needed, and you can build from either side. **Y** is a best-effort vertical
+flip: slabs, stairs, doors, and trapdoors flip top-to-bottom so they sit the
+right way up (exotic blocks are copied as-is).
+
+Mirroring is **off by default** on carriages, parts, contents, tracks, and
+pillars — enable just the axes you want, per template. **Tunnels** default to
+**X + Z on** (they're symmetric on both horizontals), so a fresh tunnel mirrors
+as you build; toggle them off for an asymmetric tunnel.
+
+The axis toggles are saved with the template. You can also set them from chat —
+see [Commands ▸ Mirroring](Editor-Commands#mirroring).
+
 ## Carriages
 
 The outer shell — walls, roof, doors. Three built-in templates ship with the
