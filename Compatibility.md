@@ -285,6 +285,26 @@ The **dev client shows no launch difference** — expected: a dev `runClient` lo
 
 **Method:** ModernFix toggled in `run/mods/`. Dev-client launch from the `Game took Xs to start` / Veil `Finished uploading vanilla shaders` log markers (paired runs). Server startup from NeoForge's `Done (Xs)!` line; RSS via `ps -o rss` at steady state, 2 runs per arm, full DT + Sable stack on a vanilla world (no crashes, no mixin-apply failures in any run). Dev (deobfuscated) numbers run heavier than production, so treat the **percentages as the portable figures**, not the absolute megabytes.
 
+## Vivecraft (VR)
+
+[Vivecraft](https://modrinth.com/mod/vivecraft) is an **optional, player-installed** VR mod — it is **not bundled and not in the DT modpack**. DT ships a small, gated compat layer so VR works on the train (added in **v0.382.0**, [#629](https://github.com/bh679/dungeon-train-mc/pull/629)).
+
+### VR swing hit-detection builds a ~20M-block AABB on a sub-level → Sable aborts + log-spams
+
+When a VR player stands on a carriage (a Sable sub-level, world pivot ≈ `2.048e7`), Vivecraft's `SwingTracker.activeProcess` broad-phases melee candidates with `mc.level.getEntities(mc.player, swingAABB)`. The swing box is built from a mix of the player's **render** position and the player entity's stored **sub-level (tick)** position, so it spans from real coords to the shipyard pivot — ~20 **million** blocks across. Sable's `SubLevelInclusiveLevelEntityGetter.get(AABB, …)` rejects any query with `AABB.getSize() > 100000` (`MAX_GET_SIDE_LENGTH`): it **returns nothing** *and* logs at ERROR on logger `dev.ryanhcode.sable.Sable` with a freshly-captured `new Throwable("Stack Trace")` **every call**. On the train that fires ~15×/sec **on the render thread** → frame hitching (the reported "lag"; FPS + heap are fine — it's I/O stutter), and the swing finds no targets so **VR melee silently fails on the train**.
+
+**DT's fix (two parts):**
+- **Log-spam:** [`SableAabbLogFilter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/logging/SableAabbLogFilter.java) — a message-specific Log4j2 filter installed at mod construction that DENYs **only** the `"abnormally large AABB"` line on the `dev.ryanhcode.sable.Sable` logger (NEUTRAL for everything else — Sable's log level is **not** raised). Always-on; independent of Vivecraft.
+- **VR melee:** [`SwingTrackerSubLevelAabbMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/vivecraft/SwingTrackerSubLevelAabbMixin.java) — an **optional** client mixin (separate config `dungeontrain.vivecraft.mixins.json`, gated by `VivecraftMixinPlugin` → `LoadingModList.get().getModFileById("vivecraft") != null`; **string-targeted**, so **no Vivecraft compile dependency**). A MixinExtras `@WrapOperation` on both `ClientLevel.getEntities(Entity, AABB)` calls in `activeProcess` rebuilds an oversized swing box into `player.getBoundingBox().inflate(4.0)` (pure, unit-tested helper `client.vivecraft.SwingAabbClamp`), so Sable resolves it against the sub-level and returns the on-carriage mobs instead of aborting.
+
+**Scope:** VR melee-on-train + the log-spam only — **not** locomotion, controller ray-casts, VR GUI, or seated play (flagged as follow-up).
+
+**Gate:** because Vivecraft is absent from most installs, the mixin config is gated by an `IMixinConfigPlugin` rather than listed in the always-on config — this avoids a "target class not found" error when Vivecraft isn't present. Use this pattern for any future optional-mod mixin. The plugin's presence check must use `LoadingModList` (early class-transform phase), **not** `ModList.get()` (not yet populated then).
+
+**Testing caveat:** the live VR swing **can't be exercised on macOS** — there's no OpenVR/SteamVR runtime (Vivecraft's own `MCOpenVR.initializeOpenVR` throws `UnsatisfiedLinkError: libopenvr_api.dylib` when toggling VR, then falls back to flat mode; that error is Vivecraft's, not DT's). Verified in dev instead: the mixin **applies to the real `SwingTracker`** with a real Vivecraft 1.21.1-1.3.13 jar (`Mixing …SwingTrackerSubLevelAabbMixin into …SwingTracker`, no `InvalidInjectionException`), and the clamp is unit-tested against the exact log AABB. Live swing→hit needs a **Windows/Linux + SteamVR + headset**.
+
+**Upstream (already reported — no duplicates filed):** Sable log-spam — [#823](https://github.com/ryanhcode/sable/issues/823), #893, #527, #1317 (and [#180](https://github.com/ryanhcode/sable/issues/180), maintainer marked *won't fix*). Vivecraft sub-level/moving-contraption compat — [#438](https://github.com/Vivecraft/VivecraftMod/issues/438), #304.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
