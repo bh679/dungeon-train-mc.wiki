@@ -176,6 +176,20 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **Status:** Known limitation — **documented, not fixed**. Jade ships as an opt-in CurseForge `optionalDependency` relation (declared, not bundled — see [`modpack/README.md`](https://github.com/bh679/dungeon-train-mc/blob/main/modpack/README.md)); recommended for off-train use, with on-train tooltips a known gap. No upstream Sable issue filed yet.
 
+### World-load log burst: a movement snapshot races the sub-level full-sync at join
+
+**Since:** Sable `2.0.2+mc1.21.1`. Fixed (DT-side mitigation) in **v0.383.0** ([PR #630](https://github.com/bh679/dungeon-train-mc/pull/630)).
+
+**Symptom:** at the exact world-load/join instant, Sable logs a one-time burst of ~13–18 `Received a sub-level movement packet for a non-existent sub-level` errors (client-side, logger `dev.ryanhcode.sable.Sable`). Benign and self-healing — it does not affect gameplay.
+
+**Root cause — a transport-ordering race.** Sable's `SubLevelTrackingSystem.tick()` adds a joining player to a sub-level's tracking set and sends the **full-sync over TCP** (`ClientboundStartTrackingSubLevelPacket`, which synchronously `allocateSubLevel`s the `ClientSubLevel` client-side). In the **same tick**, `sendMovementUpdates()` sends a **movement snapshot over UDP** (`ClientboundSableSnapshotDualPacket`). UDP is used even in singleplayer for the local owner (`SableUDPServer.isConnectedTo` → true over `LocalAddress` when `ATTEMPT_UDP_NETWORKING`, the default). The UDP snapshot can be processed **before** the TCP full-sync lands, so the `ClientSubLevel` doesn't exist yet → `LOGGER.error` at `ClientboundSableSnapshotDualPacket.java:107` (unconditional; the STOP path uses a prod-disabled `assert`, so only the MOVE path spams). DT makes it fire because every carriage moves each tick from tick 0.
+
+**DT's mitigation — hold the fresh train still until the client has registered every sub-level.** A stationary carriage emits **no** movement snapshot at all (Sable's `sendMovementUpdates` skips a sub-level whose pose is within tolerance of its last-networked pose), so the race can't happen while the train is parked. [`TrainTransformProvider`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) keeps a per-dimension `MOTION_HOLD_UNTIL` deadline (opened once in `TrainBootstrapEvents.ensureTrainSpawned`, ~20 ticks / ~1 s); `effectiveElapsedTicks = max(0, tick − max(spawnGameTick, holdUntil))` pins `canonicalPos` at the spawn position for the window, then releases **smoothly** (elapsed steps 0 → 0 → 1, no jump). In SP the integrated server keeps game-time paused until the player joins, so the bootstrap-keyed window is still active during the client's first tracking ticks. Carriages **appended during normal play** (`spawnGameTick > holdUntil`) are unaffected and stay in lockstep.
+
+**Scope / residual:** this eliminates the **world-load burst** (the ~13–18 eager-filled carriages present at join are held → zero join-instant errors). It does **not** cover a carriage **appended while the train is already moving** — a rider extending the train forward still occasionally sees **one** error per new sub-level (can't be graced without breaking lockstep). That during-play residual is fully fixable only Sable-side.
+
+**Upstream:** the general fix (every join scenario, every Sable mod) is a one-line client-side downgrade of that `LOGGER.error` → `DEBUG` (the full-sync is guaranteed in-flight over reliable TCP and registers the sub-level momentarily). Prior art for benign Sable log-spam: [sable#1319](https://github.com/ryanhcode/sable/issues/1319).
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
