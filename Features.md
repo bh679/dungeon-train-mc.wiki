@@ -296,6 +296,14 @@ As the train travels, the world periodically breaks apart into a repeating cycle
 
 → [Read more](Feature-World-Disintegration)
 
+## [Talk with the dev from the main menu](Feature-Menu-Chat)
+
+**Since:** [PR #618](https://github.com/bh679/dungeon-train-mc/pull/618) (first release after v0.381.0)
+
+Direct two-way chat with the developer on the title screen. Once the dev has replied in a player's thread, an envelope button appears above the accessibility button; unread messages pop up a preview callout and pulse the envelope. It opens a dedicated chat window — the dev's replies stream in live, the player writes back from a send box, and offline sends queue durably until reconnect. The window shows conversation only (dev replies, the player's `@dev`-tagged or menu-sent lines, compact survey answers) — automated game reports are filtered out. In Discord the dev sees ✅ when a message reached the player's game and 👀 once it was actually read.
+
+→ [Read more](Feature-Menu-Chat)
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
