@@ -44,3 +44,25 @@ Each player's messages live in their per-player thread (created by
 
 Key classes: `client/chat/MenuChatButtonHandler` (envelope + popup), `MenuChatScreen` (window),
 `MenuChatFilter` (conversation rules), `ChatOutbox` (durable sends), `ChatReceipts` (✅/👀 queue).
+
+## Talking to the dev while you're in a world
+
+**Since:** [PR #633](https://github.com/bh679/dungeon-train-mc/pull/633) (first release v0.385.0)
+
+The panel above covers the title screen. If the dev messages you while you're actually playing in a
+world, that message doesn't just silently wait in the panel — a one-time consent prompt appears in
+your in-game chat first:
+
+> The Developer wants to send you a message, type @Dev to accept.
+
+- **Accept with `@Dev`.** Typing it delivers the held message (and any others sent since) into your
+  chat as `[Developer] …`. From then on, further messages from the dev show up automatically —
+  no more prompts — for the rest of that world session, or for 20 minutes after your last message to
+  the dev (whichever is later). The window slides on any chat you send after accepting, or any
+  message you send from the title-screen panel above.
+- **Don't accept, and the message never appears in your in-game chat** — but it's still sitting in the
+  title-screen panel, exactly as described above, so nothing is lost.
+
+Key classes: `event/DevMessageConsent` (server-side hold/prompt/deliver + consent-window rule),
+`client/DevMessageConsentClient` (persists consent across world reloads), `net/ConsentSyncPacket` +
+`net/ConsentUpdatePacket` (client↔server consent sync).
