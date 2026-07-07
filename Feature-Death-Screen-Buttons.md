@@ -289,7 +289,7 @@ world's settings and creates a fresh save:
 | `generateStructures`, `generateBonusChest` | `WorldData.worldGenOptions()` | Same |
 | Train Y, starts-with-train, carriage dims | `DungeonTrainWorldData` on the live overworld | Same (via `PendingWorldChoices`) |
 | Generation mode, group size | `DungeonTrainConfig` (per-save TOML) | Same (via `PendingWorldChoices`) |
-| Starting dimension | rolled fresh — 94 % Overworld / 5 % Nether / 1 % End | New roll (via `PendingStartingDimension`) |
+| Starting dimension | always Overworld as of [PR #643](https://github.com/bh679/dungeon-train-mc/pull/643) (v0.390.0) — previously rolled fresh 94 % Overworld / 5 % Nether / 1 % End | `StartingDimension.OVERWORLD` (via `PendingStartingDimension`) |
 
 #### Sable sub-level pre-drain (Sable issue #679)
 
