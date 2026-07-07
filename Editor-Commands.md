@@ -12,8 +12,9 @@ it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
 | `Z` (tap) | Open the block-variant menu against the block you're looking at. |
 | `Z` (hold) + right-click | Add the held block to that position's variant pool. Empty hand adds an empty-space entry. |
 | `C` (tap) | Open the container-contents menu against the chest / barrel / hopper / etc you're looking at. |
+| `V` (tap) | Open the template-blocks menu for the plot you're standing in. |
 
-`X` and `Z` are rebindable under *Esc → Options → Controls → Dungeon Train*.
+`X`, `Z`, `C`, and `V` are rebindable under *Esc → Options → Controls → Dungeon Train*.
 
 ## Train
 
@@ -120,6 +121,14 @@ show the same per row (four `O N V E` phase letters you click to toggle). See
 | `/dt editor variant clear` | Remove the variant entry at the block you're looking at. |
 | `/dt editor variant overlay on\|off` | Toggle the white sparkle outline on marked blocks. |
 
+## Template blocks
+
+| Command | What it does |
+|---|---|
+| `/dt editor blocks` | Open the template-blocks menu for the plot you're standing in — lists every block used (with counts), previews on click, and swaps everywhere (with orientation preserved) via the Swap button. Same as pressing `V`. |
+
+See [Feature: Template Blocks Menu](Feature-Template-Blocks-Menu) for the full write-up.
+
 ## Container variants
 
 | Command | What it does |
@@ -144,4 +153,5 @@ show the same per row (four `O N V E` phase letters you click to toggle). See
 - [Templates](Editor-Templates) — the menu-driven authoring guide.
 - [Block variants](Editor-Block-Variants) — the menu-driven Z-key flow.
 - [Container variants](Editor-Container-Variants) — the menu-driven C-key flow.
+- [Template Blocks Menu](Feature-Template-Blocks-Menu) — the menu-driven V-key flow.
 - [Packaging](Editor-Packaging) — the menu-driven Package flow.

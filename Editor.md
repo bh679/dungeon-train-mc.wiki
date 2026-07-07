@@ -76,6 +76,10 @@ Three keys, layered on the same plot:
 - **`C` — [container variants](Editor-Container-Variants).** Open a chest / barrel
   / hopper / shulker and mark it with a weighted item pool that rolls into the
   container at spawn.
+- **`V` — the [template blocks menu](Feature-Template-Blocks-Menu).** Lists every
+  block used in the plot with counts, and swaps one everywhere — structure and
+  block-variant candidates alike — with whatever you're holding, keeping its
+  orientation. Built for reskinning a duplicated template in one pass.
 
 Every menu action also has a `/dt …` slash equivalent — see [Commands](Editor-Commands).
 
@@ -91,8 +95,10 @@ to get it considered for the next mod release. See [Packaging](Editor-Packaging)
 - [Templates](Editor-Templates) — building each kind, plot layout, weighting.
 - [Block variants](Editor-Block-Variants) — the Z key, lock groups, the clipboard.
 - [Container variants](Editor-Container-Variants) — the C key, weighted item pools.
+- [Template blocks menu](Feature-Template-Blocks-Menu) — the V key, reskin-in-one-pass swap.
 - [Packaging](Editor-Packaging) — saving, sharing, and submitting to the mod.
 
 For implementation-level reference: [Feature-Carriage-Editor](Feature-Carriage-Editor),
 [Feature-Command-Menu](Feature-Command-Menu), [Feature-Block-Variant-Menu](Feature-Block-Variant-Menu),
-[Feature-Container-Contents-Menu](Feature-Container-Contents-Menu), [Feature-User-Content-Export](Feature-User-Content-Export).
+[Feature-Container-Contents-Menu](Feature-Container-Contents-Menu), [Feature-User-Content-Export](Feature-User-Content-Export),
+[Feature-Template-Blocks-Menu](Feature-Template-Blocks-Menu).
