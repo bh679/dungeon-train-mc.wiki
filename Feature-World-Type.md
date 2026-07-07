@@ -4,6 +4,7 @@
 **[v0.18.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.18.0)** — [PR #24](https://github.com/bh679/dungeon-train-mc/pull/24) — 11-option **Floor Y dropdown** on the World tab (−64, −48, −32, −16, 0, 16, 32, 48, 64, 80, 96); y=32 remains the default
 **[v0.19.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.19.0)** — [PR #25](https://github.com/bh679/dungeon-train-mc/pull/25) — preset is now default-selected when the Create World screen opens (via a client mixin into `CreateWorldScreen.<init>`)
 **post-v0.74.0** — [PR #105](https://github.com/bh679/dungeon-train-mc/pull/105) — adds **Dungeon Train (Nether)** and **Dungeon Train (End)** as two new entries in the World Type dropdown; the chosen preset determines which dimension the player and starter train spawn in on first login
+**v0.389.0** — [PR #639](https://github.com/bh679/dungeon-train-mc/pull/639) — removes **Dungeon Train (Nether)** and **Dungeon Train (End)** from the `#minecraft:normal` world-preset tag; new worlds can now only be created with an Overworld start. Existing Nether/End-start saves are unaffected — see [Starting in the Nether or End](#starting-in-the-nether-or-end-pr-105) below
 
 Adds a custom world preset, **Dungeon Train**, selectable from the **Create New World → More → World Type** dropdown. It maps the overworld to a custom dimension whose floor sits at **y=32** instead of vanilla's y=-64. Build height stays at y=320, so only the unused basement is removed — about 6 of 24 sub-chunk sections per chunk are eliminated.
 
@@ -66,27 +67,29 @@ The dropdown selection persists across Create-World screen entries within a sing
 
 ## Starting in the Nether or End ([PR #105](https://github.com/bh679/dungeon-train-mc/pull/105))
 
-Two additional World Type entries — **Dungeon Train (Nether)** and **Dungeon Train (End)** — start the player and the auto-spawned train in `minecraft:the_nether` or `minecraft:the_end` instead of the overworld. Worldgen for those dimensions is **vanilla** — only the starting dimension changes; the overworld is still configured exactly like the plain Dungeon Train preset (raised y=32 floor) and remains accessible via portals.
+> **⚠️ Removed from new-world creation in [PR #639](https://github.com/bh679/dungeon-train-mc/pull/639) (v0.389.0).** The **Dungeon Train (Nether)** and **Dungeon Train (End)** entries no longer appear in the Create World screen's World Type cycle — new worlds can only be created with an Overworld start. This section is kept for reference and for anyone maintaining a world that already started in the Nether/End; the underlying mechanism below is otherwise unchanged and those saves keep working exactly as before.
 
-**Usage:**
+Two additional World Type entries — **Dungeon Train (Nether)** and **Dungeon Train (End)** — started the player and the auto-spawned train in `minecraft:the_nether` or `minecraft:the_end` instead of the overworld. Worldgen for those dimensions is **vanilla** — only the starting dimension changes; the overworld is still configured exactly like the plain Dungeon Train preset (raised y=32 floor) and remains accessible via portals.
+
+**Usage (legacy — no longer reachable from the Create World UI):**
 
 1. Singleplayer → **Create New World** → **World** tab
 2. Cycle the **World Type** button to one of:
-   - `Dungeon Train` — start in overworld (default)
+   - `Dungeon Train` — start in overworld (default, and now the only UI-selectable option)
    - `Dungeon Train (Nether)` — start in the Nether
    - `Dungeon Train (End)` — start in the End
 3. Click **Create New World** — on first login the player is teleported to a random ground position alongside the train in the chosen dimension.
 
 The **Floor Y** dropdown is hidden for the Nether/End presets (it only affects the overworld bedrock floor). The **Dungeon Train Options…** sub-screen still applies — Train Y, carriage dimensions, generation mode, and group size all work the same in any starting dimension.
 
-**Persistence:** the chosen dimension is committed to `dungeontrain_world.dat` (the existing per-world SavedData) as a `startingDimension` NBT tag, defaulting to `overworld` for legacy worlds.
+**Persistence:** the chosen dimension is committed to `dungeontrain_world.dat` (the existing per-world SavedData) as a `startingDimension` NBT tag, defaulting to `overworld` for legacy worlds. This is why existing Nether/End-start saves are unaffected by the removal above — the preset files and the `StartingDimension` enum are all still in place; only the tag entry that made them reachable from a *new* Create World screen was removed.
 
 **Known limitations:**
 
-- **Player respawn after death** uses vanilla rules — without a bed, a player who dies in a Nether/End start respawns in the overworld and won't be near the train. A respawn-aware first-login refinement is tracked as a follow-up.
+- **This removal does not touch death/respawn.** `StartingDimension.rollRespawnDimension` independently rolls a fresh 94% Overworld / 5% Nether / 1% End dimension on **every** death — via the death screen's "New World"/"Same World" buttons (`DeathScreenLayoutHandler`) *and* the vanilla in-place "Respawn" button (`RespawnDimensionEvents`) — regardless of the tag change above or the world's current starting dimension. See [Feature-Death-Screen-Buttons](Feature-Death-Screen-Buttons) for that mechanism. Whether this should also be restricted to Overworld-only is an open question, not addressed by PR #639.
 - **Default Train Y (78)** in the End places the train above the central island; in the Nether it sits well above the lava ocean and below the ceiling. Both can be overridden via the Dungeon Train Options sub-screen if the user wants a different elevation for that biome.
 
-**Dedicated servers:** set `level-type=dungeontrain:dungeon_train_nether` or `dungeontrain:dungeon_train_end` in `server.properties` before first launch.
+**Dedicated servers:** `level-type=dungeontrain:dungeon_train_nether` or `dungeontrain:dungeon_train_end` in `server.properties` still works for anyone who sets it explicitly (the preset registry entry still exists) — only the graphical World Type cycle button no longer surfaces these two options.
 
 ## Files (datapack + client mixins)
 
@@ -100,7 +103,7 @@ The **Floor Y** dropdown is hidden for the Nether/End presets (it only affects t
 | `data/dungeontrain/worldgen/world_preset/dungeon_train_y{N}.json` (10 files) | Y-variant presets referencing the matching DimensionType + noise |
 | `data/dungeontrain/worldgen/world_preset/dungeon_train_nether.json` | Same dimension config as `dungeon_train.json`; the preset ID is the marker that signals "start the player in the Nether" (PR #105) |
 | `data/dungeontrain/worldgen/world_preset/dungeon_train_end.json` | Same shape as the Nether variant; signals "start in the End" (PR #105) |
-| `data/minecraft/tags/worldgen/world_preset/normal.json` | Now lists `dungeon_train`, `dungeon_train_nether`, `dungeon_train_end` (Y-variants are intentionally **out** of the tag so the UI selector shows three entries, while the registry still resolves Y-variants by key) |
+| `data/minecraft/tags/worldgen/world_preset/normal.json` | Lists only `dungeon_train` as of v0.389.0 ([PR #639](https://github.com/bh679/dungeon-train-mc/pull/639)) — `dungeon_train_nether`/`dungeon_train_end` were removed so the UI selector shows one entry; both preset files still exist and resolve by key for legacy saves + the death-screen carry-forward flow. Y-variants remain intentionally **out** of the tag (the registry resolves them by key instead) |
 | `src/.../world/StartingDimension.java` | Enum mapping preset path → dimension `ResourceKey<Level>` and NBT id (PR #105) |
 | `src/.../client/worldgen/PendingStartingDimension.java` | Client-side static holder (mirrors `FloorYState`); updated each tick from the current preset path; consumed once on integrated-server start (PR #105) |
 | `assets/dungeontrain/lang/en_us.json` | `generator.dungeontrain.dungeon_train*` keys all resolve to "Dungeon Train" so the preset button label stays consistent; `dungeontrain.floor_y.*` keys for the widget label/value/tooltip |
