@@ -252,6 +252,42 @@ Steps 5 and 6 emit workflow warnings (not failures) if the required secrets/vari
 
 To retro-publish an existing tag on Modrinth/CurseForge after adding secrets, trigger `workflow_dispatch` with the tag name.
 
+## Data Explorer
+
+**Since:** dp-relay [v0.15.0](https://github.com/bh679/dp-relay/pull/8) · DT echo-usage reporting [PR #635](https://github.com/bh679/dungeon-train-mc/pull/635)
+
+A private web dashboard for the community telemetry the mod sends through the
+relay (via the bundled Discord Presence mod). Lives at
+**https://brennan.games/dt-data/** and is gated by an admin capability — enter
+it once on the lock screen (stored in the browser afterwards).
+
+**Access key:** the relay's `ADMIN_CAP` (falls back to `LOGS_ADMIN_CAP`) from
+`/home/bitnami/server/dp-relay/.env` on the box — read it with
+`grep -E '^(ADMIN_CAP|LOGS_ADMIN_CAP)=' …/.env`. It is **not** shipped in the
+jar and never appears in a page URL.
+
+**What it shows:**
+- **Players / Games** — searchable, sortable: games started, estimated play
+  time (per-session, derived from the event stream — the mod suppresses
+  disconnect reports, so it's a heuristic), deaths, version.
+- **Player detail** — the player's Discord thread with each message badged
+  **PLAYER SEES** vs **DEV ONLY** (a faithful port of the in-game
+  `MenuChatFilter`), plus their sessions, deaths, and bug-report logs.
+- **Game explorer** — a session's event timeline interleaved with the matching
+  thread messages / death photos.
+- **Deaths** — every death report with the number of times its echo has been
+  re-used in another world.
+- **Surveys** — rating aggregates + the live feedback-answer feed.
+
+**Where it lives / how to deploy:** the site is the `web/` directory of the
+[bh679/dp-relay](https://github.com/bh679/dp-relay) repo, plus an
+`ADMIN_CAP`-gated read API in that server (`admin.js`). Deploy = copy the relay
+`.js` files to `/home/bitnami/server/dp-relay/` and `web/` to
+`/opt/bitnami/apache2/htdocs/dt-data/`, then `pm2 restart dp-relay` — see the
+relay repo's (gitignored) `DEPLOY.local.md`. Echo-usage counts populate because
+the mod's `EchoUsageReporter` POSTs `/<CAP>/reincarnations/used` when a remote
+echo spawns.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
