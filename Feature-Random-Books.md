@@ -33,6 +33,8 @@ Every spawned random book carries an identity tag `(bookBasename, variantIndex)`
 1. On first equip of that tuple → mark it seen on the world in `NarrativeProgressData`, do nothing else.
 2. On equip of an already-world-seen tuple → ask `RandomBookFactory.pickUnseenForWorld` for an alternative, mutate the stack's `WRITTEN_BOOK_CONTENT` and identity tag in place, mark the new tuple world-seen.
 
+Either branch stamps a sticky `dt_random_book_held` marker on the stack. **v0.397.0** ([PR #655](https://github.com/bh679/dungeon-train-mc/pull/655)) fixed the handler to bail out immediately when that marker is already set — previously, reselecting the same held book in the hotbar (which re-fires `LivingEquipmentChangeEvent` for MAINHAND) would re-run step 2 every time and keep swapping the stack to a new random title/body. Now a book's content locks permanently the first time it's held; subsequent hotbar reselects are no-ops.
+
 When every variant of every loaded book has been seen by the world, the random-book tracking resets silently and the cycle starts over.
 
 Pre-mutation happens on equip (not on right-click to read) because `WrittenBookItem.use` opens the book screen client-side from the local stack before the server's response arrives — mutating later is too late.
