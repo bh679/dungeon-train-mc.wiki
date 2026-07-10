@@ -29,6 +29,24 @@ export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
 
 `./gradlew build` produces `build/libs/dungeontrain-<mod_version>.jar`.
 
+## Sibling mod dependencies (AIN/AIS/PMOB/DiscordPresence/ECP)
+
+DT bundles five sibling mods by the same author (AdventureItemNames, AdventureItemStats,
+PlayerMob, DiscordPresence, EnderChestPersistence) via `implementation "bh679:<mod>:${x_version}"`
++ `jarJar(...)` in `build.gradle`, fetched from each repo's GitHub Releases through a custom
+Ivy `patternLayout` repo (no Maven/Modrinth/CurseForge required at build time). Versions are
+pinned per-mod in `gradle.properties` (`<mod>_version=x.y.z`), with a changelog-style comment
+above each pin summarizing notable upstream releases.
+
+**PlayerMob is a special case since v0.48.0:** upstream started shipping builds for multiple
+Minecraft versions per release, so its NeoForge asset name gained a `+<mcversion>` suffix
+(`playermob-neoforge-<v>+1.21.1.jar`) instead of the flat `playermob-neoforge-<v>.jar` the
+shared `GitHubReleases` Ivy repo's pattern expects. `build.gradle` declares a second Ivy repo
+(`GitHubReleasesPlayerMob`), scoped to just the `playermob` module via `content { includeModule(...) }`,
+with a pattern that appends `${minecraft_version}`; the shared repo excludes that module so
+resolution stays unambiguous. If another sibling mod adopts multi-version releases, the same
+pattern applies.
+
 ## Version HUD overlay
 
 **Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) — [PR #11](https://github.com/bh679/dungeon-train-mc/pull/11)
