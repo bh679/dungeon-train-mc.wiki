@@ -221,6 +221,17 @@ New stepping-stone advancement that sits **between Dungeon Train Explorer and Sk
 
 **How it's wired.** [`RoofRunEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RoofRunEvents.java) classifies each player as `ON_ROOF`, `ON_TOP_OTHER` (coupling pad / airborne over the top), `BELOW_ROOF`, or `OFF`. When the player transitions from `ON_ROOF` to `ON_TOP_OTHER` (reaching the pad after a roof run), the trigger fires with `groups = 1`; the existing `dungeontrain:roof_run_groups` trigger (threshold ≥ 1) awards this advancement. Skip the Grind uses threshold ≥ 3 and fires when the player has covered three distinct group roofs. Reuses `HORIZONTAL_PADDING = 2.0` and `ENCLOSED_END_PADDING = 1.0` constants for edge-case detection.
 
+## Summon The Creator → The Creator Answers (v0.411.0 / v0.417.0)
+
+A small hidden two-node chain off **The Great Beyond**, breaking the fourth wall a little:
+
+`The Great Beyond → Summon The Creator → The Creator Answers`
+
+- **Summon The Creator** (v0.411.0, [PR #678](https://github.com/bh679/dungeon-train-mc/pull/678)) — tag `@dev` or `@brennanhatton` in chat. Fires the `dungeontrain:gameplay_action` marker trigger (action id `tagged_creator`) from `AchievementEvents.notifyTaggedCreator`, called wherever chat-mention detection lives. Earns regardless of whether Brennan is actually online. Icon: `minecraft:bell`.
+- **The Creator Answers** (v0.417.0, [PR #690](https://github.com/bh679/dungeon-train-mc/pull/690)) — receive an actual relayed Developer message in your in-game chat. Fires the same `gameplay_action` trigger (action id `creator_answered`) from the new `AchievementEvents.notifyCreatorAnswered`, called from both delivery sites in [`DevMessageConsent`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/DevMessageConsent.java) — immediate delivery when consent is already valid, and the held-message flush once the player types `@Dev` to accept the consent prompt. Icon: `minecraft:written_book`.
+
+Both are `"hidden": true`, so — like the rest of this tree — neither shows as a locked node until its parent is earned.
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
