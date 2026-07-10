@@ -41,6 +41,19 @@ The whole survey lives in **[Discord Presence](Compatibility#discord-presence)**
 
 Responses go out through the same relay/webhook the rest of the [Discord Presence](Compatibility#discord-presence) integration uses, so on a default Dungeon Train install they land in the community feed. The survey only runs when Discord is configured (and, in singleplayer, after the one-time network-consent prompt).
 
+## Reporting on demand — `/feedback` and `/bug`
+
+You don't have to die to give feedback:
+
+- **`/feedback`** opens the full survey at any time, in any game mode — the same question walk shown on the death screen.
+- **`/bug`** (since [v0.415.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.415.0), [PR #687](https://github.com/bh679/dungeon-train-mc/pull/687)) jumps **straight to the bug-report question** ("Did you face any bugs in this run?"), skipping the rating questions — a fast path when you just want to report a problem.
+
+Both commands are **not op-gated** (anyone can run them) and are **whitelisted** in the [cheat classifier](Feature-Death-Screen-Buttons), so using them never marks your run as cheated. `/feedback` is contributed by [Discord Presence](Compatibility#discord-presence); `/bug` is a Dungeon Train command that opens DP's survey filtered to the bug question.
+
+### Bug reports attach your logs
+
+When you answer the bug-report question with anything other than **No** — from the death screen **or** from `/bug` / `/feedback` — Dungeon Train collects your **recent client logs** and ships them to the server, which archives them under `logs/<version>/<user>/` and posts them (with the chosen option) to the community feedback feed. For a **Lag** answer it also folds in a short **system-spec** summary (allocated game memory, CPU/GPU, OS, launcher) so lag reports carry the hardware context needed to diagnose them. Choosing **No** sends nothing. This is best-effort and only runs when Discord is configured and network use is allowed (see the consent note above).
+
 ## Adding questions
 
 Questions are **data files** — drop a JSON at `data/<namespace>/dp_surveys/<name>.json` in any mod or datapack and Discord Presence loads it (reloadable with `/reload`). The file's resource id (`<namespace>:<name>`) becomes the question's stable id.
