@@ -1,6 +1,6 @@
 # Narrative lectern + book progression
 
-**Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) ([PR #223](https://github.com/bh679/dungeon-train-mc/pull/223)) · latest: [v0.184.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.184.0) ([PR #230](https://github.com/bh679/dungeon-train-mc/pull/230))
+**Since:** [v0.177.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.177.0) ([PR #223](https://github.com/bh679/dungeon-train-mc/pull/223)) · latest: v0.429.0 ([PR #707](https://github.com/bh679/dungeon-train-mc/pull/707))
 
 The first **custom block** in the codebase. A vanilla-lectern look-alike that loads ~50 KB of long-form story content from the original [itch.io game](https://brennanhatton.itch.io/dungeontrain) into Minecraft as signed-book + lectern primitives, with **world-scoped progression** that persists across reloads and is **locked to the lectern on first read**. The narrative lectern is also the project's first **light-emitting block**, glowing at light level 12 (since v0.180.0) so it's visible from a distance in dark carriages and reads as "interactive" at a glance.
 
@@ -11,6 +11,16 @@ The first **custom block** in the codebase. A vanilla-lectern look-alike that lo
 - **Lock-on-first-read (v0.184.0).** The `narrative_lectern` block always renders with a book on top (`HAS_BOOK=true` forced at placement). On the **first** right-click, `BookFactory.buildOrRandomForLectern` resolves the next-unread letter for the world, places the book on the vanilla `LecternBlockEntity` at that position, marks it read, and the lectern locks to that letter. Subsequent right-clicks see the BE's non-empty book and skip resolution — the locked content opens unchanged. The lock dies with the lectern: `onRemove` clears the BE so block break doesn't drop the transient book. Vanilla BE serialization handles save/load persistence automatically. When every story is complete, the first-click no-ops with an action-bar "All narratives complete." message.
 - **Block-entity reuse.** No custom `BlockEntityType` — the narrative lectern piggybacks on vanilla `LecternBlockEntity` via NeoForge's `BlockEntityTypeAddBlocksEvent`, registered in `NarrativeLecternHooks`. No custom renderer is needed; the BE's book is what gets locked.
 - **Light emission (v0.180.0).** `BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN).lightLevel(s -> 12)` — between glowstone (15) and a soul torch (10). Lights up surrounding blocks in dark carriages, makes the lectern visually stand out from vanilla furniture.
+
+## Burn outside the lectern (v0.429.0)
+
+Since [PR #707](https://github.com/bh679/dungeon-train-mc/pull/707), reading in place at a lectern is the only way to keep a narrative book. A copy taken off the lectern (into a hand slot) now joins the mod's existing burnable-book framework — the same one that already covers [Starting Books](Feature-Starting-Books) — via `BurnableBookTag.isBurnable`:
+
+- **Drop** — Q-throw, death-drop, hopper-eject, or even a broken narrative lectern popping its locked book: any `ItemEntity` carrying a narrative-tagged stack ignites and burns away over ~3 s (see [Starting Books § Burn lifecycle](Feature-Starting-Books#burn-lifecycle) for the shared flame/smoke/fire-visual mechanics — identical here, no new visual code).
+- **Read by hand, then close** — right-clicking a narrative book held in hand opens a `BookViewScreen`; closing it drops and burns the book exactly like the drop path.
+- **Read at a lectern — never burns.** The book resolved into a `narrative_lectern`'s `LecternBlockEntity` is never an `ItemEntity`, so it's outside the drop-burn hook entirely. `StartingBookClientEvents` (the client-side close detector) explicitly excludes `LecternScreen` — a `BookViewScreen` subclass — from the held-book burn trigger, so opening/closing the lectern's own reading screen can never be mistaken for a hand-read.
+
+This makes the lectern the one guaranteed-safe place to keep a story: take a book with you and it becomes disposable, exactly like every other burnable book type in the mod.
 
 ## Where to find one in-game
 

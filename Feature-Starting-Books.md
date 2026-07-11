@@ -8,6 +8,8 @@ Per-player welcome book delivered by a vibrant **colored lightning strike** in f
 
 A sibling pool to [Random Books](Feature-Random-Books) (chest-loot flavour) and the [Narrative Lectern](Feature-Narrative-Lectern) (long-form story track). Starting Books are short standalone welcome messages — one per player, one per spawn cycle — that arrive with cinematic emphasis instead of sitting passively in chests.
 
+This page's close-and-burn / burn-lifecycle mechanics (below) are the **shared framework** — since v0.429.0 ([PR #707](https://github.com/bh679/dungeon-train-mc/pull/707)) narrative lectern books use this exact same machinery once taken off the lectern; see [Narrative Lectern § Burn outside the lectern](Feature-Narrative-Lectern#burn-outside-the-lectern-v04290).
+
 Three independent surfaces:
 
 1. **Spawn-side**: deferred lightning + colored particle column + ItemEntity drop.
