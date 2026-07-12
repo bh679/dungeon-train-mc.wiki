@@ -35,4 +35,5 @@ Because the lookup is keyed to the *selected* language, the credit is never a ge
 
 ## Related
 
+- [Localization](Localization) — the full guide to translating the UI, narrative content, and getting credited
 - [Talk with the dev from the main menu](Feature-Menu-Chat)

@@ -1,0 +1,113 @@
+[Home](Home) > Localization
+
+# Localization
+
+Everything you need to know to translate Dungeon Train into another language — what's translatable, how each piece is delivered (resource pack vs. data pack), and how to get credited for it.
+
+## Overview
+
+Dungeon Train's translatable content is split across **three independent systems**, each with its own delivery mechanism:
+
+| Content | Mechanism | Applies to | Loaded by |
+|---|---|---|---|
+| UI text (menus, HUD, advancements, tooltips) | **Resource pack** | Client only | Vanilla lang-file merging |
+| Narrative prose (stories, books, death-lore) | **Data pack** | Server only | `LocalizationCreditRegistry`'s server-side siblings — `StoryRegistry` etc. |
+| Localization credit (thank-you on the title screen) | **Resource pack** | Client only | `LocalizationCreditRegistry` |
+
+**Why the split matters:** a *resource pack* is client-side and active even at the main menu (before any world is loaded) — that's how your language and your translator credit can show up on the title screen. A *data pack* only becomes active once a world/server exists, so it can't be read at the main menu, but it's the right channel for the game's actual book/story text, since a datapack on the server delivers the same translated books to everyone connected — no client-side pack needed by players.
+
+If you're translating both the UI *and* the narrative content, you'll end up shipping **two separate packages**: a resource pack (for UI text + your credit) and a data pack (for story/book text) — see each section below for exactly what goes where.
+
+## 1. Translating the UI (resource pack)
+
+**Since:** ongoing; last major pass v0.444.0 ([PR #733](https://github.com/bh679/dungeon-train-mc/pull/733))
+
+All of Dungeon Train's menu text, HUD labels, advancement titles/descriptions, and tooltips are translation keys — currently ~748 keys in `assets/dungeontrain/lang/en_us.json`.
+
+### How to translate
+
+1. Create a resource pack with the standard `pack.mcmeta` + `assets/` layout.
+2. Add `assets/dungeontrain/lang/<locale>.json` (e.g. `es_es.json`, `de_de.json`, `pt_br.json` — must match Minecraft's own locale codes).
+3. Copy whichever keys you want to translate from the mod's `en_us.json` (browse it on GitHub: [`en_us.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/assets/dungeontrain/lang/en_us.json)) into your file, translated.
+
+**You don't need every key.** Minecraft always loads `en_us.json` as the base and layers your selected locale's file on top — any key your file doesn't cover silently falls back to English. Ship a partial translation and expand it over time; nothing breaks.
+
+### What's covered vs. not
+
+Nearly every player-facing screen is translatable as of v0.444.0 — settings, world options, the cinematic skip prompt, death-screen stats, advancements, dev-message labels, and more.
+
+**Known gap:** the in-game **creative/dev-gated editor UI** (`client/menu/*`) and the **`/dungeontrain` command tree** (`command/*`) are explicitly out of scope — still hard-coded English. These are dev-tooling surfaces, not part of the player-facing run, so they haven't been prioritized. (Tracked internally; not yet scheduled.)
+
+### A note on browsing the source
+
+Don't be misled by `narratives/originals/` or `narratives/unused/` folders you might see in the GitHub repo — those are raw author drafts and held-back content, never loaded at runtime, and excluded from the shipped jar entirely since v0.443.0 ([PR #731](https://github.com/bh679/dungeon-train-mc/pull/731)). The actual loaded files are the lowercase JSON ones under `narratives/stories/`, `narratives/random_books/`, `narratives/starting_books/`.
+
+### Testing
+
+Drop your resource pack in `resourcepacks/`, enable it from **Options → Resource Packs**, then pick your language from **Options → Language** (or the title-screen language button). Changes apply on resource-pack reload — no restart needed.
+
+## 2. Translating narrative content (data pack)
+
+**Since:** v0.445.0 ([PR #735](https://github.com/bh679/dungeon-train-mc/pull/735))
+
+The train's hand-authored stories, welcome/starting books, random chest books, and death-screen lore can be overridden or replaced entirely by a data pack — no mod-jar edits, and it's honored on `/reload`.
+
+### Folder map
+
+| Content | Data pack path |
+|---|---|
+| Stories (signed-book letters found via lecterns) | `data/dungeontrain/narratives/stories/<id>.json` |
+| Random chest books | `data/dungeontrain/narratives/random_books/<id>.json` |
+| Welcome/starting books | `data/dungeontrain/narratives/starting_books/<context>/<id>.json` (contexts: `new_world`, `respawn`, `joined_world`, `nether`, `end`) |
+| Death-screen lore | `data/dungeontrain/death_lore/<id>.json` |
+
+Ship a file at the same path as a bundled one to **override** it, or a new filename to **add** to the pool. Full schema + writing conventions (page composition, variant rules, newline semantics): [`narratives/stories/CLAUDE.md`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/narratives/stories/CLAUDE.md) in the repo.
+
+### Where the data pack goes
+
+Data packs are per-world (or per-server): drop your pack in `<world_save>/datapacks/` (singleplayer) or the equivalent on a dedicated server. Only the **server** needs it — book text reaches every connected client as regular written-book item data, so players don't need anything installed themselves.
+
+### Reload without restarting
+
+- Vanilla `/reload`, or
+- `/dungeontrain narrative reload` (also re-scans random books) and `/dungeontrain narrative startingbook reload` (op-only testing commands — see `NarrativeCommand.java`)
+
+Story/book ids are preserved exactly (only the `.json` suffix is stripped), so a translated file at the same path doesn't reset players' seen-book tracking or story-set achievement progress.
+
+Death-lore has one extra tier: a per-install filesystem override at `config/dungeontrain/user/death_lore/*.json`, additive alongside the data-pack tier — useful for a server operator who wants to add lore without packaging a full data pack.
+
+## 3. Crediting yourself (Localization Credits)
+
+**Since:** v0.446.0 ([PR #736](https://github.com/bh679/dungeon-train-mc/pull/736)) — see [Feature: Localization credits](Feature-Localization-Credits) for the full writeup.
+
+If you shipped a UI translation (section 1 above), you can also credit yourself right on the title screen. Add a small file to the **same resource pack** as your `lang/<locale>.json`:
+
+`assets/dungeontrain/localization_credits/<your_slug>.json`:
+
+```json
+{
+  "locale": "es_es",
+  "name": "Your Name",
+  "url": "https://example.com"
+}
+```
+
+`locale` and `name` are required; `url` is optional (omit it to show as plain text instead of a link). This **must** be a resource pack — the credit needs to be visible on the main menu before any world is loaded, which a data pack can't do. When a player has your `locale` selected, "Localized by \<name\>" appears immediately left of the title screen's language button; otherwise nothing shows. Full schema + rules: [`localization_credits/CLAUDE.md`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/assets/dungeontrain/localization_credits/CLAUDE.md) in the repo.
+
+## Related: how player-written book language routing works
+
+Not something you configure, but worth knowing about: the community shared-book system (players' own signed books, uploaded and redistributed as loot to other players) is filtered server-side by the relay so a player is served books from their own language family first, falling back to English when there aren't enough ([relay #101](https://github.com/bh679/dp-relay), shipped alongside v0.443.0 / DT#732). This is entirely automatic and lives on the community relay, not in translatable game files — mentioned here only so it's not confused with the systems above.
+
+## Quick reference
+
+| I want to translate… | Ship a… | Path | Test with |
+|---|---|---|---|
+| Menus, HUD, advancements, tooltips | Resource pack | `assets/dungeontrain/lang/<locale>.json` | Options → Resource Packs, then Options → Language |
+| Stories, welcome books, random books, death-lore | Data pack | `data/dungeontrain/narratives/...`, `data/dungeontrain/death_lore/...` | `<world>/datapacks/` + `/reload` |
+| A thank-you credit for your translation | Resource pack (same one as your lang file) | `assets/dungeontrain/localization_credits/<slug>.json` | Options → Resource Packs, select your language on the title screen |
+
+## Related
+
+- [Features](Features)
+- [Feature: Localization credits](Feature-Localization-Credits)
+- [Development](Development)

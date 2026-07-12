@@ -8,6 +8,7 @@ Minecraft NeoForge 1.21.1 port of [Dungeon Train](https://brennanhatton.itch.io/
 - [Installation](Installation) — full setup walkthrough (singleplayer or LAN)
 - [Editor](Editor) — hotkeys, menus, and how to build each part of the train
 - [Features](Features) — what ships and how to use it (commands, content, versioning)
+- [Localization](Localization) — how to translate the UI, narrative content, and get credited for it
 - [Compatibility](Compatibility) — Sable interactions, kinematic driver protocol, and 1.21.1 mod-loader notes
 - [Compatibility (VS legacy)](Compatibility-VS-Legacy) — archived Valkyrien Skies notes from the pre-Sable era (1.20.1 builds)
 - [Development](Development) — building and running the dev client, version HUD overlay
