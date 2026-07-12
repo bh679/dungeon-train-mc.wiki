@@ -306,6 +306,29 @@ relay repo's (gitignored) `DEPLOY.local.md`. Echo-usage counts populate because
 the mod's `EchoUsageReporter` POSTs `/<CAP>/reincarnations/used` when a remote
 echo spawns.
 
+## Localization (translating the mod)
+
+All player-facing GUI text resolves through translation keys in
+`src/main/resources/assets/dungeontrain/lang/en_us.json` (the only bundled
+locale). As of **v0.444.0** the last hard-coded strings on the config,
+world-options, spawn-cinematic, and dev-message screens were moved into keys, so
+the whole in-game **UI** can be translated with a resource pack — add an
+`assets/dungeontrain/lang/<locale>.json` (e.g. `es_es.json`) overriding the keys
+you want; no code or bytecode-patching mod required. `Done`/`Cancel` reuse
+vanilla `CommonComponents`, so Minecraft already translates them.
+
+Conventions:
+- GUI text uses the `gui.dungeontrain.*` prefix; chat/system text uses
+  `chat.dungeontrain.*`.
+- Placeholders are Minecraft-style `%s` / positional `%1$s`, substituted via
+  `Component.translatable(key, args…)`.
+- A **literal** percent sign must be written `%%` in the value (e.g.
+  `"Behind %%:"` renders `Behind %:`) — `Component.translatable` runs MC's format
+  parser, and a bare `%` throws `TranslatableFormatException` at render.
+
+Still hard-coded (not translatable via lang keys yet): the creative/dev-gated
+**editor** UI (`client/menu/*`) and command feedback (`command/*`).
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
