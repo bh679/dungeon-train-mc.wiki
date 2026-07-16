@@ -329,6 +329,38 @@ Conventions:
 Still hard-coded (not translatable via lang keys yet): the creative/dev-gated
 **editor** UI (`client/menu/*`) and command feedback (`command/*`).
 
+### Shipped languages
+
+Beyond English, Dungeon Train bundles full translations (GUI + generated item
+names + in-world books + death-screen ledger + companion-mod compat packs) for:
+
+- **v0.464.0** — Simplified Chinese, Spanish (Spain & Mexico), Brazilian
+  Portuguese, Indonesian, Malay, Filipino, Vietnamese, Thai.
+- **v0.467.0** — German, French, Italian, European Portuguese, Dutch, Polish,
+  Russian, Japanese, Korean, Traditional Chinese.
+
+All except the human-reviewed ones are AI-translated (Opus 4.8), disclosed on the
+title screen ("Localized by …") and shown with a **faded** logo in the vanilla
+language menu (solid = human-reviewed; set `"human_reviewed": true` in the
+locale's `assets/dungeontrain/localization_credits/<loc>.json`). The goal is to
+cover every vanilla MC 1.21.1 language, rolled out in per-family batches.
+
+### Adding a locale (content-only)
+
+The overlay engine is `ResourceManager`-driven and locale-agnostic — a new locale
+is pure content (mirror the `es_es` tree exactly), plus one optional code touch: a
+cardinal number speller in `narrative/LocaleNumberWords.java` so death-ledger
+figures spell out in-language (languages without one fall back to Arabic digits).
+Two reusable scripts under `scripts/localization/` support the workflow:
+
+- `validate-locale.py <loc>…` — structural gate: GUI key parity vs `en_us`,
+  narrative/AIN shape identical to `es_es`, book-note offsets in range, and the
+  ≤15-char Death Note trigger-title limit.
+- `build-compat-pack.py <loc> --jars <dir> [--gaps <dir>]` — assembles the
+  `modpack/overrides/resourcepacks/DungeonTrain-<loc>-compat.zip` companion-mod
+  pack deterministically (upstream mod translations where shipped, else supplied
+  gap translations, else English runtime fallback).
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
