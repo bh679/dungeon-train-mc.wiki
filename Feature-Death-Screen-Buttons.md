@@ -214,7 +214,12 @@ existential ("What is…", "Why are you…", "What are you meant to…"); *all y
   Each page is assigned one photo up-front, **preferring unused shots** so pages don't repeat
   ([v0.319.0](https://github.com/bh679/dungeon-train-mc/pull/448)), chosen from thematic chains
   (scenic / combat / gear / social). With ride snapshots **off** or none captured, the screen
-  falls back to the flat dark overlay shown in the renderings above.
+  falls back to the flat dark overlay shown in the renderings above. Captures are down-scaled to
+  a **1080px long edge** ([`RideSnapshotCapture.MAX_EDGE`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/snapshot/RideSnapshotCapture.java)
+  — 640px before [v0.469.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.469.0)) and
+  stored **losslessly (PNG)** for the in-game gallery/disk cache; the copy sent over the network
+  (to the server for the Discord embed below) is re-encoded as **JPEG** at that point instead,
+  since a lossless 1080px PNG of a busy 3D scene runs close to the 1&nbsp;MB packet cap.
 - **Cinematic page turns** — since [v0.321.0](https://github.com/bh679/dungeon-train-mc/pull/452)
   moving between pages plays a slow fade: the UI fades out over the held photo (fully revealing
   it), the bare photo holds for a beat, then the next page's UI fades in while the photo dips to
@@ -314,6 +319,12 @@ abbreviation via the shared, unit-tested
 [`DeathReportFormat`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/DeathReportFormat.java)
 formatters. The death message in `#minor-updates` is in third person (the screen's is second
 person — see [`SecondPersonDeathMessage`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/util/SecondPersonDeathMessage.java)).
+
+Separately, a **top-level** dev/public report ([`DeathReportBuffer`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/DeathReportBuffer.java))
+waits up to 5 s for the client to deliver this run's scenic [ride photo](#backgrounds--transitions)
+(`ride.jpg`, JPEG-compressed as of v0.469.0 per the note above) via `DeathPhotoPacket`, using it as
+the embed image; if it never arrives (ride snapshots off, none captured, vanilla client, or a
+dropped packet) the report posts with a gear-composite icon instead so it always lands.
 
 ## Hardcore & multiplayer
 
