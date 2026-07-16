@@ -38,6 +38,10 @@ Nearly every player-facing screen is translatable as of v0.444.0 — settings, w
 
 **Known gap:** the in-game **creative/dev-gated editor UI** (`client/menu/*`) and the **`/dungeontrain` command tree** (`command/*`) are explicitly out of scope — still hard-coded English. These are dev-tooling surfaces, not part of the player-facing run, so they haven't been prioritized. (Tracked internally; not yet scheduled.)
 
+### Bundled sibling mods have their own lang files
+
+Dungeon Train bundles several sibling mods via jarJar (Discord Presence, Adventure Item Names, Adventure Item Stats, Player Mob, EnderChestPersistence). Each ships its **own** namespace under `assets/<modid>/lang/`, separate from `assets/dungeontrain/`. If you want full coverage, translate those too — e.g. Discord Presence's title-screen "Connect to the internet?" consent card and feedback-survey screen live in `assets/discordpresence/lang/en_us.json` ([source](https://github.com/bh679/discordpresence-mc/blob/main/src/main/resources/assets/discordpresence/lang/en_us.json), translatable since v0.48.0 / [PR #52](https://github.com/bh679/discordpresence-mc/pull/52)). Add `assets/discordpresence/lang/<locale>.json` to the same resource pack as your `dungeontrain` translation — Minecraft merges lang files across all loaded mod namespaces the same way regardless of which mod jar they come from.
+
 ### A note on browsing the source
 
 Don't be misled by `narratives/originals/` or `narratives/unused/` folders you might see in the GitHub repo — those are raw author drafts and held-back content, never loaded at runtime, and excluded from the shipped jar entirely since v0.443.0 ([PR #731](https://github.com/bh679/dungeon-train-mc/pull/731)). The actual loaded files are the lowercase JSON ones under `narratives/stories/`, `narratives/random_books/`, `narratives/starting_books/`.
