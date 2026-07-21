@@ -1,0 +1,72 @@
+[Home](Home) > [Features](Features) > Community Books
+
+# Community Books — player-written books as per-player chest loot
+
+Books written and signed by real players are moderated, shared through the mod's relay, and handed back out as chest loot in everyone's worlds. As of **v0.485.0** the *which book you get* choice is made **per player, at pickup** — matched to your language, biased toward books you haven't read, de-duplicated within a life, and with your read history carried across every new world you start.
+
+Distinct from [Random Books](Feature-Random-Books) (standalone flavour books rolled from a bundled JSON pool): community books are authored by the playerbase, not the mod, and their selection is personal to each player rather than world-scoped.
+
+## What a player experiences
+
+- Community books turn up as vanilla **written books** in carriage chests (and resolve out of **chiseled bookshelves**, hoppers, shift-click — anywhere they reach your inventory).
+- You're handed books **you haven't read yet** first; the same book won't repeat within one life.
+- Once you've **read** a community book, it stays "read" in **every new world you start** — not just the one you read it in.
+- Books are shown **in your language** where the pool has them, otherwise they fall back to **English** rather than leaving the slot empty.
+- On a multiplayer world, **each player gets their own selection**, matched to their own language.
+
+## How the slot resolves
+
+A loot slot meant for a community book is filled by the editor-only placeholder `dungeontrain:random_playerbook`. Rather than pick a book at container-load (shared by everyone), the placeholder is baked **pending** and resolved **per player when it first reaches their inventory** — a per-second inventory sweep upgrades any pending placeholder to a real community book. If the pool has no book to offer (relay unreachable or empty), the pending placeholder is a real **built-in** book, so the slot never ends up empty.
+
+The `random_book` taper (a small chance for a generic loot book to become a community book) defers the same way.
+
+## The selection priority chain
+
+Resolved by `SharedBookSelector` — a pure, unit-tested chain over the current pool snapshot:
+
+1. **Eligibility** — skip a book already served this life, *unless* it's still unread **and** its carriage has scrolled two full carriage groups behind you (the "far-behind escape").
+2. **Language bucket** *(hard)* — books in your language (`MINE`) plus translations drain before other-language books (`OTHER`); an absent language family falls back to English.
+3. **Unread-first** *(soft)* — within the bucket, prefer books you haven't read. This preference **persists across lives and worlds**. When the current window holds only already-read books, it serves a read one rather than nothing (the unread tail arrives as the pool accumulates more tiers).
+4. **Weight tier** *(hard)* — keep only the top curation-weight group (a translated book is docked one weight so a native book of equal raw weight ranks above it).
+5. **Seeded random** among the survivors, varied per stack so a sweep resolving several placeholders in one tick doesn't hand out the same book.
+
+When the servable pool is exhausted, the per-life de-dup **relaxes and repeats a community book** — it never degrades to a built-in book while the pool has content.
+
+## Read history is global & client-side
+
+Since v0.485.0, read history is **not** a per-world save — it lives in the client's `dungeontrain-client.toml` and is mirrored to the server on login (`SharedBookReadSyncPacket` → `SharedBookReadMirror`). Because DT death launches a **fresh-seed world**, this is what lets a book you read in one run still read as "read" in the next. The relay also personalises the pool per account (`/books/pool?uuid=`), dropping your already-read books server-side; the client mirror is the fallback that makes cross-world reads work even before the relay does.
+
+Legacy per-world read data (the old `shared_books_read_by_player` NBT) is intentionally dropped on load — an old save simply starts its read history fresh.
+
+## Language matching
+
+The pool is fetched scoped to the world **host's** locale; which of those books count as "your language" is then decided per player from your client locale. Chinese variants collapse to one family (`zh_cn` / `zh_tw` / `lzh` are served together). Note that a book's language tag is stamped from the **author's client locale at sign-time**, not from its text, so a small fraction of books can carry a mismatched tag ([#812](https://github.com/bh679/dungeon-train-mc/issues/812)).
+
+## Configuration
+
+`config/dungeontrain-server.toml`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `discoverSharedBooksEnabled` | `true` | Master switch for serving community books as loot |
+| `sharedBookRepeatCarriages` | `2` (groups) | How far behind a served-but-unread book must be before the far-behind escape re-offers it |
+
+Discovery needs only this server master — **no** per-player network consent (contributing/signing a book *does* need consent; reading loot does not).
+
+## Implementation
+
+| Piece | Role |
+|---|---|
+| `SharedBookSelector` | pure priority-chain selection (unit-tested) |
+| `SharedBookPool` | the accumulating per-language pool snapshot fetched from the relay (highest weight tier per fetch, bounded) |
+| `PlayerRunState` | per-life served-set (resets each new run/world) — drives de-dup + the far-behind escape |
+| `SharedBookReadMirror` / `SharedBookReadSyncPacket` | the global, client-side read set mirrored to the server |
+| `ContainerContentsRoller` | bakes the pending `random_playerbook` placeholder at loot time |
+| `NarrativeBookEvents` | the pickup sweep that resolves pending placeholders per player |
+
+## Related
+
+- [Feature: Random Books](Feature-Random-Books) — the bundled-JSON flavour-book track this sits alongside
+- [Feature: Narrative Lectern](Feature-Narrative-Lectern) — ordered long-form player narratives
+- [Feature: Starting Books](Feature-Starting-Books) — the read-and-burn welcome book lifecycle
+- [Feature: Feedback Survey](Feature-Feedback-Survey) — another relay-backed community feature

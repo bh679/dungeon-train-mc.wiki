@@ -192,6 +192,14 @@ A parallel content track to the [narrative lectern](Feature-Narrative-Lectern): 
 
 → [Read more](Feature-Random-Books)
 
+## [Community books — player-written books as per-player chest loot](Feature-Community-Books)
+
+**Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #807](https://github.com/bh679/dungeon-train-mc/pull/807))
+
+Books written and signed by real players, moderated and shared through the mod's relay, then handed back out as vanilla written books in carriage chests. Distinct from [Random Books](Feature-Random-Books) (bundled JSON flavour books): community books are authored by the playerbase and their selection is **personal to each player**, not world-scoped. The loot slot is an editor-only placeholder `dungeontrain:random_playerbook` baked **pending** at container-load and resolved **per player when it first reaches their inventory** (a per-second inventory sweep, so it resolves out of chests, chiseled bookshelves, hoppers, or shift-click). `SharedBookSelector` runs a priority chain over the relay pool snapshot: **eligibility** (no repeat within a life, unless still-unread and two carriage groups behind — the far-behind escape) → **language bucket** (your language + translations drain before other languages; an absent family falls back to English) → **unread-first** (soft, and persists across lives *and* worlds) → **weight tier** (translated books docked one weight) → seeded random. On pool exhaustion the per-life de-dup relaxes and repeats a community book rather than degrading to a built-in; if the relay is unreachable or empty the pending placeholder is already a real built-in book, so the slot is never empty. Read history is **global and client-side** (`dungeontrain-client.toml`, mirrored to the server via `SharedBookReadSyncPacket` → `SharedBookReadMirror`) — because DT death spawns a fresh-seed world, this is what makes a book read in one run stay read in the next; the relay also personalises the pool per account (`/books/pool?uuid=`). Server master switch `discoverSharedBooksEnabled` (no per-player consent needed to read loot).
+
+→ [Read more](Feature-Community-Books)
+
 ## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
 
 **Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))
@@ -295,6 +303,12 @@ A **Give Feedback** button on the [death screen](Feature-Death-Screen-Buttons) o
 As the train travels, the world periodically breaks apart into a repeating cycle — **Overworld → Void → End islands → Void → (repeat forever)** — anchored to a fixed block distance from spawn. The void stretches show the floating track suspended in empty space with the sky and fog turned to the End; the island stretches are **real End world-gen** (islands generated from the actual End noise router and trilinearly interpolated like the End's own `NoiseChunk`, with vanilla chorus plants clustered in `end_highlands` patches). Only endermen spawn in the broken bands, and the [train](Feature-Train) rides level through the whole thing on its preserved bed + rails. Phase lengths are config-driven (default 500 blocks each).
 
 → [Read more](Feature-World-Disintegration)
+
+## Chuncks — a mostly-void band of scattered floating chunks
+
+**Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))
+
+A late-cycle world-gen band (after the upside-down band, alongside the [void & End bands](Feature-World-Disintegration)) that the train crosses: mostly open void, sprinkled with the occasional real overworld chunk — some full-height islands, others just a floating slab of surface with a flat cut-off bottom. The void thickens gradually on approach (with an overworld buffer before the band) and the train keeps rolling across on its floating track. Fully configurable: band length, void density, slice ratio, entry fade, and lead-in gap.
 
 ## [Talk with the dev from the main menu](Feature-Menu-Chat)
 
