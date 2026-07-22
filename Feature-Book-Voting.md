@@ -63,6 +63,10 @@ block exists), and the soul-only sounds/block are untouched.
   byte-identical to before. Kill switch: `BOOK_VOTES_ENABLED=false` (endpoints 503, uniform
   selection).
 
+## Localization
+
+**Since [v0.494.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.494.0)** ([PR #821](https://github.com/bh679/dungeon-train-mc/pull/821)) all 43 vote strings — the ask-prefix, 10 prompts, both thumb labels, and 30 chat responses — are localized into **all 19 non-English locales**, following each locale's established register and quote conventions (»…« de, «…» es/it/pt_PT/ru, « … » fr, „…” pl, 「…」 ja/zh_TW, "…" zh_CN, straight quotes elsewhere) and train vocabulary (Schaffner/Revisor/Contrôleur/Capotreno/Maquinista…). The **keybinds stay Y/N in every locale** (hardcoded GLFW keys), so the parenthesised **(Y)/(N)** hotkey markers remain literal — embedded where the local word starts with that letter (nl `(N)ee`, fr `(N)on`, pt `(N)ão`), prefixed otherwise (ja `(Y) はい`). Machine translation (Opus 4.8), unreviewed — flagged by the [AI language label](https://github.com/bh679/dungeon-train-mc/pull/817) in the language list.
+
 ## Telemetry guards
 
 The vote page is excluded from book-read timings: `BookReadClientEvents.accumulate()` range-checks
