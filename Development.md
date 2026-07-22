@@ -124,6 +124,19 @@ Refuses to run on multiplayer servers (`mc.getSingleplayerServer() == null` → 
 
 This command is **always available**, not branch-gated — it's a thin shortcut over an existing UI path, not a separate code path that would diverge from release behavior. The branch-gated dev-iteration shortcut on the title screen is [Dev TitleScreen shortcut](#dev-titlescreen-shortcut) above.
 
+## Worldgen perf debugging (`[gen.timing]` + band early-outs)
+
+Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live, no restart):
+
+```
+/dungeontrain debug gen-timing on|off|status       # [gen.timing] per-chunk cost attribution in latest.log
+/dungeontrain debug band-earlyout on|off|status    # A/B kill-switch for the off-band worldgen skips
+```
+
+`gen-timing` (default **on** in dev builds, off in prod) drains per-window worker-thread cost into a DEBUG log line: `[gen.timing] … perChunk df=… biome=… track=…` — the per-chunk figures are the load-bearing numbers while riding forward.
+
+`band-earlyout` (default **on**) gates the off-band early-outs added in [#819](https://github.com/bh679/dungeon-train-mc/pull/819): O(1) window predicates ([`WorldGenCycle.netherInfluence`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java)) let the density raise ([`NetherBandTerrainDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandTerrainDensityFunction.java)), biome forcing ([`BandBiomeDecision`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BandBiomeDecision.java)) and track-bed feature skip chunks provably outside their bands. `off` restores the exact pre-#819 code paths — output is **byte-identical either way** (pinned by the seam-safety test suites), only timing differs, so flipping it mid-ride gives a clean matched A/B (~2.5–3× DT gen cost difference in overworld gaps). Same pattern as `debug physicsfreeze`.
+
 ## Authoring carriage templates that ship with the mod
 
 **Since:** [v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0) — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33)
