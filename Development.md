@@ -427,11 +427,37 @@ spawn-region chunk generation), not just `ServerStartedEvent`, so the first
 chunks can never bake without band context; silent biome-fallback errors are
 logged via `util/LogFirstN`.
 
-**Determinism harness** (headless): run `./gradlew runServer` twice against a
-fresh world with the same `level-seed` in `run/server.properties`, RCON
+**Determinism harness** (headless): run `./gradlew runServer -PgenDetLog` twice
+against a fresh world with the same `level-seed` in `run/server.properties`, RCON
 `forceload` the windows under test (e.g. `forceload add 5400 0 5695 47`), stop,
-and diff the region files per-chunk (section biome + block palettes, not raw
-bytes — file layout/timestamps differ). Baked **biome** data must be identical
-on the intersection of generated chunks. **Block**-level content near the
-corridor/band still varies run-to-run from a separate entropy source (runtime
-track stamps + one unresolved gen-path source) — tracked as a known follow-up.
+and diff (a) the region files per-chunk (section biome + block palettes, not raw
+bytes — file layout/timestamps differ) and (b) the sorted `[gen.det]` log lines
+(`worldgen/GenDeterminismLog`, enabled by the `-PgenDetLog` project property),
+which record every decoration/stamping input per chunk — band-context state,
+core biome lists, stairs anchor decisions, sweep coverage.
+
+Since v0.495.0 ([#822](https://github.com/bh679/dungeon-train-mc/pull/822)) all
+**DT-owned block output is deterministic** too: twin same-seed runs bake 0
+differing DT blocks. Key mechanisms:
+
+- **Stairs anchor grid** — trackside stairs / down-stairs shafts place only at
+  seed-phased anchors (one per 100 blocks of X, phase = splitmix64(worldSeed)),
+  decided by the chunk containing the anchor from own-chunk terrain probes.
+  `StairsRegistryData` records placements (and defers frontier chunks to
+  pre-anchor saves' racing-era stairs) but no longer arbitrates.
+- **Sweep drain-on-stop** — `CorridorCleanupEvents` drains its pending queue
+  fully on `ServerStoppingEvent`, so cleanly-stopped saves are always fully
+  swept (the sweep is *convergent*: a crash can persist transient spillover,
+  repaired on next load).
+- **`StampRandom`** — worldgen template stamps pass a position-pure random to
+  `placeInWorld` (1.21.1 consumes it only for container `LootTableSeed`s), so
+  chest loot is seed-reproducible.
+
+**Known & accepted residual:** vanilla features (ore/stone blobs, lush-cave
+vegetation) write up to ~8 blocks into neighbour chunks; which chunk's write
+wins a shared cell depends on adjacent-chunk decoration order, which DT's
+variable band-chunk gen cost reshuffles per run. This is a vanilla-class
+last-writer-wins order sensitivity — DT writes none of those blocks — and is
+documented as intentional (fixing it would require deterministic cross-thread
+feature-stage scheduling). Runtime train-driven track painting is likewise
+deterministic in *content* but timing-dependent in *coverage*.
