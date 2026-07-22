@@ -400,3 +400,25 @@ convention:
 The MINOR bump is a separate commit on `main` after the squash-merge (see
 [`10ece02`](https://github.com/bh679/dungeon-train-mc/commit/10ece02) for
 an example).
+
+## Worldgen determinism (seed → band layout)
+
+Since v0.491.0 ([#818](https://github.com/bh679/dungeon-train-mc/pull/818)) the
+per-world `generationSeed` in `DungeonTrainWorldData` is **derived from the level
+seed** (salted splitmix64) instead of session entropy — the same level seed always
+produces the same band front (`NetherMountainTerrain.wavyX`), highland biome
+palette, mountain relief, chuncks-band gates, mirror dither, and track/tunnel
+layout. Existing saves keep their persisted seed. The `NetherBandContext`
+snapshot also publishes on every server-side `LevelEvent.Load` (before
+spawn-region chunk generation), not just `ServerStartedEvent`, so the first
+chunks can never bake without band context; silent biome-fallback errors are
+logged via `util/LogFirstN`.
+
+**Determinism harness** (headless): run `./gradlew runServer` twice against a
+fresh world with the same `level-seed` in `run/server.properties`, RCON
+`forceload` the windows under test (e.g. `forceload add 5400 0 5695 47`), stop,
+and diff the region files per-chunk (section biome + block palettes, not raw
+bytes — file layout/timestamps differ). Baked **biome** data must be identical
+on the intersection of generated chunks. **Block**-level content near the
+corridor/band still varies run-to-run from a separate entropy source (runtime
+track stamps + one unresolved gen-path source) — tracked as a known follow-up.
