@@ -115,6 +115,30 @@ After both combat stages (≈ carriage 25 by default) authored hostiles spawn no
 
 All of the above key off the **raw** (un-delayed) tier, so the gentle opening stays the same length regardless of `progressionLevelDelay`, and — like the rest of difficulty — they are **leader-anchored** (the furthest-progressed boarded player decides the current stage) and decided at **spawn / placement time**. They run independently of `difficultyEnabled` (each has its own toggle). The combat-stage decision is centralised in [`DifficultyProgression.onboardingStage`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyProgression.java) (pure, unit-tested) and applied at the single hostile-spawn seam [`CarriageContentsPlacer.tryHandleOnboardingHostile`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java) — which **suppresses**, **slime-substitutes**, or spawns **as authored** per the current stage.
 
+## Nether ghast escalation per lap (v0.483.0)
+
+[v0.483.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.483.0) ([PR #802](https://github.com/bh679/dungeon-train-mc/pull/802)) makes the Nether band's **ghast density climb every time the train laps back around to the Nether**. This is a **separate axis** from the carriage tier documented above: it scales spawn *density*, not gear, and keys off the world-gen cycle rather than `travelledCarriageIndex`.
+
+Nether mobs aren't in any Overworld biome's spawn list, so the natural spawner never proposes them — [`NetherMobSpawner`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/NetherMobSpawner.java) actively spawns the roster around players inside the band core (`netherRamp ≥ 0.5`), 4 attempts per player every 40 ticks. Before v0.483.0 ghasts were a flat 1-in-3 of those attempts in soul sand valley / basalt deltas and 1-in-6 elsewhere, with no ceiling of their own — they swarmed and crowded the ground rosters out of the shared 10-mob cap.
+
+Two levers now escalate together:
+
+| Nether pass | Soul sand valley / basalt deltas | Other Nether biomes | Ghast cap |
+|---|---|---|---|
+| 0 (first Nether) | 1-in-4 | 1-in-8 | 3 |
+| 1 | 1-in-3 | 1-in-7 | 5 |
+| 2 | 1-in-2 | 1-in-6 | 8 |
+| 3+ | 1-in-2 | ramps to 1-in-2 by pass 6 | 15 (see limitations) |
+
+- **Odds** ([`ghastDenomFor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/NetherMobSpawner.java)) step one denser per completed lap from a per-biome base, floored at 1-in-2.
+- **Ghast cap** ([`ghastCapFor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/NetherMobSpawner.java)) is a lookup table holding its last entry for every lap beyond it. It escalates *alongside* the odds deliberately: with a fixed cap the odds barely matter, since the cap fills within seconds and becomes the real ceiling — raising the odds alone would change respawn latency rather than felt difficulty.
+
+The lap comes from [`NetherBand.netherPassIndex`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/NetherBand.java), the 0-based world-gen cycle repeat — which doubles as the Nether pass index because the Nether band is the first special band of every period, and already drives the *Nether Return Again* advancement. Being **positional** (derived from world-X rather than travel history) it needs no saved state, is reproducible across reloads, and can't be farmed by re-entering the same band.
+
+A capped-out ghast roll **falls through to the ground-mob path** rather than wasting the attempt, so the band's overall mob density is unchanged at every lap — only the ghast share moves. The ramp math lives in two pure, param-in helpers covered by [`NetherGhastRampTest`](https://github.com/bh679/dungeon-train-mc/blob/main/src/test/java/games/brennan/dungeontrain/event/NetherGhastRampTest.java).
+
+Unlike everything else on this page there is **no config toggle** — the curve is compile-time constants in `NetherMobSpawner`.
+
 ## Configuration
 
 The knobs live in the `[difficulty]` table of the **server** config (`config/dungeontrain-server.toml`, also editable from *Esc → Mods → Dungeon Train → Config* while in a world — title-screen edits no-op because the server config isn't loaded there):
@@ -151,6 +175,8 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 - [`first_band_no_substitute_mobs.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/tags/entity_type/first_band_no_substitute_mobs.json) — `zombified_piglin`: never substituted, in any dimension
 - [`VillagerTrainSpawnEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/VillagerTrainSpawnEvents.java) — trade re-roll + weapon-stage level cap
 - [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — `travelledCarriageIndex` per-life counter
+- [`NetherMobSpawner.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/NetherMobSpawner.java) — Nether band roster + the per-lap ghast ramp (`ghastDenomFor` / `ghastCapFor`)
+- [`NetherBand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/NetherBand.java) — `netherPassIndex`, the positional lap counter the ghast ramp keys off
 - [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`, `progressionLevelDelay`, `difficultyScaleHostileGearPastCap`, `firstLevelNoHostiles`, `firstLevelNoHostilesCarriages`, `firstLevelEasyMobs`, `firstLevelEasyMobsCarriages`, `firstLevelStarterLoot`
 - `tools/build-difficulty-graphs.py` (wiki repo) — regenerates the [progression graphs](#progression-at-a-glance) above (matplotlib; mirrors the `ProceduralTiers` / `DifficultyProgression` formulas)
 
@@ -160,3 +186,4 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 - **Leader-anchored tier.** Difficulty follows the single furthest-progressed boarded player, not a per-mob or per-region value — in multiplayer everyone fights the leader's tier.
 - **Sticky rolls.** Tier is locked at spawn; a mob/villager that spawned at tier 2 stays tier-2 even if the run later climbs. Only newly-spawned entities reflect a higher tier.
 - **Villager floor of 1.** The cap never drops a villager below Novice, so profession villagers always trade something even at tier 0.
+- **Ghast escalation plateaus at pass 3.** `NetherMobSpawner.NEARBY_CAP` (10) bounds *all* band mobs near a player and is checked before any ghast logic, so ghast-cap entries above 10 never bind — passes 3 and 4 behave identically, and the table's 15s are the intended ceiling should that cap ever rise. At pass 2 (cap 8) ghasts may already occupy 8 of the 10 slots, leaving the ground rosters thin.

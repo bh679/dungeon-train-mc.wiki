@@ -330,7 +330,7 @@ Direct two-way chat with the developer on the title screen. Once the dev has rep
 
 **Since:** v0.446.0 ([PR #736](https://github.com/bh679/dungeon-train-mc/pull/736))
 
-A localization resource pack can ship a small `assets/dungeontrain/localization_credits/<slug>.json` alongside its `lang/<locale>.json` override, crediting a translator's name and an optional link. When a player's currently selected language has a credit, the title screen shows "Localized by \<name\>" immediately left of the vanilla language button — silent otherwise, and wrapping to a second line if the text wouldn't fit before the screen edge.
+A localization resource pack can ship a small `assets/dungeontrain/localization_credits/<slug>.json` alongside its `lang/<locale>.json` override, crediting a translator's name and an optional link. When a player's currently selected language has a credit, the title screen shows "Localized by \<name\>" immediately left of the vanilla language button — silent otherwise, and wrapping to a second line if the text wouldn't fit before the screen edge. The credit's `human_reviewed` flag also drives the language-selection list badge: reviewed languages show the DT logo solid, machine-translated ones show it faded with a small blue "AI" label (v0.490.0).
 
 → [Read more](Feature-Localization-Credits)
 

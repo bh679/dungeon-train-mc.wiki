@@ -12,11 +12,12 @@ A resource pack that overrides `assets/dungeontrain/lang/<locale>.json` can ship
 {
   "locale": "es_es",
   "name": "Your Name",
-  "url": "https://example.com"
+  "url": "https://example.com",
+  "human_reviewed": true
 }
 ```
 
-- `locale` and `name` are required; `url` is optional.
+- `locale` and `name` are required; `url` and `human_reviewed` (default `false`) are optional.
 - `locale` is a Minecraft locale code — the same code as the pack's own `lang/<locale>.json` filename.
 - One file per contributor; the filename doesn't need to match anything inside the file.
 - Multiple contributors can credit the same locale — all of their names show, comma-separated.
@@ -26,6 +27,14 @@ These files are loaded through the **client** resource-pack pipeline (not the se
 On the title screen, `TitleScreenLayoutHandler` locates the vanilla language button and looks up any credits for the client's *currently selected* locale. If there are none, nothing is shown. If there are, a "Localized by \<name\>" line appears immediately to its left — right-aligned to the same edge as the button, and wrapping onto a second line (growing upward, bottom-aligned) if it wouldn't otherwise fit before the screen's left edge. A credited name is clickable (opening the vanilla link-confirmation screen) only when the entry included a `url`.
 
 Because the lookup is keyed to the *selected* language, the credit is never a general "translators" list — it only ever shows the credit relevant to the language currently in front of the player.
+
+## Language-selection list badge
+
+The vanilla language-selection screen (Options → Language) badges every language Dungeon Train ships a translation for with the Dungeon Train logo at the left edge of the row (`LanguageSelectEntryLogoMixin`). The `human_reviewed` flag drives how that badge renders — a language counts as human-reviewed if **any** of its credit entries sets it `true`:
+
+- **Human-reviewed** — solid logo.
+- **Machine-translated (not human-reviewed)** — logo faded to 35% opacity plus a small faded blue **"AI"** label beside it (since v0.490.0, [PR #817](https://github.com/bh679/dungeon-train-mc/pull/817)), so players can tell at a glance which translations are machine-generated.
+- **Untranslated languages** — untouched, no badge.
 
 ## Technical Notes
 
