@@ -306,6 +306,32 @@ relay repo's (gitignored) `DEPLOY.local.md`. Echo-usage counts populate because
 the mod's `EchoUsageReporter` POSTs `/<CAP>/reincarnations/used` when a remote
 echo spawns.
 
+## Official Links (relay-served)
+
+**Since:** DT [v0.488.0](https://github.com/bh679/dungeon-train-mc/pull/815) · dp-relay [v0.51.7](https://github.com/bh679/dp-relay/pull/166)
+
+The Discord invite, Patreon, direct-donation (Revolut, $25 AUD default) and
+Kinetic Hosting affiliate URLs are no longer only hardcoded: the client fetches
+`GET /<CAP>/links` from the relay once per session on the title screen
+(anonymous — no uuid/session params, not gated on network consent) and overlays
+the values on baked-in fallbacks. Offline or against an old relay, the baked
+links keep working. This lets a rotated link reach already-shipped jars and
+protects against redistributed jars pointing at stale destinations.
+
+- **Client:** `client/links/OfficialLinks` (holder + per-key http(s)
+  validation) and `client/links/OfficialLinksFetcher`; call sites read
+  `OfficialLinks.*()` at click/init time. Success logs
+  `official links updated from relay (N keys)` at INFO.
+- **Server:** `links.js` in dp-relay; values come from `.env`
+  (`DISCORD_INVITE_URL`, `PATREON_URL`, `PAYMENT_URL`, `AFFILIATE_URL` —
+  unset ⇒ baked defaults, documented in `.env.example`). Rotate a link =
+  edit `.env` + `pm2 restart dp-relay`. Invalid (non-http(s)) values are
+  dropped server- and client-side, degrading to the baked fallback per key.
+- **Keep in lock-step:** the baked fallbacks in `OfficialLinks.java` and the
+  `DEFAULTS` in the relay's `links.js` are intentionally identical.
+- **Local testing:** `./gradlew runClient -PrelayBaseUrl=http://127.0.0.1:<port>/<CAP>`
+  against a local relay.
+
 ## Localization (translating the mod)
 
 All player-facing GUI text resolves through translation keys in
