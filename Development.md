@@ -365,6 +365,15 @@ Conventions:
   `"Behind %%:"` renders `Behind %:`) — `Component.translatable` runs MC's format
   parser, and a bare `%` throws `TranslatableFormatException` at render.
 
+- **Mod vs modpack copy** (v0.496.0): a key may declare a `.modpack` sibling
+  (e.g. `gui.dungeontrain.support.share.desc.modpack`). `SupportScreen.copyKey()`
+  picks the variant when the install looks like the modpack (≥2 of the
+  companion mods appleskin/ferritecore/modernfix/advancementplaques loaded)
+  **and** the current language defines it — otherwise the base key, so
+  translations can adopt the variant independently per locale. Currently used
+  by the three Support-page section descriptions (Chinese wording says
+  整合包 vs 模组/模組).
+
 Still hard-coded (not translatable via lang keys yet): the creative/dev-gated
 **editor** UI (`client/menu/*`) and command feedback (`command/*`).
 
