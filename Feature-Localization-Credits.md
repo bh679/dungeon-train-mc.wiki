@@ -36,6 +36,12 @@ The vanilla language-selection screen (Options → Language) badges every langua
 - **Machine-translated (not human-reviewed)** — logo faded to 35% opacity plus a small faded blue **"AI"** label beside it (since v0.490.0, [PR #817](https://github.com/bh679/dungeon-train-mc/pull/817)), so players can tell at a glance which translations are machine-generated.
 - **Untranslated languages** — untouched, no badge.
 
+### AI-fraction ring
+
+Since v0.499.0 ([PR #826](https://github.com/bh679/dungeon-train-mc/pull/826)) the badge also shows *how much* of each translation is machine-generated: a blue ring around the logo whose filled circumference is the locale's **AI-unreviewed share** — AI-authored lines with no human reviewer, over all lines. A full circle is pure unreviewed machine translation; the ring empties as human translators review lines (zh_cn, the most-reviewed locale, shows only a thin ~8% sliver). The arc runs clockwise from 12 o'clock in the same ~35%-alpha blue as the AI label, over a fainter full-circle track so small fractions still read as a gauge.
+
+The numbers come from three **generated** fields in each bundled credit file (`total_keys` / `ai_authored` / `ai_unreviewed`), stamped by `scripts/localization/stamp-provenance.py` from the repo-side [per-line provenance sidecars](https://github.com/bh679/dungeon-train-mc/tree/main/localization) and hard-validated in CI by `check-provenance.py` — never hand-edit them. A credit file without valid counts (e.g. a third-party pack) simply renders no ring; when several credits carry counts for one locale, the set with the greatest `total_keys` wins.
+
 ## Technical Notes
 
 - `games.brennan.dungeontrain.client.localization` package: `LocalizationCredit` (record), `LocalizationCreditRegistry` (in-memory store + Gson parsing, log-and-skip on a malformed file), `LocalizationCreditsClientLoaders` (registers the reload listener on `RegisterClientReloadListenersEvent`), `LocalizationCreditLabel` (the wrap-aware text-link widget).
