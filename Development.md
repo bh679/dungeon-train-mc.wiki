@@ -409,6 +409,30 @@ Two reusable scripts under `scripts/localization/` support the workflow:
   pack deterministically (upstream mod translations where shipped, else supplied
   gap translations, else English runtime fallback).
 
+### Per-line translation provenance (v0.498.0)
+
+Every localized line in the 19 non-English lang files has a repo-side provenance
+record in `localization/provenance/<locale>.json` — `{"author": …, "reviewer": …}`
+per key, in lang-file order (`""` reviewer = not human-reviewed). Author names are
+classified `ai`/`human` in `localization/authors.json`, which makes the headline
+metric computable: **how much of each locale is AI-generated text no human has
+reviewed**. Nothing under `localization/` ships in the jar.
+
+- `check-provenance.py [--report]` — CI guard (`localization-checks` job in
+  `build.yml`): sidecars must stay in key set+order lockstep with their lang
+  files, authors must be registered, reviewers must be registered humans.
+  `--report` prints per-locale AI-authored / AI-unreviewed / reviewed counts.
+- `stamp-provenance.py` — the workflow tool. New wave:
+  `--sync --author 'Opus 4.8 (Claude)'` (CI fails any PR that adds lang keys
+  without this). Review pass: `--reviewer <name>` with `--keys`/`--prefix`/`--all`;
+  restamping `--author` resets the reviewer (a re-translation invalidates review).
+- `backfill-provenance.py` — the one-off July 2026 git-history backfill, kept as
+  the audit trail of the initial attribution (do not rerun).
+
+See `localization/README.md` for the schema, registry rules, and the zh_cn/zh_tw
+crediting decisions (老本願's #770-attested review; 阿世xAsh's #823 Support-page
+revision pass).
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project
