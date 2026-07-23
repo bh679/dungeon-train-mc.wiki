@@ -250,6 +250,10 @@ DT expects AIS's runtime config (`config/adventureitemstats.properties`) to matc
 
 On deviation the session runs in [Free Play](Features#ais-data-integrity--session-free-play-on-changed-settings) (session-only), and the join notice offers one-click **`/fixaisconfig`**: timestamped backup, then defaults restored. AIS reads its config once at game launch, so the fix takes effect on the next game/server restart.
 
+## Trade Everything
+
+DT bundles the sibling mod [Trade Everything](https://github.com/bh679/tradeeverything-mc) via jarJar (`tradeeverything_version` in `gradle.properties`) — the villager **Trade Anything** slot ([feature page](Feature-Villager-Trading)). Fully mixin-driven on vanilla merchant classes (`MerchantContainer.updateSellItem`, `AbstractVillager.setTradingPlayer`/save path, `MerchantMenu.tryMoveItems`); all injects are exception-guarded so third-party trade hooks degrade to vanilla trading instead of wedging villagers. Third-party mods listening to `TradeWithVillagerEvent` will observe synthetic trades. Bundling is temporary — once its Modrinth/CurseForge listings are approved it moves to the external-required-download contract used by AIN/AIS/PlayerMob/ECP.
+
 ## Discord Presence
 
 DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. For join / online / advancement presence the bundled mod hooks vanilla events itself; for player **death** DT compiles against its public `DiscordService` API to post a custom run recap (see [Death screen → Discord mirror](Feature-Death-Screen-Buttons#discord-mirror)) and suppresses the mod's generic auto-death message.

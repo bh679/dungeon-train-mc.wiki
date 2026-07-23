@@ -288,6 +288,14 @@ The train gets harder the further you ride. Every hostile mob spawned in a carri
 
 → [Read more](Feature-Difficulty-Scaling)
 
+## [Villager trading — Trade Anything + beyond-Master progression](Feature-Villager-Trading)
+
+**Since:** [v0.504.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.504.0) ([PR #828](https://github.com/bh679/dungeon-train-mc/pull/828))
+
+Every villager gains a **Trade Anything** slot at the top of its trade list — insert any item and it exchanges for goods the villager buys, priced by real material worth (recipe + smithing derivation, durability, enchantments), with an emerald → emerald-block payout ladder, purchase-time emerald-block change-making, and 10%-margin stock buy-back. Powered by the new companion mod **Trade Everything** (bundled via jarJar). On top, villager trades now scale with the villager's **own carriage**: levels cap by local mob gear stage, and from carriage 30 sold gear keeps improving past vanilla Master — re-enchanted at powers past the 30-level table, AIS-statted slightly ahead of the local tier, and priced by enchant value. ⚠️ Balancing under active review.
+
+→ [Read more](Feature-Villager-Trading)
+
 ## [Advancements](Feature-Advancements)
 
 **Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.310.0 ([PR #413](https://github.com/bh679/dungeon-train-mc/pull/413))
