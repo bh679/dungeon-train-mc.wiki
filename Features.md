@@ -296,6 +296,12 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 → [Read more](Feature-Advancements)
 
+## AIS data integrity — session Free Play on changed settings
+
+**Since:** v0.501.0 ([PR #829](https://github.com/bh679/dungeon-train-mc/pull/829))
+
+Dungeon Train's balance is tuned against [Adventure Item Stats](Compatibility#adventure-item-stats-ais)' standard settings. At every server start, [`AisDataIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/AisDataIntegrity.java) compares `config/adventureitemstats.properties` against the **installed AIS build's own defaults** (read live from AIS's `AisConfig.defaults()` — always consistent with whatever AIS version the release ships, with a guarded built-in fallback). When the settings deviate, the whole session runs in **Free Play** through the existing `RunIntegrity.isCheated` seam: advancements/stats don't persist to the cross-world profile, the Ender Chest swaps to the Free Play slot, and the Free Play effect shows. **Session-only** — restoring the standard settings restores normal play on the next boot; nothing is written to the world or players. (Cheating *during* a tainted session still records the permanent `RUN_CHEATED` flag, quietly.) The join notice explains the cause, lists the exact deviating keys, and ends with a clickable line running **`/fixaisconfig`** — open to everyone (it can only write the known-good defaults, and it's allowlisted so clicking never taints), it backs up the old file to a timestamped `.bak-*` sibling before restoring and reports the backup name in chat.
+
 ## [Feedback survey — death-screen NPS + difficulty poll](Feature-Feedback-Survey)
 
 **Since:** v0.309.0 ([PR #411](https://github.com/bh679/dungeon-train-mc/pull/411)) — via [Discord Presence](Compatibility#discord-presence) 0.19.0

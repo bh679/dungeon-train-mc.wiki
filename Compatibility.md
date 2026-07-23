@@ -238,6 +238,18 @@ With DT installed, AIN's ambient mob naming is restricted to entities **on the t
 
 It is a **pure veto** — it can only suppress off-train naming, never break on-train naming. Loot/item naming is unaffected; only ambient mob naming is gated. `TrainMembership` is also the single source of truth that `VillagerTrainSpawnEvents` and `MobDifficultyEvents` use for their own on-train checks.
 
+## Adventure Item Stats (AIS)
+
+DT requires the sibling mod [Adventure Item Stats](https://github.com/bh679/adventureitemstats-mc) (AIS) as an external dependency (`adventureitemstats_min_version` floor in `gradle.properties`, currently 0.7.0). DT's loot and difficulty pipelines call AIS's `StatsModifier.applyStats` for deterministic Gaussian stat rolls, and `ItemStatLevelScaling` layers DT's per-tier progression bonus on top.
+
+### Config expectation → session Free Play
+
+**Since:** DT 0.501.0 ([PR #829](https://github.com/bh679/dungeon-train-mc/pull/829))
+
+DT expects AIS's runtime config (`config/adventureitemstats.properties`) to match AIS's defaults — DT's balance is tuned against them. At server start DT compares the file against the **installed AIS build's own** `AisConfig.defaults()` (never a stale hardcoded table, so an official AIS defaults change in a newer build is not mistaken for tampering; a built-in AIS 0.7.0 table is kept only as a guarded fallback should a future AIS relocate `AisConfig`). Parse semantics mirror AIS exactly — per-key fallback on malformed values, unknown keys ignored — so a config AIS would treat as defaults is never flagged.
+
+On deviation the session runs in [Free Play](Features#ais-data-integrity--session-free-play-on-changed-settings) (session-only), and the join notice offers one-click **`/fixaisconfig`**: timestamped backup, then defaults restored. AIS reads its config once at game launch, so the fix takes effect on the next game/server restart.
+
 ## Discord Presence
 
 DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. For join / online / advancement presence the bundled mod hooks vanilla events itself; for player **death** DT compiles against its public `DiscordService` API to post a custom run recap (see [Death screen → Discord mirror](Feature-Death-Screen-Buttons#discord-mirror)) and suppresses the mod's generic auto-death message.
