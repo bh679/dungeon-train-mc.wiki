@@ -357,6 +357,23 @@ When a VR player stands on a carriage (a Sable sub-level, world pivot ≈ `2.048
 
 **Upstream (already reported — no duplicates filed):** Sable log-spam — [#823](https://github.com/ryanhcode/sable/issues/823), #893, #527, #1317 (and [#180](https://github.com/ryanhcode/sable/issues/180), maintainer marked *won't fix*). Vivecraft sub-level/moving-contraption compat — [#438](https://github.com/Vivecraft/VivecraftMod/issues/438), #304.
 
+### Sodium + Iris ship in the modpack — Sable mandates the *modern* Sodium line (v0.509.0)
+
+The DT **modpack** (not the standalone mod jar) bundles **Sodium** and **Iris**, both enabled by default. Iris ships with **no shaderpack selected**, so it's perf-neutral until a player drops a pack into `shaderpacks/` — the modpack simply makes shaders a one-flip option. DT-the-mod never bundles or requires either; they're declared as compatible/optional dependencies on the CurseForge/Modrinth pages only.
+
+**The pins are not free choices — Sable dictates them.** Sable 2.0.2's `neoforge.mods.toml` declares Sodium **`incompatible` below `0.8.12-alpha.2+mc1.21.1`** (Sable renders its sub-levels through Sodium's *modern* pipeline — `mixin/sublevel_render/impl/sodium/*` + `compatibility/sodiumextras/*`). So:
+
+- **Sodium** must be the modern **0.8.x** line — mainline **0.6.x is rejected by Sable**. Pinned to **`0.8.12`** (stable, 2026-07-06).
+- **Iris** must be a build that supports Sodium 0.8.x on 1.21.1. As of 2026-07 the **only** such build is a **beta**, **`1.8.14-beta.1`** — every *stable* Iris (≤1.8.12) still targets Sodium 0.6.x. Shipped by explicit decision despite the beta status.
+
+Sable carries **first-class Iris compat** too (`compatibility/iris/SableIrisCompat` + `ExtendedShaderMixin`), so shaders-on-sub-levels is supported by design, not a hack.
+
+**Verified (DT v0.509.0, dev client, full stack Sable 2.0.2 + Sodium 0.8.12 + Iris 1.8.14-beta.1 + DT + siblings):** all mods load (`{sodium} 0.8.12`, `{iris} 1.8.14-beta.1`); **zero mixin-apply failures**; Sable's `SodiumWorldRendererMixin` binds into `net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer`; Iris's `mixins.iris.compat.sodium.json` (19 mixins) engages and Sodium force-disables its own sky/fog mixins in favour of Iris (normal handoff); the client loads into a world with Sable sub-levels active and shuts down cleanly (no crash report). One Iris mixin, `MixinGameRenderer_NightVisionCompat`, is skipped in dev (class-version 65 > the config's declared `JAVA_8`) — a night-vision-under-shaders detail, non-fatal.
+
+**Not yet eyeballed:** the *visual* moving-train paths — train render under Sodium while riding a moving ship, a shaderpack enabled on the train (Sable's `compatibility.iris.*`), and ride-photo capture staying non-black now that Veil **and** Sodium both cache the main framebuffer (see [Ride photos](Feature-Ride-Photos) / the in-context double-render). Do this before a public release.
+
+**Version coupling:** the Sodium floor + Iris pin are documented in `gradle.properties` (Sable-bump checklist item #6) and `modpack/modpack.config.json`. **A future Sable bump can raise the Sodium floor and strand Iris** — re-check both when bumping `sable_version`. Iris↔Sodium are also version-locked to each other.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
