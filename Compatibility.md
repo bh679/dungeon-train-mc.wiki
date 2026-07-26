@@ -121,6 +121,16 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Diagnostics:** opt-in via `/dungeontrain debug contents-entities on` — emits per-entity JOIN/LEAVE log lines with stack trace at LEAVE, plus per-entity spawn lines with UUID. See [`ContentsEntityDiagnostics`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ContentsEntityDiagnostics.java).
 
+### Shared-carriage capture reads the sub-level plot; placement runs pre-assembly at world coords
+
+**Context:** [Shared Carriages](Feature-Shared-Carriages) round-trips a carriage's blocks to the relay — capture the live blocks, place them back verbatim in another world.
+
+**Gotcha:** A live carriage's voxels exist **only in its Sable sub-level's plot chunks**. A host-level read at the same world coordinates — `level.getBlockState(pos)`, or Sable's `EmbeddedPlotLevelAccessor` which just offsets and delegates to the host — returns **air**, and the failure is silent (everything reads as empty, so it presents as "the feature does nothing" rather than as an error).
+
+**Capture** therefore reads directly from `ship.subLevel().getPlot().getLoadedChunks()` (the idiom already proven in [`CarriageDeck`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/CarriageDeck.java) and `VillagerJobSiteAssigner`), never from the host level — see [`CarriageBlockSnapshot.capture`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageBlockSnapshot.java).
+
+**Placement** is the inverse and runs at **spawn time, before Sable assembly lifts the blocks into a sub-level** — so `CarriageBlockSnapshot.place` writes at plain **world coordinates**, exactly like the normal template stamp, and hands the placed positions to Sable's `assemble`. Placing after assembly would hit the same host-reads-air trap.
+
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
 **Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
@@ -166,7 +176,18 @@ On first entry the player is now teleported **onto a flatbed deck of the live tr
 
 The [spawn cinematic](Feature-Spawn-Cinematic) camera is a **pure render-viewpoint override** (`CameraCinematicMixin` on `Camera.setup`) — it never touches the player's position or Sable physics, so detaching it has no effect on the ride, and it tracks the local player each frame so the framing stays correct even if the player slips off the deck. Verified in-game: the player is carried along the moving flatbed after the cinematic ends.
 
-### Jade (WAILA) tooltip is blank for blocks on the moving train
+### Jade (WAILA) tooltip is blank for blocks on the moving train  — RESOLVED (v0.517.0)
+
+> **Resolved as of v0.517.0** ([PR #853](https://github.com/bh679/dungeon-train-mc/pull/853)) by
+> bundling the third-party **[Jade Sable Compat](https://www.curseforge.com/minecraft/mc-mods/jade-sable-compat)**
+> mod (`sablejade`, MIT, by Maks_gaming) in the modpack. It adds a Sable-aware client retrace path
+> that resolves the correct block under the crosshair on Sable sub-levels — the piece Sable's own
+> bundled `compatibility.jade.*` mixins didn't fully cover for the always-moving train (hypothesis
+> (b) below). Verified in a dev client (Jade 15.10.5 + sablejade 1.2.1): both Sable's bundled
+> `RayTracingMixin` and the standalone mod apply with **zero mixin conflicts**, and Jade tooltips
+> now show the right block on the train deck. Because the fix landed, DT now ships **Jade enabled
+> by default** in the modpack alongside Jade Sable Compat (both `required:true`). The historical
+> investigation below is kept for reference.
 
 **Since:** observed with [Jade](https://www.curseforge.com/minecraft/mc-mods/jade) `15.10.5+neoforge` on Sable `1.2.1+mc1.21.1` (NeoForge 1.21.1). DT ships Jade as an opt-in add-on from v0.305.0 ([PR #395](https://github.com/bh679/dungeon-train-mc/pull/395)).
 
@@ -182,7 +203,7 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **Leading hypotheses (unconfirmed):** (a) DT trains are *always* moving, so a render-pose-timing problem in the `@WrapOperation` reprojection; or (b) `RayTracingMixin` re-projects the entity `AABB.clip` path while Jade's **block** pick takes a route the `clip_overwrite.*` mixins don't fully cover. Pinning it down needs an in-world repro (drop the Jade jar into `run/mods/` + `runClient`, load a train world, aim at a carriage chest).
 
-**Status:** Known limitation — **documented, not fixed**. Jade ships as an opt-in CurseForge `optionalDependency` relation (declared, not bundled — see [`modpack/README.md`](https://github.com/bh679/dungeon-train-mc/blob/main/modpack/README.md)); recommended for off-train use, with on-train tooltips a known gap. No upstream Sable issue filed yet.
+**Status:** **Resolved in v0.517.0** — see the banner at the top of this section. The modpack now bundles Jade Sable Compat and ships Jade enabled by default; on-train tooltips render correctly. (Previously: known limitation, documented-not-fixed, Jade recommended for off-train use only.)
 
 ### World-load log burst: a movement snapshot races the sub-level full-sync at join
 
