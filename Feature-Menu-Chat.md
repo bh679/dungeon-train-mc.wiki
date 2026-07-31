@@ -32,6 +32,26 @@ Each player's messages live in their per-player thread (created by
 | ✅ | The message has been **loaded by the player's client** (they reached the main menu) |
 | 👀 | The player **actually read it** (it scrolled into view in the chat UI) |
 
+### Replying from the dashboard
+
+**Since:** dp-relay [PR #277](https://github.com/bh679/dp-relay/pull/277) (v0.93.0)
+
+Replies can also be sent from the relay's own Chat page (`#/chats`) instead of Discord, which is
+where the dev can already see every conversation, who is waiting, and what is unread. A reply sent
+that way arrives in the title-screen panel exactly like a Discord one — same sender name, same
+unread popup and pulse.
+
+Two differences a player might notice, both because the message is posted by the bot rather than by
+a person:
+
+- **It does not trigger the in-world `@Dev` prompt.** If you're playing when it's sent, it waits in
+  the title-screen panel rather than asking to come into your chat (see
+  [below](#talking-to-the-dev-while-youre-in-a-world)).
+- **It isn't in the backscroll on a later launch.** The panel shows it once, when it arrives; the
+  conversation history it rebuilds on each launch filters bot posts out.
+
+Both are `MenuChatFilter` rules and would need a mod-side change to lift.
+
 ## Notes
 
 - Everything is gated on the Discord Presence **network-access consent**; players who declined
