@@ -208,6 +208,14 @@ Every player-written [community book](Feature-Community-Books) ends with a **vir
 
 → [Read more](Feature-Book-Voting)
 
+## [Shared carriages — community-built carriages that travel between worlds](Feature-Shared-Carriages)
+
+**Status:** in testing — off by default (`sharedCarriagesEnabled`)
+
+Certain carriage slots become community-authored spaces that live on the mod's relay and travel between players' worlds. A shared slot either **leases** an existing player-built carriage from the pool — its blocks placed back verbatim, chests exactly as left — or drops a fresh blank `shared` template that only enters the pool once someone actually builds in it. A leased carriage is **locked to one world** until returned or ~1 h of silence, so a build is edited by one player at a time and then carries those changes on to the next world (submit → lease → save → return, a straight NBT round-trip; the relay never parses the blob). Moderation is **serve-now**: an automatic text scan of the carriage's sign/book/named-item text on every upload flags offensive builds out of the pool, backed by an in-game `/reportcarriage` command and a relay admin **Carriages** review page (flag, reports, lease state, scraped text, moderation reason, and a full edit history with Approve / Flag / Reject). The carriage analog of [Community Books](Feature-Community-Books) — books are handed out as loot; shared carriages hand out an editable space that carries your changes back.
+
+→ [Read more](Feature-Shared-Carriages)
+
 ## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
 
 **Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))

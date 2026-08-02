@@ -1,0 +1,130 @@
+[Home](Home) > [Features](Features) > Shared Carriages
+
+# Shared Carriages — community-built carriages that travel between worlds
+
+A **shared carriage** is a carriage-template slot marked as a community-authored space. Instead of
+spawning a fixed built-in interior, a shared slot either **leases** an existing player-built carriage
+from the mod's relay pool (its blocks placed back verbatim, chests exactly as they were left) or drops
+a fresh blank `shared` template that only enters the pool once someone actually builds in it. A leased
+carriage is **locked to one world** until it's returned or the holder goes quiet for ~1 hour — so a
+build is only ever edited by one player at a time, then travels on to the next world.
+
+> **Status:** in testing — **off by default**. The master switch `sharedCarriagesEnabled`
+> (`dungeontrain-server.toml`) stays off until text-scan moderation and the report/takedown tools are
+> proven. Distinct from [Community Books](Feature-Community-Books): books are handed out as *loot*,
+> shared carriages hand out an *editable space* that carries your changes back to the pool.
+
+## What a player experiences
+
+- Some carriages are subtly different — stepping onto one shows a faint dark-grey hint: a *fresh*
+  carriage invites you to change it; a *leased-from-the-pool* one hints that someone has been here
+  before you; and one you built yourself says so outright.
+- **Your own builds come back to you.** Roughly a third of shared slots hand back a room you made —
+  travelled out to other worlds and returned, exactly as you last left it. A carriage you've already
+  met never turns up twice in the same world.
+- Anything you build, place, or store inside a shared carriage is captured and travels with it — the
+  next world to lease that carriage sees your changes, verbatim.
+- If you find a carriage with offensive or broken content, stand on it and run **`/reportcarriage
+  [reason]`**; enough independent reports auto-withhold it from the pool pending review.
+
+## The travel loop
+
+The full lifecycle is a straight NBT round-trip over the relay (blocks are an opaque
+gzip+base64 blob the relay never parses):
+
+1. **Fresh** — a shared slot with no pool match spawns the blank `shared` template. Nothing is uploaded
+   until a real edit happens.
+2. **Submit** — the first genuine block change marks the carriage dirty; a ~30 s sweep captures its
+   blocks and uploads them (`/carriages/submit`). The relay stores the build and immediately leases it
+   back to the submitter so their in-progress work isn't handed to someone else mid-edit.
+3. **Lease** — another world's shared slot pulls a build from the pool (`/carriages/lease`), places it
+   verbatim, and holds the lock alive with periodic heartbeats.
+4. **Save** — further edits by the lease holder are saved back (`/carriages/save`, which doubles as a
+   heartbeat).
+5. **Return** — on world exit the held leases are returned (`/carriages/return`) so the carriage frees
+   up immediately; the ~1 h silence TTL is the backstop for anything not returned.
+
+## What fills a shared slot
+
+Each shared slot rolls one of three outcomes, deterministically per carriage — walking back over the
+same stretch of track re-decides identically:
+
+| outcome | default share | what you get |
+|---|---|---|
+| **Pool** | 65% (`sharedCarriagePoolChance`) | a build by any player |
+| **Own** | 30% (`sharedCarriageOwnChance`) | a build by someone currently in this world |
+| **Fresh** | the remainder, 5% | a blank `shared` template |
+
+An own build is only reused when nobody else holds it, this world hasn't already placed it, and it
+belongs to the stage the slot sits in. If a bucket can't be served — nothing buffered, or the relay is
+unreachable — the slot falls through to the other kind of build, and then to a fresh template. The
+fresh share never falls through, which is what keeps new blank canvases entering the pool.
+
+## Free Play and normal play are separate pools
+
+A build made in a **Free Play** session (creative or spectator mode, a known cheat mod, or deviated
+Adventure Item Stats settings) only ever travels to other Free Play worlds, and a normal-play build only
+to normal worlds. The two pools never serve each other, so a creative-mode room can't turn up as
+loot-bearing content in a survival run.
+
+A world counts as Free Play if **any** player in it is running that way. Switching to creative mid-run
+hands back every carriage the world was holding: they stay standing and playable, they just stop
+uploading — edits made since the last save are not kept, which is the cost of never writing Free Play
+work into the normal pool.
+
+## Moderation — "serve now"
+
+Shared carriages are served immediately and moderated in three layers:
+
+- **Automatic text scan.** On submit/save the mod scrapes the *authored* text out of the carriage's
+  block-entities — sign lines, lectern and chest books (title + pages), and item **custom** names
+  (default item names are ignored) — and sends it with the upload. The relay runs that text through the
+  same moderation reviewer the community books use; a real content signal stores the carriage
+  **flagged** (withheld from the pool) instead of **approved**. A carriage with no player text spends no
+  reviewer call. Editing offensive text away flips it back to approved on the next save; an admin
+  **reject** is never overridden by a later edit.
+- **In-game report.** `/reportcarriage [reason]` (also `/dungeontrain reportcarriage`) files a report
+  against the carriage underfoot; past a threshold it auto-flags out of the pool.
+- **Admin review.** A **Carriages** page in the relay's data explorer lists every stored carriage with
+  its flag, report count, lease state, dimensions, owner, the scraped text, the moderation reason, and
+  a full **edit history** (when + who), with Approve / Flag / Reject actions.
+
+## Configuration
+
+`config/dungeontrain-server.toml`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `sharedCarriagesEnabled` | `false` | Master switch — leasing, contributing, and the on-enter hint |
+| `sharedCarriagePoolChance` | `0.65` | Per shared slot, chance to lease a build by any player |
+| `sharedCarriageOwnChance` | `0.30` | Per shared slot, chance to lease back a build by a player in this world. Whatever pool + own leave over is the fresh-template share; if the two are set past 1.0 together, the own share is trimmed to fit |
+
+Contributing (uploading your edits) needs network consent, like signing a book; leasing and placing a
+pooled build need only the server master switch.
+
+## Implementation
+
+| Piece | Role |
+|---|---|
+| `SharedCarriageFlags` | which variant ids are shared (`shared-carriages.json`) |
+| `TrainAssembler.spawnGroup` | the pool-vs-fresh branch that leases + places or drops a blank slot |
+| `SharedCarriageRegistry` | in-memory `subLevelId → instance` map of resident shared carriages |
+| `CarriageBlockSnapshot` | capture/place of a carriage's blocks + block-entities as portable NBT |
+| `CarriageTextScan` | scrapes sign / book / named-item text for moderation |
+| `SharedCarriagePool` | async prefetch buffer of leases for the spawn path |
+| `SharedCarriageEvents` | the throttled tick: prefetch, submit-fresh, save-leased, heartbeat, return |
+| `SharedCarriageClient` | HTTP client for the relay `/carriages/*` endpoints |
+| `ReportCarriageCommand` | `/reportcarriage` + `/dungeontrain reportcarriage` |
+| relay `carriages.js` | the single-holder lease pool, moderation verdict, and edit trail (SQLite) |
+
+## Planned
+
+- **Stage-aware leasing** — record the carriage's stage + cart position at first capture and only lease
+  a build back into a same-stage slot.
+- **3D preview** — a textured block viewer for the stored template on the admin Carriages page.
+
+## Related
+
+- [Feature: Community Books](Feature-Community-Books) — the relay-backed loot analog this sits alongside
+- [Feature: Carriage Editor](Feature-Carriage-Editor) — authoring carriage variants offline
+- [Compatibility](Compatibility) — why capture/place must read the Sable sub-level's plot chunks
