@@ -101,9 +101,9 @@ difficulty-level range and a set of worldgen phases.
 
 | Command | What it does |
 |---|---|
-| `/dt editor minlevel <variant> inc\|dec\|<0-100>` | Lowest [Diff-Level](Feature-Difficulty-Scaling) a carriage may spawn at. |
-| `/dt editor maxlevel <variant> inc\|dec\|<-1-100>` | Highest Diff-Level; `-1` (`dec` past 0) = no cap ("all"). |
-| `/dt editor phase <variant> <overworld\|nether\|void\|end> on\|off` | Toggle a worldgen phase the carriage may spawn in. |
+| `/dt editor minlevel <variant> inc\|dec\|<0-1000>` | Lowest [Diff-Level](Feature-Difficulty-Scaling) a carriage may spawn at. |
+| `/dt editor maxlevel <variant> inc\|dec\|<-1-1000>` | Highest Diff-Level; `-1` (`dec` past 0) = no cap ("all"). |
+| `/dt editor phase <variant> <overworld\|nether\|void\|end> on\|off\|others` | Toggle a worldgen phase the carriage may spawn in. `others` flips every phase *except* the named one. |
 | `/dt editor contents minlevel\|maxlevel\|phase <id> …` | The same three, for a contents template. |
 | `/dt editor tracks minlevel\|maxlevel\|phase <kind> <name> …` | The same three, for a track / pillar / tunnel template. |
 
@@ -112,6 +112,46 @@ untouched template behaves exactly as before. The `X` menu has matching **Min Lv
 / Max Lv** steppers and a **Phases** selector; the floating world-space panels
 show the same per row (four `O N V E` phase letters you click to toggle). See
 [Templates ▸ Spawn gating](Editor-Templates#spawn-gating-level--phase).
+
+These edit a template's **own** gate. If the template is linked to a
+[Stage](Editor-Stages) the Stage's gate wins and the write is inert until you detach —
+the command says so rather than reporting a bare success.
+
+## Stages
+
+A [Stage](Editor-Stages) is a named, reusable spawn gate that many templates link to.
+Editing the Stage retunes every linked template at once.
+
+| Command | What it does |
+|---|---|
+| `/dt editor stage list` | List every Stage with its gate. |
+| `/dt editor stage new <id>` | Create a Stage (lowercase `a-z0-9_`, 1–32 chars) with the default wide-open gate. |
+| `/dt editor stage rename <id> <name…>` | Change a Stage's display name. Its id, and every link, stay put. |
+| `/dt editor stage delete <id>` | Delete a Stage. Templates linked to it fall back to their own inline gate. |
+| `/dt editor stage minlevel\|maxlevel\|phase <id> …` | Edit the Stage's gate — same arguments as the per-template versions above. |
+
+### Linking templates to a Stage
+
+| Command | What it does |
+|---|---|
+| `/dt editor stage apply carriage <id> <stage\|custom>` | Link a carriage to a Stage, or `custom` to detach. |
+| `/dt editor stage apply contents <id> <stage\|custom>` | Same, for a contents template. |
+| `/dt editor stage apply tracks <kind> <name> <stage\|custom>` | Same, for a track / pillar / tunnel template. |
+| `/dt editor stage apply contents-group <parent> <child> <stage\|custom>` | Same, for a sub-variant member (these may hold several links). |
+
+Detaching snapshots the Stage's current gate into the template's inline gate, so nothing
+moves the moment you unlink.
+
+### Stage content sets
+
+| Command | What it does |
+|---|---|
+| `/dt editor stage select <id>` | Focus a Stage — preview every carriage for it and default new parts to it. Repeat to toggle off. |
+| `/dt editor stage deselect` | Clear the focused Stage. |
+| `/dt editor stage filterparts` | Hide part plots the focused Stage doesn't use. |
+| `/dt editor stage duplicate <id> [newid]` | Fork a Stage **with** its parts and their assignments. |
+| `/dt editor stage blocks <id>` | List the Stage's parts and the unique blocks in them. |
+| `/dt editor stage replaceblock <id> <from> <to>` | Swap a block across every part in the Stage — NBT and variant sidecars. |
 
 ## Block variants
 
@@ -151,6 +191,7 @@ See [Feature: Template Blocks Menu](Feature-Template-Blocks-Menu) for the full w
 
 - [Editor](Editor) — overview of the editor.
 - [Templates](Editor-Templates) — the menu-driven authoring guide.
+- [Stages](Editor-Stages) — what a Stage is and how linking works.
 - [Block variants](Editor-Block-Variants) — the menu-driven Z-key flow.
 - [Container variants](Editor-Container-Variants) — the menu-driven C-key flow.
 - [Template Blocks Menu](Feature-Template-Blocks-Menu) — the menu-driven V-key flow.

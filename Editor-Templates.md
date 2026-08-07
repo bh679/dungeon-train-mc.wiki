@@ -208,6 +208,11 @@ gated to Overworld/Void/End so the dark set is exclusive there.
 Gates are saved with the template (in its `weights.json`). Set them from chat
 too — see [Commands ▸ Spawn gating](Editor-Commands#spawn-gating-level--phase).
 
+Setting the same band on template after template gets old fast. Link them to a
+[Stage](Editor-Stages) instead — a named gate many templates share, so you tune the
+band once and everything on it moves together. The **Stage cell** sits beside Weight
+on every row; templates start out **Custom**, using the inline gate described above.
+
 ## Recipes
 
 | Goal | Steps |
@@ -219,6 +224,7 @@ too — see [Commands ▸ Spawn gating](Editor-Commands#spawn-gating-level--phas
 
 ## See also
 
+- [Stages](Editor-Stages) — share one spawn gate across many templates.
 - [Block variants](Editor-Block-Variants) — randomise blocks inside a single template.
 - [Container variants](Editor-Container-Variants) — fill chests with rolled loot.
 - [Commands](Editor-Commands) — every slash command, in one place.
