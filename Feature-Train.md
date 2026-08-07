@@ -1,6 +1,6 @@
 # Train
 
-**Command:** `/dungeontrain spawn [count]`
+**Command:** `/dungeontrain spawn`
 
 **Since:** [v0.3.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.3.0) — [PR #6](https://github.com/bh679/dungeon-train-mc/pull/6) — linked carriages, kinematic drive (supersedes the single-carriage MVP shipped in [v0.2.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.2.0), [PR #5](https://github.com/bh679/dungeon-train-mc/pull/5))
 **[v0.5.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.5.0)** — [PR #8](https://github.com/bh679/dungeon-train-mc/pull/8) — four carriage types (standard, windowed, solid-roof, flatbed)
@@ -25,15 +25,24 @@ Spawns an N-carriage train 10 blocks in front of the player. Each carriage is it
 ## Usage
 
 ```
-/dungeontrain spawn             # default count from config (5)
-/dungeontrain spawn <count>     # count ∈ [1, 50]
+/dungeontrain spawn             # no arguments; carriage count comes from config
 /dungeontrain speed <value>     # speed m/s ∈ [0.0, 20.0]; persists + applies to live trains
 /dungeontrain carriages <count> # count ∈ [1, 50]; persists + live-resizes every active train (v0.76.0)
 ```
 
 - Requires permission level 2 (OP or singleplayer cheats on).
-- `spawn` must be run by a player (uses look direction for placement); `speed` can be run from any command source.
-- **Respawning replaces any existing Dungeon Train in the same level.** Every `/dungeontrain spawn` deletes prior trains before placing the new one — you never have to clean up by hand.
+- `spawn` must be run by a player; `speed` can be run from any command source.
+- **`spawn` takes no carriage count** (v0.542.0). There is only ever one train, and its window is config
+  state set with `carriages <count>`. The old argument accepted `0` — the config's "auto" sentinel — which
+  deleted the existing train and then refused to build a replacement, leaving the world train-less.
+- **The new train is always seeded on the track**, at the corridor's Y and Z and the player's X (v0.542.0).
+  Before that the origin came from the player's look direction, which also fed the train's live
+  `TrackGeometry` — so a spawn run off the corridor produced a train whose track definition permanently
+  disagreed with worldgen's, and the appender laid bed and rails at the wrong height and offset for that
+  train's whole life. The player is lifted clear of the assembly footprint and set down on the flatbed once
+  physics settle.
+- **Respawning replaces any existing Dungeon Train in the same level.** Every `/dungeontrain spawn` deletes prior trains before placing the new one — you never have to clean up by hand. Any [drifting carriages](Feature-Shared-Carriages) riding on the old train are flushed and handed back to the relay first (v0.542.0), so edits survive the reset and the builds are released to the pool rather than staying locked to your world until they time out.
+- **It also resets the run** (v0.542.0): the difficulty travelled-offset returns to automatic scaling, and the world's already-placed drifting-carriage exclude list is cleared so those builds can appear again.
 - **The bounding volume of the new train is cleared to air before placement** so terrain inside the carriage box cannot wedge the ship.
 - Tested in single-player creative. Dedicated server and multiplayer are untested.
 
