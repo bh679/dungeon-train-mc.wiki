@@ -326,6 +326,14 @@ A **Give Feedback** button on the [death screen](Feature-Death-Screen-Buttons) o
 
 → [Read more](Feature-Feedback-Survey)
 
+## [Mod recommendations — tell the creator what you play with](Feature-Death-Screen-Buttons#6--the-recommendations)
+
+**Since:** v0.544.0 ([PR #889](https://github.com/bh679/dungeon-train-mc/pull/889))
+
+If you run mods beyond Dungeon Train and its modpack, the [death screen](Feature-Death-Screen-Buttons) gains a page asking which of them you'd recommend **to the creator** — a scrollable grid of exactly those mods, ordered by how many other Dungeon Train players run each (from the relay's `/mods/popular` aggregate; the counts themselves are never shown). Pick a tile, say why in a line, send; the tile sinks to the bottom and you can go again as often as you like. A pinned tile takes the name of a mod you *don't* have but wish the train supported, and each request leaves its own card. A comment is required — a bare tile click isn't a recommendation — and the page never appears at all on a clean modpack install. Comments reach the private Discord survey channel only; the relay stores the modId and nothing you typed.
+
+→ [Read more](Feature-Death-Screen-Buttons#6--the-recommendations)
+
 ## [World disintegration — repeating Void & End bands](Feature-World-Disintegration)
 
 **Since:** v0.347.0 ([PR #533](https://github.com/bh679/dungeon-train-mc/pull/533))

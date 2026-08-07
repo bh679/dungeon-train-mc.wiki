@@ -36,7 +36,8 @@ top corner throughout.
 | 3 | `GEAR` | *the cargo* | Most-used weapon + worn armour, loot containers, books read |
 | 4 | `LIVES` | *all your lives* | Cross-world lifetime totals |
 | 5 | `SURVEY` | *the creator's ledger* | One unanswered [feedback-survey](Feature-Feedback-Survey) question per page |
-| 6 | `PLATFORM` | *the platform* | Epitaph + **Board anew** / **Leave the line** |
+| 6 | `MODREC` | *the recommendations* | Which of **your own** mods you'd recommend — only if you run any |
+| 7 | `PLATFORM` | *the platform* | Epitaph + **Board anew** / **Leave the line** |
 
 ---
 
@@ -114,7 +115,44 @@ answers post to the community Discord through its public API, and an answered qu
 re-asked. If you have no unanswered questions, this page set is empty and the flow skips straight
 to the platform.
 
-### 6 · the platform
+### 6 · the recommendations
+
+**Since:** [v0.544.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.544.0) — [PR #889](https://github.com/bh679/dungeon-train-mc/pull/889)
+
+*"Which of these would you recommend to the creator?"* — a scrollable grid of the mods you're
+running that **aren't** Dungeon Train's or its modpack's, ordered by how many other Dungeon Train
+players run each. Pick a tile, write a line in the comment box, and **Send**; the tile turns green,
+drops to the bottom of the grid, and you can pick another. A pinned **"Something not installed…"**
+tile takes the name of a mod you *don't* have and would like the train to support — each sent
+request leaves its own card below the grid.
+
+**This page usually does not exist.** It only enters the deck when your loaded mod list contains
+something outside the roster, so a player on the plain modpack with nothing added never sees it.
+
+A few deliberate constraints:
+
+- **A comment is required.** Send stays disabled until the box has text — a bare tile click says
+  nothing the telemetry doesn't already say.
+- **Popularity orders the tiles but is never shown.** No counts, no percentages. The ranking comes
+  from `GET /<CAP>/mods/popular` on the relay (distinct players per modId, cached 15 min); if that
+  fetch fails or times out, the grid falls back to alphabetical and the page still works offline.
+- **Your comment goes to the private Discord survey channel only.** The relay event
+  (`/telemetry/mod-rec`) carries the modId and a "was a request" flag and *no player text* — the
+  same rule the book-read and world-info reports follow.
+
+**The roster** (what counts as "ours") is generated into the jar at build time by the
+`generateModRoster` Gradle task, from `neoforge.mods.toml` + `modpack/modpack.config.json`, so it
+can't drift from the modpack that actually ships. Matching is on a normalised key tried against
+both modId and display name, because the config stores CurseForge slugs while `ModList` reports
+modIds. Six exceptions are hand-listed with reasons in `build.gradle`: `iris`, `highlighter`,
+`khi`, `sablejade` (modIds matching neither slug nor name), and `veil` + `sablecompanion` (Sable's
+own dependencies, which neither source file knows about). The Forgified Fabric API's ~44
+`fabric_*` modules are excluded by raw-id prefix rather than enumeration.
+
+If the roster resource is missing or unreadable the page **fails closed** — no leftovers, so it
+simply never opens, rather than offering you Dungeon Train's own components to recommend.
+
+### 7 · the platform
 
 ![The platform page](https://raw.githubusercontent.com/wiki/bh679/dungeon-train-mc/images/death-screen/page-6-platform.png)
 
