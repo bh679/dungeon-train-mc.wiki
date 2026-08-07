@@ -345,6 +345,41 @@ protects against redistributed jars pointing at stale destinations.
 - **Local testing:** `./gradlew runClient -PrelayBaseUrl=http://127.0.0.1:<port>/<CAP>`
   against a local relay.
 
+## Named price points (support pages)
+
+**Since:** DT [v0.547.0](https://github.com/bh679/dungeon-train-mc/pull/891) · dp-relay [v0.126.1](https://github.com/bh679/dp-relay/pull/384)
+
+Both donation surfaces — the title screen's **Ways to Help** (`client/support/SupportScreen`)
+and the death screen's **Contribute** window (`client/DonationOptionsScreen`) — lead with three
+named amounts, with Custom Amount (Revolut) and Recurring (Patreon) demoted to a shorter, narrower
+row underneath.
+
+- **A tier is a quantity, not a price.** `client/support/SupportTier` maps each tier to a `qty`
+  (1 / 3 / 7) which `PaymentLinks.tierUrl()` appends to the relay's checkout route; the relay
+  multiplies its Stripe unit price ($10 AUD, the "Dungeon Train Priority Book") by it. **The
+  reachable amounts are therefore exactly the multiples of that unit price** — which is why the
+  middle tier is $30 and not a rounder-sounding $25. Re-pricing the unit in the Stripe Dashboard
+  silently re-prices every tier, so the figures live in the lang keys
+  (`gui.dungeontrain.support.tier.*`), never in Java.
+- **One route, two audiences.** The route is `GET /<CAP>/pay/cn` — China-*named* but not
+  China-limited: its sessions already request `card` alongside `wechat_pay`. The client reads it
+  from the relay's new `payment_checkout` key (env `PAYMENT_CHECKOUT_URL`), falling back to
+  `payment_cn_checkout`. The two keys are separate because the latter doubles as the China route's
+  kill switch — unsetting it to pull the China button must not also strip the price points from
+  everyone else.
+- **Who loses the open-ended row:** Simplified Chinese only (`zh_cn`, `lzh`) via
+  `PaymentLinks.hidesOpenEndedOptions()`. This is deliberately **narrower** than
+  `useChinaPayment()`'s whole-`zh`-family gate: that one decides what to *offer*, this one decides
+  what to *take away*, and Taiwan/Hong Kong players genuinely can reach Patreon and Revolut. Don't
+  collapse the two predicates.
+- **Degrade:** no checkout route served ⇒ `tiersAvailable()` is false and both screens render the
+  pre-tier layout. There is no baked Stripe fallback on purpose — three buttons leading nowhere
+  would be worse than the two they replace.
+- **Analytics:** `donate_help_dev` / `donate_big_fan` / `donate_server_costs`, which must stay in
+  lock-step with the allowlist in the relay's `ui-events.js` — it 400s `bad_target` on anything it
+  doesn't know, so **the relay ships first**. `donate_cn` goes quiet wherever tiers are available,
+  since the price points replace the WeChat button on the same route.
+
 ## Localization (translating the mod)
 
 All player-facing GUI text resolves through translation keys in
