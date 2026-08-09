@@ -136,9 +136,15 @@ A few deliberate constraints:
 - **Popularity orders the tiles but is never shown.** No counts, no percentages. The ranking comes
   from `GET /<CAP>/mods/popular` on the relay (distinct players per modId, cached 15 min); if that
   fetch fails or times out, the grid falls back to alphabetical and the page still works offline.
-- **Your comment goes to the private Discord survey channel only.** The relay event
-  (`/telemetry/mod-rec`) carries the modId and a "was a request" flag and *no player text* — the
-  same rule the book-read and world-info reports follow.
+- **Your comment reaches the creator privately, and nowhere public.** It posts to the private
+  Discord survey channel, and — since [v0.550.0](https://github.com/bh679/dungeon-train-mc/pull/918)
+  — also travels with the `/telemetry/mod-rec` report so it can be read alongside the numbers instead
+  of only by scrolling Discord. The relay keeps the two apart on arrival: the analytics event still
+  carries just the modId and a "was a request" flag (no player text, the rule the book-read and
+  world-info reports follow), while the mod's name and your comment go to a separate capped table
+  that only the private data explorer can read. Nothing you write here is ever shown to other
+  players. Before v0.550.0 the relay stored no text at all, so a **request** — which has no modId,
+  only the name you typed — left no record of *what* had been asked for.
 
 **The roster** (what counts as "ours") is generated into the jar at build time by the
 `generateModRoster` Gradle task, from `neoforge.mods.toml` + `modpack/modpack.config.json`, so it
