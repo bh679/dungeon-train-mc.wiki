@@ -50,6 +50,22 @@ Don't be misled by `narratives/originals/` or `narratives/unused/` folders you m
 
 Drop your resource pack in `resourcepacks/`, enable it from **Options → Resource Packs**, then pick your language from **Options → Language** (or the title-screen language button). Changes apply on resource-pack reload — no restart needed.
 
+### Or skip the resource pack: the in-game translation editor
+
+A resource pack is the route for translating in bulk offline. For fixing the lines that read wrong in the language you're already playing, there's an in-game editor (**Help Translate**) that edits keys one at a time and submits them for review — no pack, no files, no restart. Approved lines come back down to every client running that language.
+
+Three doorways, all pointing at the language the game is currently displaying:
+
+| Where | Looks like |
+|---|---|
+| Title screen | A pencil icon stacked above the vanilla Language button |
+| **Options → Language** | A labelled "Help Translate" button in the footer row |
+| **Ways to Help** (title screen or ESC menu) | A "4. Help Translate" section — **since [v0.557.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.557.0)** ([PR #964](https://github.com/bh679/dungeon-train-mc/pull/964)) |
+
+The Ways to Help section is the only one that's conditional: it appears when the language you're playing in still has lines that were machine-translated and nobody has reviewed (`LocalizationCreditRegistry.aiFraction() > 0`), and retires itself once a language is fully reviewed. The other two doorways show for any language the mod ships a translation for. None appear on `en_us` — English is the source language, so there's nothing to translate into.
+
+Inside the editor, the **"Needs a human"** filter is the useful one: it narrows the list to exactly the AI-written lines nobody has read yet.
+
 ## 2. Translating narrative content (data pack)
 
 **Since:** v0.445.0 ([PR #735](https://github.com/bh679/dungeon-train-mc/pull/735))
