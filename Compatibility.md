@@ -219,6 +219,26 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **Upstream:** the general fix (every join scenario, every Sable mod) is a one-line client-side downgrade of that `LOGGER.error` → `DEBUG` (the full-sync is guaranteed in-flight over reliable TCP and registers the sub-level momentarily). Prior art for benign Sable log-spam: [sable#1319](https://github.com/ryanhcode/sable/issues/1319).
 
+### A culled portal carriage seals the player inside its Train Dimension
+
+**Since:** the portal carriages landed. Fixed in **v0.562.0** ([PR #970](https://github.com/bh679/dungeon-train-mc/pull/970)).
+
+**Symptom:** a player who walked several rooms deep into a Train Dimension found that *no* corridor took them back — neither the one they came in through nor any of the extra ways out scattered through an endless room. The room repeats forever and is sealed, so there was nowhere else to walk and no way out but dying.
+
+**Root cause — the room is nowhere near its train.** Every portal swap is driven from `PortalCarriageEvents`' per-tick walk over live carriage groups. A pocket room is stamped in its carriage's own chunk columns but in the basement below the world, so a player inside it is not *near* the train in any sense Sable cares about: nothing holds the group in the simulation bubble, Sable culls the sub-level to holding, the walk skips it (`ManagedShip.isResident()` false), and every corridor in the room goes inert in the same tick. `Trains.knownGroups` is keyed by train id and reaching a train id means finding a **loaded** carriage of that train — so at exactly that moment the group is in no train-side lookup either.
+
+**DT's fix, in three parts.**
+
+1. **The train stops.** Nobody can see it — everyone who could is inside its room — so it has no reason to move. [`TrainMotionFreeze`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainMotionFreeze.java) counts ticks that "do not count" per train, and `TrainTransformProvider` subtracts them from the elapsed term. That is the only place a position built as a pure function of elapsed time *can* be stopped: there is no per-tick step to skip, and zeroing `targetVelocity` would re-evaluate the whole history of the formula and yank the train back to its spawn position. Because the frozen ticks were never counted, resuming needs no code and produces no jump. The count is captured per carriage at spawn and re-based wherever `spawnGameTick` is (including the post-gap re-anchor) — a carriage appended after an earlier freeze must not subtract time it was never present for.
+2. **The group is force-loaded** while anybody is in its room ([`PortalPairResidency`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalPairResidency.java), via `Shipyard.forceLoad`), and released the moment they leave. Sable persists tickets to disk, so a ticket left live at save is swept by the bootstrap `releaseAllForceLoads()` in `TrainAssembler` before the train re-fills.
+3. **A group already culled is snatched back** from holding ([`PortalCarriageRevival`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalCarriageRevival.java) → `Shipyard.reloadFromHolding`), once per held episode — re-issuing every tick only re-triggers Sable's benign "wasn't present in the holding chunk" error. Nothing is teleported off a culled group's **stale pose**: it still answers `worldAABB()` with its last position, and swapping against that would drop the player where the carriage used to be, on open track at speed.
+
+**The freeze rule:** somebody inside one of the train's rooms **and** nobody on its footprint (`CarriageDeck.isOnTrainFootprint`) or within 96 blocks. Players inside a portal structure are excluded from that proximity half — a room sits directly under its carriage, so a player at the base tile is a couple of hundred blocks away in a straight line and would otherwise read as "near" in precisely the case this exists for. A rider keeps their train moving; so does a bystander beside the track.
+
+**Diagnosing it:** `/dungeontrain portal diagnose` answers from inside a room — which pair's room you are in, whether its group is resident and force-loaded, whether its train is stopped, and whether its corridors are live this tick.
+
+**Untested:** multiplayer (several players on one train, one of them in a room) and dedicated server.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
