@@ -230,7 +230,7 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 **DT's fix, in three parts.**
 
 1. **The train stops.** Nobody can see it — everyone who could is inside its room — so it has no reason to move. [`TrainMotionFreeze`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainMotionFreeze.java) counts ticks that "do not count" per train, and `TrainTransformProvider` subtracts them from the elapsed term. That is the only place a position built as a pure function of elapsed time *can* be stopped: there is no per-tick step to skip, and zeroing `targetVelocity` would re-evaluate the whole history of the formula and yank the train back to its spawn position. Because the frozen ticks were never counted, resuming needs no code and produces no jump. The count is captured per carriage at spawn and re-based wherever `spawnGameTick` is (including the post-gap re-anchor) — a carriage appended after an earlier freeze must not subtract time it was never present for.
-2. **The group is force-loaded** while anybody is in its room ([`PortalPairResidency`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalPairResidency.java), via `Shipyard.forceLoad`), and released the moment they leave. Sable persists tickets to disk, so a ticket left live at save is swept by the bootstrap `releaseAllForceLoads()` in `TrainAssembler` before the train re-fills.
+2. **The group is force-loaded** while anybody is in its room ([`PortalPairResidency`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalPairResidency.java), via `Shipyard.forceLoad`), and released the moment they leave. Sable persists tickets to disk, so a ticket left live at save is swept by the bootstrap `releaseAllForceLoads()` in `TrainAssembler` before the train re-fills. **The ticket must be the room's own — see the entry below.**
 3. **A group already culled is snatched back** from holding ([`PortalCarriageRevival`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalCarriageRevival.java) → `Shipyard.reloadFromHolding`), once per held episode — re-issuing every tick only re-triggers Sable's benign "wasn't present in the holding chunk" error. Nothing is teleported off a culled group's **stale pose**: it still answers `worldAABB()` with its last position, and swapping against that would drop the player where the carriage used to be, on open track at speed.
 
 **The freeze rule:** somebody inside one of the train's rooms **and** nobody on its footprint (`CarriageDeck.isOnTrainFootprint`) or within 96 blocks. Players inside a portal structure are excluded from that proximity half — a room sits directly under its carriage, so a player at the base tile is a couple of hundred blocks away in a straight line and would otherwise read as "near" in precisely the case this exists for. A rider keeps their train moving; so does a bystander beside the track.
@@ -238,6 +238,25 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 **Diagnosing it:** `/dungeontrain portal diagnose` answers from inside a room — which pair's room you are in, whether its group is resident and force-loaded, whether its train is stopped, and whether its corridors are live this tick.
 
 **Untested:** multiplayer (several players on one train, one of them in a room) and dedicated server.
+
+### One force-load ticket type per holder — sharing one is a silent revoke
+
+**Since:** the portal rooms started force-loading carriage groups (v0.562.0). Fixed in **v0.563.0** ([PR #974](https://github.com/bh679/dungeon-train-mc/pull/974)).
+
+**Symptom:** the fix above did not work. A room still lost its train, with the ticket taken and never released by the portal code:
+
+```
+18:36:48  Portal pair 12 force-loaded — somebody is in its room     (no release, ever)
+18:51:29  PAIR_NOT_WALKED for pair 12 — group gone, and not in holding
+```
+
+**Root cause — a Sable ticket type is the holder's identity.** `container.addForceLoadTicket(sub, TYPE, value)` is keyed on the type (and value), not on who called it, so two DT subsystems using the same `SubLevelLoadingTicketType` are indistinguishable: **either one's release drops the other's hold**. `SableShipyard` originally carried a single type, with the assumption stated in its own javadoc — *"there is only ever one DT ticket per sub-level"* — which held until the portal rooms became a second holder. [`TrainCarriageAppender`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java)'s trailing window reconciles every tick and releases the ticket on every sub-level *outside* it; a portal room's group is normally outside it (nobody is near the train), so the window revoked the room's hold within a tick or two and Sable culled the group.
+
+**Fix:** `Shipyard.Hold` names the holder — `TRAILING_SEGMENT` and `PORTAL_ROOM` — and each maps to its own registered ticket type (`dungeontrain:trailing_segment`, `dungeontrain:portal_room`). `forceLoad`/`releaseForceLoad` take a `Hold`; the no-arg forms default to `TRAILING_SEGMENT` so existing appender call sites are unchanged. `releaseAllForceLoads()` sweeps **both** types, since one sub-level can carry both at once and neither may survive a session boundary.
+
+**Confirmed in play:** with the split, an occupied pair's group stayed resident for a whole ~4½-minute room visit (`18:56:38 force-loaded` → `19:00:56 released`) while other anchors on the same train were culled repeatedly around it throughout.
+
+**If you add a third holder,** give it its own `Hold` constant and ticket type. Do not reuse an existing one to "save" a registration — the failure is silent, delayed, and looks like a Sable bug rather than a DT one.
 
 ## NeoForge 1.21.1
 
