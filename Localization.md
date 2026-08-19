@@ -66,6 +66,19 @@ The Ways to Help section is the only one that's conditional: it appears when the
 
 Inside the editor, the **"Needs a human"** filter is the useful one: it narrows the list to exactly the AI-written lines nobody has read yet.
 
+#### What the reviewer sees — **since [v0.575.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.575.0)** ([PR #995](https://github.com/bh679/dungeon-train-mc/pull/995))
+
+Your submission carries the AI line you replaced, alongside the English source and your own text. It is worth knowing why, because it changes what a good submission looks like from the other end.
+
+Approving a line publishes it to every player in that language, and the person approving it usually cannot read that language. Before this, a submission arrived as English source plus your text and nothing else — so a careful three-word fix to an otherwise decent line and a wholesale replacement with something unrelated looked exactly the same. Now the review page shows **English → what the AI said → what you wrote**, with the changed words marked and an English back-translation under each, so a genuine correction is visible as a correction.
+
+Two practical consequences:
+
+- **Edit the line rather than rewriting it** where the AI was close. A small, visible diff is easier to trust and quicker to approve than a from-scratch replacement that happens to also be correct.
+- **Submitting a line unchanged does nothing.** The queue marks it as identical to the machine translation; if the AI line is already right, leave it and spend the effort on one that isn't.
+
+Older builds do not send the replaced line, and submissions from them are still reviewed — they just cost the reviewer the comparison.
+
 ## 2. Translating narrative content (data pack)
 
 **Since:** v0.445.0 ([PR #735](https://github.com/bh679/dungeon-train-mc/pull/735))
