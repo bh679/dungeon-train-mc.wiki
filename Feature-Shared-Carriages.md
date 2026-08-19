@@ -9,6 +9,9 @@ a fresh blank `shared` template that only enters the pool once someone actually 
 carriage is **locked to one world** until it's returned or the holder goes quiet for ~1 hour — so a
 build is only ever edited by one player at a time, then travels on to the next world.
 
+> **See also:** [Build Profiles](Feature-Build-Profiles) — how a player's own Train Builder
+> creations reach this pool, and the profile they live in until they're submitted.
+
 > **Status:** in testing — **off by default**. The master switch `sharedCarriagesEnabled`
 > (`dungeontrain-server.toml`) stays off until text-scan moderation and the report/takedown tools are
 > proven. Distinct from [Community Books](Feature-Community-Books): books are handed out as *loot*,

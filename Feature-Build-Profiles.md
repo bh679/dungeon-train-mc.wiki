@@ -1,0 +1,76 @@
+[Home](Home) > [Features](Features) > Build Profiles
+
+# Build Profiles — your Train Builder creations follow you
+
+Saving in the **Train Builder** has only ever written a file on your own machine.
+A **build profile** gives every player a record of what they've made that lives on the mod's relay
+instead: builds travel with you between worlds, show up in one place, and can be **submitted to the
+train** so a carriage of yours turns up in anyone's run.
+
+> **Status:** in testing — **off by default**. The switch `builderProfileEnabled`
+> (`dungeontrain-server.toml`) opts a server in; uploading additionally requires the player's own
+> client to have granted network consent. Nothing leaves a machine until both are true.
+
+## What a player experiences
+
+- **Save, and it's yours everywhere.** Saving a build in the Train Builder also uploads it to your
+  profile. Every kind the builder authors goes up — carriages, carriage rooms, shell parts, track
+  tiles, tunnels, portal rooms — not just the ones a train can hold.
+- **My Builds**, from the builder's pause menu (directly under Save): every build you've made, drawn
+  as a 3D tile of its own blocks, labelled with where it currently lives — *saved* or *on the train*.
+- **Submit to the Train** puts a carriage of yours into the shared pool, where it can be leased into
+  other players' worlds exactly as any [shared carriage](Feature-Shared-Carriages) is. **Take Off the
+  Train** pulls it back to your profile again.
+- A build stays **private to you** until you submit it. Saving is not publishing.
+
+## Two states, and the line between them
+
+| | Where it lives | Who can meet it |
+|---|---|---|
+| **Saved** (`visibility=profile`) | Your profile, and your machine | Only you |
+| **On the train** (`visibility=published`) | The shared pool | Anyone, in any world |
+
+The relay enforces the line rather than trusting the game to: a lease only ever serves a build that is
+both **published** and a **carriage**, as literals in the query rather than options a caller passes.
+A portal room in your profile can never be handed to a train slot however it is asked for.
+
+## Carriage groups
+
+Building from the platform (**Train Outside**) parks a whole run of carriages, and all of them are
+yours to edit. A save there writes **one carriage-group template** covering the run, rather than one
+template per carriage — which carriage follows which is part of what you made, and three separate
+templates would keep the blocks while losing the composition.
+
+A group's carriage count is its **footprint** (`carriages × length`), not a number stored beside it, so
+it can't claim a size it hasn't got. A world whose train is a different length refuses the group rather
+than stamping it short — the same posture the carriage-dimensions gate already takes.
+
+Groups are **not yet submittable to the train**: nothing places a group on a train, so they live in
+your profile and reopen in the builder. Placing one is a later piece of work.
+
+## Editing something you already published
+
+A published build is out in the pool, so the game **claims** it back before writing to it, and gives up
+rather than fighting for it: if another world is actively holding your build, the save stays local and
+says so, and taking a build off the train is refused while someone is riding it. Nothing you build is
+ever lost to that — the file on your own disk is the build, and the profile is a second home for it.
+
+## Notes for authors
+
+- **Where builds are kept.** Carriage groups live in `config/dungeontrain/user/carriagegroups/`,
+  alongside the existing `wholecarriages/` and `templates/` stores. A group and a carriage may share a
+  name without shadowing each other.
+- **Builder worlds are creative, and that's fine.** The ordinary **Free Play** rule keeps
+  cheated *runs* from feeding the pool; the Train Builder is the authoring tool, where creative is the
+  point, so builds made there join the normal pool.
+- **What gets reviewed.** The same serve-now text scan the shared-carriage pipeline runs — sign, book
+  and named-item text — applies to a builder upload. A build held back from the train for review says
+  so on its tile in My Builds, which is the only place its author could learn why.
+- Uploads are capped at roughly half a megabyte of blocks; an over-size build is kept locally and the
+  game says why rather than failing silently.
+
+## Where to see it
+
+Each player's builds also appear on their page in the relay's data explorer (**Builds**), with the same
+3D viewer the Carriages gallery uses, showing kind, size, stage, moderation state and which pool a
+build is in.

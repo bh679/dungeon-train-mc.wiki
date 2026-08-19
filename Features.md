@@ -216,6 +216,14 @@ Certain carriage slots become community-authored spaces that live on the mod's r
 
 → [Read more](Feature-Shared-Carriages)
 
+## [Build profiles — your Train Builder creations follow you](Feature-Build-Profiles)
+
+**Status:** in testing — off by default (`builderProfileEnabled`)
+
+Saving in the Train Builder also uploads the build to your own profile on the mod's relay, so what you make travels with you between worlds instead of living on one machine. Every kind the builder authors goes up — carriages, carriage rooms, shell parts, track tiles, tunnels, portal rooms — and a **My Builds** screen off the builder's pause menu lists them as 3D tiles, each labelled *saved* or *on the train*. **Submit to the Train** publishes a carriage of yours into the [shared carriage](Feature-Shared-Carriages) pool so it can be leased into anyone's run; **Take Off the Train** pulls it back. A build stays private to you until you submit it — saving is not publishing — and the relay enforces that line itself: a lease only ever serves a build that is both published and a carriage. Building from the platform saves the whole parked run as one **carriage group**, because which carriage follows which is part of what you made; groups reopen in the builder but cannot yet be placed on a train. Uploading requires both the server switch and the player's own network consent.
+
+→ [Read more](Feature-Build-Profiles)
+
 ## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
 
 **Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))
