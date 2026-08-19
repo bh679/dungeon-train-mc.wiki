@@ -13,6 +13,7 @@ Distinct from [Random Books](Feature-Random-Books) (standalone flavour books rol
 - Once you've **read** a community book, it stays "read" in **every new world you start** — not just the one you read it in.
 - Books are shown **in your language** where the pool has them, otherwise they fall back to **English** rather than leaving the slot empty.
 - On a multiplayer world, **each player gets their own selection**, matched to their own language.
+- Shelving a book & quill you **wrote in but never signed** into a chiseled bookshelf prints a gray line saying the train won't carry it — signing is what sends a book into the pool, and an unsigned one only ever sits on the shelf. Flavour only: the book still goes onto the shelf and can be taken back out. (v0.568.0)
 
 ## How the slot resolves
 
@@ -63,6 +64,8 @@ Discovery needs only this server master — **no** per-player network consent (c
 | `SharedBookReadMirror` / `SharedBookReadSyncPacket` | the global, client-side read set mirrored to the server |
 | `ContainerContentsRoller` | bakes the pending `random_playerbook` placeholder at loot time |
 | `NarrativeBookEvents` | the pickup sweep that resolves pending placeholders per player |
+| `UnsignedBookShelfNotice` / `UnsignedBookMessage` | the gray "you left it unsigned" line — written-in-and-unsigned test, five variants, 3s per-player cooldown |
+| `ChiseledBookShelfBlockUnsignedBookMixin` | injects at the head of vanilla's private `ChiseledBookShelfBlock#addBook`, the one point where a player-shelved book is known to be going in |
 
 ## Related
 
