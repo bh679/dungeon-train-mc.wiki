@@ -350,6 +350,14 @@ As the train travels, the world periodically breaks apart into a repeating cycle
 
 → [Read more](Feature-World-Disintegration)
 
+## [Nether structures — fortresses and bastions in the Nether band](Feature-Nether-Structures)
+
+**Since:** v0.577.0 ([PR #997](https://github.com/bh679/dungeon-train-mc/pull/997))
+
+The Nether crossing has looked like the Nether since v0.354.0, but generated no structures — you rode through empty country. It now grows all four vanilla Nether structures: **fortresses** (with their blaze spawners, wither skeleton halls and loot), **bastion remnants** (piglin brutes, treasure rooms, Pigstep, the netherite upgrade template), **nether fossils** in soul sand valleys, and **ruined portals**. These are the real vanilla structures re-sited in place, not copies, so `/locate structure minecraft:fortress` finds them and their loot and spawns are vanilla's. Fortresses stand on their own bridge supports over the lava; where one lands across the line, the train tunnels straight through it. Deliberately rarer than the real Nether — a straight corridor samples structures far more densely than wandering does. Toggle with `netherStructures`.
+
+→ [Read more](Feature-Nether-Structures)
+
 ## Chuncks — a mostly-void band of scattered floating chunks
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))
