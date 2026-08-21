@@ -47,6 +47,20 @@ with a pattern that appends `${minecraft_version}`; the shared repo excludes tha
 resolution stays unambiguous. If another sibling mod adopts multi-version releases, the same
 pattern applies.
 
+**AIN followed suit at its 0.46.0** (DT 0.581.0, [PR #1002](https://github.com/bh679/dungeon-train-mc/pull/1002)):
+adding Minecraft 1.20.1 builds gave it the same `+<mcversion>` asset suffix, so `build.gradle` now
+declares a third Ivy repo, `GitHubReleasesAdventureItemNames`, scoped to the `adventureitemnames`
+module exactly as PlayerMob's is.
+
+⚠️ **This failure mode is silent, and it cost two months.** When AIN's asset name changed, nothing
+broke loudly — DT simply kept building against the last resolvable version. Each auto-release
+cascade tick that bumped `adventureitemnames_version` ran its verification build, failed to resolve
+the new coordinate, reverted itself with `SKIP_AIN=1`, and fell through to the next candidate. No
+diff, no failed run, no notification. AIN sat frozen at 0.45.0 from 2026-06-23 to 2026-08-20 while
+the cascade appeared to be working normally. **If a sibling mod stops advancing across cascade
+ticks, check its release asset naming first** — compare a recent GitHub release's asset name against
+the Ivy pattern in `build.gradle` before looking anywhere else.
+
 ## Version HUD overlay
 
 **Since:** [v0.7.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.7.0) — [PR #11](https://github.com/bh679/dungeon-train-mc/pull/11)

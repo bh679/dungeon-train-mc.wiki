@@ -286,7 +286,7 @@ NeoForge cleaned up the event-bus subscriber annotation. Drop the `Mod.` prefix.
 
 ## Adventure Item Names (AIN)
 
-DT bundles the sibling mod [Adventure Item Names](https://github.com/bh679/adventureitemnames-mc) (AIN) via jarJar (`adventureitemnames_version` in `gradle.properties`). AIN names loot items and, standalone, also names **mobs** — every villager (100%) and passive animal (5%) at spawn, everywhere in the world, via a blanket `Mob.finalizeSpawn` mixin.
+DT requires the sibling mod [Adventure Item Names](https://github.com/bh679/adventureitemnames-mc) (AIN) as an external download — **not** bundled via jarJar (`adventureitemnames_min_version` floor in `gradle.properties`, currently **0.48.0**; see [AIS](#adventure-item-stats-ais) below for the same contract). AIN names loot items and, standalone, also names **mobs** — every villager (100%) and passive animal (5%) at spawn, everywhere in the world, via a blanket `Mob.finalizeSpawn` mixin.
 
 ### Mob naming is gated to the train
 
@@ -297,6 +297,14 @@ With DT installed, AIN's ambient mob naming is restricted to entities **on the t
 **How it works:** AIN 0.39.0 exposes a generic veto hook — `NamingConfig.registerMobNameGate(Predicate<Mob>)`, consulted by `NameComposer.applyMobName` for villagers + passive animals only. DT registers [`TrainMembership::isOnTrain`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainMembership.java) in `DungeonTrain.commonSetup`. The predicate is a cheap tag-prefix check (`dungeontrain_contents_pidx_*` — the same tag carriage contents and on-train mob-group spawns already carry), so it runs allocation-free on every mob spawn. AIN stays train-agnostic: with no DT present it registers no gate and names everything as before.
 
 It is a **pure veto** — it can only suppress off-train naming, never break on-train naming. Loot/item naming is unaffected; only ambient mob naming is gated. `TrainMembership` is also the single source of truth that `VillagerTrainSpawnEvents` and `MobDifficultyEvents` use for their own on-train checks.
+
+### Required version floor
+
+**Since:** DT 0.581.0 ([PR #1002](https://github.com/bh679/dungeon-train-mc/pull/1002)) — floor raised 0.45.0 → **0.48.0**.
+
+Rendered into `neoforge.mods.toml` as `versionRange="[0.48.0,)"`. Unlike the AIS 0.7.0 raise, this one is **not** a seam requirement — DT calls nothing in AIN that 0.45.0 lacks. It moved for content currency: 0.47.2 and 0.48.0 add twelve Discord supporters to the name pool plus the Archivist Society place and Archivist/Detective title prefixes, and a player on 0.45.0 never rolls any of them.
+
+Because the platform apps only resolve newest-satisfying-range on a **fresh** install, existing direct-install players on AIN 0.45.0–0.47.2 are hard-blocked until they update AIN manually. Modpack players are unaffected — both packs pin 0.48.0.
 
 ## Adventure Item Stats (AIS)
 
