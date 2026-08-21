@@ -42,6 +42,27 @@ The same flow works for every category:
 To edit an existing template, walk into its plot (or use **Enter ▸**) and start
 placing blocks. Save when ready.
 
+### Crops and plants
+
+Wheat, carrots, potatoes and beetroot save and place like any other block, and a
+farm carriage works without lighting it: **inside a carriage, crops don't need
+light to stay planted**, so they survive at whatever growth stage you saved them.
+
+Two things still follow vanilla rules:
+
+- **They need farmland underneath.** Break the soil under a crop and it pops,
+  same as anywhere else.
+- **They need light to grow.** An unlit farm carriage holds its crops at the age
+  you saved them forever. Put a lantern in if you want them to advance — so
+  save them fully grown, or light the carriage.
+
+Only crops get the no-light exemption. Sugar cane still needs water beside it and
+cactus still needs sand with nothing adjacent, so those can still break on
+placement if the surrounding build doesn't satisfy them.
+
+Outside the train nothing changes — a crop in a dark room in the normal world
+still dies as it always did.
+
 ### Renaming and removing
 
 - **Rename** — `X` → **Rename** drops into a text field with the current name.

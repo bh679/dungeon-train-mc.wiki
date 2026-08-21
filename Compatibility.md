@@ -258,6 +258,26 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **If you add a third holder,** give it its own `Hold` constant and ticket type. Do not reuse an existing one to "save" a registration — the failure is silent, delayed, and looks like a Sable bug rather than a DT one.
 
+### Blocks that check their own surroundings die during a carriage stamp
+
+**Since:** always. Surfaced by template-saved wheat; fixed for crops in **v0.584.0** ([PR #1004](https://github.com/bh679/dungeon-train-mc/pull/1004)).
+
+**Symptom:** wheat saved into a carriage template was gone by the time the carriage appeared in the train — and gone from the editor preview when its author reopened the template.
+
+**Root cause — nothing is wrong with the capture or the write.** The crop round-trips into the template NBT correctly, and `SectionLocalStampProcessor` writes it with a raw palette write that never consults `canSurvive`. It is deleted *afterwards*, by the first neighbour-shape cascade that reaches it: `CropBlock.canSurvive` demands farmland below **and** `getRawBrightness(pos, 0) >= 8`, and `BushBlock.updateShape` swaps the block for air the moment either fails. A carriage interior is a windowless box, so the light half fails in any unlit carriage. Three moments trigger it, and all three are the light half:
+
+1. **Source world, pre-lift** — the shell is stamped section-local (`relight=false`), so the light engine has not processed the carriage's own lanterns when the very next pass (`applyVariantBlocks`, flags `2|32`) cascades over it. This is why the bug looked intermittent: a carriage spawning under open daylight passed the check, one in a tunnel or at night did not.
+2. **The Sable lift** — at shipyard coordinates.
+3. **The carriage's whole later life** — any neighbour update in an unlit carriage.
+
+**Fix:** `CropBlockCarriageSurviveMixin` injects on `CropBlock.hasSufficientLight` (not `canSurvive`) and returns `true` when the position is in the shipyard region, or while `CarriageStampGuard` is held. Injecting at the light seam leaves `super.canSurvive` untouched, so the **soil requirement stays enforced everywhere, including mid-placement** — break the farmland under carriage wheat and it still pops. Growth is untouched: `randomTick` gates on its own inline `>= 9`, so an unlit carriage holds its crops at the saved age.
+
+**The guard exists for the coordinate gap.** Windows 2 and 3 are at shipyard coordinates and are covered by the cheap `TrackGenerator.isShipyardChunk` test. Window 1 and the editor plots are at *ordinary* coordinates, which that test cannot see — hence `CarriageStampGuard`, a thread-local depth counter held across `TrainAssembler.spawnGroup` and **both** `CarriagePlacer.placeAt` methods (the 4-arg editor preview is a separate method, not an overload of the 10-arg spawn path — a fix applied to one silently misses the other).
+
+**The Sable lift is not a block-ordering hazard.** `SubLevelAssemblyHelper.moveBlocks` is four *sequential* passes — write every destination cell (`LevelChunk.setBlockState`, no cascade), then `markAndNotifyBlock(..., 3, 512)` over all of them, then air the source cells, then notify clients. Every block, substrate included, is already in place before the first cascade runs, so a lift can never destroy a block through ordering. Verified against `sable-2.0.2+mc1.21.1` bytecode (loop bounds 303/685/827/939) — **re-verify on any Sable bump**, as with `SableBlockChangeGuardMixin`.
+
+**If another support-needing block turns up broken in a carriage** — sugar cane (needs adjacent water), cactus (needs sand, no neighbours), torches on a wall the parts overlay replaced — it is this same shape, but each has its own `canSurvive` rule and needs its own decision. Do not reach for a blanket `BushBlock.updateShape` bypass: it would silently rescue saplings, flowers, mushrooms and nether wart too, and hide genuine build errors behind floating blocks.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
