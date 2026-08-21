@@ -27,6 +27,10 @@ build is only ever edited by one player at a time, then travels on to the next w
   met never turns up twice in the same world.
 - Anything you build, place, or store inside a shared carriage is captured and travels with it — the
   next world to lease that carriage sees your changes, verbatim.
+- **Furnishings travel too.** Armor stands, item frames, paintings, end crystals and the animals or
+  villagers standing in a shared carriage are saved with the build and placed back when another world
+  receives it — and they ride the moving train with it, rather than being left on the tracks. Players
+  are never captured, and neither are echoes (they carry a real person's name and skin) or bosses.
 - If you find a carriage with offensive or broken content, stand on it and run **`/reportcarriage
   [reason]`**; enough independent reports auto-withhold it from the pool pending review.
 
@@ -38,7 +42,7 @@ gzip+base64 blob the relay never parses):
 1. **Fresh** — a shared slot with no pool match spawns the blank `shared` template. Nothing is uploaded
    until a real edit happens.
 2. **Submit** — the first genuine block change marks the carriage dirty; a ~30 s sweep captures its
-   blocks and uploads them (`/carriages/submit`). The relay stores the build and immediately leases it
+   blocks *and its entities* and uploads them (`/carriages/submit`). The relay stores the build and immediately leases it
    back to the submitter so their in-progress work isn't handed to someone else mid-edit.
 3. **Lease** — another world's shared slot pulls a build from the pool (`/carriages/lease`), places it
    verbatim, and holds the lock alive with periodic heartbeats.
@@ -46,6 +50,13 @@ gzip+base64 blob the relay never parses):
    heartbeat).
 5. **Return** — on world exit the held leases are returned (`/carriages/return`) so the carriage frees
    up immediately; the ~1 h silence TTL is the backstop for anything not returned.
+
+Edits normally reach the relay as sub-second **deltas** of just the changed cells. Entities ride along
+with those: every delta carries the carriage's whole current entity list, since an entity moves or
+appears without touching a block. Placing an armor stand therefore changes nothing a delta would notice,
+so a 30 s sweep also compares a **decor fingerprint** (armor stands, item frames, paintings, end
+crystals — deliberately not mobs, or a pacing villager would re-upload the build forever) and uploads
+when a builder has changed it.
 
 ## What fills a shared slot
 
@@ -80,8 +91,9 @@ work into the normal pool.
 Shared carriages are served immediately and moderated in three layers:
 
 - **Automatic text scan.** On submit/save the mod scrapes the *authored* text out of the carriage's
-  block-entities — sign lines, lectern and chest books (title + pages), and item **custom** names
-  (default item names are ignored) — and sends it with the upload. The relay runs that text through the
+  block-entities **and its entities** — sign lines, lectern and chest books (title + pages), item
+  **custom** names, and an entity's own name, worn/held gear and container contents (default item names
+  are ignored) — and sends it with the upload. The relay runs that text through the
   same moderation reviewer the community books use; a real content signal stores the carriage
   **flagged** (withheld from the pool) instead of **approved**. A carriage with no player text spends no
   reviewer call. Editing offensive text away flips it back to approved on the next save; an admin
@@ -101,6 +113,7 @@ Shared carriages are served immediately and moderated in three layers:
 | `sharedCarriagesEnabled` | `false` | Master switch — leasing, contributing, and the on-enter hint |
 | `sharedCarriagePoolChance` | `0.65` | Per shared slot, chance to lease a build by any player |
 | `sharedCarriageOwnChance` | `0.30` | Per shared slot, chance to lease back a build by a player in this world. Whatever pool + own leave over is the fresh-template share; if the two are set past 1.0 together, the own share is trimmed to fit |
+| `sharedCarriageMaxEntities` | `64` | How many entities a shared carriage may carry into and out of the pool. `0` disables entity capture entirely — builds then travel as bare blocks |
 
 Contributing (uploading your edits) needs network consent, like signing a book; leasing and placing a
 pooled build need only the server master switch.
@@ -113,7 +126,9 @@ pooled build need only the server master switch.
 | `TrainAssembler.spawnGroup` | the pool-vs-fresh branch that leases + places or drops a blank slot |
 | `SharedCarriageRegistry` | in-memory `subLevelId → instance` map of resident shared carriages |
 | `CarriageBlockSnapshot` | capture/place of a carriage's blocks + block-entities as portable NBT |
-| `CarriageTextScan` | scrapes sign / book / named-item text for moderation |
+| `CarriageEntitySnapshot` | capture/respawn of the carriage's free entities (blob `ents`), and the decor fingerprint |
+| `PendingRelayEntitySpawn` | a leased build's entities, spawned once the group settles (never at placement) |
+| `CarriageTextScan` | scrapes sign / book / named-item / entity text for moderation |
 | `SharedCarriagePool` | async prefetch buffer of leases for the spawn path |
 | `SharedCarriageEvents` | the throttled tick: prefetch, submit-fresh, save-leased, heartbeat, return |
 | `SharedCarriageClient` | HTTP client for the relay `/carriages/*` endpoints |
@@ -124,7 +139,19 @@ pooled build need only the server master switch.
 
 - **Stage-aware leasing** — record the carriage's stage + cart position at first capture and only lease
   a build back into a same-stage slot.
-- **3D preview** — a textured block viewer for the stored template on the admin Carriages page.
+(The **3D preview** listed here previously has shipped — see below.)
+
+## The 3D preview
+
+The relay's admin **Carriages** page renders each stored build in 3D from the blob itself: textured
+voxels for the blocks (procedurally painted — no Mojang textures ship with the web app), a **Peel**
+control that hides the one to three bounding faces nearest the camera so a closed build can be seen
+inside, and a history scrubber across every recorded save and delta.
+
+Entities appear as flat camera-facing **cards** labelled with the entity's type and custom name, tinted
+per type — a card, not a likeness, since the web app has no entity models. An **Entities** toggle hides
+them for a look at the blockwork, a peeled-away wall takes its item frames with it, and the detail
+header reports the entity count.
 
 ## Related
 
