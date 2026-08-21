@@ -306,7 +306,7 @@ NeoForge cleaned up the event-bus subscriber annotation. Drop the `Mod.` prefix.
 
 ## Adventure Item Names (AIN)
 
-DT requires the sibling mod [Adventure Item Names](https://github.com/bh679/adventureitemnames-mc) (AIN) as an external download — **not** bundled via jarJar (`adventureitemnames_min_version` floor in `gradle.properties`, currently **0.48.0**; see [AIS](#adventure-item-stats-ais) below for the same contract). AIN names loot items and, standalone, also names **mobs** — every villager (100%) and passive animal (5%) at spawn, everywhere in the world, via a blanket `Mob.finalizeSpawn` mixin.
+DT requires the sibling mod [Adventure Item Names](https://github.com/bh679/adventureitemnames-mc) (AIN) as an external download — **not** bundled via jarJar (`adventureitemnames_min_version` floor in `gradle.properties`, currently **0.48.0** — note DT itself compiles and dev-runs against a *newer* AIN than the floor requires: as of DT v0.593.0 `adventureitemnames_version` is 0.49.0 while the floor stays 0.48.0, so a player on 0.48.0 still loads and simply never rolls names added since. The modpack pins the newer build; see [AIS](#adventure-item-stats-ais) below for the same contract). AIN names loot items and, standalone, also names **mobs** — every villager (100%) and passive animal (5%) at spawn, everywhere in the world, via a blanket `Mob.finalizeSpawn` mixin.
 
 ### Mob naming is gated to the train
 
