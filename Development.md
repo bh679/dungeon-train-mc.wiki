@@ -435,12 +435,53 @@ names + in-world books + death-screen ledger + companion-mod compat packs) for:
   Portuguese, Indonesian, Malay, Filipino, Vietnamese, Thai.
 - **v0.467.0** — German, French, Italian, European Portuguese, Dutch, Polish,
   Russian, Japanese, Korean, Traditional Chinese.
+- **v0.619.0** — no new languages; a catch-up wave bringing all 19 back to full
+  `en_us` parity after three weeks of features shipped English-only (see
+  *Keeping locales in sync with new text* below).
 
 All except the human-reviewed ones are AI-translated (Opus 4.8), disclosed on the
 title screen ("Localized by …") and shown with a **faded** logo in the vanilla
 language menu (solid = human-reviewed; set `"human_reviewed": true` in the
 locale's `assets/dungeontrain/localization_credits/<loc>.json`). The goal is to
 cover every vanilla MC 1.21.1 language, rolled out in per-family batches.
+
+### Keeping locales in sync with new text (v0.619.0)
+
+Locales drift the moment a feature adds a key. Both automated gates reference
+**es_es**, not `en_us` — `validate-locale.py` checks shape against the es_es tree,
+and `check-provenance.py` checks each locale's sidecar against *its own* lang
+file — so when a feature adds keys to `en_us` only, every locale (es_es included)
+stays internally consistent and **CI stays green on a real gap**. Nothing tells
+you the game has silently reverted to English for 19 languages.
+
+The v0.619.0 wave cleared three weeks of that drift: 115 GUI keys and 10 in-world
+books that had accumulated since 2026-08-05. The catch-up recipe, if you are doing
+it again:
+
+1. Diff the locales against **`en_us`**, not es_es — `[k for k in en_us if k not in loc]`
+   — and diff `narrative_localizations/<loc>/` against the English
+   `data/dungeontrain/narratives/` + `death_lore/` file set. The English source is
+   the only honest reference; es_es is just as likely to be behind.
+2. `git blame` the missing keys in `en_us.json` to see which features shipped
+   untranslated — useful for the changelog and for spotting a feature that needs a
+   term added to a locale's glossary.
+3. Translate one locale per agent (both GUI and books together) so each language
+   keeps one voice, reading that locale's existing lang file and books for
+   established terminology.
+4. Verify against the English source, not es_es: key parity, printf placeholder
+   parity (and no bare `%`), narrative shape including array lengths and the
+   structural `id`/`ref`/`page`/`weight`/`generation` fields, `%TOKEN%` parity,
+   book-title limits, and line endings (**zh_cn is CRLF**, the rest LF).
+5. `stamp-provenance.py --sync` **and** `stamp-narrative-provenance.py --sync`,
+   both with `--author`. The narrative one is easy to forget — its sidecars and
+   the shipped `localization_provenance/` manifests are a separate body from the
+   lang side.
+
+Two things worth knowing for step 4: array-length drift is a real failure mode
+(the English `quiet_rules` and `train_glossary_entry` had each grown two variants
+past every locale copy), and structural string fields such as `_translator_note`
+go missing quietly — six locales had lost the Death Note one, which carries the
+15-character trigger-title rule to whoever translates it next.
 
 ### Adding a locale (content-only)
 
