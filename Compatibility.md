@@ -473,4 +473,22 @@ Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin
 
 **Vanilla worldgen structures (v0.577.0).** DT re-sites the vanilla Nether structures inside its [Nether band](Feature-Nether-Structures) rather than shipping copies, via head-cancellable mixins on `NetherFortressStructure`, `JigsawStructure`, `NetherFossilStructure` and `RuinedPortalStructure` (plus `Structure.findValidGenerationPoint`). Each returns immediately, leaving vanilla untouched, unless the position is inside the band core — so **the real Nether is unaffected**. Two of those classes are shared with unrelated structures (villages / trial chambers; the six overworld ruined-portal variants), so they are identified by their start pool and their setups' vertical placement rather than by class. `ChunkGeneratorStructureStateMixin` keeps DT's structure sets alive on the **overworld generator only** — a load-bearing gate, since the Nether structures' biomes *are* listed by the real Nether's biome source and DT's sets would otherwise add a second helping of fortresses there. Another worldgen mod that also mixes into these classes, or that replaces the overworld biome source, is the most likely source of interaction.
 
+**Lightmap mixins share one method (v0.625.0).** Four DT mixins target
+`LightTexture.updateLightTexture(F)V` — `LightTextureUpsideDownBandMixin`,
+`LightTextureEndBandMixin`, `LightTextureNetherBandMixin` and
+`LightTexturePortalRoomMixin` — each hooking `ClientLevel.getSkyDarken` and the
+tail of `DimensionSpecialEffects.adjustLightmapColors`. They compose by design:
+every one scales its lift by an intensity that is `0` outside its own band or
+room, so at most one is normally live, and where two would overlap their lifts
+simply add. All four are **client-side only** — they retint the lightmap and
+change nothing about the light the server stores, so mob spawning and the clock
+are unaffected.
+
+**Another mod that mixes into `LightTexture` is the first thing to suspect** if
+world lighting looks wrong — most likely a shader pipeline or a lighting-engine
+replacement that rewrites or bypasses `updateLightTexture`. The portal-room lift
+alone can be switched off server-side with `portalRoomDaylight` (see
+[Editor ▸ Sky](Editor-Templates#sky)), which is the quickest way to tell whether
+it is implicated.
+
 If a mixin fails to apply at startup (`InvalidInjectionException` in the FATAL log), the mod won't load — most often the cause is a method rename in a Minecraft / NeoForge minor version, since SpongePowered Mixins target methods by name. Fix by retargeting to the new name; see [`fix(login): retarget fudge mixin to ServerPlayer`](https://github.com/bh679/dungeon-train-mc/commit/e46b826) for the canonical example.

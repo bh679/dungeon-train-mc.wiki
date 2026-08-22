@@ -253,6 +253,44 @@ the train are scattered through the copies. Endless Repetition lays them by
 default (it is the shape you get lost in); Endless Open, which you can see
 across, defaults to none.
 
+### Sky
+
+Every portal room carries a **Sky** row deciding whether it is lit as though it
+stood outdoors, and under which sky:
+
+- **Off** *(default)* — no lift. The room is lit by whatever its own build gives
+  it, exactly as every room was before this existed.
+- **Daylight** — full daylight, held at noon however late it is on the surface.
+- **Day/Night** — daylight that follows the world clock, so the room darkens at
+  dusk as outdoors would.
+- **Nether** — dim and tinted toward the Nether's red.
+- **End** — pinned, and tinted toward the End's violet.
+
+The light eases in as you step into the room and eases back out as you leave for
+the corridor home, rather than switching at the threshold. The corridors
+themselves are never lit — the sky belongs to the room's own box.
+
+**It lifts the lightmap; it is not real skylight.** Vanilla stores one
+sky-source height per column and floods downward from it without consulting
+what is in the way, so a room cannot be given a sky of its own without taking
+one away from the world above it. What the setting does instead is raise each
+player's own lightmap while they stand inside the room. Nothing is written to
+the world, no light is stored, and nothing about mob spawning or the clock
+changes.
+
+The practical consequence is that the lift is **flat**: vanilla's own light
+values still decide what is bright and what is shadowed, so the setting flatters
+a room that was built lit rather than turning a dark one into an open field. It
+pairs best with a room whose ceiling is already open, glass, or a skybox block.
+Of the shipped rooms, `miniword` — which has a full skybox lid — is the one that
+uses it.
+
+Set it from the plot panel's **Sky** row, from `X` → **Sky**, or from chat with
+`/dungeontrain editor portals sky <next|none|day|cycle|nether|end>` while
+standing in the plot. Like the other room settings it is stored in the
+template's `weights.json`. A server owner can switch the whole mechanism off
+with the `portalRoomDaylight` setting.
+
 ## Weighting
 
 Each template has a weight between 0 and 100 that biases the spawn pick.
