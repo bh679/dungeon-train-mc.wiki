@@ -184,6 +184,45 @@ drills into the kind picker (track / pillar top / pillar middle / pillar bottom
 exactly like carriages — the only difference is each template lives under a
 kind.
 
+## Portal rooms
+
+A `portal_room` template is the space behind a portal carriage's door. Beyond
+the ordinary template controls, its plot carries a **Walls** row deciding what
+the room does at its own edges:
+
+- **Bedrock Lock** *(default)* — the room, its two corridors and the plugs
+  behind them are sealed in a one-block bedrock skin. No repetition.
+- **Endless Repetition** — the whole room repeats as a grid of copies around
+  the base tile, the walls between neighbours carved open, more appended as the
+  player walks toward an edge.
+- **Endless Open** — the same grid, but only the floor and ceiling planes
+  repeat. No side walls at all, so it reads as an open plain rather than a hall
+  of rooms.
+- **Bedrockless** — Bedrock Lock with the skin taken away: no repetition, and
+  empty space out to the fog.
+
+### Copies (Exact / Dynamic)
+
+Either endless mode grows a **Copies** row under Walls, deciding how each
+appended tile is rolled from the template's
+[block-variant sidecar](Editor-Block-Variants):
+
+- **Exact** *(default)* — every tile is the base tile's roll, block for block.
+- **Dynamic** — each tile rolls its own. Under Endless Repetition that varies
+  everything in the room, container contents included; under Endless Open the
+  tile is only the floor and ceiling, so it varies those two planes and there is
+  no per-copy loot to vary.
+
+Dynamic is deterministic per position, not per stamp: a tile's roll is a pure
+function of the world seed, the pair and the tile's place on the grid. Walking
+back to ground you have already crossed finds it as you left it, chests
+included — an endless room is not a loot machine.
+
+Endless rooms are also asked about **Exits** — how many extra corridors back to
+the train are scattered through the copies. Endless Repetition lays them by
+default (it is the shape you get lost in); Endless Open, which you can see
+across, defaults to none.
+
 ## Weighting
 
 Each template has a weight between 0 and 100 that biases the spawn pick.
