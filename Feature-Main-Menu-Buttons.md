@@ -1,13 +1,19 @@
-# Main menu buttons — Discord + Train Editor
+# Main menu buttons — Train Editor, Video Tools + the icon column
 
 **Since:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185)
+**Icon column + Bilibili:** [PR #1042](https://github.com/bh679/dungeon-train-mc/pull/1042) (v0.615.0)
 
-Adds two new buttons to the vanilla Minecraft title screen, reshuffling the existing layout to make room:
+Adds new buttons to the vanilla Minecraft title screen, reshuffling the existing layout to make room:
 
 | Slot | Before (vanilla / NeoForge) | After |
 |---|---|---|
-| Mods row (full width) | `Mods` (NeoForge) | **Train Editor** \| **Discord** (50 / 50) |
+| Mods row (full width) | `Mods` (NeoForge) | **Train Editor** \| **Video Tools** (50 / 50) |
 | Bottom row | `Options` \| `Quit Game` (50 / 50) | `Mods` \| `Options` \| `Quit Game` (33 / 33 / 33) |
+| Icon column (above the accessibility icon) | — | **Bilibili** (Chinese clients only) / **Discord** / **Credits** |
+
+> **Note:** Discord began life as the text button in the Mods row described below. It now rides the
+> icon column as a logomark, and Video Tools holds that slot. The Train Editor sections on this page
+> are still current.
 
 The `Singleplayer` / `Multiplayer` / `Realms` column and the language / accessibility icons stay where vanilla puts them. The [main menu Dungeon Train wordmark](Feature-Main-Menu-Logo) and the [Dev TitleScreen New-World shortcut](Development#dev-titlescreen-shortcut) (Shift swap) both continue to work unchanged.
 
@@ -15,11 +21,28 @@ The `Singleplayer` / `Multiplayer` / `Realms` column and the language / accessib
 
 A new "Discord" button on the title screen — click it, confirm the vanilla "Open Link in Browser?" prompt, and the system browser opens to the project Discord invite. A new "Train Editor" button next to it — click it and the game loads a fresh creative-mode world on the Dungeon Train default preset and automatically drops the player into the editor.
 
-## Discord button
+## The icon column — Bilibili / Discord / Credits
 
-Clicking opens vanilla [`ConfirmLinkScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenLayoutHandler.java) with the URL `https://discord.gg/jdKAwb6rbW`. Yes → `Util.getPlatform().openUri(URI)` opens the system browser, then returns the player to the title screen. No / Cancel → returns to title without launching anything. Standard Mojang-blessed pattern, same UX as the vanilla "Realms website" link.
+A stack of 20×20 icon buttons owned by [`TitleScreenCreditsButton`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenCreditsButton.java), anchored above the vanilla accessibility icon (or above the [menu-chat envelope](Feature-Menu-Chat) when that is showing) and stacking upward: **Credits** (a book), **Discord** one slot up, **Bilibili** one slot above that.
 
-The URL is a constant in [`TitleScreenLayoutHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenLayoutHandler.java#L29). If the invite ever rotates, change the constant and ship a patch — no config knob.
+All three marks are **drawn programmatically** rather than shipped as textures — see `DiscordIconButton`, `BilibiliIconButton`, `CreditsIconButton` in `client/menu/`.
+
+Clicking Discord or Bilibili opens vanilla `ConfirmLinkScreen`. Yes → `Util.getPlatform().openUri(URI)` opens the system browser, then returns the player to the title screen. No / Cancel → returns to title without launching anything. Standard Mojang-blessed pattern, same UX as the vanilla "Realms website" link.
+
+**URLs are not hardcoded at the call site.** Both read [`OfficialLinks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/links/OfficialLinks.java) **at click time**: baked fallbacks ship in the jar so the buttons work offline, and one anonymous relay fetch per session can overlay a rotated link — so a new invite reaches already-shipped jars with no patch release.
+
+### Bilibili — Chinese-language clients only
+
+The Bilibili icon appears **only when the client's selected language is in the `zh` family** (`zh_cn`, `zh_tw`, `zh_hk`, and Classical Chinese `lzh`), via `ClientLanguage.isChinese()`. Every other locale sees the column exactly as before: Discord + Credits.
+
+Discord is blocked in mainland China, so for those players the icon below it is a dead end; Bilibili is the community link that actually opens.
+
+Two deliberate choices worth knowing:
+
+- **The gate is language, not location.** Minecraft exposes no country. A Chinese-language client anywhere qualifies; a mainland player running an English client does not. It is the best signal available and errs toward offering a working option to whoever is most likely to need one.
+- **Added, not substituted.** Bilibili sits *above* Discord rather than replacing it — because the gate is language, a Chinese-language client outside China would otherwise lose a link that works fine for them.
+
+The same wide `zh` gate decides the China payment route on the Support screen; the narrower Simplified-only test that *removes* Patreon and Revolut is separate on purpose (`PaymentLinks.isSimplifiedChineseLocale`) — one decides what to offer, the other what to take away.
 
 ## Train Editor button
 
@@ -51,7 +74,11 @@ If any of the three vanilla buttons can't be located (third-party mod has alread
 | [`EditorAutoOpenHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorAutoOpenHandler.java) | One-shot post-load editor dispatcher |
 | [`EditorDevMode.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) | `queueOnForNextStart()` + `ServerStartedEvent` re-derive (gated on `sourceTreeAvailable()`) |
 | [`DevQuickWorldHandler.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevQuickWorldHandler.java) | `launchFreshWorld(Screen)` (visibility relaxed to package-private to share with the Train Editor button) |
-| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.discord_button`, `gui.dungeontrain.editor_button` |
+| [`TitleScreenCreditsButton.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenCreditsButton.java) | The icon column: Credits + Discord + Bilibili, one anchor computation |
+| [`BilibiliIconButton.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/BilibiliIconButton.java) | The Bilibili mark, drawn programmatically |
+| [`ClientLanguage.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ClientLanguage.java) | `isChinese()` — the one definition of the wide `zh` gate |
+| [`OfficialLinks.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/links/OfficialLinks.java) | Baked fallbacks + relay overlay for the Discord / Bilibili URLs |
+| `assets/dungeontrain/lang/en_us.json` | `gui.dungeontrain.discord_button`, `gui.dungeontrain.bilibili_button`, `gui.dungeontrain.editor_button` |
 
 ## Compatibility notes
 
@@ -63,6 +90,6 @@ If any of the three vanilla buttons can't be located (third-party mod has alread
 
 | Constant | File | Effect |
 |---|---|---|
-| `DISCORD_URL` | `TitleScreenLayoutHandler.java` | Discord invite URL. |
+| `FALLBACK_DISCORD` / `FALLBACK_BILIBILI` | `OfficialLinks.java` | Baked link fallbacks. Rotating either for shipped jars is a **relay** change (`links.js` `DEFAULTS`), not a mod patch — keep the two in lock-step. |
 | `GAP` | `TitleScreenLayoutHandler.java` | Pixel gap between buttons in the row reshuffle (default 4). |
 | `DISPATCH_DELAY_TICKS` | `EditorAutoOpenHandler.java` | Settle delay between "player ready" and command dispatch (default 40 ticks = 2s). Bump if commands fire before chunks finish loading. |
