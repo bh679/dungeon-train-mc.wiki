@@ -54,6 +54,43 @@ The pool is fetched scoped to the world **host's** locale; which of those books 
 
 Discovery needs only this server master — **no** per-player network consent (contributing/signing a book *does* need consent; reading loot does not).
 
+## Text safety — what is stripped, and what deliberately is not
+
+Community book text is written by other players, so it is untrusted in both directions: the relay
+sanitizes what it serves, and the mod sanitizes again at `BookFactory.buildPlainBook` rather than
+trusting the relay. That second layer is not belt-and-braces theatre — a compromised relay, or the
+plain-HTTP `DUNGEONTRAIN_RELAY_BASE_URL` override, puts arbitrary text on the wire, and the
+sign-book packet a client sends when a player signs their own book is untrusted regardless.
+
+**Removed** (`BookSafeText`, mirrored by `sanitizeText` in the relay's `books.js`):
+
+| What | Why |
+|---|---|
+| C0 controls, DEL, C1 | A newline in a title splits item lore onto extra lines; a NUL in an item name is a renderer hazard |
+| **Lone surrogates** | The real crash vector — an unpaired surrogate throws when it reaches NBT's modified-UTF-8 encoder on the client |
+| ZWSP (U+200B), BOM (U+FEFF) | Invisible padding; no script needs either |
+| Combining-mark runs past 8 | "Zalgo" stacking, which overflows a page into the ones around it |
+| `§` in **titles and author names** | Those strings reach item names, chat lines and tooltips — renderers belonging to the rest of the UI, not to the book |
+
+**Deliberately kept**, because a book is a creative medium and most "suspicious" characters are
+load-bearing for somebody:
+
+- **`§` formatting codes in page bodies.** Colouring and styling your own book is a feature players
+  use on purpose. The worst a page can do with it is make its own text hard to read, and that is
+  contained to that book.
+- **Bidi overrides, isolates and LRM/RLM marks.** Right-to-left text needs them, and DT ships 19
+  locales — stripping them mangles legitimate Arabic and Hebrew writing. A book that reverses its
+  own display is cosmetic and cannot escape the book.
+- **ZWNJ and ZWJ (U+200C, U+200D).** Required by Persian, Arabic and Indic scripts, and by emoji ZWJ
+  sequences — dropping U+200D alone breaks every family and profession emoji.
+
+Separately, every length cap on the book path truncates through `BookSafeText.clampCp`, which never
+cuts between the halves of a surrogate pair. Before that, an emoji straddling the title or page cap
+produced a lone surrogate — the one purely-structural crash a player could trigger directly.
+
+The relay applies the same sanitizer on **serve** as well as intake, so books already stored before
+this existed are cleaned as they are handed out; the stored rows themselves are left untouched.
+
 ## Implementation
 
 | Piece | Role |
@@ -66,6 +103,7 @@ Discovery needs only this server master — **no** per-player network consent (c
 | `NarrativeBookEvents` | the pickup sweep that resolves pending placeholders per player |
 | `UnsignedBookShelfNotice` / `UnsignedBookMessage` | the gray "you left it unsigned" line — written-in-and-unsigned test, five variants, 3s per-player cooldown |
 | `ChiseledBookShelfBlockUnsignedBookMixin` | injects at the head of vanilla's private `ChiseledBookShelfBlock#addBook`, the one point where a player-shelved book is known to be going in |
+| `BookSafeText` | the mod's own sanitizer + surrogate-safe clamp, applied at `BookFactory.buildPlainBook` (covers relay books and client-signed books alike) |
 
 ## Related
 
