@@ -201,7 +201,7 @@ the room does at its own edges:
 - **Bedrockless** — Bedrock Lock with the skin taken away: no repetition, and
   empty space out to the fog.
 
-### Copies (Exact / Dynamic)
+### Copies (Exact / Dynamic / Single)
 
 Either endless mode grows a **Copies** row under Walls, deciding how each
 appended tile is rolled from the template's
@@ -212,11 +212,41 @@ appended tile is rolled from the template's
   everything in the room, container contents included; under Endless Open the
   tile is only the floor and ceiling, so it varies those two planes and there is
   no per-copy loot to vary.
+- **Single** *(Endless Open only)* — the appended tiles stop being copies of the
+  room at all: their floor and ceiling are one block you choose. The room you
+  arrive in keeps everything you built; only the ground stretching away from it
+  goes uniform.
 
 Dynamic is deterministic per position, not per stamp: a tile's roll is a pure
 function of the world seed, the pair and the tile's place on the grid. Walking
 back to ground you have already crossed finds it as you left it, chests
 included — an endless room is not a loot machine.
+
+#### The Single block, and making it a variant
+
+Single adds a **Block** row under Copies. Hold the block you want and tap the
+left half of it. Holding a **variant clipboard** — copied from a cell with the
+[Block Variant menu](Feature-Block-Variant-Menu)'s Copy button — brings that
+whole candidate list over instead.
+
+Tap **Edit** on the right of the row and the Block Variant menu opens on it, in
+front of you rather than on a cell. It is the same menu that authors every other
+cell in the game, so the plain can carry weights, rotation modes and difficulty
+bands, and its Copy button puts the variant back on a clipboard that pastes onto
+an ordinary cell.
+
+**Air is a candidate.** An air entry in the variant leaves that cell empty, so a
+variant of stone and air gives a plain with gaps in it, and one of air alone
+gives no floor at all. That is the only way to ask for holes, so nothing filters
+it out.
+
+Single is offered under Endless Open alone. An Endless Repetition tile is a
+whole room, and one block for a whole room is a solid cube — the Copies row
+skips the option there, and a room carrying it from an earlier setting reads
+back as Exact.
+
+The variant lives in a `<room>.copies.json` sidecar beside the template, in the
+same shape the block-variant sidecars use.
 
 Endless rooms are also asked about **Exits** — how many extra corridors back to
 the train are scattered through the copies. Endless Repetition lays them by
