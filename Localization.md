@@ -79,6 +79,16 @@ Two practical consequences:
 
 Older builds do not send the replaced line, and submissions from them are still reviewed — they just cost the reviewer the comparison.
 
+#### Replies, and retiring a line that's already fine — **since [v0.617.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.617.0)** ([PR #1043](https://github.com/bh679/dungeon-train-mc/pull/1043))
+
+**A reviewer can now write back.** When a line of yours is turned down, the reviewer can say why, and that reply comes to your client: a ● beside the string in the editor's list with the reply on the line under it, the same text above the box when you open the string, and a note on the title screen (plus a toast) when something new is waiting. The usual reasons are worth knowing in advance — a lost `%s` or `%1$s` placeholder breaks the screen the line appears on, and a translation that reads well but drifts from the English is not the same line any more.
+
+Replies are fetched every time you open the editor, so one written while you were playing shows up as soon as you go back in. If you have used the main-menu chat panel, the reply also arrives there as a message.
+
+**"Good As Is"** answers the commonest case: the machine translation is already correct. The button sits on the edit screen beside Save, and it retires that line from your queue — it leaves "Needs a human" and "still to do", and stops being offered. It is per install and reversible: the same button becomes **Needs Work**, and the **All** filter still lists the line, tagged ✓ instead of AI. Nothing is published by dismissing a line and nothing happens to it for anyone else; it is only a record that somebody who reads the language went through it and let it stand.
+
+Before this, the only way out of the AI queue was to rewrite a line that needed nothing, so an honest pass through the list met the same lines on every visit.
+
 ## 2. Translating narrative content (data pack)
 
 **Since:** v0.445.0 ([PR #735](https://github.com/bh679/dungeon-train-mc/pull/735))
