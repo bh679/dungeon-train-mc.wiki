@@ -36,7 +36,7 @@ top corner throughout.
 | 3 | `GEAR` | *the cargo* | Most-used weapon + worn armour, loot containers, books read |
 | 4 | `LIVES` | *all your lives* | Cross-world lifetime totals |
 | 5 | `SURVEY` | *the creator's ledger* | One unanswered [feedback-survey](Feature-Feedback-Survey) question per page |
-| 6 | `MODREC` | *the recommendations* | Which of **your own** mods you'd recommend — only if you run any |
+| 6 | `MODREC` | *the recommendations* | Which of **your own** mods you'd recommend — or flag as a cheat; only if you run any |
 | 7 | `PLATFORM` | *the platform* | Epitaph + **Board anew** / **Leave the line** |
 
 ---
@@ -118,6 +118,7 @@ to the platform.
 ### 6 · the recommendations
 
 **Since:** [v0.544.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.544.0) — [PR #889](https://github.com/bh679/dungeon-train-mc/pull/889)
+**Hack reports:** [v0.628.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.628.0) — [PR #1057](https://github.com/bh679/dungeon-train-mc/pull/1057)
 
 *"Which of these would you recommend to the creator?"* — a scrollable grid of the mods you're
 running that **aren't** Dungeon Train's or its modpack's, ordered by how many other Dungeon Train
@@ -126,12 +127,22 @@ drops to the bottom of the grid, and you can pick another. A pinned **"Something
 tile takes the name of a mod you *don't* have and would like the train to support — each sent
 request leaves its own card below the grid.
 
+Every installed-mod tile also carries a small **⚠** at its right edge — the page's other half.
+Clicking it flags that mod as a **cheat or hack** instead of recommending it: the tile turns red,
+the prompt changes to *"What does it let you do?"*, and the button reads **Report**. A flagged mod
+sinks to the bottom of the grid with a ⚠ where a recommended one keeps its ✓. Clicking the tile
+*body* rather than the icon still starts an ordinary recommendation, unchanged.
+
+The **"Something not installed…"** tile has no icon: there is nothing to report about a mod you
+don't have. A mod is recommended *or* flagged, never both — sending the other one replaces its tile
+rather than leaving two.
+
 **This page usually does not exist.** It only enters the deck when your loaded mod list contains
 something outside the roster, so a player on the plain modpack with nothing added never sees it.
 
 A few deliberate constraints:
 
-- **A comment is required.** Send stays disabled until the box has text — a bare tile click says
+- **A comment is required — for a report too.** Send stays disabled until the box has text — a bare tile click says
   nothing the telemetry doesn't already say.
 - **Popularity orders the tiles but is never shown.** No counts, no percentages. The ranking comes
   from `GET /<CAP>/mods/popular` on the relay (distinct players per modId, cached 15 min); if that
@@ -139,7 +150,8 @@ A few deliberate constraints:
 - **Your comment reaches the creator privately, and nowhere public.** It posts to the private
   Discord survey channel, and — since [v0.550.0](https://github.com/bh679/dungeon-train-mc/pull/918)
   — also travels with the `/telemetry/mod-rec` report so it can be read alongside the numbers instead
-  of only by scrolling Discord. The relay keeps the two apart on arrival: the analytics event still
+  of only by scrolling Discord. A hack report travels the same way, marked with a `hack` flag
+  (🚩 in Discord); the relay does not store that flag yet, so for now a report is read in Discord. The relay keeps the two apart on arrival: the analytics event still
   carries just the modId and a "was a request" flag (no player text, the rule the book-read and
   world-info reports follow), while the mod's name and your comment go to a separate capped table
   that only the private data explorer can read. Nothing you write here is ever shown to other
