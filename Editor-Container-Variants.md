@@ -147,6 +147,29 @@ K, fill bounds, pinned-slot counts, and what each slot picked.
 Container variants work inside any editor plot — carriages, parts, contents,
 tracks, pillars, tunnels. Same `C` key, same menu, same rolls.
 
+## Hand-written lore books (v0.642.0)
+
+A book you write and sign **while standing in an editor plot** stays an ordinary
+written book: it does not upload to the community pool, it does not fire the
+Death Note / Love Note or lectern-letter mechanics, and — unlike a book signed
+out in the world — it does not catch fire when you read or drop it. Write it,
+proof-read it, drop it, re-shelve it; it stays put while you build.
+
+Place it in a container and save the template, and it ships with the carriage as
+ordinary block-entity NBT. The first player to take it out of that chest on the
+live train **arms** it, after which it burns after being read, exactly like a
+[random book](Feature-Random-Books) or a discovered
+[community book](Feature-Community-Books). Internally this is
+`EditorAuthoredBookTag` — the same held-gated shape as `RandomBookTag`, with the
+held marker suppressed while the holder is inside an editor plot.
+
+> **Put authored books in a container with no configured variant.** A container
+> whose cell resolves a pool has its whole `Items` list replaced at spawn by the
+> roll, and pool entries are item IDs carrying no NBT — so a signed book can
+> never come *out of* a pool, and one sitting in a pooled chest is discarded.
+> Plain chests and barrels with no `C` variant are the safe home. Note chiseled
+> bookshelves have a block-type default pool (1-in-5), so avoid those too.
+
 ## Limitations
 
 - **The count is a maximum, not a range.** You can't say "between 16 and 64"
@@ -155,6 +178,8 @@ tracks, pillars, tunnels. Same `C` key, same menu, same rolls.
   (non-treasure). It can't be locked to a specific enchantment or level.
 - **Modded furnace-likes** fall through to the generic-container path — only
   vanilla furnace, blast furnace, and smoker get slot-aware rolls.
+- **A container variant and hand-placed contents are mutually exclusive.** The
+  roll is authoritative — see the lore-books note above.
 
 ## Recipes
 

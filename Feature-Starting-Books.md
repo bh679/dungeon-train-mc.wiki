@@ -8,7 +8,7 @@ Per-player welcome book delivered by a vibrant **colored lightning strike** in f
 
 A sibling pool to [Random Books](Feature-Random-Books) (chest-loot flavour) and the [Narrative Lectern](Feature-Narrative-Lectern) (long-form story track). Starting Books are short standalone welcome messages — one per player, one per spawn cycle — that arrive with cinematic emphasis instead of sitting passively in chests.
 
-This page's close-and-burn / burn-lifecycle mechanics (below) are the **shared framework** — since v0.429.0 ([PR #707](https://github.com/bh679/dungeon-train-mc/pull/707)) narrative lectern books use this exact same machinery once taken off the lectern; see [Narrative Lectern § Burn outside the lectern](Feature-Narrative-Lectern#burn-outside-the-lectern-v04290).
+This page's close-and-burn / burn-lifecycle mechanics (below) are the **shared framework** — since v0.429.0 ([PR #707](https://github.com/bh679/dungeon-train-mc/pull/707)) narrative lectern books use this exact same machinery once taken off the lectern; see [Narrative Lectern § Burn outside the lectern](Feature-Narrative-Lectern#burn-outside-the-lectern-v04290). Since v0.642.0 a lore book an author hand-writes inside an editor plot joins the same framework once a player takes it out of a chest on the live train — see [Container variants § Hand-written lore books](Editor-Container-Variants#hand-written-lore-books-v06420).
 
 Three independent surfaces:
 
