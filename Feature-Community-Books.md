@@ -43,6 +43,24 @@ Legacy per-world read data (the old `shared_books_read_by_player` NBT) is intent
 
 The pool is fetched scoped to the world **host's** locale; which of those books count as "your language" is then decided per player from your client locale. Chinese variants collapse to one family (`zh_cn` / `zh_tw` / `lzh` are served together). Note that a book's language tag is stamped from the **author's client locale at sign-time**, not from its text, so a small fraction of books can carry a mismatched tag ([#812](https://github.com/bh679/dungeon-train-mc/issues/812)).
 
+### Author libraries pick the author in your language
+
+A portal room can be **one author's library** — its chiseled bookshelves stocked with that person's
+whole catalogue, every shelf past the end of it left empty. Since **v0.639.0**
+([PR #1072](https://github.com/bh679/dungeon-train-mc/pull/1072), relay
+[PR #469](https://github.com/bh679/dp-relay/pull/469)) the room only ever locks to somebody writing
+in the reader's language family. This is decided when the **author** is chosen, not filtered
+afterwards: picking a writer nobody in the room can read and then narrowing their catalogue leaves
+bare shelves, so `/books/authors` itself is now language-scoped.
+
+- The author's book **count** — the number the room announces, and the number the room's min/max
+  band is judged against — is the count in that language, not their global total.
+- When nobody in the family has written enough, the room falls back to an **English** author rather
+  than standing empty. That is the same fallback ordinary book loot already uses.
+- **Your own library room is exempt.** A room serving you your own writing serves all of it,
+  whatever language you wrote it in.
+- The locale used is the world **host's**, since one room's shelves serve everybody standing in it.
+
 ## Configuration
 
 `config/dungeontrain-server.toml`:
