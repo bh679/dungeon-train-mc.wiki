@@ -120,6 +120,35 @@ On dev branches (anything not `main`), the title screen replaces the vanilla **S
 
 Use case: when a code change needs in-game verification across many quick test cycles (collision tweaks, render tuning, content edits), the shortcut cuts the test loop from ~10 clicks + typing a world name down to a single click — and since v0.111.0, no Shift modifier needed.
 
+## Dev first-launch defaults (no accessibility onboarding, muted)
+
+**Since:** [v0.641.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.641.0) — [PR #1075](https://github.com/bh679/dungeon-train-mc/pull/1075)
+
+A fresh checkout or worktree has no `run/options.txt`, so vanilla treats the launch as a brand-new
+player's: `Options.onboardAccessibility` defaults to `true` and `Minecraft.addInitialScreens` puts the
+narration **accessibility onboarding screen** in front of the title screen, at 100% master volume.
+On a dev build both are pure friction — it is by definition not somebody's first launch.
+
+On dev branches (anything not `main`), the client now clears both itself:
+
+- Master volume is set to **0%**.
+- The onboarding flag is cleared via vanilla's own `Options.onboardingAccessibilityFinished()`, so the
+  screen is never constructed and the client goes straight to the title screen.
+- One INFO line is logged (`DevFirstLaunchDefaults`) so the silence never reads as a bug.
+
+Details:
+
+- Implemented by [`DevFirstLaunchDefaults`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevFirstLaunchDefaults.java)
+  on `FMLClientSetupEvent`. Mod loading finishes inside the initial `LoadingOverlay` reload, and
+  `onGameLoadFinished` → `buildInitialScreens` → `addInitialScreens` all run *after* it — so clearing the
+  flag there means the screen is never built, rather than cancelled after the fact.
+- Branch-gated on `DungeonTrain.isDevBuild()` — the same `!"main".equals(VersionInfo.BRANCH)` signal the
+  [Dev TitleScreen shortcut](#dev-titlescreen-shortcut) and [Version HUD overlay](#version-hud-overlay)
+  use. Release jars skip it entirely, so players keep the vanilla onboarding.
+- **Applies once, on a fresh profile.** The second gate is `onboardAccessibility` still being set —
+  exactly the condition under which the screen would have appeared. Turn the volume back up and it
+  sticks across relaunches; `rm run/options.txt` to get the fresh-profile behaviour back.
+
 ## `/new-world` — re-roll a fresh world from inside the current world
 
 **Since:** [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227)
