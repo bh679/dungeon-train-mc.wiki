@@ -462,6 +462,46 @@ Sable carries **first-class Iris compat** too (`compatibility/iris/SableIrisComp
 
 **Version coupling:** the Sodium floor + Iris pin are documented in `gradle.properties` (Sable-bump checklist item #6) and `modpack/modpack.config.json`. **A future Sable bump can raise the Sodium floor and strand Iris** — re-check both when bumping `sable_version`. Iris↔Sodium are also version-locked to each other.
 
+## Scribble
+
+**Since:** DT 0.642.0 ([PR #1079](https://github.com/bh679/dungeon-train-mc/pull/1079)) — bundled in the **modpack** (CurseForge project `1051344`, Modrinth `scribble`), pinned to **1.5.1+mc1.21-neoforge**. Never bundled into DT's jar, and DT does not compile against it.
+
+[Scribble](https://github.com/chrrs/scribble) makes writing a book in-game bearable: page insert/delete, undo/redo, and save/load a book to a file. Books written with it look identical to everyone else, with or without the mod.
+
+### The colour picker is removed, not hidden
+
+DT wants the written page close to vanilla, so `ClientDisplayConfig.isScribbleColorPickerVisible()` (default `false`) strips Scribble's 16 swatches from the book-editing screen. **Setting `visible = false` does not work** — Scribble's `invalidateControlButtons` re-asserts visibility on page insert/delete, page change, undo/redo and entering signing mode, and it re-asserts only `visible`, not `active`, so the swatches came back looking live but doing nothing. DT instead *unregisters* the widgets on `ScreenEvent.Init.Post`; Scribble's own `colorSwatches` list keeps live references, so nothing NPEs. See `ScribbleColorPickerToggle` for the full reasoning (including why this is an event, not a mixin — DT's mixin config is `required: true`, so targeting a soft-dependency mod would need an `IMixinConfigPlugin` purely to stay inert when Scribble is absent).
+
+### `centerBookGui` moves the whole book — anything drawn from `Render.Post` must follow it
+
+**Scribble ships `centerBookGui = true` BY DEFAULT.** Its `BookScreenMixin` slides the entire book-view GUI down by `(screenHeight - 192) / 3`:
+
+| Injection | What moves |
+|---|---|
+| `shiftBackgroundY` (`@ModifyArg` on `renderBackground`) | the `book.png` texture |
+| `shiftCloseButtonY` / `shiftPageButtonY` (`@Redirect`) | the close + page-turn widgets |
+| `translateRender` / `popRender` | a matrix translate around **everything `BookViewScreen.render` draws** — page text *and* the "Page N of N" indicator |
+| `shiftTextStyleY` / `shiftHoverTooltipY` | the matching hit-tests |
+
+The trap: **`popRender` is at `RETURN` of `render()`, and NeoForge fires `ScreenEvent.Render.Post` after that.** Anything DT draws from `Render.Post` therefore lands *outside* Scribble's matrix and does not move with the book. Vanilla's own geometry (book at y=2, page indicator y=18, page text y=32, page buttons y=159) stops being where the book actually is.
+
+This bit the [community-book vote page](Feature-Book-Voting) — fixed in **DT 0.649.0** ([PR #1085](https://github.com/bh679/dungeon-train-mc/pull/1085)). Its rows came off a hardcoded `BOOK_TOP = 2`, so at a ~22px offset the train's question was drawn straight through the "Page 2 of 2" line, and at larger offsets (1080p @ GUI scale 3 → ~56px) the thumbs and report icon rendered over empty screen **while their hitboxes stayed behind** — the controls did not click where they appeared.
+
+**The pattern to copy for any future book-screen overlay:** do not read the offset from Scribble (DT never links against it). Read it off vanilla — the back page-turn button, which `createPageControlButtons()` fixes at `y = 159` and which any re-centring mod must move by the same amount:
+
+```java
+private static int bookTop() {
+    PageButton back = ((BookViewScreenAccessor) (Object) screen).dungeontrain$getBackButton();
+    return back == null ? BOOK_TOP : BOOK_TOP + back.getY() - VANILLA_PAGE_BUTTON_Y;
+}
+```
+
+That is correct for re-centring mods generally and an exact no-op when none is installed. Hitboxes must use it too, not just the draw calls.
+
+### Version note
+
+DT's toggle targets **1.5.1**, which has no config option for the colour picker (the swatches are built unconditionally in its `BookEditScreenMixin.initButtons()`). Scribble 2.x added `showFormattingButtons`, but it needs MC 1.21.4+ and also hides the bold/italic column, which DT keeps. Scribble 2.x additionally replaces the screens outright (`ScribbleBookViewScreen`) rather than mixing into them — **re-verify the `bookTop()` probe if the pin is ever moved to 2.x**.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
