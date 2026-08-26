@@ -278,6 +278,23 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **If another support-needing block turns up broken in a carriage** — sugar cane (needs adjacent water), cactus (needs sand, no neighbours), torches on a wall the parts overlay replaced — it is this same shape, but each has its own `canSurvive` rule and needs its own decision. Do not reach for a blanket `BushBlock.updateShape` bypass: it would silently rescue saplings, flowers, mushrooms and nether wart too, and hide genuine build errors behind floating blocks.
 
+### A carriage's rendered position is not where its blocks are — client-side region effects cannot use a box
+
+**Since:** always. Surfaced while smoothing the dimensional-carriage lighting in **v0.667.0** ([PR #1106](https://github.com/bh679/dungeon-train-mc/pull/1106)).
+
+**Symptom:** none, directly. This is a design constraint that bites anything trying to answer "what is the light/biome/state *where the player is standing* while they ride the train".
+
+**Cause:** Sable sub-levels are not a separate dimension. A carriage's blocks live in the same `ServerLevel` at far **shipyard coordinates**, while the player's position — and every piece of DT's own train arithmetic, [`PortalFrames`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalFrames.java) included — is in *rendered* track space. The rendered geometry is the shipyard meshes drawn through a transform. So:
+
+- `level.getRawBrightness(cameraBlockPos)` while riding a carriage reads **the open world beside the train**, not the carriage interior. Same for any other positional world read at the camera.
+- The already-documented mirror of this is [`CropBlockCarriageSurviveMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/CropBlockCarriageSurviveMixin.java) — carriage crops die because the *light engine* sees the shipyard while the check runs there too.
+
+**What this rules out.** DT's client-side region effects — [`ClientPortalRoomFog`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ClientPortalRoomFog.java) and `ClientPortalRoomSky` — cache a **box** and test the camera against it each frame. That shape is chosen deliberately: a box outlives a dropped packet, so a player who disconnects inside a region never needs a "you have left" message and can never come back permanently fogged. **A carriage cannot be described that way.** The only box a client could test is the rendered one, and it moves with the train every tick — so re-sending it every tick is exactly the cost the box form exists to avoid.
+
+**The pattern that works instead.** Send the *value*, not the place, and expire it client-side on a countdown. `PortalCrossingPacket` is one byte; [`ClientPortalCrossing`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ClientPortalCrossing.java) drops the effect if nothing restates it within ~20 lightmap rebuilds. That countdown is what buys back the stale-state safety the box was giving away for free — a disconnect, a lost packet and a server that stopped caring all land on the same harmless fade-out. The server side already computes the value each tick to run the swap, so it costs a dedupe rather than a measurement.
+
+**Quantise anything derived from a rider's position.** A rider's coordinates disagree between client and server by ~0.17 blocks and the ship's pose drifts ~0.4 — the jitter [`PortalFrames.SWAP_HYSTERESIS`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalFrames.java) exists to absorb. `PortalFacing.depthFromTrainDoor` and `PortalCrossingLight` both floor to the block for this reason: a continuous read would shimmer while the player stood still.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
