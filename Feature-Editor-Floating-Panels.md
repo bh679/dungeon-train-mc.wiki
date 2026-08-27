@@ -107,3 +107,39 @@ All three live on `PROTOCOL_VERSION = "19"`. A new
 `EditorStampedCategoryState` global tracks which category is currently
 stamped so the panels persist as long as the structures themselves are
 present — leaving the cage doesn't clear the panels.
+
+## Editor Menus mode: Auto, and Menu Distance
+
+**Since:** [v0.678.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.678.0) — [PR #1127](https://github.com/bh679/dungeon-train-mc/pull/1127)
+
+The master **Editor Menus** row on the X-menu was a two-state toggle (On /
+Off). It now has a third position, **Auto**, which is the default for a
+fresh session:
+
+- **Auto, between plots** — every plot panel draws, same as On.
+- **Auto, inside a template** — only that plot's panel draws; every other
+  plot's panel stops rendering (and stops being hoverable/clickable) until
+  the player steps out. Auto additionally caps every world-space editor
+  menu — plot panels, type-menu rows, the help board, the package and
+  Stages panels — to 15 blocks from the camera while inside a template.
+- **On** — every plot's panel draws at any distance, in or out of a
+  template. The escape hatch for seeing the whole board at once.
+- **Off** — no world-space editor panel draws.
+
+`/dt editor editormenus on|auto|off` drives the same state the X-menu row
+does.
+
+A second, independent stepper — **Menu Distance** — sits directly below
+the Editor Menus row: `[ - ]  Menu Distance: N  [ + ]`. It caps how far
+any world-space editor menu draws, in every mode and whether or not the
+player is in a template. Default `128`, range `5`–`256`, steps of `8`.
+Where Auto's fixed 15-block in-template rule and the player's own Menu
+Distance both apply, the smaller of the two wins. The value is a client
+display preference (`dungeontrain-client.toml`, `[editorMenus]` section)
+— it follows the player across worlds and needs no server round-trip.
+
+Prior to this change, Editor Menus' On/Off state rode on the same status
+packet that clears whenever the player steps out of a plot, which reset
+Off back to On on every exit. The state now has its own packet
+(`EditorMenusModePacket`) so it persists for the session regardless of
+where the player is standing.
