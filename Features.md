@@ -382,6 +382,14 @@ A localization resource pack can ship a small `assets/dungeontrain/localization_
 
 → [Read more](Feature-Localization-Credits)
 
+## [Client Options Screen](Feature-Client-Options-Screen)
+
+**Since:** v0.684.0 ([PR #1137](https://github.com/bh679/dungeon-train-mc/pull/1137))
+
+The "Dungeon Train…" screen off vanilla's Options menu is rebuilt on Minecraft's own `OptionsSubScreen`, replacing a single hand-laid-out column that ran off the bottom of the window (and the Done button with it) at small window sizes or high GUI Scale. Settings are now split across three tabs — **General**, **Train**, **Editor** — each with its own scrolling list and Done pinned in the footer. Rows pair two-to-a-row where their caption fits, full width where it doesn't. The Editor tab absorbs the former "Editor Settings…" sub-screen's display-scale steppers (now sliders) plus the four per-menu worldspace/screenspace choices. The Internet Connection row is temporarily removed — it could be turned off but not back on.
+
+→ [Read more](Feature-Client-Options-Screen)
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
