@@ -9,7 +9,7 @@ A worldspace help panel that floats beside the first [template navigation menu](
 While inside any editor category (Carriages, Contents, Tracks, Parts), a small billboarded panel appears one row away from the first nav menu. The panel reads:
 
 ```
-Dungeon Train Editor
+Dungeon Train Editor                [X]
 Welcome to the Dungeon Train Editor.
 Here you can add your own designs to
 the train, and send them to the developer.
@@ -20,6 +20,29 @@ Z - Block Variant Menu
 ```
 
 The bottom row is a clickable button that opens this wiki's [Editor](Editor) page through Minecraft's standard `ConfirmLinkScreen` (same UX as the [Discord title-screen button](Feature-Main-Menu-Buttons)).
+
+The **X** in the top-right corner of the header band closes the panel — see [Closing the panel](#closing-the-panel).
+
+## Closing the panel
+
+**Since:** [v0.674.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.674.0) — [PR #1122](https://github.com/bh679/dungeon-train-mc/pull/1122)
+
+The header band's right-hand square is a close (**X**) button. Clicking it hides the panel and leaves every other worldspace editor menu — nav menus, variant lists, [plot labels](Feature-Template-Navigation-Menu) — exactly where they were. Before this, the only way to hide the panel was the **Editor Menus** toggle, which hides all of them at once.
+
+The dismissal is stored **per player, in the world save**, so:
+
+- it survives a relog and a restart of that world;
+- it does **not** follow you into another world — a new world shows the panel again;
+- two builders in the same world dismiss it independently (the flag is keyed by player UUID).
+
+To bring it back, press **X** for the editor menu and toggle **Welcome Panel** back on. Both the close button and that row run the same command:
+
+```
+/dungeontrain editor helppanel on
+/dungeontrain editor helppanel off
+```
+
+Clicking the X never punches the block behind the panel — the input handler cancels the attack the same way it does for the wiki button.
 
 ## Anchor + billboard
 
@@ -40,11 +63,19 @@ The input handler defers when the [keyboard X menu](Feature-Command-Menu) is ope
 
 ## Implementation
 
-All client-side, no new packets. Three files under `client/menu/plot/`:
+Mostly client-side. Three files under `client/menu/plot/`:
 
 - `EditorHelpPanelRenderer` — subscribes to `RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS`, finds the first nav menu in `EditorTypeMenuRenderer.menus()`, anchors the panel at a fixed world offset and draws 8 rows (header / 3-line welcome / 3 keybind hints / wiki button) using the same render type composite as the per-plot panel.
-- `EditorHelpPanelRaycast` — ray-plane hit test for the wiki button row only.
-- `EditorHelpPanelInputHandler` — press-arm in `InteractionKeyMappingTriggered`, release dispatch in `MouseButton.Pre`; routes the click through `ConfirmLinkScreen`.
+- `EditorHelpPanelRaycast` — ray-plane hit test; `hitFor` maps the header row's right-hand square to the close button and the last row to the wiki button.
+- `EditorHelpPanelInputHandler` — press-arm in `InteractionKeyMappingTriggered`, release dispatch in `MouseButton.Pre`; routes the wiki click through `ConfirmLinkScreen` and the close click through the `helppanel off` command.
+
+The dismissal adds server state and one packet field:
+
+- `DungeonTrainWorldData` — optional NBT tag `editorHelpPanelDismissed`, a list of player UUIDs. Absent until someone closes the panel, so old worlds load unchanged and a world saved by a newer build still loads on an older one.
+- `EditorTypeMenusPacket` — a `helpPanelDismissed` boolean, written before the menu count so the `empty()` snapshot stays buffer-symmetric. It rides **this** packet rather than `EditorStatusPacket` because the status packet stops while the player stands outside a plot, and its clear packet would pop a dismissed panel back up. `VariantOverlayRenderer` includes the flag in the snapshot dedup key so toggling always re-pushes.
+- `EditorCommand` — the `editor helppanel on|off` subcommand.
+
+The panel's row count and height are unchanged: the X sits inside the existing header band, so nothing else on the panel moved.
 
 Lang keys in `assets/dungeontrain/lang/en_us.json` start with `gui.dungeontrain.editor_help.*` so all panel text is translatable.
 
