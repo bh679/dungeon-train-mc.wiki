@@ -69,6 +69,26 @@ ever lost to that — the file on your own disk is the build, and the profile is
 - Uploads are capped at roughly half a megabyte of blocks; an over-size build is kept locally and the
   game says why rather than failing silently.
 
+## Time spent building is counted too
+
+Every stat the game kept used to be about *riding*: carriages reached, distance, deaths, books. An
+evening in the Train Builder counted for nothing. It is now tracked as a stat of its own.
+
+- **What counts.** Time in a **Train Builder world**, and time up at the **editor plots** in an
+  ordinary world. Both feed one figure; standing on the train does not.
+- **Where it lives.** `config/dungeontrain-stats/<uuid>.json`, under `building` — the same
+  cross-world file that already holds lifetime carriages, distance and deaths, so it follows you
+  between worlds rather than resetting with a save.
+- **Two new leaderboard books.** *Longest Building* ranks that figure. *Most Builds Approved* ranks
+  the builds a player authored, submitted to the train, and had approved — builds captured
+  automatically off a running train are not counted, because nobody authored those.
+
+There is no idle cutoff: a builder world left open counts the whole time it is open.
+
+Reporting is on the same footing as every other relay figure — the server's `worldInfoToRelay`
+setting plus the player's own network consent. A player who has not consented sends nothing and
+cannot appear on either board.
+
 ## Where to see it
 
 Each player's builds also appear on their page in the relay's data explorer (**Builds**), with the same
