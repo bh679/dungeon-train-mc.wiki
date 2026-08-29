@@ -479,6 +479,24 @@ Sable carries **first-class Iris compat** too (`compatibility/iris/SableIrisComp
 
 **Version coupling:** the Sodium floor + Iris pin are documented in `gradle.properties` (Sable-bump checklist item #6) and `modpack/modpack.config.json`. **A future Sable bump can raise the Sodium floor and strand Iris** — re-check both when bumping `sable_version`. Iris↔Sodium are also version-locked to each other.
 
+### Sodium replaces chunk meshing — a render mixin on the vanilla path is dead code under it (v0.719.0)
+
+**Any DT mixin that changes how a *block* is meshed must exist twice**, once for vanilla and once for Sodium. Sodium does not delegate to vanilla chunk meshing; it reimplements it. Its `ChunkBuilderMeshingTask` goes straight from `BlockModelShaper.getBlockModel(state)` to its own `BlockRenderer.renderModel(BakedModel, BlockState, BlockPos, BlockPos)`, which emits quads through FRAPI (`emitBlockQuads` → `bufferDefaultModel` → `BakedModel.getQuads`). **`ModelBlockRenderer.tesselateBlock` — the NeoForge 12-arg overload `SectionCompiler` calls — is never invoked.**
+
+This bit the upside-down band: its per-block visual flip wrapped `tesselateBlock`, so from the band's debut until **v0.719.0** ([PR #1181](https://github.com/bh679/dungeon-train-mc/pull/1181)) in-band terrain rendered **upright** for anyone running Sodium — which is every Iris user and every modpack player, shaders on or off. It looked correct only in a plain dev client. This is also the most likely explanation for the older "terrain near the tracks renders upright" report.
+
+**The shape of the fix, worth copying for any future meshing mixin:**
+
+- Hoist the decision into a plain client helper (`client/UpsideDownRenderFlip`) so the two pipelines can never drift apart.
+- Add a second mixin on Sodium's entry point (`mixin/client/sodium/BlockRendererUpsideDownMixin`). Target it **by class name** with `@Mixin(targets = "…")` — every parameter of `renderModel` is a vanilla type, so **Sodium stays off the compile classpath**. Its third argument is the world position; the fourth is the section-local origin.
+- Gate the config on the mod being loaded (`SodiumMixinPlugin`, a copy of `VivecraftMixinPlugin`), and set `"injectors": {"defaultRequire": 0}` in `dungeontrain.sodium.mixins.json` so a future Sodium refactor degrades to the old behaviour instead of failing to launch.
+
+**Model-level changes carry over for free.** Sodium ultimately calls `getQuads` on whatever `BakedModel` it is handed, so the existing `UpsideDownBakedModel` wrapper worked verbatim — it only had to be handed over. A change made by *rewriting vertices during meshing* would not port so cheaply.
+
+**What does *not* need duplicating:** `Level.getShade`-based work. Sodium's light pipelines call `BlockAndTintGetter.getShade`, and its `LevelSlice.getShade` delegates straight to `ClientLevel.getShade`, so `LevelGetShadeMixin`'s in-band side-lighting already applies under Sodium.
+
+**To verify a meshing mixin actually applied under Sodium**, launch the dev client with `JAVA_TOOL_OPTIONS=-Dmixin.debug.export=true`, join a world, then disassemble the dumped class: `javap -c run/.mixin.out/class/net/caffeinemc/.../BlockRenderer.class | grep dungeontrain`. A `defaultRequire: 0` config fails **silently**, so "no errors in the log" proves nothing on its own.
+
 ## Scribble
 
 **Since:** DT 0.642.0 ([PR #1079](https://github.com/bh679/dungeon-train-mc/pull/1079)) — bundled in the **modpack** (CurseForge project `1051344`, Modrinth `scribble`), pinned to **1.5.1+mc1.21-neoforge**. Never bundled into DT's jar, and DT does not compile against it.
