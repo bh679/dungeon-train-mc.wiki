@@ -42,6 +42,13 @@ Since v0.499.0 ([PR #826](https://github.com/bh679/dungeon-train-mc/pull/826)) t
 
 The numbers come from three **generated** fields in each bundled credit file (`total_keys` / `ai_authored` / `ai_unreviewed`), stamped by `scripts/localization/stamp-provenance.py` from the repo-side [per-line provenance sidecars](https://github.com/bh679/dungeon-train-mc/tree/main/localization) and hard-validated in CI by `check-provenance.py` — never hand-edit them. A credit file without valid counts (e.g. a third-party pack) simply renders no ring; when several credits carry counts for one locale, the set with the greatest `total_keys` wins.
 
+### Who gets credited for a line
+
+A player's name reaches the in-game credits through the provenance sidecars: `scripts/localization/import-approved-translations.py` pulls approved translations back from the relay and stamps each key's **author** and **reviewer**, and a translator is credited for a locale if they are either one of those on a key.
+
+Two people can both have an approved translation of the *same* line. Only one text can ship, and it is the one the relay operator picked — failing that, the newest approval, which is the text the relay is already serving every player in that language. The other translator is not discarded: they take that key's reviewer slot, so both names stay in the credits. A third translator of one line has nowhere left to go and is named in the import's output instead (since [PR #1236](https://github.com/bh679/dungeon-train-mc/pull/1236); before it, the runner-up's stamp was silently overwritten and a translator whose every line was contested vanished from this screen entirely).
+
+
 ## Technical Notes
 
 - `games.brennan.dungeontrain.client.localization` package: `LocalizationCredit` (record), `LocalizationCreditRegistry` (in-memory store + Gson parsing, log-and-skip on a malformed file), `LocalizationCreditsClientLoaders` (registers the reload listener on `RegisterClientReloadListenersEvent`), `LocalizationCreditLabel` (the wrap-aware text-link widget).
