@@ -14,7 +14,7 @@ regenerable if the curves are retuned. Source of truth (mirror these if you chan
   src/main/java/games/brennan/dungeontrain/difficulty/DifficultyProgression.java
     - effectiveTier  : level = max(0, floor(|carriages| / carriagesPerTier) - progressionLevelDelay)
                        with defaults carriagesPerTier=20, progressionLevelDelay=1
-    - onboardingStage: no-hostiles [0,10), slimes [10,25), normal [25, +)   (default lengths 10 + 15)
+    - onboardingStage: no-hostiles [0,5), slimes [5,10), normal [10, +)    (default lengths 5 + 5)
 
 Emits PNGs to  images/difficulty/  (PNG so they render over raw.githubusercontent on the wiki):
   progression-overview.png      gear-materials.png
@@ -37,6 +37,11 @@ OUT_DIR = WIKI_REPO / "images" / "difficulty"
 # Default config (DungeonTrainConfig): 20 carriages per tier, one-level delay.
 CARRIAGES_PER_TIER = 20
 PROGRESSION_LEVEL_DELAY = 1
+# Onboarding stage lengths, mirroring DungeonTrainConfig's shipped defaults
+# (firstLevelNoHostilesCarriages / firstLevelEasyMobsCarriages). Shortened from
+# 10 + 15 to 5 + 5 in v0.738.0.
+NO_HOSTILES_CARRIAGES = 5
+EASY_MOBS_CARRIAGES = 5
 TOP = 10_000  # stand-in for ProceduralTiers.TOP (Integer.MAX_VALUE)
 
 # ---- colours (match the in-chat widgets) -------------------------------------
@@ -160,12 +165,30 @@ def draw_ribbon(ax, xmax, rich=False):
     ax.set_ylim(0, 1)
     ax.set_yticks([])
     # onboarding row (top)
-    for x0, x1, col, txt in [(0, 9, C["no_host"], "no hostiles"),
-                             (10, 24, C["slimes"], "slimes"),
-                             (25, xmax, C["normal"], "authored mobs")]:
+    slimes_start = NO_HOSTILES_CARRIAGES
+    normal_start = slimes_start + EASY_MOBS_CARRIAGES
+    narrow = []
+    for x0, x1, col, txt in [(0, slimes_start, C["no_host"], "no hostiles"),
+                             (slimes_start, normal_start, C["slimes"], "slimes"),
+                             (normal_start, xmax, C["normal"], "authored mobs")]:
         ax.add_patch(Rectangle((x0, 0.56), x1 - x0, 0.40, facecolor=col, edgecolor="white"))
         if x1 - x0 > xmax * 0.06:
             ax.text((x0 + x1) / 2, 0.76, txt, ha="center", va="center", fontsize=9, color=C["ink"])
+        else:
+            # Too narrow to letter inside — the onboarding stages are only a few carriages
+            # each against a 100+ carriage axis. Call them out above the ribbon with leaders
+            # rather than dropping the labels, which would leave the bands unexplained.
+            # Stagger height and side so consecutive narrow bands don't overprint.
+            narrow.append(((x0 + x1) / 2, txt))
+    for i, (mid, txt) in enumerate(narrow):
+        high = i % 2 == 0
+        ax.annotate(txt, xy=(mid, 0.96),
+                    xytext=(mid - xmax * 0.02 if high else mid + xmax * 0.02,
+                            1.34 if high else 1.10),
+                    ha="right" if high else "left", va="bottom",
+                    fontsize=8, color=C["mute"],
+                    arrowprops=dict(arrowstyle="-", color=C["mute"], lw=0.6,
+                                    shrinkA=0, shrinkB=1))
     # difficulty-level row (bottom)
     bounds = list(range(0, xmax + 1, CARRIAGES_PER_TIER))
     # level 0 spans the first two raw bands (the one-level delay), then one level per band
@@ -187,7 +210,8 @@ def draw_ribbon(ax, xmax, rich=False):
     ax.annotate("gear switches on", (gear_on, 0.5), (gear_on + xmax * 0.01, 0.5),
                 fontsize=9, color="#3B6D11", va="center")
     ax.set_xlabel("carriages travelled")
-    ax.set_title("The run — onboarding & difficulty-level bands")
+    # Extra pad: the narrow onboarding stages hang their labels above the ribbon.
+    ax.set_title("The run — onboarding & difficulty-level bands", pad=26)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
 
