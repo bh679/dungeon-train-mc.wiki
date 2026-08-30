@@ -39,7 +39,7 @@ the vanilla chunk-dot screen throughout.
   applied by `CameraCinematicMixin`), with the HUD hidden — so Space starts the fly-up from exactly the
   framing already on screen, with no camera pop. Those are the chunks the gate just waited for.
 
-The hold ends when [the loading story](Feature-Loading-Stories) finishes or the player presses Space,
+The hold ends when the loading story finishes or the player presses Space,
 so in practice the 30 s reveal is cut short — it is a slow lift of the dim, not a fixed-length beat.
 
 Separately, the **train engine ambient fades in over 30 s** from the first tick it has a real volume to
