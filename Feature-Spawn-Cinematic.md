@@ -23,7 +23,10 @@ line, one continuous progress bar) covers the whole join, and `CinematicPreloadG
 first pinning the player in place while the server puts them on the train, then waiting for the
 chunks around the camera-start column to stream in.
 
-All **three** screens of a vanilla join are themed, so the sequence reads as one: `LevelLoadingScreen`
+All screens of a vanilla join are themed, so the sequence reads as one — starting with the world-open
+`GenericMessageScreen` ("Reading world data"), which is *swapped* for a themed screen from
+`ScreenEvent.Opening` rather than mixed into, because that class inherits `Screen.render` instead of
+declaring it ([PR #1209](https://github.com/bh679/dungeon-train-mc/pull/1209)). Then: `LevelLoadingScreen`
 (world load), vanilla's `ReceivingLevelScreen` (which otherwise flashes the *main-menu panorama* and
 "Downloading terrain" right at the world → train handoff — fixed in #1205), and DT's own
 `CinematicLoadingScreen`. The `ReceivingLevelScreen` theming applies **only during the join**
