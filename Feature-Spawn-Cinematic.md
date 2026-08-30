@@ -14,6 +14,39 @@ This repurposes the [Login spawn placement](Feature-Login-Spawn) pipeline: the g
 4. On skip or timeout the camera blends back to the player's eyes and control returns — the player is standing on a flatbed deck of the moving train.
 5. A beat later the [welcome-book lightning strike](Feature-Starting-Books) lands next to them (held until the cinematic ends, so it never fires mid-shot).
 
+## The loading sequence before it
+
+**Since:** v0.738.0 — [PR #1205](https://github.com/bh679/dungeon-train-mc/pull/1205)
+
+The player never sees the raw spawn: a themed loading screen (train filling with carriages, story
+line, one continuous progress bar) covers the whole join, and `CinematicPreloadGate` holds it up —
+first pinning the player in place while the server puts them on the train, then waiting for the
+chunks around the camera-start column to stream in.
+
+All **three** screens of a vanilla join are themed, so the sequence reads as one: `LevelLoadingScreen`
+(world load), vanilla's `ReceivingLevelScreen` (which otherwise flashes the *main-menu panorama* and
+"Downloading terrain" right at the world → train handoff — fixed in #1205), and DT's own
+`CinematicLoadingScreen`. The `ReceivingLevelScreen` theming applies **only during the join**
+(`LoadingSequenceProgress.isJoining()`, ended by `LoadingSequenceWatcher` once the player is in-world),
+so portal travel and dimension changes keep vanilla's nether/end visuals. Train Builder worlds keep
+the vanilla chunk-dot screen throughout.
+
+**At 100%** the title becomes **"All Aboard!"** and the screen reveals the shot it is about to play:
+
+- the panel cross-fades over **30 s** into black at **70% opacity** over the live world;
+- the train graphic fades over the first half of that, the title over the second;
+- the render camera is parked at the cinematic's **frame-0 pose** (`CinematicCameraController.beginPreview`,
+  applied by `CameraCinematicMixin`), with the HUD hidden — so Space starts the fly-up from exactly the
+  framing already on screen, with no camera pop. Those are the chunks the gate just waited for.
+
+The hold ends when [the loading story](Feature-Loading-Stories) finishes or the player presses Space,
+so in practice the 30 s reveal is cut short — it is a slow lift of the dim, not a fixed-length beat.
+
+Separately, the **train engine ambient fades in over 30 s** from the first tick it has a real volume to
+play (`TrainEngineSound.fadeIn`), instead of arriving at full volume the moment you are aboard. It scales
+whichever rule spoke — the distance curve or the portal-corridor rule — so their shapes and the player's
+**Train Engine Volume** setting are unaffected.
+
 ## Flow
 
 ```

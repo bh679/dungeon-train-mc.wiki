@@ -22,7 +22,7 @@ The first frame the player sees on a fresh world is already at the cached spawn 
 
 **Since:** v0.293.0 ([PR #365](https://github.com/bh679/dungeon-train-mc/pull/365))
 
-On first entry to a world the player now spawns **standing on a flatbed of the moving train**, and a locked fly-up **intro camera** reveals the train before handing over control (Space to skip; no HUD during the shot). The [login-spawn](Feature-Login-Spawn) ground pose is repurposed as the camera's start (now allowed over water), and the [welcome-book lightning](Feature-Starting-Books) is held until the cinematic ends. Plays once per player per world; toggle via `introCinematicEnabled`.
+On first entry to a world the player now spawns **standing on a flatbed of the moving train**, and a locked fly-up **intro camera** reveals the train before handing over control (Space to skip; no HUD during the shot). The [login-spawn](Feature-Login-Spawn) ground pose is repurposed as the camera's start (now allowed over water), and the [welcome-book lightning](Feature-Starting-Books) is held until the cinematic ends. Plays once per player per world; toggle via `introCinematicEnabled`. The whole join sits behind one continuous themed loading screen, which at 100% reads **"All Aboard!"** and slowly fades to a dim over the live world with the camera already parked at the shot's opening pose ([PR #1205](https://github.com/bh679/dungeon-train-mc/pull/1205)).
 
 → [Read more](Feature-Spawn-Cinematic)
 
