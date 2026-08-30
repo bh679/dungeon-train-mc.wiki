@@ -476,12 +476,32 @@ cover every vanilla MC 1.21.1 language, rolled out in per-family batches.
 
 ### Keeping locales in sync with new text (v0.619.0)
 
-Locales drift the moment a feature adds a key. Both automated gates reference
-**es_es**, not `en_us` — `validate-locale.py` checks shape against the es_es tree,
-and `check-provenance.py` checks each locale's sidecar against *its own* lang
-file — so when a feature adds keys to `en_us` only, every locale (es_es included)
-stays internally consistent and **CI stays green on a real gap**. Nothing tells
-you the game has silently reverted to English for 19 languages.
+Locales drift the moment a feature adds a key, and for a long time nothing caught
+it. Both gates were self-referential — `validate-locale.py` checked shape against
+the **es_es** tree, and `check-provenance.py` checks each locale's sidecar against
+*its own* lang file — so when a feature added keys to `en_us` only, every locale
+(es_es included) stayed internally consistent and **CI stayed green on a real
+gap**. That shipped twice: 109 keys by v0.619.0 and 144 more by 2026-08-30.
+
+**Fixed as of v0.740.0.** `localization-checks` in `build.yml` now runs two things
+on every PR:
+
+- `check-lang-parity.py` — the only check measured against **`en_us`**, projected
+  through each language's plural rules (Russian must carry `.few`/`.many` that
+  English has no word for; Japanese must not carry a `.one`). Missing keys fail;
+  extra keys only warn, since zh_cn and zh_tw legitimately ship 14 English lacks.
+- `validate-locale.py` with **no flags** — the full structural suite against es_es:
+  key sets, file sets, and shape. It ran `--values-only` for a while because it was
+  red on eight locales over unrelated AIN-overlay debt; that debt is paid off, so it
+  asks the whole question again. **If it goes red, fix the locale, don't narrow the
+  gate** — a permanently-failing check is one nobody reads. `--values-only` still
+  exists for exactly that: unblocking work while a locale is being repaired.
+
+The weekly relay import (`import-approved-translations.yml`) runs the full suite
+too. It was narrowed for the same reason and for a sharper cost — a player's
+approved Vietnamese translation was being refused over `item_types` missing
+elsewhere in the vi_vn tree, which is a tool punishing today's correct work for
+yesterday's unrelated debt.
 
 The v0.619.0 wave cleared three weeks of that drift: 115 GUI keys and 10 in-world
 books that had accumulated since 2026-08-05. The catch-up recipe, if you are doing
@@ -511,6 +531,17 @@ Two things worth knowing for step 4: array-length drift is a real failure mode
 past every locale copy), and structural string fields such as `_translator_note`
 go missing quietly — six locales had lost the Death Note one, which carries the
 15-character trigger-title rule to whoever translates it next.
+
+A third, added in v0.740.0: in the AIN overlays
+(`data/dungeontrain/ain_localizations/<loc>/pools/type_synonyms.json`), an entry
+whose **`item_types` is empty matches every item**. A locale that drops the tag
+does not crash or go blank — it silently names swords "Boots". vi_vn, fil_ph and
+zh_cn shipped like that for months. `type_synonyms` is the only one of the 31 pools
+whose entries carry anything besides `text`, so it is the only one where array
+length is still enforced; the other 30 are flat word lists drawn at random, where a
+locale holding a few more synonyms than Spanish is fine. The es_es tree is a
+verified mirror of the English source in `bh679/adventureitemnames-mc` — when a
+locale disagrees with it, the locale is wrong.
 
 ### Adding a locale (content-only)
 
