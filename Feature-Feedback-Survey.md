@@ -28,7 +28,9 @@ The survey system is **owned by Discord Presence**, not Dungeon Train — DT onl
 
 - The button sits at the bottom of the death screen, clear of the recap and the New World / Title Screen row.
 - One question per screen. **Submit & next** posts that answer to Discord and advances; the last question's button reads **Submit**. **Skip** advances without recording (you'll be offered it again next death).
-- A question you've answered is **never asked again** — answers are tracked per player. Once you've answered everything, the button stops appearing.
+- Answers are tracked per player. The survey re-opens on every death and via `/feedback`, so you can
+  give feedback as often as you like — and you can **turn off** any question you've already answered
+  (see [Skipping questions](#skipping-questions-youve-already-answered) below).
 
 ## How it works
 
@@ -40,6 +42,28 @@ The whole survey lives in **[Discord Presence](Compatibility#discord-presence)**
 - The built-in **NPS** question is always first; data-driven questions follow, ordered by an optional `order` field.
 
 Responses go out through the same relay/webhook the rest of the [Discord Presence](Compatibility#discord-presence) integration uses, so on a default Dungeon Train install they land in the community feed. The survey only runs when Discord is configured (and, in singleplayer, after the one-time network-consent prompt).
+
+## Skipping questions you've already answered
+
+**Since:** [PR #1253](https://github.com/bh679/dungeon-train-mc/pull/1253)
+
+The survey is offered fresh on every death, so a question you have answered comes back around. From
+the **second** time you are shown a question you already answered, it carries a **"Don't ask me this
+again"** tick box under the rating row. Tick it and that question stops appearing in the death
+screen's normal page walk for good.
+
+Skipping is not the same as losing it. An **envelope button** sits on the death screen's last page,
+beside the `$` support chip. Press it and the screen walks you through **every** feedback question in
+turn — the skipped ones included — then hands you back where you started. A skipped question draws
+its tick box **already ticked**, so that walk is also where you put a question back into the normal
+flow.
+
+The start page's **Submit Bug** shortcut reaches the bug question the same way, whether or not it has
+been skipped, and `/feedback` and `/bug` ignore skipping entirely — those are asked for, not offered.
+
+Skips are stored per player in `dungeontrain-client.toml` under `[deathScreen]` (`answeredForms` and
+`mutedForms`), so they follow you across worlds and servers. The Video Tools profile reset's
+**one-time prompts** item clears them.
 
 ## Reporting on demand — `/feedback` and `/bug`
 
