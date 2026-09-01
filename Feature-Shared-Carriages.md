@@ -86,6 +86,22 @@ hands back every carriage the world was holding: they stay standing and playable
 uploading — edits made since the last save are not kept, which is the cost of never writing Free Play
 work into the normal pool.
 
+## How long a build survives in the pool
+
+The pool is a ring: past a ceiling, the oldest **available** build is deleted outright, with its
+history, its stage assignments and its reports. A build under an active lease is never evicted out
+from under whoever is holding it, and Free Play builds count against the same ceiling as normal ones
+(they are separate *pools to serve from*, not separate ring bounds).
+
+The ceiling is an operator setting, live-editable from the relay dashboard's **Storage → Data caps**
+card ("Shared carriages"). It used to be a fixed 2,000, which at the pool's real arrival rate — around
+a thousand builds a day — meant a build survived roughly two days. It is now 100,000, and the
+dashboard shows the fill against it so the ceiling can be raised again before it starts biting.
+
+Builds evicted before that change are recoverable only from a full-database backup snapshot, using the
+relay's `tools/carriages-restore.js`. That is a repair tool, not a safety net: it can only reach back
+as far as the snapshots go.
+
 ## Moderation — "serve now"
 
 Shared carriages are served immediately and moderated in three layers:
