@@ -180,6 +180,18 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 
 `band-earlyout` (default **on**) gates the off-band early-outs added in [#819](https://github.com/bh679/dungeon-train-mc/pull/819): O(1) window predicates ([`WorldGenCycle.netherInfluence`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java)) let the density raise ([`NetherBandTerrainDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandTerrainDensityFunction.java)), biome forcing ([`BandBiomeDecision`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BandBiomeDecision.java)) and track-bed feature skip chunks provably outside their bands. `off` restores the exact pre-#819 code paths — output is **byte-identical either way** (pinned by the seam-safety test suites), only timing differs, so flipping it mid-ride gives a clean matched A/B (~2.5–3× DT gen cost difference in overworld gaps). Same pattern as `debug physicsfreeze`.
 
+## Backward train-generation trace (`[bwdgen]`)
+
+When the train seems to end behind a player walking or standing backward, arm the backward-lane decision trace (op-only, live, default **off** everywhere):
+
+```
+/dungeontrain debug traingen on|off|status     # [bwdgen] once/sec per train + stall detector + [seamgap]/[anchor-div]
+```
+
+Each `[bwdgen]` line names the gate the backward lane reached that tick (`SPAWNED`, `FILL_RUN`, `NO_NEED`, `EDGE_RELOAD`, `EDGE_DEFER`, `FRONTIER_REAP`, `GATE_PENDING`, `GATE_CULL_LATCH`, `CHUNKGEN_DEFER`, `NOT_NEAR`) with the full state behind it: the player's carriage index read in their own group's frame (`playerPIdx`) next to an independent recomputation (`occupiedPIdx`, `skew` should be 0), the needed window, registry vs visible counts, the frontier anchor being resolved, and whether the player's own group is force-loaded (`heldOccupied`). A lane blocked for 5 s escalates once to WARN + chat (`STOPPED`), and walking to within 20 blocks of the visible tail logs `AT-TAIL`. `status` prints the last sample per train in chat.
+
+Analyse a ride with `python3 scripts/traingen/analyse-bwdgen.py run/logs/debug.log` (read `debug.log`, not `latest.log` — the dev client and its integrated server share the run directory and clobber `latest.log`). It reports groups added, the tick the lane stopped, which gate stopped it with a verdict, the player-vs-lane race in carriages/min, the closest approach to the tail, and hold-window exposure. Since [#1268](https://github.com/bh679/dungeon-train-mc/pull/1268) the backward lane fills the needed range outward from the player's own group ([`TrainCarriageAppender.backwardFrontier`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainCarriageAppender.java)), so a healthy ride shows `skew=0` throughout and `registryCount == visibleCount`.
+
 ## Authoring carriage templates that ship with the mod
 
 **Since:** [v0.25.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.25.0) — [PR #33](https://github.com/bh679/dungeon-train-mc/pull/33)
