@@ -364,6 +364,14 @@ jar and never appears in a page URL.
 - **Deaths** — every death report with the number of times its echo has been
   re-used in another world.
 - **Surveys** — rating aggregates + the live feedback-answer feed.
+- **Dimensional carriages** (dashboard tile, since DT
+  [v0.781.0](https://github.com/bh679/dungeon-train-mc/pull/1273) · dp-relay
+  [#537](https://github.com/bh679/dp-relay/pull/537)) — share of portal
+  crossings that broke, with the connected/broke split and the leading reason.
+  Built from `POST /<CAP>/telemetry/portal-stats`, which the mod's
+  `PortalStatsReporter` sends once per death for lives that met a portal
+  (`connected`, `broken`, `reasons{TWIN_NOT_LOADED|NO_LANDING|NO_TWIN_STRUCTURE|SEVERED}`).
+  Follows the version filter, so it answers whether a release moved the rate.
 
 **Where it lives / how to deploy:** the site is the `web/` directory of the
 [bh679/dp-relay](https://github.com/bh679/dp-relay) repo, plus an

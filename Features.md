@@ -366,6 +366,12 @@ The Nether crossing has looked like the Nether since v0.354.0, but generated no 
 
 A late-cycle world-gen band (after the upside-down band, alongside the [void & End bands](Feature-World-Disintegration)) that the train crosses: mostly open void, sprinkled with the occasional real overworld chunk — some full-height islands, others just a floating slab of surface with a flat cut-off bottom. The void thickens gradually on approach (with an overworld buffer before the band) and the train keeps rolling across on its floating track. Fully configurable: band length, void density, slice ratio, entry fade, and lead-in gap.
 
+## Dimensional carriages always lead somewhere
+
+**Since:** [v0.781.0](https://github.com/bh679/dungeon-train-mc/pull/1273) ([PR #1273](https://github.com/bh679/dungeon-train-mc/pull/1273)) · relay side [dp-relay #537](https://github.com/bh679/dp-relay/pull/537)
+
+A dimensional carriage is a three-carriage group — entry corridor, sealed cart, exit corridor — whose crossing is a teleport at the corridor midpoint into an identical twin corridor beside a pocket room under the world. When that teleport is refused (the twin's chunks fell behind the train, nothing to land on, no room that fits), the player used to walk up to the black plate between the pair's two doors and have to mine it. Two changes: **either corridor now places and relocates the pair's room**, both anchored on the entry corridor's origin, so walking the train backwards into an exit corridor connects it like a forward approach; and a corridor whose swap keeps being refused for about two seconds **opens that plate itself** ([`PortalWalkThrough`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalWalkThrough.java)), with an action-bar line saying so — the group becomes a walk-through until the next re-stamp closes it and the portal gets another try. Nothing is recorded; a *severed* pair (shell mined open past the midpoint) is still the only permanent state. Each life's crossings that worked and ones that didn't are tallied at zero per-tick cost and reported once at death (`/telemetry/portal-stats`, see [Development → Data Explorer](Development#data-explorer)), which is how "do dimensional carriages break too often" becomes a number per version. `/dungeontrain portal diagnose` reports the walk-through state per corridor.
+
 ## [Talk with the dev from the main menu](Feature-Menu-Chat)
 
 **Since:** [PR #618](https://github.com/bh679/dungeon-train-mc/pull/618) (first release after v0.381.0)
