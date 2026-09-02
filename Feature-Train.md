@@ -114,9 +114,29 @@ Supporting files use only vanilla MC + NeoForge types:
 - `TrainTickEvents` — NeoForge `LevelTickEvent.Post` subscriber (drives the appender, kinematic ticker, terrain-clearing).
 - `DungeonTrain` — NeoForge mod entry point.
 
+## Leaving and returning
+
+*Since v0.783.0 ([PR #1276](https://github.com/bh679/dungeon-train-mc/pull/1276)).*
+
+Before v0.783.0 a player counted as near the train only within 128 blocks of a *loaded* carriage group. Walk off, let Sable unload the train, and come back to the track elsewhere: nothing was near, nothing generated, and a fully unloaded train never even reached the appender (it is built from loaded sub-levels). The train was simply gone.
+
+Now the appender works along the **line**:
+
+- **Corridor near test.** A player within 128 blocks of the track line in Y/Z, at any X, is near. Standing beside a loaded group keeps the exact carriage index as before; a player with no loaded group in reach is *remote* and gets an **estimated** index from a per-train line fix (one group's back-pad X at a known tick, extrapolated along the train's velocity, minus ticks spent frozen). The stride used is the padded group stride plus the 0.4-block seam, so the estimate stays within a group over the whole catch-up range.
+- **Wake pass.** A registered train with no loaded group is asked back from Sable holding (the held group nearest the player's estimate) when a corridor-near player is within the cap. Budgeted: six attempts, 40 ticks apart, moving to the next-nearest group after any snatch that loads nothing, and a fresh episode after 30 s.
+- **Catch-up.** For a remote player the backward lane fills *down* from the lowest loaded group above them; held groups inside the player's window are reloaded on demand; the forward lane holds a frontmost working edge so it is not unloaded between spawns. Intermediate groups are spawned sequentially (every registry consumer assumes one contiguous lattice) through the usual FILL runs, so a full-cap catch-up takes roughly 20 s plus chunk generation.
+- **Every reload is adopted the same tick.** Sable's force-load tickets are keyed by sub-level *instance*; a group reloaded far from any player has none and would be unloaded again next tick unless the new wrapper is held immediately (`adoptReloadedGroup`, which also refreshes the registry handle).
+- **The whole train keeps ticking while any group settles.** A parked (soft-frozen) body stays where it was while its slot moves on; a catch-up run spawning into that zone read "colliding" against it every tick until the safety valve. While a lane is settling a group, no group of that train parks.
+- **Walking away still unloads.** Beyond 128 blocks from the line, force-loads are released and Sable culls the train exactly as before.
+
+Diagnostics: `/dungeontrain debug traingen on` (armed automatically on dev builds) — `[bwdgen]` samples carry `remote=true` and the reasons `TOO_FAR` / `EDGE_FROZEN`; `[DungeonTrain][remote]` INFO lines mark wakes and in-window reloads; `scripts/traingen/analyse-bwdgen.py` summarises a ride.
+
+Known limits: a server restart clears the in-memory registry, so a train unloaded before the restart cannot be woken (Sable's own reload on chunk load still applies); returning ahead of the head (forward catch-up) is implemented but was not exercised in the Gate 2 rides.
+
 ## Known limitations
 
-- **Append depends on at least one player in range.** If everyone is more than 128 blocks from any carriage, no new carriages are added. The train still drifts but will not extend.
+- **Append depends on at least one player near the line.** Since v0.783.0 "near" means within 128 blocks of the track line (Y/Z), at any X — see [Leaving and returning](#leaving-and-returning). If everyone is further than that from the line, no new carriages are added and the train unloads as before.
+- **Catch-up is capped.** A player who returns to the line more than ~2,400 blocks (64 groups) from the nearest existing carriage is treated as not near; the train stays gone.
 - **Carriages persist across world reload, but the appender doesn't auto-resume.** Previously-spawned sub-levels survive a save/restart (they're regular Sable sub-levels with serialized blocks). The kinematic driver is reattached on world load. The appender resumes the next time a player gets within range.
 - **Kinematic drive cannot be bumped.** External collisions don't push the train — desired for "train on rails" but means you can't TNT-bump it.
 - **Hardcoded direction.** Speed is now configurable (see [Settings and Speed](Feature-Settings-and-Speed)), but the train still moves along the +X axis only.
