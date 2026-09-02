@@ -110,6 +110,24 @@ steps.
 **Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
 **Updated:** [v0.111.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.111.0) — [PR #151](https://github.com/bh679/dungeon-train-mc/pull/151) — flipped the default: **New World** is now the resting button on dev branches, and holding **Shift** restores the vanilla Singleplayer/world-select button. Pre-v0.111.0 the modifier ran the other way (default = Singleplayer, Shift = New World).
 **Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — added a dedicated **Train Editor** button that combines New-World + auto-`/dungeontrain editor` for one-click "drop me into the editor" iteration. See [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons) for the full UX and how the auto-open dispatch works.
+**Updated:** v0.788.0 — [PR #1281](https://github.com/bh679/dungeon-train-mc/pull/1281) — the **Train Editor** world is no longer a Dungeon Train world. It is created on its own `dungeontrain:dungeon_train_editor` preset (see below) with `startsWithTrain=false`, so no train, corridor, bands, terrain, nether or end are generated; tile click → standing on a plot dropped from ~40 s to ~4 s.
+
+### The editor world (`dungeontrain:editor`)
+
+The Train Editor button's world uses the Train Builder's recipe — a `minecraft:flat` generator with **zero layers** (pure void), `minecraft:overworld` as the only dimension, its own dimension type — at Dungeon Train's full vertical shape. The constants live in [`EditorWorldLayout`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorWorldLayout.java):
+
+| Y | What |
+|---|---|
+| 320 | build ceiling — `EditorLayout.PLOT_Y` (230) + an 80-tall portal room (`PortalRoomLayout.MAX_HEIGHT`) fits under it |
+| 230 | the plots |
+| 0 | the terrain floor. A flat generator's `getMinY()` is **hard-coded to 0** in vanilla (`FlatLevelSource`), whatever the dimension's `min_y` is |
+| −80 | world bottom — 80 blocks of basement under the floor, the same depth every DT noise preset keeps (dimension `min_y −48`, noise `min_y 32`) and what `/dt portal test` stamps its twin rooms into |
+
+Hence `dimension_type/editor.json` is `min_y: -80, height: 400`. The builder's own type (`min_y 0, height 96`) cannot host the plots and has no basement. Everything that made the builder's void survivable is gated on the editor type too: `TrainBootstrapEvents` anchors spawn at (0, 231, 0), `BuilderSpawn.startFlying` keeps the player hovering until the editor command lifts them onto a plot, and `BedrockFloorEvents` skips its floor stamp. `EditorQuietRuleEvents` now keys on the dimension type as well as the `train editor ` name prefix (old saves keep the old preset).
+
+`DimensionTypeBasementTest` holds `editor.json` to the same three basement invariants as the noise presets (a "flat-floor" dimension whose floor is 0), and pins the preset to a zero-layer flat generator in the overworld slot.
+
+**First-open plot wipe.** `EditorCategory.clearAllPlots` erases every plot of every category — several hundred chunk columns at y=230 — and used to do so on a brand-new world where nothing had ever been stamped (a 21 s server stall). `DungeonTrainWorldData.editorPlotsStamped` records whether any plot has ever been stamped; the sweep is skipped until it is set, and `clearAllPlots` itself sets it (every stamp path calls it first). An absent tag loads as `true`, so saves from before the flag keep the full clear.
 
 On dev branches (anything not `main`), the title screen replaces the vanilla **Singleplayer** button with **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names. Hold **Shift** at any time to swap back to the vanilla Singleplayer button (existing world list).
 
