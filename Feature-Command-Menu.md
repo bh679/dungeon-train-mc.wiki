@@ -446,6 +446,31 @@ Blocks behind the panel are not targetable, not highlightable, and not mineable 
 
 ---
 
+## Header Save icon + one panel width (v0.787.0)
+
+Since v0.682.0 ([PR #1135](https://github.com/bh679/dungeon-train-mc/pull/1135)) the editor menu is a screen overlay with a pinned tab strip — **File | Current | Settings | Nav** — as row 0. Two changes landed in [PR #1282](https://github.com/bh679/dungeon-train-mc/pull/1282):
+
+### Every tab is the same width
+
+The Current tab used to widen the whole panel (1.6 → 2.6 units) so that "Walls: Endless Repetition" fitted. That sizing dated from the world-space decal, where 1.6 units held about fifteen characters; the pixel panel holds about thirty, so the override was removed and every tab now uses the shared 200px width. Labels that outgrow a cell are still truncated to it.
+
+### Save icon in the breadcrumb band
+
+A floppy icon sits at the right end of the **Dungeon Train > Editor** header, on every tab. Clicking it runs the same command as **File → Save** (`/dungeontrain save`, or `/dungeontrain editor part save` in a parts plot) and leaves the menu open, as a toolbar button would. Hovering shows a tooltip.
+
+Its colour is its status:
+
+| Colour | Meaning |
+|---|---|
+| Steady blue | The plot you are standing in matches what is on disk |
+| Pulsing green (1 Hz) | The plot has unsaved edits — tooltip reads "Save — unsaved changes" |
+
+The status comes from the server's existing dirty scan (`EditorDirtyCheck.findDirty`, the same one the [unsaved-changes screen](#unsaved-changes-confirmation-v01120) uses), fetched with `EditorUnsavedRequestPacket`. It is asked for once when the menu opens and ten ticks after any menu command that can change the plot (Save, Undo/Redo, Clear, Reset, toggles) — never per tick, and no new packets. Parts plots are not covered by the scan, so the icon stays blue there; clicking still saves the part.
+
+Any `MenuScreen` can offer such a button by overriding `headerAction()` (a `MenuHeaderAction` of icon, label, command and ARGB tint); only the editor screen does today.
+
+---
+
 ## Known limitations
 
 - **Keyboard layout**: typing mode maps GLFW key codes directly to `[a-z0-9_]`. A Dvorak or AZERTY user typing the physical `A` key will always see `a`, regardless of their layout. Variant / contents names are ASCII-only so this is acceptable but can feel unusual.
