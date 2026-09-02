@@ -15,10 +15,18 @@ The screen is now three tabs, each holding its own scrolling list with Done pinn
 | Tab | Rows |
 |---|---|
 | **General** | Content, Political Filter *(Chinese-language clients only)*, Book Author Chat, Cinematic Hotkey, Help Translate… *(when a translation target resolves)* |
-| **Train** | Train Engine Volume, Custom Train Content, Snapshot Max Resolution, Snapshot Chat Log |
+| **Train** | Train Engine Volume, Custom Train Content, Snapshot Max Resolution, Snapshot Chat Log, Catch-up Spawning *(hidden on a multiplayer client)* |
 | **Editor** | All Displays / Worldspace / HUD display-scale sliders, plus where each of the four editor menus (X/V/C/Z) draws — see [worldspace vs. screenspace](Feature-Command-Menu) |
 
-The selected tab persists across closing and reopening the screen. Settings pair two-to-a-row where their caption fits a 150px column; a caption too long for that (e.g. "Snapshot Max Resolution: 2160p") takes a full-width row instead of scrolling its own text.
+The selected tab persists across closing and reopening the screen. Settings pair two-to-a-row where their caption fits a 150px column; a caption too long for that (e.g. "Snapshot Max Resolution: 2160p") takes a full-width row instead of scrolling its own text. Because that measurement uses the translated caption, the same row can be narrow in English and full-width in a language with longer words.
+
+### Catch-up Spawning
+
+Chooses how fast an end of the train re-extends once it has fallen behind the carriages you need around you — **Off** (one group at a time), **Burst 2**, or **Fill all** (the default). It applies immediately to the train you are already riding; the spawner re-reads it at the moment it decides each spawn, so there is nothing to reload.
+
+It is a **single global setting**, stored in `config/dungeontrain-common.toml` rather than per-save, so it can be changed with no world open and one value covers every world. It is therefore the one Train row present on the title screen as well as in a world; it is hidden only on a multiplayer client, where the value that applies is the server's own.
+
+Until v0.778.0 it lived in the per-save server config, which meant the row appeared *only* while a singleplayer world was open — at the title screen it was silently absent. A per-world value set before v0.778.0 is not migrated and reverts to Fill all.
 
 The Editor tab's display-scale sliders and the four menu-space rows used to live behind a separate "Editor Settings…" sub-screen; that screen is gone and its content is inlined directly onto the Editor tab, so the same settings are one click away instead of two. The scales are now `OptionInstance` sliders rather than `[-] / [+]` steppers, on the same step granularity as the in-world X-menu's own steppers so the two surfaces can't disagree.
 
