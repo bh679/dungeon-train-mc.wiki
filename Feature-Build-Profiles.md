@@ -18,10 +18,19 @@ train** so a carriage of yours turns up in anyone's run.
   tiles, tunnels, portal rooms — not just the ones a train can hold.
 - **My Builds**, from the builder's pause menu (directly under Save): every build you've made, drawn
   as a 3D tile of its own blocks, labelled with where it currently lives — *saved* or *on the train*.
-- **Submit to the Train** puts a carriage of yours into the shared pool, where it can be leased into
-  other players' worlds exactly as any [shared carriage](Feature-Shared-Carriages) is. **Take Off the
-  Train** pulls it back to your profile again.
+- **Submit for Review** offers a build to the developer, whatever kind it is — a carriage, a carriage
+  room, a shell part, a track tile, a portal room, a whole group. The tile then shows where it stands:
+  *waiting on review*, *accepted*, or *not accepted*. **Withdraw Submission** takes an undecided one
+  back.
+- What acceptance leads to still differs by kind. An accepted **carriage** can be leased into other
+  players' worlds exactly as any [shared carriage](Feature-Shared-Carriages) is; the other kinds are
+  collected and reviewed, and placing them in a run is
+  [later work](https://github.com/bh679/dungeon-train-mc/issues/1262). The screen promises a review,
+  never a ride.
 - A build stays **private to you** until you submit it. Saving is not publishing.
+- Submitting works on **any build of yours**, including one the relay restored to your profile or one
+  you first uploaded from a different world — the game recovers the permission it needs from the relay
+  rather than asking the world you happen to be standing in.
 
 ## Two states, and the line between them
 
@@ -32,7 +41,14 @@ train** so a carriage of yours turns up in anyone's run.
 
 The relay enforces the line rather than trusting the game to: a lease only ever serves a build that is
 both **published** and a **carriage**, as literals in the query rather than options a caller passes.
-A portal room in your profile can never be handed to a train slot however it is asked for.
+A portal room can never be handed to a train slot however it is asked for — submitted, accepted, or
+neither.
+
+Review is a **second, separate axis** from that: `none → submitted → accepted / not accepted` answers
+"has a person accepted this into the game", while the moderation flag answers "is this content
+acceptable". Every kind travels the review axis; only a carriage can cross the published-and-leasable
+line at the end of it. A build waiting on review, or already accepted, is also held back from the
+relay's storage eviction — the queue is not something a busy author's next upload should delete.
 
 ## Carriage groups
 
