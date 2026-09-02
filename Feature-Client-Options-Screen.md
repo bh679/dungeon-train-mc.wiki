@@ -22,11 +22,34 @@ The selected tab persists across closing and reopening the screen. Settings pair
 
 ### Catch-up Spawning
 
-Chooses how fast an end of the train re-extends once it has fallen behind the carriages you need around you — **Off** (one group at a time), **Burst 2**, or **Fill all** (the default). It applies immediately to the train you are already riding; the spawner re-reads it at the moment it decides each spawn, so there is nothing to reload.
+Chooses how fast an end of the train re-extends once it has fallen behind the carriages you need around you — **Automatic** (the default), **Off** (one group at a time), **Burst 2**, or **Fill all**. It applies immediately to the train you are already riding; the spawner re-reads it at the moment it decides each spawn, so there is nothing to reload.
 
 It is a **single global setting**, stored in `config/dungeontrain-common.toml` rather than per-save, so it can be changed with no world open and one value covers every world. It is therefore the one Train row present on the title screen as well as in a world; it is hidden only on a multiplayer client, where the value that applies is the server's own.
 
-Until v0.778.0 it lived in the per-save server config, which meant the row appeared *only* while a singleplayer world was open — at the title screen it was silently absent. A per-world value set before v0.778.0 is not migrated and reverts to Fill all.
+#### Automatic (v0.780.0)
+
+Automatic picks one of the other three from the machine actually running the game — on a dedicated server, the server's own specs, not any player's. The row names what it chose, e.g. **"Automatic (Fill all)"**, and the resolution is written to the log with the numbers behind it.
+
+CPU cores decide the pacing, because what separates the modes is whether a carriage group's ~30 ms spawn fits inside the tick alongside a server baseline near 26 ms. Memory only ever *lowers* the result, and only when genuinely short: the modes differ in the rate carriages are added, not in how many end up resident, so a large heap is not a reason to spawn faster.
+
+| Machine | Resolves to |
+|---|---|
+| 8+ cores, ≥ 3 GB heap, ≥ 8 GB RAM | Fill all |
+| 4–7 cores | Burst 2 |
+| under 4 cores | Off |
+| heap under 3 GB, or physical RAM under 8 GB | steps down one |
+| heap under 2 GB | Off |
+| specs unreadable | Fill all (the pre-Automatic behaviour) |
+
+A typical modpack install — 8 cores with the launcher's common 4 GB allocation — still gets Fill all.
+
+The thresholds are reasoned rather than measured: the per-group cost and the tick baseline are measured, the relation between core count and real-world stutter is not. That is why the resolution is logged.
+
+#### History
+
+Until v0.778.0 the setting lived in the per-save server config, which meant the row appeared *only* while a singleplayer world was open — at the title screen it was silently absent. A per-world value set before v0.778.0 was not migrated and reverted to Fill all.
+
+v0.780.0 made Automatic the default and added a migration: an install still on Fill all — the old shipped default, so almost certainly never chosen — moves to Automatic, while a deliberate Off or Burst 2 is kept. A *deliberate* Fill all cannot be told apart from an untouched one and is also moved; on a capable machine Automatic resolves to Fill all regardless.
 
 The Editor tab's display-scale sliders and the four menu-space rows used to live behind a separate "Editor Settings…" sub-screen; that screen is gone and its content is inlined directly onto the Editor tab, so the same settings are one click away instead of two. The scales are now `OptionInstance` sliders rather than `[-] / [+]` steppers, on the same step granularity as the in-world X-menu's own steppers so the two surfaces can't disagree.
 
