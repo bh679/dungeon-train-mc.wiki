@@ -372,6 +372,11 @@ jar and never appears in a page URL.
   `PortalStatsReporter` sends once per death for lives that met a portal
   (`connected`, `broken`, `reasons{TWIN_NOT_LOADED|NO_LANDING|NO_TWIN_STRUCTURE|SEVERED}`).
   Follows the version filter, so it answers whether a release moved the rate.
+- **`#/portals` — Dimensional carriages** (dp-relay [#538](https://github.com/bh679/dp-relay/pull/538),
+  0.175.0): break rate over time (by ISO week or day, gaps where nothing crossed), crossings per
+  day, a per-build table (the "did the fix help" view) and the reasons with a gloss each. Backed by
+  `GET admin/stats/portals?from&to&vfrom&vto` (`portal-rollup.js`), bucketed by each event's own
+  `modVersion`.
 
 **Where it lives / how to deploy:** the site is the `web/` directory of the
 [bh679/dp-relay](https://github.com/bh679/dp-relay) repo, plus an
