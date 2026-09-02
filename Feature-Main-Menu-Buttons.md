@@ -19,7 +19,7 @@ The `Singleplayer` / `Multiplayer` / `Realms` column and the language / accessib
 
 ## What the player sees
 
-A new "Discord" button on the title screen — click it, confirm the vanilla "Open Link in Browser?" prompt, and the system browser opens to the project Discord invite. A new "Train Editor" button next to it — click it and the game loads a fresh creative-mode world on the Dungeon Train default preset and automatically drops the player into the editor.
+A new "Discord" button on the title screen — click it, confirm the vanilla "Open Link in Browser?" prompt, and the system browser opens to the project Discord invite. A new "Train Editor" button next to it — click it and a four-tile picker asks what you want to build; pick a tile and the game loads a fresh creative-mode world on the Dungeon Train default preset and drops the player into that part of the editor.
 
 ## The icon column — Bilibili / Discord / Credits
 
@@ -46,10 +46,20 @@ The same wide `zh` gate decides the China payment route on the Support screen; t
 
 ## Train Editor button
 
-A one-click "fresh creative world, dropped into the editor" shortcut for content authoring. Combines two things the project already had:
+A "pick what you're building, get a fresh creative world in that part of the editor" shortcut for content authoring. Three steps:
 
-1. **Fresh creative world** — same code path as the [Dev TitleScreen New-World shortcut](Development#dev-titlescreen-shortcut). Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, and the `dungeontrain:dungeon_train` preset.
-2. **Auto-enter editor** — once the player has fully spawned in (server started + `mc.player`/`mc.level`/`mc.getConnection`/`mc.gameMode` all non-null + a 40-tick settle delay), the handler runs `/dungeontrain editor` via the same dispatch path the X-menu's Editor entry uses. Two chat lines confirm the dispatch (`§7[Train Editor] auto-running /dungeontrain editor` + `§e[Train Editor] please wait a few seconds…`).
+1. **The picker** (since [PR #1265](https://github.com/bh679/dungeon-train-mc/pull/1265), v0.776.0) — clicking the button opens `TrainBuilderScreen`, the same four-tile picker the [Train Builder](Feature-Build-Profiles) uses, titled *Train Editor*. **Nothing is created until a tile is clicked** — Back returns to the title screen having made no world. Each tile stands for one editor category:
+
+   | Tile | Opens |
+   |---|---|
+   | Train Outside | `carriages` — the carriage shells |
+   | Inside Carriage | `contents` — what fills a carriage |
+   | Tracks & Tunnels | `tracks` — track tiles, pillars, tunnels |
+   | Train Dimensions | `portals` — the rooms behind a portal |
+
+   The mapping lives in [`BuilderModeCategory`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BuilderModeCategory.java). Before this, every editor launch ran a bare `/dungeontrain editor` and always landed in Carriages, whatever the author actually meant to work on.
+2. **Fresh creative world** — same code path as the [Dev TitleScreen New-World shortcut](Development#dev-titlescreen-shortcut). Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, the `dungeontrain:dungeon_train` preset, and the editor's quiet game rules baked in.
+3. **Auto-enter editor** — once the player has fully spawned in (server started + `mc.player`/`mc.level`/`mc.getConnection`/`mc.gameMode` all non-null + a 40-tick settle delay), the handler runs `/dungeontrain editor <category>` via the same dispatch path the X-menu's Editor entry uses. Two chat lines confirm the dispatch (`§7[Train Editor] auto-running /dungeontrain editor portals` + `§e[Train Editor] please wait a few seconds…`).
 
 [`EditorDevMode.queueOnForNextStart()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorDevMode.java) is armed before the world starts, so the post-load `ServerStartedEvent` re-asserts `EditorDevMode.set(CarriageTemplateStore.sourceTreeAvailable())`. In a dev checkout (`./gradlew runClient`) the source tree is writable → dev mode lands ON; in a packaged jar install with no writable source tree the override is a no-op → dev mode stays OFF, so the status display and dev-only overlay codepaths remain honest for end users who happen to click the button.
 
@@ -58,13 +68,13 @@ A one-click "fresh creative world, dropped into the editor" shortcut for content
 [`TitleScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/TitleScreenLayoutHandler.java) hooks `ScreenEvent.Init.Post` on `TitleScreen` and:
 
 1. Finds the three vanilla / NeoForge buttons by their translation keys (`fml.menu.mods`, `menu.options`, `menu.quit`).
-2. Captures the Mods button's bounds — that's where Discord + Train Editor will live.
+2. Captures the Mods button's bounds — that's where Video Tools + Train Editor will live.
 3. Resizes Mods / Options / Quit Game to thirds across the row Options + Quit Game used to share.
 4. Builds two new buttons sized to halves of the captured Mods slot and adds them via `event.addListener`.
 
 If any of the three vanilla buttons can't be located (third-party mod has already rewritten the menu), the handler logs a warning and skips both the layout reshuffle and the new buttons — leaves the menu untouched rather than half-modifying it.
 
-[`EditorAutoOpenHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorAutoOpenHandler.java) is a one-shot client tick handler armed by the Train Editor button. On every `ClientTickEvent.Post` while armed, it waits for `mc.player`, `mc.level`, `mc.getConnection`, and `mc.gameMode` to all be non-null, then counts down 40 ticks before dispatching `/dungeontrain editor` via `mc.player.connection.sendCommand` (the same path the chat screen uses for typed commands, so any server-side feedback lands in chat too). The settle delay matters: dispatching during the configuration→play phase transition was firing too early on some loads.
+[`EditorAutoOpenHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/EditorAutoOpenHandler.java) is a one-shot client tick handler armed by the Train Editor button. On every `ClientTickEvent.Post` while armed, it waits for `mc.player`, `mc.level`, `mc.getConnection`, and `mc.gameMode` to all be non-null, then counts down 40 ticks before dispatching `/dungeontrain editor <category>` — the category the picker chose, carried across the world load on the client because the server has no record of which tile was clicked — via `mc.player.connection.sendCommand` (the same path the chat screen uses for typed commands, so any server-side feedback lands in chat too). The settle delay matters: dispatching during the configuration→play phase transition was firing too early on some loads.
 
 ## Files
 
