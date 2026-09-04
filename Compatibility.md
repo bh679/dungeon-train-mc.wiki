@@ -551,6 +551,42 @@ That is correct for re-centring mods generally and an exact no-op when none is i
 
 DT's toggle targets **1.5.1**, which has no config option for the colour picker (the swatches are built unconditionally in its `BookEditScreenMixin.initButtons()`). Scribble 2.x added `showFormattingButtons`, but it needs MC 1.21.4+ and also hides the bold/italic column, which DT keeps. Scribble 2.x additionally replaces the screens outright (`ScribbleBookViewScreen`) rather than mixing into them — **re-verify the `bookTop()` probe if the pin is ever moved to 2.x**.
 
+## Distant Horizons
+
+**Optional companion** — DH is an opt-in (off by default) entry in the Dungeon Train modpack and an
+`optional` dependency in `neoforge.mods.toml`; it is never bundled and never required. Only the API is a
+compile-time dependency (`maven.modrinth:distanthorizonsapi`), and DH ships those classes inside its own
+jar, so nothing extra is downloaded or added to any run classpath.
+
+**Use DH 2.x, not 3.0.x.** DH 3.0.3-b crashes the JVM on DT world entry under **both** G1 and generational
+ZGC — it dies during the allocation spike of DH's LOD init landing on top of DT track generation and Sable
+sub-levels, so it is not a GC-flag problem. DH 2.4.3-b is the version the modpack pins and the one DT is
+tested against.
+
+### DH stops drawing in the upside-down band
+
+**Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).
+
+The upside-down band does not flip world data — the blocks generate normally and DT inverts them at
+**mesh time**, in both chunk-meshing pipelines (`ModelBlockRendererUpsideDownMixin` for vanilla,
+`mixin.client.sodium.BlockRendererUpsideDownMixin` for Sodium), through `client/UpsideDownRenderFlip`.
+DH renders neither: it draws its own LODs from its own database. In-band that produced two contradictory
+views of the same world — an upright DH horizon under an inverted sky and inverted near terrain.
+
+`client/DistantHorizonsUpsideDown` now cancels DH's own `DhApiBeforeRenderEvent` while the camera is in
+the flipped zone (band core, entry lead-in, exit crossfade) or within an approach margin of it — the band
+enters DH's draw distance long before the camera does, so without the margin you would watch an upright DH
+copy of the band on the way in.
+
+Only DH's **rendering** is cancelled, per frame. DH's config file is never written, its LOD generation and
+stored data are untouched, and nothing persists past the frame — unlike flipping DH's own "enable
+rendering" setting, a crash mid-band cannot leave a player's DH switched off. Two client config values:
+`distantHorizons.hideInUpsideDown` (default true) and `distantHorizons.hideMarginBlocks` (default 1024).
+
+An earlier attempt went the other way — mirroring DH's LOD chunks and asking DH to re-read them — and ran
+into LOD-rebuild storms that flashed the sky at band altitude. That work is parked on the unmerged
+`dev/distant-horizons-upside-down` branch and is not what shipped.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
