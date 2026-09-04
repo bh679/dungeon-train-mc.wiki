@@ -396,11 +396,61 @@ The `selfWeight` field controls how often the parent's own `.nbt` is drawn from 
 
 Tab-completes `<parent>` + `<child>` against every registered contents id. Pass `<parent>` as both args to edit the parent's `selfWeight`.
 
+## Random flipping (v0.794.0)
+
+Every contents template may be **randomly mirrored** when it is stamped, so one authored interior
+reads several ways as a player walks the train. Enabling an axis is *permission* for a flip, not a
+flip: each carriage rolls the enabled axes independently, so the template still reads as authored
+about half the time.
+
+| Axis | Mirrors | Default |
+|---|---|---|
+| `z` | left <-> right (carriage width) | **on** |
+| `x` | front <-> back (carriage length, along the direction of travel) | off |
+| `y` | up <-> down | off |
+| `rooms` | *(scope flag, not an axis)* also flip when this template furnishes a portal room | off |
+
+Z is the default because mirroring across the train's width leaves the direction of travel alone,
+which is the flip an authored interior is most likely to survive intact. Y is best-effort - Minecraft
+has no vertical block mirror, so doors, beds and tall plants cannot survive one.
+
+**Authoring** - a **Flip** quad (X / Y / Z / Rooms) in the editor menu's *Current* tab, or:
+
+```
+/dungeontrain editor contents flip <id> <x|y|z|rooms> <on|off>
+```
+
+Persisted as a `flip` block on the template's `contents/weights.json` entry:
+
+```json
+{ "maze": { "weight": 4, "flip": { "z": false, "x": true } } }
+```
+
+An absent block means the default, so every template that predates the option picks up the Z flip and
+untouched files keep their bare-int form. Each field falls back to its own default, so writing one
+flag never silently resets the others.
+
+**Editor plots never flip** - an author looking at a plot always sees what they authored. The roll is
+pure in `(contents id, world seed, carriage index)`, which is what lets the block pass and the
+deferred entity pass agree without sharing state. The **F3+4 debug panel** shows the result as a
+`Flip:` line (`none`, `Z`, `X+Z`, ...) recorded at placement.
+
+Horizontal flips ride vanilla's own `Mirror`/`Rotation` (X -> `FRONT_BACK`, Z -> `LEFT_RIGHT`, both ->
+`CLOCKWISE_180`) with the placement origin shifted by `size-1` on each flipped axis - vanilla mirrors
+about the origin, and an integer rotation pivot could never centre an even-length box. The vertical
+axis has no vanilla equivalent, so it rebuilds the template from its NBT using
+[`EditorMirror`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorMirror.java)'s
+state maths. Everything keyed by an authored cell - the variant sidecar, container pools, head skins,
+the entity list - moves with the stamp, and keeps seeding its own rolls on the *authored* position, so
+a flipped carriage draws the same blocks as an unflipped one, mirrored.
+
 ## Files
 
 - [`CarriageContents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContents.java) — sealed `Builtin(DEFAULT) | Custom(name)` identifier
 - [`CarriageContentsRegistry.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsRegistry.java) — built-ins + customs, scans `config/dungeontrain/contents/` on server start, deterministic `pick(seed, index)`
 - [`CarriageContentsTemplate.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsTemplate.java) — `placeAt` / `captureTemplate` / `eraseAt` / `discardEntitiesAt` / hardcoded `legacyPlaceDefault`
+- [`ContentsFlip.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsFlip.java) - the per-stamp flip roll, the shared local-position mapping, and the vertical rebuild
+- [`FlipOptions.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/template/FlipOptions.java) - which axes a template may flip along, plus the portal-room scope flag
 - [`CarriageContentsStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsStore.java) — three-tier loader, NBT I/O, per-id cache
 - [`CarriageContentsEditor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageContentsEditor.java) — enter / save / exit / duplicate / saveAs, plot layout at z=80, shell-as-context stamp
 - [`EditorCommand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/EditorCommand.java) — `/dungeontrain editor contents` Brigadier sub-tree, root `save` dispatch that routes contents-plot sessions here
