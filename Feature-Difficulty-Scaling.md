@@ -79,6 +79,27 @@ Eligible mobs ([`Enemy`](https://github.com/bh679/dungeon-train-mc/blob/main/src
 - PlayerMobs continue to scale off the **full** tier (strong from tier 1); regular hostiles use the post-cap tier. Controlled by [`DifficultyApplier.StatScaling`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyApplier.java) (`NONE` / `FULL` / `PAST_MATERIAL_CAP`).
 - Toggle with `difficultyScaleHostileGearPastCap` (default `true`); set `false` to restore the pre-v0.416.0 behaviour where hostile gear stops improving at netherite.
 
+## Experience rewards (v0.796.0)
+
+[v0.796.0](https://github.com/bh679/dungeon-train-mc/pull/1300) ([PR #1300](https://github.com/bh679/dungeon-train-mc/pull/1300)) closes the other half of the plateau: gear and buffs kept climbing, but the **experience** a monster dropped never did, so the reward curve flattened exactly where the difficulty curve steepened — a fully-kitted netherite zombie with deep enchants and four infinite buffs paid the same 5 XP as a naked one on carriage one.
+
+A monster's drop is now scored at death from what it **actually carries** and multiplied by `1 + Σ weighted points`:
+
+| Component | Weight | Source |
+|---|---|---|
+| Gear stat points | `0.03` each | Each equipped item's attack damage, or its armor if it has none (bows/crossbows count `4`) |
+| Enchant levels | `0.05` each | Every enchantment level summed across all six equipment slots |
+| Effect points | `0.20` each | `amplifier + 1` per active **beneficial** effect |
+
+- The score is read off the **live mob at death**, not a recorded tier. That keeps it honest about the roll (an unlucky bare mob at tier 40 stays cheap), survives a respawn or progress reset, and needs nothing stored in entity NBT.
+- [`ItemPowerScore.baseStat`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ItemPowerScore.java) reads the `ATTRIBUTE_MODIFIERS` component first — which is where AIS writes the [post-cap stat bonus](#post-cap-gear-scaling-v04160) — so gear scaled past netherite pays out more without any extra plumbing.
+- **Beneficial effects only.** Harmful and neutral effects score nothing, so a mob the player has debuffed with Weakness never earns a bonus.
+- Absurd attribute amounts are discarded via `BakedItemStats.isAbsurd`; a corrupt baked-template item can't become an XP bomb.
+- Applies to any `Mob` **anywhere** — train, Free Play, editor — so a naturally-armoured vanilla mob is rewarded on the same terms. A vanilla full-iron zombie goes `5 → 7` XP; a kitted tier-60 one `5 → 27`.
+- Capped at `mobExperienceMaxMultiplier` (default `×10`, so a zombie tops out at 50 XP), which bounds the throughput of a late-train mob farm.
+
+Unlike the gear pass this is **not** gated on `difficultyEnabled` — it has its own switch, `mobExperienceScalingEnabled`.
+
 ## Villager trade cap (v0.290.0)
 
 Carriage villagers with a profession have their trade offers re-rolled at spawn by [`VillagerTrainSpawnEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/VillagerTrainSpawnEvents.java) on a weighted `[1, 5]` curve (Novice common, Master rare). As of v0.290.0 that roll is **capped to the dominant mob weapon material** at the current tier — so a Master villager (the strongest enchanted-gear / mending trades) can't appear until the mobs around them have advanced to diamond:
@@ -150,6 +171,11 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 | `carriagesPerTier` | `20` | `[1, 1000]` | Carriages per tier step. Set to `1` for fast-paced / testing progression (tier == carriages travelled). |
 | `progressionLevelDelay` | `1` | `[0, 100]` | Delay the whole difficulty curve by this many levels (`tier = max(0, rawTier − this)`). `0` = original curve. |
 | `difficultyScaleHostileGearPastCap` | `true` | bool | Keep scaling hostile gear past the netherite / level-50 material cap via a per-tier attack/armor bonus (see [Post-cap gear scaling](#post-cap-gear-scaling-v04160)). `false` = gear stops improving at netherite (pre-v0.416.0 behaviour). |
+| `mobExperienceScalingEnabled` | `true` | bool | Scale a monster's experience drop with its gear and beneficial effects (see [Experience rewards](#experience-rewards-v07960)). `false` = vanilla drops. **Independent of `difficultyEnabled`.** |
+| `mobExperiencePerStatPoint` | `0.03` | `[0, 5]` | Multiplier added per point of the mob's gear stat total. `0` disables the gear component. |
+| `mobExperiencePerEnchantLevel` | `0.05` | `[0, 5]` | Multiplier added per enchantment level across all equipment. `0` disables the enchant component. |
+| `mobExperiencePerEffectPoint` | `0.20` | `[0, 5]` | Multiplier added per level of each beneficial active effect. `0` disables the effect component. |
+| `mobExperienceMaxMultiplier` | `10.0` | `[1, 100]` | Hard ceiling on the experience multiplier. `1.0` caps every mob at its vanilla drop. |
 | `firstLevelNoHostiles` | `true` | bool | **Stage 1.** Suppress authored carriage hostiles entirely (they don't spawn) for the opening carriages. |
 | `firstLevelNoHostilesCarriages` | `5` | `[0, 1000]` | Length (carriages of leader progress) of the no-hostiles stage. `0` disables it. |
 | `firstLevelEasyMobs` | `true` | bool | **Stage 2.** Replace authored carriage hostiles with small slimes (small magma cubes for nether / raider mobs per `first_band_magma_mobs`; piglins / piglin brutes only in the Nether; zombified piglins never). |
@@ -169,6 +195,9 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 - [`ItemStatLevelScaling.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ItemStatLevelScaling.java) — per-tier AIS primary-stat bonus (`bonusFor`, `pastCapTier`, `primaryStatBonus`); the post-cap gear-scaling policy
 - [`DifficultyTier.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyTier.java) — immutable per-tier armor/weapon/effect/enchant spec
 - [`DifficultyApplier.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyApplier.java) — rolls + applies a tier to a mob (`dungeontrain_difficulty_applied` sticky tag); `StatScaling` enum (`NONE` / `FULL` / `PAST_MATERIAL_CAP`) picks the stat-bonus frame
+- [`ItemPowerScore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ItemPowerScore.java) — the single definition of "how powerful is this item": headline combat stat + total enchant levels, shared by experience scaling and the echo encounter story
+- [`MobExperienceScaling.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/MobExperienceScaling.java) — gear/effect score → experience multiplier (`scaledXp`, `beneficialEffectPoints`)
+- [`MobExperienceEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/MobExperienceEvents.java) — `LivingExperienceDropEvent` hook
 - [`MobDifficultyEvents.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/MobDifficultyEvents.java) — hostile-only spawn hook
 - [`CarriageContentsPlacer.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsPlacer.java) — onboarding hostile gate (`tryHandleOnboardingHostile`: suppress / slime-substitute / spawn-as-authored by stage) + loot-prefab swap at the variant-placement seam
 - [`first_band_magma_mobs.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/tags/entity_type/first_band_magma_mobs.json) — entity-type tag: first-band hostiles that become magma cubes (nether roster + `#minecraft:raiders`)
@@ -178,13 +207,14 @@ The knobs live in the `[difficulty]` table of the **server** config (`config/dun
 - [`PlayerRunState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/PlayerRunState.java) — `travelledCarriageIndex` per-life counter
 - [`NetherMobSpawner.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/NetherMobSpawner.java) — Nether band roster + the per-lap ghast ramp (`ghastDenomFor` / `ghastCapFor`)
 - [`NetherBand.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/NetherBand.java) — `netherPassIndex`, the positional lap counter the ghast ramp keys off
-- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`, `progressionLevelDelay`, `difficultyScaleHostileGearPastCap`, `firstLevelNoHostiles`, `firstLevelNoHostilesCarriages`, `firstLevelEasyMobs`, `firstLevelEasyMobsCarriages`, `firstLevelStarterLoot`
+- [`DungeonTrainConfig.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/config/DungeonTrainConfig.java) — `difficultyEnabled`, `carriagesPerTier`, `progressionLevelDelay`, `difficultyScaleHostileGearPastCap`, `firstLevelNoHostiles`, `firstLevelNoHostilesCarriages`, `firstLevelEasyMobs`, `firstLevelEasyMobsCarriages`, `firstLevelStarterLoot`, `mobExperienceScalingEnabled`, `mobExperiencePerStatPoint`, `mobExperiencePerEnchantLevel`, `mobExperiencePerEffectPoint`, `mobExperienceMaxMultiplier`
 - `tools/build-difficulty-graphs.py` (wiki repo) — regenerates the [progression graphs](#progression-at-a-glance) above (matplotlib; mirrors the `ProceduralTiers` / `DifficultyProgression` formulas)
 
 ## Known limitations
 
 - **Hostile-only effects.** Only `Enemy` mobs get the full gear+effects pass; passive carriage animals are untouched (villagers are handled solely by the trade cap).
 - **Leader-anchored tier.** Difficulty follows the single furthest-progressed boarded player, not a per-mob or per-region value — in multiplayer everyone fights the leader's tier.
+- **Experience is scored, gear is not.** The experience multiplier reads the mob's live equipment, so it reflects a mob geared at any tier — but it can't distinguish gear the difficulty pass rolled from gear an author baked into a carriage variant, or from a player-thrown item the mob picked up. A mob handed a netherite sword drops more XP for it.
 - **Sticky rolls.** Tier is locked at spawn; a mob/villager that spawned at tier 2 stays tier-2 even if the run later climbs. Only newly-spawned entities reflect a higher tier.
 - **Villager floor of 1.** The cap never drops a villager below Novice, so profession villagers always trade something even at tier 0.
 - **Ghast escalation plateaus at pass 3.** `NetherMobSpawner.NEARBY_CAP` (10) bounds *all* band mobs near a player and is checked before any ghast logic, so ghast-cap entries above 10 never bind — passes 3 and 4 behave identically, and the table's 15s are the intended ceiling should that cap ever rise. At pass 2 (cap 8) ghasts may already occupy 8 of the 10 slots, leaving the ground rosters thin.
