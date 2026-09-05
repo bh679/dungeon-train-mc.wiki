@@ -374,6 +374,14 @@ The Nether crossing has looked like the Nether since v0.354.0, but generated no 
 
 A late-cycle world-gen band (after the upside-down band, alongside the [void & End bands](Feature-World-Disintegration)) that the train crosses: mostly open void, sprinkled with the occasional real overworld chunk — some full-height islands, others just a floating slab of surface with a flat cut-off bottom. The void thickens gradually on approach (with an overworld buffer before the band) and the train keeps rolling across on its floating track. Fully configurable: band length, void density, slice ratio, entry fade, and lead-in gap.
 
+## [Chunk dimensions — a portal room made of real world generation](Feature-Chunk-Dimensions)
+
+**Since:** [v0.797.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.797.0) ([PR #1301](https://github.com/bh679/dungeon-train-mc/pull/1301))
+
+A dimensional carriage whose pocket room is one chunk of genuine world generation — 16 × 16 across and two chunk sections tall — with real terrain, caves, decoration, a guaranteed structure and the mobs that live there, sealed in a box of sky-rendering skybox blocks and entered through doorways that stand on its ground. Three variants: Overworld, Nether (from Diff-Level 4) and End (from Diff-Level 5), weighted 50 : 8 : 2. One room in ten borrows another dimension's structure — an End city in a meadow, a bastion in a birch forest. Nothing is ever loaded or generated in the live world to build one: the chunk is sampled into a throwaway `ProtoChunk` and decorated in a `WorldGenRegion` built over it, which is what keeps heightmap-relative features landing in the room instead of on the train's surface, and what stops a tree at the sample's edge spilling into the sealed basement.
+
+→ [Read more](Feature-Chunk-Dimensions)
+
 ## Dimensional carriages always lead somewhere
 
 **Since:** [v0.781.0](https://github.com/bh679/dungeon-train-mc/pull/1273) ([PR #1273](https://github.com/bh679/dungeon-train-mc/pull/1273)) · relay side [dp-relay #537](https://github.com/bh679/dp-relay/pull/537)
