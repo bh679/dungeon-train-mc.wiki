@@ -382,6 +382,12 @@ A dimensional carriage whose pocket room is one chunk of genuine world generatio
 
 → [Read more](Feature-Chunk-Dimensions)
 
+## Dimensional carriages tile exactly as their author built them
+
+**Since:** v0.799.0 ([PR #1305](https://github.com/bh679/dungeon-train-mc/pull/1305))
+
+An Endless Repetition room's **Room Walls** setting now defaults to **Kept**: every copy is the room as drawn — no seam carved between neighbours, no outer face bricked up with mirrored blocks, and the corridor mouth's plane is the copy's own end wall rather than a plane of the room's floor block the game invented for open-sided rooms. **Merged** (the previous behaviour) is still available per room in the editor and is stored as an explicit `sealed` segment; rooms already standing in a world take the new look on their next re-stamp. The same PR makes the editor's *Test the Carriage* stamp a room at its template's true size (it read a plot-layout cache and could clip an edge off a freshly resized room), restores the Book room's floor and walls, and adds player-built rooms — Outside the Box, Foundation and Chess by Firefly_on_ytb, Suspicious Furniture Store and Nostalgia by Lil Detective Crunch, Peatear Griffin by Dot — plus Bigger, Smallpat, a second Single Pillar and an Ender room. See [Editor → Portal rooms → Room Walls](Editor-Templates#room-walls-kept--merged).
+
 ## Dimensional carriages always lead somewhere
 
 **Since:** [v0.781.0](https://github.com/bh679/dungeon-train-mc/pull/1273) ([PR #1273](https://github.com/bh679/dungeon-train-mc/pull/1273)) · relay side [dp-relay #537](https://github.com/bh679/dp-relay/pull/537)

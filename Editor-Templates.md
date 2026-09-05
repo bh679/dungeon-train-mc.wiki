@@ -194,8 +194,9 @@ the room does at its own edges:
   behind them are sealed in a one-block skin. No repetition. Bedrock unless you
   pick something else — see [The seal's block](#the-seals-block).
 - **Endless Repetition** — the whole room repeats as a grid of copies around
-  the base tile, the walls between neighbours carved open, more appended as the
-  player walks toward an edge.
+  the base tile, more appended as the player walks toward an edge. Each copy is
+  the room exactly as you built it — see [Room Walls](#room-walls-kept--merged)
+  for the older merged look.
 - **Endless Open** — the same grid, but only the floor and ceiling planes
   repeat. No side walls at all, so it reads as an open plain rather than a hall
   of rooms.
@@ -237,6 +238,31 @@ appended tile is rolled from the template's
   room at all: their floor and ceiling are one block you choose. The room you
   arrive in keeps everything you built; only the ground stretching away from it
   goes uniform.
+
+### Room Walls (Kept / Merged)
+
+Endless Repetition grows a **Room Walls** row deciding whether the tiler may
+reshape the room's own walls:
+
+- **Kept** *(default since v0.799.0)* — every copy is the room exactly as you
+  built it. Nothing is carved between neighbours, nothing is bricked up at the
+  edge of the standing field, and the plane at each corridor mouth is the copy's
+  own end wall — air where you drew air. Until the neighbouring copy lands (a
+  tick or two), an open-sided room shows the basement rock beside the doorway
+  rather than an invented wall.
+- **Merged** — what every room did before v0.799.0: the wall between two copies
+  is carved open where both sides are already open, so the grid reads as one
+  continuous hall; a face with nothing beyond it is closed with the block
+  mirrored from the opposite wall; and the corridor mouth's plane is filled from
+  the room's own blocks — its end wall where it has one, its floor block where it
+  does not.
+
+Kept became the default because Merged invented walls the author never drew:
+an open-sided room ended up with a plane of its own floor block boxing in the
+way back to the train, and stray mirrored blocks at the frontier that vanished
+a tick later. Rooms that want the merged look set it here; it is written into
+the room's mode tag as an explicit `sealed` segment. Endless Open has no side
+walls to keep, so the row does not appear there.
 
 Dynamic is deterministic per position, not per stamp: a tile's roll is a pure
 function of the world seed, the pair and the tile's place on the grid. Walking
