@@ -9,6 +9,7 @@
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #89](https://github.com/bh679/dungeon-train-mc/pull/89) — per-entry **rotation** with editor preview. Each variant row gains an inline mode pill (L/R/O) and a direction cell; rotation applies at carriage spawn time. The editor world block animates 1 Hz to preview the chosen rotation. See [§ Per-entry rotation](#per-entry-rotation).
 **[v0.104.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.104.0)** — [PR #142](https://github.com/bh679/dungeon-train-mc/pull/142) — every variant row now shows an inventory-style block icon next to its name, so visually similar names (`oak_log` vs `stripped_oak_log`) are disambiguated at a glance. See [§ Block icons next to row names](#block-icons-next-to-row-names).
 **[v0.106.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.106.0)** — [PR #146](https://github.com/bh679/dungeon-train-mc/pull/146) — newly added variants now default to **LOCK at the most recent predecessor's direction** instead of RANDOM, so adding more directional blocks to a cell defaults to matching the existing facing. See [§ Default rotation on Add](#default-rotation-on-add).
+**v0.799.0** — [PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304) — the menu works in the **Train Builder**, and both menus now resolve from the block you are *looking at* rather than the plot you are standing in. See [§ Train Builder support](#train-builder-support).
 
 **[v0.66.3](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.3)** — [PR #88](https://github.com/bh679/dungeon-train-mc/pull/88) — every menu edit now auto-promotes the sidecar to source in dev mode. Previously `BlockVariantPlot.save()` (called on every `Add`/`Remove`/`Clear`/`BumpWeight`/`CycleLockId` in any of the four plot types) only wrote to `run/config/dungeontrain/.../<id>.variants.json` — gitignored and per-worktree. Authored variants for `vase`, `books`, `enchant`, `2ndlevel`, `barrel`, walls/{`cracked`, `slotwindow`, `smallwindows`}, and roof/`windowed` were silently lost when their authoring worktree was deleted; PR #88 recovers all 9 sidecars and wires `EditorDevMode`-gated source-tree write-through into all 4 plot impls (`CarriagePlot` / `ContentsPlot` / `PartPlot` / `TrackPlot`). Same defect-class as [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75) for part-assignments and [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) for weights — both already auto-promoted; only block-variants were missing.
 
@@ -81,6 +82,40 @@ The menu opens against any of the four block-variant editor plot types via the `
 | Track-side | `<kind>/<name>.variants.json` under `dungeontrain/<kind subdir>/` | `TrackPlotLocator.locate` |
 
 Resolution cascades in the same order as `VariantOverlayRenderer.onLevelTick`. The menu's open path uses a tolerant 1-block bounds check (`BlockVariantPlot.inBoundsTolerant`) matching the cage outline, then clamps to the strict footprint for cell lookup; edit / paste paths use strict bounds so we never write out-of-bounds entries.
+
+## Train Builder support
+
+**Since v0.799.0** ([PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304)) the menu also
+opens in a [Train Builder](Development#train-builder) world, which has no plot grid at all. A fifth
+resolver arm answers there:
+
+| Plot | Sidecar | Resolver |
+|---|---|---|
+| Train Builder build | `<world>/dungeontrain/builder/build.variants.json` | `BuilderCarriagePlot.of` (world data, not position) |
+
+Two things differ from an editor plot, both on purpose:
+
+- **The document belongs to the build, not to a template.** A builder draft may be saved under a
+  name it does not have yet, so what you author is held in the builder world's own save folder.
+  `BuilderWorldSetup` seeds it from the template you opened; `BuilderSave` writes it onto whatever
+  template you save as — with the coordinate shift a carriage room (one block inside the shell) and
+  a part (its first placement) need against the build volume. Per-world, so two builder worlds no
+  longer overwrite each other's pools.
+- **Position is not consulted.** A builder world holds exactly one build, so the plot is resolved
+  from world data. Standing on the platform beside the carriage is normal, and the menu works there.
+
+Carriage **group** builds carry nothing — a group is one NBT with no per-block sidecar behind it.
+
+## Looking at, not standing in
+
+Also since v0.799.0, `toggle` (and the clipboard's copy-at-crosshair) resolve the plot from the
+**targeted block** via `BlockVariantPlot.resolveAtPos`, not from the player's feet. Authoring into a
+plot from outside it — backing off a carriage to see the wall you are filling — used to be refused
+with *"Not in a block-variant editor plot"*.
+
+Once a menu is open it follows its own anchor: re-syncs and edits resolve the plot by the key the
+server recorded at open time. That is also **stronger authorisation** than the positional check it
+replaced, since the key comes from the server's own open-menu record rather than from the packet.
 
 ## Auto-clear on block break
 

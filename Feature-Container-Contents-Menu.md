@@ -1,6 +1,7 @@
 # World-space container contents menu
 
 **Since:** [v0.74.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.74.0) — [PR #103](https://github.com/bh679/dungeon-train-mc/pull/103)
+**v0.799.0** — [PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304) — works in the **Train Builder**, and resolves from the container you are looking at rather than the plot you are standing in. See [§ Train Builder support](#train-builder-support).
 
 A billboarded worldspace UI for authoring **weighted item pools** that roll into chests / barrels / dispensers / hoppers / shulker boxes / any block with a `Container` BlockEntity. Tap the container-contents hotkey (default **C**) while looking at a container in any editor plot and a panel anchored against the targeted face appears, listing every authored item with its count and weight. At carriage spawn time, each container's slots roll the pool and produce a deterministic, world-seed-keyed inventory.
 
@@ -119,6 +120,33 @@ Like the Z menu, C resolves through `BlockVariantPlot.resolveAt(player)` so it w
 | Carriage contents | `contents:<id>` | `CarriageContentsEditor.plotContaining` |
 | Carriage part | `part:<kind>:<name>` | `CarriagePartEditor.plotContaining` |
 | Track-side | `track:<kind>:<name>` | `TrackPlotLocator.locate` |
+
+### Train Builder support
+
+**Since v0.799.0** ([PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304)) C also works in
+a Train Builder world, whose build resolves as a fifth plot:
+
+| Plot | Plot key (filename prefix) | Resolver |
+|---|---|---|
+| Train Builder build | `builder:carriage` | `BuilderCarriagePlot.of` (world data, not position) |
+
+That key is the same constant in every builder world, which is why the document is **not** stored in
+a file named after it: `ContainerContentsStore` takes a registered path override pointing at
+`<world>/dungeontrain/builder/build.contents.json`, inside the world save. Before this, every builder
+world read and wrote one shared `builder_carriage.contents.json` in the config dir. An overridden key
+also skips the dev-mode source write-through — an unnamed draft has no bundled resource to keep in
+lockstep with.
+
+`BuilderWorldSetup` seeds the document from the template you open, and `BuilderSave` writes it onto
+the template you save as. Links to [loot prefabs](Feature-Prefab-Library) are carried as links, so a
+prefab edit still propagates.
+
+Also since v0.799.0, the menu resolves from the **targeted** container (`resolveAtPos`) rather than
+the player's position, and once open follows the plot key the server recorded — which is stronger
+authorisation than the positional check it replaced. See the
+[Z menu's note](Feature-Block-Variant-Menu#looking-at-not-standing-in).
+
+## Placement pipeline
 
 Container pools are wired into the carriage placement pipeline at three callsites: `CarriageContentsTemplate.applyVariantBlocks`, `CarriageTemplate.applyVariantBlocks`, `CarriagePartTemplate.applyVariantBlocksForPlacement`. **Track and tunnel placements are not yet hooked** — chest variants in those plots spawn empty pending a follow-up.
 

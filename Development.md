@@ -112,6 +112,28 @@ steps.
 **Updated:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185) — added a dedicated **Train Editor** button that combines New-World + auto-`/dungeontrain editor` for one-click "drop me into the editor" iteration. See [Main menu buttons — Discord + Train Editor](Feature-Main-Menu-Buttons) for the full UX and how the auto-open dispatch works.
 **Updated:** v0.788.0 — [PR #1281](https://github.com/bh679/dungeon-train-mc/pull/1281) — the **Train Editor** world is no longer a Dungeon Train world. It is created on its own `dungeontrain:dungeon_train_editor` preset (see below) with `startsWithTrain=false`, so no train, corridor, bands, terrain, nether or end are generated; tile click → standing on a plot dropped from ~40 s to ~4 s.
 
+### What a Train Builder world keeps on disk
+
+**Since v0.799.0** ([PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304)) a builder world
+holds the two authoring documents for its build inside its own save folder:
+
+```
+<world>/dungeontrain/builder/build.variants.json    the Z menu's block-variant pools
+<world>/dungeontrain/builder/build.contents.json    the C menu's container contents
+```
+
+Per-world rather than in the config dir, because a builder draft has no template to be named after:
+`BuilderCarriagePlot.key()` is the constant `builder:carriage` in *every* builder world, so a
+config-dir file named after the key was one document that each builder world overwrote in turn.
+Same layout idiom as `CarriagePersistenceStore` — world root, `dungeontrain/…`, a
+`namespace__path` dimension segment. `BuilderStorePaths` is the only place that spells it out.
+
+The documents are **working copies**, not the template's own: `BuilderWorldSetup` seeds them from the
+template an Open resolved, and `BuilderSave` writes them onto whichever template the build is saved
+as (`BuilderSidecarCarry`, which also holds the per-kind coordinate offset — a carriage room's
+template starts one block inside the shell, a part's at its first placement). Deleting the world
+deletes them, which is the intent: they describe a build, not a template.
+
 ### The editor world (`dungeontrain:editor`)
 
 The Train Editor button's world uses the Train Builder's recipe — a `minecraft:flat` generator with **zero layers** (pure void), `minecraft:overworld` as the only dimension, its own dimension type — at Dungeon Train's full vertical shape. The constants live in [`EditorWorldLayout`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/EditorWorldLayout.java):
