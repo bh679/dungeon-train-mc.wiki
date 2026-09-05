@@ -54,3 +54,11 @@ If `menu.returnToMenu` can't be found (a third-party mod rewrote the menu), the 
 - **Sable.** The Exit / Quit teardown is the same drained-shutdown path as the death screen's Board-anew, verified clean against Sable #679. Client-only handler (`@EventBusSubscriber(value = Dist.CLIENT)`).
 - **Networking.** Adds one serverbound packet → `DungeonTrainNet.PROTOCOL_VERSION` 31 → 32.
 - **Robust to other menu mods.** If `menu.returnToMenu` isn't present at `Init.Post`, the handler bails with a `WARN` and the menu is left untouched.
+
+## Shaders (v0.795.0)
+
+[PR #1298](https://github.com/bh679/dungeon-train-mc/pull/1298) adds **Shaders** beside NeoForge's
+`Mods` button, halving that slot rather than inserting a row — so it needs to know nothing about the
+rest of the pause menu's layout, and adds nothing if `Mods` is absent. It opens the same
+[Shaders page](Feature-Shaders-Menu) the title screen does, and appears in multiplayer too: a shader
+pack is a client-side choice and has nothing to do with whose world you are in.

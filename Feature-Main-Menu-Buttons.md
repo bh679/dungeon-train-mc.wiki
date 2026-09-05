@@ -2,13 +2,14 @@
 
 **Since:** [v0.144.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.144.0) — [PR #185](https://github.com/bh679/dungeon-train-mc/pull/185)
 **Icon column + Bilibili:** [PR #1042](https://github.com/bh679/dungeon-train-mc/pull/1042) (v0.615.0)
+**[Shaders](Feature-Shaders-Menu) in the bottom row:** [PR #1298](https://github.com/bh679/dungeon-train-mc/pull/1298) (v0.795.0) — the row went four-way, and vanilla's "Quit Game" / "Options…" lost their extra words to fit.
 
 Adds new buttons to the vanilla Minecraft title screen, reshuffling the existing layout to make room:
 
 | Slot | Before (vanilla / NeoForge) | After |
 |---|---|---|
 | Mods row (full width) | `Mods` (NeoForge) | **Train Editor** \| **Video Tools** (50 / 50) |
-| Bottom row | `Options` \| `Quit Game` (50 / 50) | `Mods` \| `Options` \| `Quit Game` (33 / 33 / 33) |
+| Bottom row | `Options` \| `Quit Game` (50 / 50) | `Mods` \| **Shaders** \| `Options` \| `Quit` (25 / 25 / 25 / 25) |
 | Icon column (above the accessibility icon) | — | **Bilibili** (Chinese clients only) / **Discord** / **Credits** |
 
 > **Note:** Discord began life as the text button in the Mods row described below. It now rides the
