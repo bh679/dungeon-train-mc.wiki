@@ -191,7 +191,8 @@ the ordinary template controls, its plot carries a **Walls** row deciding what
 the room does at its own edges:
 
 - **Bedrock Lock** *(default)* — the room, its two corridors and the plugs
-  behind them are sealed in a one-block bedrock skin. No repetition.
+  behind them are sealed in a one-block skin. No repetition. Bedrock unless you
+  pick something else — see [The seal's block](#the-seals-block).
 - **Endless Repetition** — the whole room repeats as a grid of copies around
   the base tile, the walls between neighbours carved open, more appended as the
   player walks toward an edge.
@@ -200,6 +201,26 @@ the room does at its own edges:
   of rooms.
 - **Bedrockless** — Bedrock Lock with the skin taken away: no repetition, and
   empty space out to the fog.
+
+### The seal's block
+
+The two modes that seal — **Bedrock Lock** and **Chunk Dimension** — grow a
+**Lock** row directly under Walls, showing the block the shell is made of. Hold
+the block you want and tap the row; it takes whatever is in your hand. Bedrock
+is the default, so a room you never touch is sealed exactly as it always was.
+
+The choice covers the whole shell, not just the walls you can see: the skin one
+block outside the room box, the shell around each corridor, and the plugs behind
+their dead outer doors.
+
+Tapping with an **empty hand** sets it to nothing at all. That genuinely unseals
+the room — no skin, no corridor shells, no plugs — which is what you want for a
+room meant to be dug out of, and not what you want by accident. It is not the
+same as Bedrockless, which additionally sweeps empty space out to the fog and
+hides the room's edge behind it.
+
+Portals already standing keep the settings they were built with, so a change
+here shows up on the next pair the train reaches.
 
 ### Copies (Exact / Dynamic / Single)
 
