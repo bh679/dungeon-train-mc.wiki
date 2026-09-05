@@ -71,6 +71,27 @@ rather than fighting for it: if another world is actively holding your build, th
 says so, and taking a build off the train is refused while someone is riding it. Nothing you build is
 ever lost to that — the file on your own disk is the build, and the profile is a second home for it.
 
+## Loading somebody else's build, and the byline it keeps
+
+You can browse another builder — by name, or from your favourites — and **load one of their builds
+into your own editor**. It lands in your template library like any other template: openable,
+editable, stampable into a train.
+
+What it also lands with is **who made it**. The build is captioned **"Built by \<name\>"** in the
+Train Builder's info panel, beside the name, kind and stage rows, and that byline is written down
+rather than merely displayed:
+
+- It is filed **once**. Editing the build, saving it, renaming it or reopening it never quietly
+  turns it into your work.
+- It **travels**. If you pass the build on and somebody loads it from you, they are still told who
+  originally built it — not who they got it from.
+- Your own builds carry **no byline at all**, including one the relay hands back to a fresh world.
+  The line simply isn't there, rather than reading "Built by you".
+
+The record is kept per install, in your active content package, and names the builder by the
+identity the relay knows them by — the displayed name is the one they had when you loaded the
+build, so a builder who later renames themselves keeps the old name on copies already downloaded.
+
 ## Notes for authors
 
 - **Where builds are kept.** Carriage groups live in `config/dungeontrain/user/carriagegroups/`,
