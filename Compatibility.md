@@ -329,6 +329,33 @@ The matching load funnel is `loadHoldingSubLevel` — both `snatchAndLoad` and `
 
 `SubLevelData.getOriginLoadedChunk()` is *not* set by the holding code; `SubLevelData.pose()` (the cull-time pose) is. `SableShipyard.reloadFromHolding` therefore locates the filed chunk by probing the last-save pointer's chunk and then ±4 chunks in X / ±1 in Z around the pose through a reflective handle to the private `getOrLoadHoldingChunk(ChunkPos, boolean)` (which loads from disk when needed), and snatches with a pointer built from that chunk (only `chunkPos()` is read by the snatch). If the reflective handle is unavailable it logs a WARN and falls back to the pointer. **Re-verify the private method on every Sable bump.**
 
+### A kinematic carriage is not immovable — Rapier contacts and centre-of-mass recomputes both move it
+
+*DT v0.810.0 ([PR #1319](https://github.com/bh679/dungeon-train-mc/pull/1319)), verified with `javap -c` on `sable-2.0.5+mc1.21.1`.*
+
+DT drives every carriage kinematically: [`TrainTransformProvider`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/TrainTransformProvider.java) returns identity rotation and [`SableManagedShip.applyTickOutput`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableManagedShip.java) teleports the body onto that pose, zeroes its velocity and clears its queued forces. That is **not** enough to keep a carriage steady, because the correction lands once per *server* tick while `SubLevelPhysicsSystem.tickPipelinePhysics` steps physics `substepsPerTick` times inside it. Three separate paths move a carriage in that gap, and building on the train excites all three by moving its centre of mass:
+
+1. **Gravity torque.** With the centre of mass off the pivot, the body tilts during the substeps. `updatePose` writes the tilted pose into `logicalPose()` *every substep*, and collision, tracking, networking and the renderer all read it before DT flattens it again.
+2. **Centre-of-mass recompute.** `MergedMassTracker.uploadData()` is the single writer that pushes a changed centre of mass into `Pose3d.rotationPoint`, calls `updatePose`, and issues a compensating body teleport. Since the world mapping is `position + R·(voxel − rotationPoint)`, moving the pivot **translates every block in the carriage**. Deleting one side of a carriage walked the pivot half a block across ~90 recomputes, one per block broken — each one corrected after the fact by [`CarriagePivotPin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/CarriagePivotPin.java), which is a correction chasing a moving target.
+3. **Rapier's contact solver.** A carriage whose collider brushes a world block (or a neighbouring carriage at a seam, or a player on the deck) is *shoved* every substep, with no pipeline call to intercept — DT teleported it back every tick, which reads as heavy jitter.
+
+**DT's fix** — a rotation-lock flag carried on the `ServerSubLevel` instance ([`DtRotationLockable`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/DtRotationLockable.java), set when a `TrainTransformProvider` is attached, alongside the soft-freeze flag), read by four mixins:
+
+| Mixin | Target | Effect for a locked carriage |
+|---|---|---|
+| `SubLevelPhysicsSystemRotationLockMixin` | `updatePose` (RETURN) | Orientation forced to identity, and `latestAngularVelocity` — which Sable derives from the pose delta and networks — zeroed |
+| `RapierPipelineRotationLockMixin` | `RapierPhysicsPipeline` (string target) | Angular argument of `applyLinearAndAngularImpulse` zeroed, point-impulse `applyImpulse` cancelled, `teleport` rotation forced to identity, and the `MassData` on `onStatsChanged`'s way to `Rapier3D.setMassPropertiesFrom` swapped for [`ImmovableMassData`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/ImmovableMassData.java) |
+| `ServerSubLevelRotationLockMixin` | `applyQueuedForces` (HEAD) | Native angular velocity cancelled once per substep; also triggers the one-per-body immovable-mass push |
+| `MergedMassTrackerPivotFreezeMixin` | `uploadData` (HEAD, private) | Cancelled outright — the pivot never moves, so there is no compensating teleport to undo |
+
+The load-bearing piece is **zero mass + zero inertia on the native body**. Rapier reads that as zero *inverse* mass: contacts and forces cannot change the body's velocity or turn it, while DT's per-tick velocity still moves it — which is exactly kinematic-train semantics, and the only thing that stops the contact solver. Rapier accepts it without complaint (no `Invalid position or orientation` from `updatePose`'s NaN guard). Only the **native** body sees it: `ServerSubLevel.getMassTracker()` still returns Sable's live merged tracker, so Java-side entity-vs-carriage collision (`MassData.getInverseNormalMass`) and DT's `captureInertia` are unchanged.
+
+**Gotchas for any Sable bump:**
+- `MergedMassTracker.uploadData` is **private** — a refactor that renames or inlines it silently drops the pivot freeze. `CarriagePivotPin` remains behind it as a backstop, and its `[pinCorrected]` DEBUG line with a drift materially above `1e-6` is the tripwire that the freeze stopped applying.
+- The substep hook targets `ServerSubLevel.applyQueuedForces`, verified as the last per-body call before `pipeline.physicsTick(dt)` inside the `substepsPerTick` loop. Re-verify that ordering.
+- Sable **re-creates `ServerSubLevel` instances** (world load, cull→reload) while DT's driver survives in `SableManagedShip`'s UUID-keyed map without `setKinematicDriver` being called again — so an instance flag alone reads as "not locked". `TrainRotationLock.isLocked` falls back to that map and caches a positive on the new instance.
+- Bodies are re-created too, so the immovable-mass push is keyed on `getRuntimeId()`, not on the sub-level.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
