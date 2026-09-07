@@ -62,7 +62,9 @@ Cosmetic: Sable's coordinate system has a per-`ServerLevel` "shipyard" region (m
 
 **Cause:** Each `Shipyards.of(level)` call returns a fresh `SableShipyard` wrapping the level's container, and that wrapper holds a `WeakHashMap<ServerSubLevel, SableManagedShip>` cache of `ManagedShip` wrappers. Stateful wrapper data — most importantly the kinematic driver attachment — would be silently lost between calls because each fresh `SableShipyard` starts with an empty wrapper map.
 
-**Fix:** A static per-`ServerLevel` cache in [`Shipyards`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/Shipyards.java) backed by a `WeakHashMap` so unloaded levels don't leak. Always go through `Shipyards.of(level)` — never construct `SableShipyard` directly.
+**Fix:** A static per-`ServerLevel` cache in [`Shipyards`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/Shipyards.java) backed by a `WeakHashMap`. Always go through `Shipyards.of(level)` — never construct `SableShipyard` directly.
+
+> **Correction (v0.813.0):** that `WeakHashMap` did *not* stop unloaded levels leaking, because `SableShipyard` holds its `ServerLevel` strongly — a value that references its own key makes a weak map permanent. It is now cleared on `ServerStoppedEvent`. See "A handle to a culled carriage kept all of its chunks" below.
 
 ### Per-carriage architecture: each carriage = one sub-level
 
@@ -633,6 +635,27 @@ rendering" setting, a crash mid-band cannot leave a player's DH switched off. Tw
 An earlier attempt went the other way — mirroring DH's LOD chunks and asking DH to re-read them — and ran
 into LOD-rebuild storms that flashed the sky at band altitude. That work is parked on the unmerged
 `dev/distant-horizons-upside-down` branch and is not what shipped.
+
+### A handle to a culled carriage kept all of its chunks (v0.813.0)
+
+**Symptom:** Server memory climbs for the whole session on a long ride — roughly 400 MB an hour — and after five or six hours the server thread stalls for seconds at a time and logs `Can't keep up! … N ticks behind`. Restarting clears it; nothing in the world looks wrong.
+
+**Cause, and the general rule worth remembering:** `LevelPlot.onRemove()` clears its `loadedChunks` list and nulls `localBounds`, but it never nulls the `PlotChunkHolder[] chunks` array, and each holder still holds its `LevelChunk`. **A removed `ServerSubLevel` therefore still pins every block of its carriage — about half a megabyte.** Anything in DT that keeps a reference to a sub-level past its cull keeps the carriage.
+
+DT kept several, and the most surprising one was a cache that looked safe:
+
+- `SableShipyard.wrappers` is a `WeakHashMap<ServerSubLevel, SableManagedShip>` — but the *value* held a strong `final ServerSubLevel` back to its own key. **A weak map whose value references its key never expires an entry.** Since `findAll()` wraps every sub-level in the level, this alone retained every carriage of the session.
+- `Shipyards.CACHE` had the same shape, keeping old `ServerLevel`s alive across single-player world switches (and one death starts a new world).
+- The registries that keep handles *on purpose* — `Trains.SPAWNED_GROUPS`, `PortalPairResidency.GROUPS` — inherited the pin. They have to outlive the cull: a group culled to holding is found again through its stale handle's `subLevelId()`.
+- `PortalPairIndex.ENTRIES` additionally held each carriage's `LevelPlot`, and its `forget`/`clear` methods had no callers at all.
+
+**Fix:** [`SableManagedShip`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableManagedShip.java) now holds its sub-level through a `WeakReference` and caches the two things a stale handle is actually asked for: the sub-level id, and a last-known pose ([`LastKnownPose`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/LastKnownPose.java), refreshed for free inside `applyTickOutput`). A dead handle answers `subLevelId()`, reports `isResident()` false, returns its frozen cull-time AABB, and no-ops every mutating call. Because the value no longer references the key, the wrapper cache is finally a real weak map and every registry that keeps a handle stops pinning chunks without changing its own design.
+
+`subLevel()` is now `@Nullable` — guard it. `PortalPairIndex` also drops pairings the per-tick portal walk stops republishing, and the shipyard cache plus the kinematic-driver map are cleared on server stop.
+
+**Measured** (headless dedicated server, rider walked one carriage group forward every 15 s for 28 minutes, `jcmd GC.run` then `GC.class_histogram`): live `ServerSubLevel` objects went from 21 → 637 against 19–21 resident carriages, and now stay at 19–22; plot chunk holders went 63 → 1911 and now stay ~60; post-GC heap growth fell from ~12.7 MB/min to ~4.4 MB/min. That recipe is written up in [Development ▸ Measuring memory](Development#measuring-memory-over-a-long-ride).
+
+**If memory climbs again,** the first check is that histogram: if `ServerSubLevel` tracks the *resident* carriage count, the leak is elsewhere (Sable's own physics-body maps are the next suspects, and belong upstream). If it tracks the number of carriages ever *spawned*, something in DT is holding a handle strongly again.
 
 ## Mixins
 

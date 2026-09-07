@@ -220,6 +220,60 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 
 `band-earlyout` (default **on**) gates the off-band early-outs added in [#819](https://github.com/bh679/dungeon-train-mc/pull/819): O(1) window predicates ([`WorldGenCycle.netherInfluence`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java)) let the density raise ([`NetherBandTerrainDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandTerrainDensityFunction.java)), biome forcing ([`BandBiomeDecision`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BandBiomeDecision.java)) and track-bed feature skip chunks provably outside their bands. `off` restores the exact pre-#819 code paths — output is **byte-identical either way** (pinned by the seam-safety test suites), only timing differs, so flipping it mid-ride gives a clean matched A/B (~2.5–3× DT gen cost difference in overworld gaps). Same pattern as `debug physicsfreeze`.
 
+## Measuring memory over a long ride
+
+The question "is memory growing because of us?" is answered by an instance count, not by the heap
+graph — a heap that climbs is normal on a train that has generated 4000 blocks of terrain. The
+number that decides it is **how many `ServerSubLevel` objects survive a forced GC compared with how
+many carriages are actually resident**. If it tracks the resident count (~20), nothing is retained;
+if it tracks the number of carriages ever *spawned*, something is holding a handle strongly (see
+[Compatibility ▸ A handle to a culled carriage kept all of its chunks](Compatibility#a-handle-to-a-culled-carriage-kept-all-of-its-chunks-v08130)).
+
+The whole thing runs headless — no screen, no hands on the keyboard.
+
+**1. A dedicated server whose console you can type into.** `runServer` does not forward stdin, so
+feed it from a file that stays open:
+
+```bash
+: > /tmp/dtcmds.txt
+tail -f /tmp/dtcmds.txt | ./gradlew --no-daemon -I scripts/perf/stdin.gradle runServer
+```
+
+`run/server.properties` needs `level-type=dungeontrain\:dungeon_train`, a pinned `level-seed`,
+`online-mode=false`, `enforce-secure-profile=false`, `max-tick-time=-1` and a port that no sibling
+worktree is using (25571 works). Delete `run/logs/latest.log` first — the previous run's `Done (`
+line satisfies a readiness wait instantly.
+
+**2. A rider, because the train needs one.** `TrainCarriageAppender` early-returns with no players,
+so a fully headless server measures an empty world:
+
+```bash
+./gradlew --no-daemon runClient -PquickJoin=127.0.0.1:25571
+```
+
+**3. Make the train work.** Carriages only spawn and cull as the player *moves along the line*.
+One carriage group is 37.4 blocks, so append a teleport to the command file every 15 s:
+
+```bash
+echo "execute as Dev at @s run tp @s ~37.4 ~ ~" >> /tmp/dtcmds.txt
+```
+
+**4. Sample the live set.** `jcmd` from a Homebrew JDK attaches fine to the toolchain JVM. Find the
+server with `pgrep -f -i bootstraplauncher` (both JVMs match — check `ps -o args=` for `Server`):
+
+```bash
+jcmd <pid> GC.run
+jcmd <pid> GC.heap_info | grep used
+jcmd <pid> GC.class_histogram | grep -E 'ServerSubLevel |ServerLevelPlot |PlotChunkHolder |SableManagedShip |TrainTransformProvider '
+```
+
+Read those against the server's own `[mspt]` line (`carriages=` is the resident count) and the
+`[anchor-div]` line (`registryCount=` is how many groups have ever been spawned). A healthy build
+holds `ServerSubLevel ≈ carriages` while `registryCount` climbs freely.
+
+Sample every four minutes for half an hour. The v0.813.0 fix moved the numbers from 21 → 637 live
+sub-levels over 133 spawned groups to a flat 19–22.
+
 ## Backward train-generation trace (`[bwdgen]`)
 
 When the train seems to end behind a player walking or standing backward, arm the backward-lane decision trace (op-only, live, default **off** everywhere):
