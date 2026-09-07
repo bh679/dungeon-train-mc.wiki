@@ -358,6 +358,26 @@ The load-bearing piece is **zero mass + zero inertia on the native body**. Rapie
 - Sable **re-creates `ServerSubLevel` instances** (world load, cull→reload) while DT's driver survives in `SableManagedShip`'s UUID-keyed map without `setKinematicDriver` being called again — so an instance flag alone reads as "not locked". `TrainRotationLock.isLocked` falls back to that map and caches a positive on the new instance.
 - Bodies are re-created too, so the immovable-mass push is keyed on `getRuntimeId()`, not on the sub-level.
 
+### Sable carries a rider outside `deltaMovement` — shed it when you teleport them off the train (v0.822.0)
+
+A rider on a moving carriage gets the train's motion two ways, neither of them the entity's
+velocity: `entity_sublevel_collision/LivingEntityMixin` keeps a per-entity
+`sable$inheritedVelocity` (the sub-level's velocity in blocks per tick, applied to position on its
+own and decayed at ×0.7 a tick on the ground), and `entities_stick_sublevels/ServerPlayerMixin`
+re-derives a tracked rider's position from the sub-level's pose every tick. Both outlive a
+teleport. Put a standing player down in a static room and they slide `0.100 → 0.069 → 0.048…`
+blocks a tick — the train's speed at Sable's drag constant — with no sub-level carrying them.
+
+Subtracting the train's velocity from `deltaMovement` cannot fix this and only removes the
+player's own walking, because `deltaMovement` never held the carry. `ship.sable.SableEntityCarry.shed`
+zeroes the inherited velocity (`LivingEntityMovementExtension.sable$getInheritedVelocity()`) and
+drops the tracking sub-level (`EntityMovementExtension.sable$setTrackingSubLevel(null)`). For a
+player the client is authoritative, so the client sheds too — `PortalSwapPacket(leftCarrier)`.
+Never shed on the way *onto* the train; Sable re-engages the carry by itself. Also note
+`TrainTransformProvider.getTargetVelocity()` is blocks per **second** (2.0 = 0.1/tick).
+Related: a multi-second server stall leaves the client extrapolating the train while server
+game-time stands still, displacing the rider along it on resume — tracked in #1335.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
