@@ -220,6 +220,25 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 
 `band-earlyout` (default **on**) gates the off-band early-outs added in [#819](https://github.com/bh679/dungeon-train-mc/pull/819): O(1) window predicates ([`WorldGenCycle.netherInfluence`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java)) let the density raise ([`NetherBandTerrainDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandTerrainDensityFunction.java)), biome forcing ([`BandBiomeDecision`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BandBiomeDecision.java)) and track-bed feature skip chunks provably outside their bands. `off` restores the exact pre-#819 code paths — output is **byte-identical either way** (pinned by the seam-safety test suites), only timing differs, so flipping it mid-ride gives a clean matched A/B (~2.5–3× DT gen cost difference in overworld gaps). Same pattern as `debug physicsfreeze`.
 
+## Editor tick-cost profiling (`[editor.timing]`, v0.827.0)
+
+The Train Editor's per-tick server work lives in [`VariantOverlayRenderer.onLevelTick`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — labels, type menus, hover, outlines, stray sweep — and the `[stuck.timing] overlay=` bucket never reaches the log there because the editor world has no train (the tick handler returns early). Since [#1344](https://github.com/bh679/dungeon-train-mc/pull/1344) dev builds log a 1 Hz DEBUG line while anyone is at plot height:
+
+```
+[editor.timing] overlay avg=3.21ms max=4.20ms ticks=20 players=1 stamped=CONTENTS
+```
+
+**Read it from the `runClient` stdout** (e.g. `./gradlew runClient > client.out`), not `run/logs/latest.log` — the file appender filters DEBUG. Healthy steady state is low single-digit ms at any plot; the pre-#1344 numbers were 33–36 ms at a plain Contents plot and 85–180 ms at a group parent.
+
+What #1344 fixed, and the shape to keep:
+- `CarriageContentsRegistry.allContents()` / `CarriageVariantRegistry.allVariants()` hand out **one immutable snapshot** until a `CUSTOMS` mutation (`customsChanged()` at every mutation site). Previously every call rebuilt the list and a fresh `Custom` record per id, and the editor called it once per template per pass — O(n²) per tick.
+- `CarriageContentsEditor` / `CarriageEditor` resolve plot origins through an id→slot map memoised on the snapshot's reference identity (plus the group child-set identity for contents).
+- [`ProvenanceCache`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/ProvenanceCache.java) memoises `UserContentPaths.provenanceOf` (the user/imported/bundled tint), flushed by every template-store write and by `TemplateStores.reloadAll`, with a 5 s TTL safety net.
+
+Poor-man's profiler that found it: `jstack <client pid>` in a loop, keep the `"Server thread"` block, drop samples parked in `waitUntilNextTick` (that's the pause menu — `ServerStallWatchdog` logs those as 45 s "stalls", ignore them), histogram the top frames.
+
+Headless A/B recipe (dedicated server + `runClient -PquickJoin=127.0.0.1:25571` + RCON `execute as Dev run dungeontrain editor carriages`) works for the Carriages category; `editor contents` stamps ~470 plots and blocks the server thread ~125 s on first entry, which times the remote client out — measure Contents in the integrated server instead.
+
 ## Measuring memory over a long ride
 
 The question "is memory growing because of us?" is answered by an instance count, not by the heap
