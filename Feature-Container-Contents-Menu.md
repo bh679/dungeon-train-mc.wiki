@@ -94,6 +94,39 @@ All four new rolls (durability chance, durability value, enchantment chance, enc
 
 Items that fail the runtime gate (`!isDamageableItem()` or `!isEnchantable()`) simply skip the effect — the saved flag is harmless on the wrong item, which means future Minecraft versions that make new item classes damageable / enchantable would automatically pick up the flag's intent.
 
+## Potion entries — random placeholders, and authored potions spawn as placed
+
+**Since:** [v0.826.0](https://github.com/bh679/dungeon-train-mc/pull/1342)
+
+Potions used to lose their identity in a pool: the entry stored only the item id, so every potion came back as a bare bottle that the roller reinterpreted as "roll me a random effect". Randomisation is now explicit, and an authored potion spawns exactly as placed.
+
+### Three random placeholder items
+
+| Entry | Pool |
+|---|---|
+| `dungeontrain:random_potion` | Any vanilla potion, 6 escalating tiers of 4–5 effects |
+| `dungeontrain:random_good_potion` | Beneficial only, 4 tiers of 4 (Healing / Night Vision / Water Breathing / Leaping → … → Healing II / Swiftness II / Regeneration II / Strength II) |
+| `dungeontrain:random_bad_potion` | Harmful only, 4 tiers of 3 (Weakness / Slowness / Infested → Poison / Weaving / Oozing → Harming / Slowness II / Wind Charged → Poison II / Harming II / Weaving) |
+
+All three live in the *Dungeon Train — Narrative* creative tab and are found by typing `random` in the Add search. At spawn time `ContainerContentsRoller.bakeRandomPotion` replaces the placeholder with a real drinkable / splash / lingering bottle. Every pick is deterministic per `(seed, carriage, pos, slot)` and each slot rolls independently, so one row landing several times in a chest usually gives different potions; the tier tables were widened for exactly that.
+
+### Per-entry sub-row: Scale and Form
+
+A placeholder row shows a sub-row with two cells (potions are neither damageable nor enchantable, so the durability / enchantment cells never appear):
+
+- **Scale ✓ / ✗** — on (default), the power tier follows carriages travelled (50-carriage bands, same ramp as tipped arrows); off, the effect is drawn uniformly from every tier regardless of distance.
+- **Form: Any / Potion / Splash / Lingering** — click to step. *Any* (default) re-rolls the bottle per spawn; the other three pin it. The row icon switches to the pinned bottle so the row reads at a glance.
+
+Per-form weighting works as it always did: one row per form, each with its own count and weight (the shipped `brewing` table is potion ×4 / splash ×3 / lingering ×1 at equal weight).
+
+### Authored potions spawn as authored
+
+Adding a potion from your hand now records its vanilla potion on the entry (`potionId`), and the row label reads e.g. `potion (healing)` or `potion (water)`. At spawn the stored potion is put back on the stack, so Water, Awkward, Mundane, Thick and every effect potion place exactly. A `minecraft:potion` added by id alone has no stored potion and spawns vanilla's *Uncraftable Potion* — no potion entry is ever randomised implicitly any more. Authors of older user-dir prefabs that still list a bare `minecraft:potion` should re-author them with a random entry.
+
+### Storage
+
+Optional fields on the entry, omitted when at their default so old sidecars read unchanged: `"potion": "minecraft:healing"`, `"scale": false`, `"form": "splash"` (pool sidecar + loot prefab JSON); `p` / `s` / `f` on the variant clipboard; one string, one boolean and one byte per entry on `ContainerContentsSyncPacket`. Edit ops `TOGGLE_SCALE` and `CYCLE_POTION_FORM` on `ContainerContentsEditPacket`. The shipped `potionbarrel`, `brewing`, `end`, `lethershopchest` prefabs and the `craftshrine2` inline pool were migrated to `random_potion` with each original row's form pinned.
+
 ## Roll algorithm at spawn time
 
 Three independent deterministic rolls per container, all keyed on `(worldSeed, carriageIndex, localPos, …)`:
@@ -343,7 +376,7 @@ Fix: rename Container's inner class to `ContainerTickWatcher`. The class is now 
 
 - **Track and tunnel placements are not hooked.** Chest variants placed in `track:*` or tunnel plots will spawn empty even with a pool authored. Follow-up issue tracking; the wiring is mechanically the same as the carriage callsites.
 - **No item icons in the menu.** Text-only labels (matches the existing block-variant menu's text-only style).
-- **Item NBT is limited to random damage + random enchantments.** Custom NBT (lore, attribute modifiers, hand-picked enchantments, custom names) is not yet authorable — the random effects fire from a fixed level range (`[1, 30]`) against the non-treasure enchantment tag. Fully fixed enchantments / damage / metadata is a follow-up.
+- **Item NBT is limited to random damage, random enchantments and a stored potion.** Custom NBT (lore, attribute modifiers, hand-picked enchantments, custom names) is not yet authorable — the random effects fire from a fixed level range (`[1, 30]`) against the non-treasure enchantment tag. Fully fixed enchantments / damage / metadata is a follow-up.
 - **No clipboard copy.** Unlike the Z menu's `Copy → variant_clipboard` flow, there's no clipboard item for pools yet. Pools are duplicated by hand-editing the sidecar JSON.
 - **Per-entry count is a max, not a range.** The lower bound is hardcoded at `1`. To force exact counts, use `count = N` and accept the 1..N variance — full control of stack-size range is a follow-up.
 - **Search screen is dormant.** The `ContainerContentsSearchScreen` file ships but is unreachable from the toolbar (Add captures the held item directly, like the Z menu's Add). Files remain in case a search-by-typing path is added back.
