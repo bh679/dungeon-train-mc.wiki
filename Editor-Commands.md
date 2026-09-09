@@ -53,6 +53,8 @@ it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
 | `/dt editor new <name> [source]` | Create a new template. Source is `blank`, `current`, or `standard` (default: `blank`). |
 | `/dt editor save <new_name>` | Rename the current template — or fork it if it's a protected built-in. |
 | `/dt editor reset <name>` | Remove the named custom template. Built-ins can't be removed. |
+| `/dt editor label <id> <name…>` | Set the display label the editor shows for a carriage (blank clears). The id and file stay put, so built-ins work too. `contents label <id> <name…>` for contents. |
+| `/dt editor contents group move <child> <new_parent>` | Re-parent a contents sub-variant in one step, keeping its weight, gate and Stage links. |
 
 ## Mirroring
 
@@ -69,6 +71,8 @@ Off by default everywhere except tunnels (X + Z on). The `X` → **Mirror** row 
 |---|---|
 | `/dt editor tracks new <kind> <name>` | Create a track, pillar, stair, or tunnel template. |
 | `/dt editor tracks reset <kind>` | Remove the active template for a kind. |
+| `/dt editor <tracks\|portals> label <kind> <name> <label…>` | Display label for a track-side template (works on bundled rooms, which `rename` refuses). |
+| `/dt editor portals group move <child> <new_parent>` | Re-parent a dimensional-carriage sub-variant, keeping its weight, gate and Stage links. |
 
 ## Carriage parts
 

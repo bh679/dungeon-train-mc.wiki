@@ -320,6 +320,20 @@ If the source-tree write fails for any reason (read-only mount, file lock), the 
 
 Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored), so a session of in-game tuning was silently lost on commit unless you remembered to copy the JSON by hand.
 
+## Renaming and re-parenting templates without moving files
+
+**Since:** [v0.825.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.825.0) — [PR #1339](https://github.com/bh679/dungeon-train-mc/pull/1339)
+
+A template's **id is its file basename** (`book.nbt` is `book` in the registry, in `weights.json`, in every `<parent>.group.json` and in the plot layout), so an id change is a multi-file move and is refused for a bundled template — there is nothing in the user tier to move and the classpath copy would keep answering to the old name. The editor therefore renames the way a Stage does: a stable id plus a free-text **display label**.
+
+- The label is the optional `"name"` field on the id's entry in the kind's `weights.json` (`"book": {"weight": 3, "name": "Tome"}`), so it overlays a bundled entry from the user tier, follows the id through a real `rename`, and writes through to `src/` in a dev checkout like every other weights edit (see the section above). Nothing at spawn time reads it.
+- **X menu → Rename** now sets the label (works on built-ins, bundled rooms and sub-variants; blank clears it). Rows, tiles, plot signs and the sub-variant chips draw the label; the tooltip shows `Label · id` and the data sheet adds an `Id:` line, and every command still sends the id.
+- Commands: `/dt editor label <id> <name…>`, `/dt editor contents label <id> <name…>`, `/dt editor <tracks|portals> label <kind> <name> <label…>`. The id-changing `rename` verbs are unchanged and stay on the command line.
+
+Sub-variant membership already lives in the parent's `.group.json` rather than in the child, so **re-parenting never moves a file either**. `group move <child> <new_parent>` (contents and dimensional carriages) carries the member's weight, inline gate and Stage links across in one step — `remove` then `add` would reset them — and the **X menu → Move to…** picker offers *Top level* plus every eligible parent (move / promote / demote). The pure half is `editor/VariantGroupMoves`; refusals mirror `group add` (self, single-hop nesting, cycles).
+
+Both are dev write-through paths: after an in-game session, `git diff --name-only origin/main HEAD -- src/main/resources/data/` lists the `weights.json` and `.group.json` files your test edits touched — keep the ones you meant to ship and `git checkout` the rest.
+
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
