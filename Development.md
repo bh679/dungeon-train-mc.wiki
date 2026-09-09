@@ -716,6 +716,18 @@ See `localization/README.md` for the schema, registry rules, and the zh_cn/zh_tw
 crediting decisions (老本願's #770-attested review; 阿世xAsh's #823 Support-page
 revision pass).
 
+**Credited-name changes (v0.825.0).** A translator can rename themself from the in-game
+Credits page; the relay rewrites their rows at once and logs it
+(`GET /<ADMIN_CAP>/translations/renames`). The import workflow runs
+`scripts/localization/apply-translator-renames.py` **before**
+`import-approved-translations.py`: it renames the `authors.json` key (keeping the object
+form and `url`) and every `author`/`reviewer` in the lang and narrative sidecars, then
+`stamp-provenance.py --sync` regenerates the shipped credits. Order matters — the approved
+rows already carry the new name, and importing them against a registry still holding the old
+one would register the new name as a second person. It never merges onto a name already in
+`authors.json` and cannot rename a name the repo never credited; both are listed in the
+import PR's body for a person. `--dry-run` / `--from-file` mirror the importer.
+
 ## Versioning
 
 SemVer lives in `gradle.properties` → `mod_version`. Per the project

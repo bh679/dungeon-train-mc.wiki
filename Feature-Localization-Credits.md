@@ -49,6 +49,16 @@ A player's name reaches the in-game credits through the provenance sidecars: `sc
 Two people can both have an approved translation of the *same* line. Only one text can ship, and it is the one the relay operator picked — failing that, the newest approval, which is the text the relay is already serving every player in that language. The other translator is not discarded: they take that key's reviewer slot, so both names stay in the credits. A third translator of one line has nowhere left to go and is named in the import's output instead (since [PR #1236](https://github.com/bh679/dungeon-train-mc/pull/1236); before it, the runner-up's stamp was silently overwritten and a translator whose every line was contested vanished from this screen entirely).
 
 
+### Renaming yourself (v0.825.0)
+
+The name you are credited under is whatever you typed in the submit screen's "Name to credit you by" box, and it used to be permanent. Since v0.825.0 the **Credits** page shows an **Edit** button beside every name you have submitted translations under (it knows which are yours from your own submission history, so it needs the internet connection turned on in Dungeon Train Options). Save a new name and:
+
+- the relay renames every one of your past translations at once, so other players see the new name on their next launch;
+- your own client shows it immediately, and your next submission defaults to it;
+- the repo catches up on the next translation import — `scripts/localization/apply-translator-renames.py` reads the relay's rename log and renames you in `localization/authors.json` and every provenance sidecar before the approved text is imported, and the regenerated credits follow in that PR.
+
+Two refusals, both deliberate: a name another translator already submits under ("Another translator already goes by that name" — renaming onto it would merge two people's credit into one line), and a name none of your translations carry any more (the page was stale — reopen it). The import side makes the same check against `authors.json`, so a rename onto a name the relay has never seen is held for a person to resolve rather than applied. Translators who delivered a zip rather than using the in-game editor have no relay rows, so no Edit button — they are renamed by hand.
+
 ## Technical Notes
 
 - `games.brennan.dungeontrain.client.localization` package: `LocalizationCredit` (record), `LocalizationCreditRegistry` (in-memory store + Gson parsing, log-and-skip on a malformed file), `LocalizationCreditsClientLoaders` (registers the reload listener on `RegisterClientReloadListenersEvent`), `LocalizationCreditLabel` (the wrap-aware text-link widget).
