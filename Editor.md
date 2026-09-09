@@ -40,6 +40,22 @@ Each kind of template has its own category and plot grid:
 
 Full walkthroughs in **[Templates](Editor-Templates)**.
 
+### Which end is which
+
+Every plot has two ends, and they look alike. The editor names them: a blue
+**Entrance** floats over the doorway players walk in through, and a yellow **Exit**
+over the end they leave by, each in a matching wireframe box. The train runs in one
+direction, so the Entrance is always the end a rider reaches first.
+
+Carriage and Contents plots get the words and the boxes only — the doorway itself is
+yours to build, so nothing is drawn over your blocks. Dimensional carriage rooms are
+the exception: their corridors are not part of the template at all, so the editor
+stands a see-through ghost door in each opening to show you what you have to build
+around.
+
+The words fade in as you get close; the coloured boxes carry across the plot grid.
+Turn the whole overlay off with `/dt editor doorghosts off`.
+
 ## Templates and variants
 
 The editor has two layers that work together: **templates** and **variants**.

@@ -36,6 +36,7 @@ it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
 | `/dt editor contents` | Switch to the Contents category. |
 | `/dt editor pillar` | Switch to the Pillars subtree. |
 | `/dt editor enter <variant>` | Teleport directly to the named template's plot. |
+| `/dt editor doorghosts on\|off` | Show or hide the Entrance / Exit door labels on carriage, contents and dimensional-carriage plots. On by default. |
 
 ## Plot
 
