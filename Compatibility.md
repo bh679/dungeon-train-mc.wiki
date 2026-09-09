@@ -378,6 +378,26 @@ Never shed on the way *onto* the train; Sable re-engages the carry by itself. Al
 Related: a multi-second server stall leaves the client extrapolating the train while server
 game-time stands still, displacing the rider along it on resume — tracked in #1335.
 
+### Sable lifts a plot entity on its first tick — spawn shell decor after the contents sweep (v0.826.0)
+
+An entity added at shipyard (plot) coordinates is moved to the carriage's world pose on its **first
+tick**, not by `addFreshEntity`. The deferred entity pass used to spawn a carriage's shell/parts
+decoration first and then run the contents pass, which opens with
+`CarriageContentsPlacer.discardEntitiesAt` — a sweep of every non-player entity in the interior,
+meant for a previous occupant's leftovers at that shipyard slot. The freshly spawned pictures, mobs,
+stands and minecarts were still standing at plot coordinates and went with the sweep, the same tick,
+logged as spawned and never seen. No bundled template carried an entity, so nothing shipped ever
+showed it. `CarriagePlacer.applyContentsEntitiesAt` now spawns decor on every exit of the pass, after
+that sweep, and logs `Shell decor: spawned N entities for variant=… pIdx=…`.
+
+What Sable then does with the entity depends on its type
+(`data/sable/tags/entity_type/*.json` in the Sable jar): `retain_in_sub_level` — armor stands, every
+minecart, displays, markers, leash knots and the `wall_entities` (paintings, item frames) — stay at
+plot coordinates and are drawn at the carriage pose, exactly as the shipped armor-stand contents are;
+everything else (mobs, boats) is kicked to world space beside the carriage and rides along through
+Sable's ordinary carry. Boats do not behave once there, which is why templates that ride the train
+refuse them (`TemplateDecor.Rule.CARRIAGE`) while dimensional carriages keep them (`Rule.ROOM`).
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`

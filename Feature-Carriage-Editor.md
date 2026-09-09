@@ -720,3 +720,20 @@ Diagnostic command that walks every active carriage of every loaded Dungeon Trai
 - **Connected-block side effects.** Saving a block with neighbour-update behaviour (water, redstone, pistons) can cause `placeInWorld` to propagate changes beyond the carriage footprint when the template is stamped. Stick to inert blocks for reliable results.
 - **Source-tree writes only succeed in a checkout.** `/editor devmode on` and `/editor promote` need `<project>/src/main/resources/` on disk and writable. On a packaged jar install both fail gracefully but cannot be used. Run from `./gradlew runClient`.
 - **Two open sliver-adjacent issues** (tracked as future work): a "door frame" phantom occasionally appears at the front end of the train on initial assembly, and client-side ghost blocks (server collision, no client render) appear occasionally on rolling-window additions. The `Math.round` shipyard-origin fix in v0.13.0 eliminated the primary sliver but these secondary artifacts remain.
+
+## Vehicles in templates (v0.826.0)
+
+Minecarts you park inside any plot — carriage shell, part, track, tunnel, pillar or dimensional
+carriage — are saved with the template and put back on every stamp, chest contents and all. Every
+minecart type but the command-block cart is carried (`TemplateDecor.VEHICLE_TYPES`; a shared
+carriage is stamped into other players' worlds, so a command block on wheels stays out). Inside a
+build a minecart item places onto **any** block — no rail needed — and placing one on a rail warns
+that carts don't run on rails aboard a moving carriage (the rails are sub-level blocks) but ride
+along fine off them. **Boats are refused on anything that rides the train:** Sable carries a boat as
+loose cargo and it never sits right, so a boat still places but the editor says in red that it won't
+be saved, and the save leaves it out. A dimensional carriage never moves, so there boats are kept
+too (`TemplateDecor.Rule.ROOM`) and nothing is said. See
+[`VehiclePlacementRules.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VehiclePlacementRules.java)
+and [`TemplateDecor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/template/TemplateDecor.java).
+The same release fixed a long-standing gap where entities saved in a carriage template never reached
+the running train — see [Compatibility](Compatibility#sable-lifts-a-plot-entity-on-its-first-tick--spawn-shell-decor-after-the-contents-sweep-v08260).
