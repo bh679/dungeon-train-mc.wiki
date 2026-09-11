@@ -361,6 +361,18 @@ Sub-variant membership already lives in the parent's `.group.json` rather than i
 
 Both are dev write-through paths: after an in-game session, `git diff --name-only origin/main HEAD -- src/main/resources/data/` lists the `weights.json` and `.group.json` files your test edits touched — keep the ones you meant to ship and `git checkout` the rest.
 
+## The editor screen: tabs, filter bar and the Layout table
+
+**Since:** v0.833.0 — [PR #1353](https://github.com/bh679/dungeon-train-mc/pull/1353)
+
+The inventory-style editor screen (`client/menu/editorscreen/`) is three pages (`EditorScreenPage`: TEMPLATES, LAYOUT, SETTINGS) over one shared filter state in `EditorScreenState`. Things to keep straight when extending it:
+
+- **Category is a filter.** `EditorCategoryFilter` (ALL, CARRIAGES, CONTENTS, TRACKS, DIMENSIONS) owns the parts-under-Carriages fold and the "Dimensions" naming; `EditorTabBar.layout` takes a label function, not a positional list.
+- **`EditorFilterBar`** is the single row above both columns (`InventoryEditorLayout.filter` spans the full inner width; both columns start under it). Collapsed it shows the active chips from the pure `activeChips(...)`; expanded it adds the chip row and the two strips in the left column. `InventoryEditorLayout.of(w, h, expanded)` returns zero-height strips when collapsed; the preview gives way so the sheet and test row fit at 427×240.
+- **Layout rows are pure.** `EditorLayoutPage.rows(index, Folds, Query, select, toggleSection, toggleGroup)` builds `CommandMenuEntry.Cells` rows (the new N-column record; `MenuRowPainter` / `MenuEntryDispatcher` decompose it). `Folds` holds what is *opened* — sections and groups default to folded; `Query` is the filter state. `EditorLayoutPane` caches the rows on roster/folds identity + `Query` equality and handles the weight cell itself (inc / shift dec / cmd → `InlineEdit`). Never route a typed value through `EditorModalHost.beginTyping` from a pane: its Enter path is `runAndClose` and shuts the screen.
+- **Where X opens** is `EditorScreenGate.opensInventoryScreen(inPlot, inEditorWorld, screenspace)`; `EditorRosterClient.prefetch()` asks for the roster on the editor-world tick and on `EditorStatusPacket`, so the screen has rows on open. `EditorRosterRequestPacket` logs `[editor.timing] roster … built in N ms` at DEBUG (stdout of `runClient`).
+- **Trap fixed:** `EditorTemplateJumpBridge` used the HUD category, which is empty between plots, and `runEnterCategory` clears + restamps every plot unconditionally — it now falls back to `EditorRosterIndex.stampedCategory()`. Anything else that "switches category" must be sure it is actually switching.
+
 ## Loading player builds from the relay as sub-variants
 
 **Since:** v0.832.0 — [PR #1351](https://github.com/bh679/dungeon-train-mc/pull/1351)

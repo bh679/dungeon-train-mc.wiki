@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="editor-screen-tabs-v08330"></a>
+**v0.833.0** — [PR #1353](https://github.com/bh679/dungeon-train-mc/pull/1353) — the inventory-style editor screen (the `X` menu in screen space) is rebuilt around three tabs — **Templates · Layout · Settings** — with category and type as **filters** instead of tabs, a **collapsible filter bar** shared by Templates and Layout, and a new **Layout** spawn table. It now opens **anywhere in the editor world**, not only inside a plot. See [Editor screen tabs, filters and Layout](#editor-screen-tabs-v08330-section).
+
 <a id="floating-type-menu-new-v01160"></a>
 **[v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)** — [PR #157](https://github.com/bh679/dungeon-train-mc/pull/157) — adds a **`+ New` footer row** to every floating template-type menu — the worldspace panels (added in [v0.115.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.115.0) / [PR #156](https://github.com/bh679/dungeon-train-mc/pull/156)) that float at the start of each variant row in the active editor category, listing every variant of that type with click-to-teleport name cells and `×N` weight cells. Clicking the new row opens the keyboard `X` menu rooted directly at the [source picker](#new-source-picker-v0430) for that menu's category, so authoring a new variant of the type the player is looking at is one click away. The picker pops up self-contained: a new `CommandMenuState.openAt(MenuScreen)` opens the keyboard menu with **one screen on the navigation stack**, so clicking `< Back` inside the picker closes the menu cleanly instead of falling through to MainMenu / EditorMenu — the picker reads as a transient pop-up rather than a deep drilldown. Each of the four supported categories routes to the same picker shell: carriages and contents drill into Blank / Current / Standard, parts use the variant's modelId as the kind tag, and tracks — which have no source choice today — collapse to a single name TypeArg row plus Back via a new `NewSourcePickerScreen.Category.TRACKS` entry that mirrors `EditorMenuScreen.newEntryFor` for tracks. The footer row uses a faint-green backdrop (`0x4055FF55`) at lower alpha than the active-row tint so the two never read as the same row, with the standard yellow hover overlay on top. The existing `open()` was refactored to share anchor / basis / crosshair-clobber setup with `openAt()` via a private `openInternal(List<MenuScreen>)`. Pure additive client-side wiring on top of existing slash commands (`dungeontrain editor [new|contents new|part new|tracks new]`) — no packet, command, registration, or Sable / VS behavior change.
 
@@ -470,6 +473,36 @@ The status comes from the server's existing dirty scan (`EditorDirtyCheck.findDi
 Any `MenuScreen` can offer such a button by overriding `headerAction()` (a `MenuHeaderAction` of icon, label, command and ARGB tint); only the editor screen does today.
 
 ---
+
+## Editor screen tabs, filters and Layout (v0.833.0)
+<a id="editor-screen-tabs-v08330-section"></a>
+
+**v0.833.0** — [PR #1353](https://github.com/bh679/dungeon-train-mc/pull/1353)
+
+Pressing `X` with the menu in screen space opens the inventory-style editor screen anywhere in the editor world (between plots as well as inside one) and, as before, inside an editor plot in any other world; world-space mode and ordinary worlds keep the row-list menu. Opened between plots nothing is "here" — the header offers **Go here** instead of *You are here* — and everything else reads the same.
+
+### Tabs
+`Templates` · `Layout` · `Settings` · exit icon. Category is no longer a tab: it is the first row of the filter bar.
+
+### Filter bar
+One row, full width above both columns, shared by Templates and Layout:
+
+- **Collapsed** (default): `[search] [▸ Filters] [active chips…]`. Each chip is a filter in force — the category cell, the chosen type, Mine / Built-in / Imported when on, creator mode's status, Starred and creator — and clicking a chip turns that filter off.
+- **Expanded** (`▾ Filters`): the full chip row, then the category strip `All · Carriages · Contents · Tracks · Dimensions` and the type strip (Floor, Walls, …) in the left column. **Load all** sits at the end of the type strip on Templates only. The green square marks the category of the plot you stand in.
+- A long chip list clips at the panel's edge; the right pane starts beneath the row.
+
+### Layout tab
+A spawn table of every roster type. Rows are `fold · name · weight · items inside`:
+
+- **Everything starts folded** — type sections and each group's sub-variant list — and what you open is remembered across reopening. A search opens whatever it matched.
+- The **weight** cell works like the world-space menus: click **+1**, shift-click **−1**, cmd-click to **type** a value. A group parent's last cell counts its sub-variants; an opened group shows its `(self)` share row and members one step in. Parts have no weight; track members are read-only for now.
+- Clicking a name selects it in the right pane (double-click enters it), where Stage and Move stay available.
+- The same search and filters narrow the table; a filter that leaves nothing says *Nothing matches these filters* rather than *Loading*. The roster is fetched as soon as you enter the editor world or a plot, so the tab opens on its rows.
+
+### Also in this change
+- **Go here** from between plots no longer falls back to a category switch (which clears and restamps every plot); it uses the roster's stamped category.
+- The **Find creator…** search panel sits over the tile grid, never on the 3D preview.
+- Contents group members now carry their gate and Stage ids like track members, so their chips are truthful.
 
 ## Known limitations
 
