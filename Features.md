@@ -280,6 +280,14 @@ A **Shaders** page on the title screen (between `Mods` and `Options`) and in the
 
 → [Read more](Feature-Shaders-Menu)
 
+## [Community Videos page — every Dungeon Train video, from the main menu](Feature-Community-Videos)
+
+**Since:** [v0.842.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.842.0) ([PR #1362](https://github.com/bh679/dungeon-train-mc/pull/1362))
+
+A play-button icon in the title screen's icon column (between Credits and Discord) opens **Dungeon Train Community Videos** — the relay's curated list of every video the community has made about the game on YouTube, Bilibili, Twitch and Instagram. One toolbar row: platform icon toggles, a ★ dev-picks toggle, an uploader search box with a suggestion panel, and a Views / Recent / Dev picks sort. Rows show a YouTube thumbnail or platform tile, uploader, views and date, and open in the browser. Players can **submit** a link (it goes to a review queue) and **flag** a video as not about the game or not safe for kids — enough flags remove it from every list or from the kid-mode list, and one adult's "not safe for kids" pulls it from the kid list at once. Brennan's YouTube, Bilibili, Instagram and Discord sit bottom-right; Creator Tools and this page link to each other. Chinese-language clients get the Bilibili mark on the icon instead of a separate title-screen button.
+
+→ [Read more](Feature-Community-Videos)
+
 ## [Pause menu buttons — Abandon This Run](Feature-Pause-Menu-Buttons)
 
 **Since:** [v0.333.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.333.0) ([PR #492](https://github.com/bh679/dungeon-train-mc/pull/492))
