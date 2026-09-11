@@ -69,6 +69,18 @@ still dies as it always did.
   Submit to rename.
 - **Remove** — `X` → **Remove** deletes the template, wipes the plot, and
   teleports you back to the default.
+- **Remove on a template with sub-variants** (a contents id or a dimensional
+  carriage that heads a group) asks what happens to them first, since their
+  weights, gates and Stage links live only in the parent's group file:
+  - **Delete all** — the sub-variants go with the parent.
+  - **Delete parent & unparent** — each sub-variant becomes a top-level
+    template, keeping its weight, gate and (first) Stage link. You land on
+    the first one.
+  - **Delete parent, parent to '<first>'** — the first sub-variant takes over
+    the group (its member weight becomes the new `selfWeight`) and inherits
+    the parent's top-level weight, gate and Stage. You land in it.
+  A chat line (`Deleting …`) appears while the row is re-laid out. **Move
+  to…** and the picker's parent/unparent also land you in the moved plot.
 
 Built-in templates like `standard` and `flatbed` can't be renamed or removed.
 Saving them under a new name **forks** — the built-in reverts to its bundled
