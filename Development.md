@@ -319,6 +319,14 @@ The in-world editor can write directly into `src/main/resources/data/dungeontrai
 
 If you didn't have dev mode on while saving, run `/dungeontrain editor promote <variant>` (or `promote all`) afterwards to copy from config-dir into the source tree. Same checkout-only requirement.
 
+### Deletes mirror the source tree too
+
+**Since:** [v0.831.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.831.0) — [PR #1348](https://github.com/bh679/dungeon-train-mc/pull/1348)
+
+The delete commands (`editor reset <variant>`, `editor contents reset <id>`, `editor part reset <kind> <name>`, and the track-side `reset <kind>` / portal-room `remove`) are the inverse of the save write-through. Every delete removes the template's **user-tier** sidecars — `<id>.variants.json`, the `containers/<key>.contents.json` loot links, its `weights.json` entry and its slot in any `*.group.json` — so a name you reuse later starts clean. With dev mode on and a writable source tree, a **custom** template's delete also removes the promoted `src/main/resources/...` copy of each of those files (`TemplateDeletes`). Previously only the user-tier `.nbt` went, which left orphaned `weights.json` keys and group members in `src/` that `BundledCarriageAndContentsWeightsTest` then rejected.
+
+Two deliberate limits: a **built-in** `reset` (`default`, `standard`, `portal`, …) still means "drop my override, revert to the shipped fallback" and leaves the bundled copy, weight and group slot alone; and the cleanup is best-effort — every step is isolated and named in the chat reply (`Also removed: …` / `Could not remove: …`), so a source-tree hiccup never blocks the delete itself. Parts have no built-in/custom split, so a part delete in dev mode does remove the bundled copy (the reply says so; the registry entry lasts until the next build re-reads the classpath).
+
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
 ## Authoring weight tweaks that ship with the mod
