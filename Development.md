@@ -353,6 +353,17 @@ Sub-variant membership already lives in the parent's `.group.json` rather than i
 
 Both are dev write-through paths: after an in-game session, `git diff --name-only origin/main HEAD -- src/main/resources/data/` lists the `weights.json` and `.group.json` files your test edits touched — keep the ones you meant to ship and `git checkout` the rest.
 
+## Loading player builds from the relay as sub-variants
+
+**Since:** v0.832.0 — [PR #1351](https://github.com/bh679/dungeon-train-mc/pull/1351)
+
+The editor screen's creator browser (**Find a Builder** → a builder's profile or *All builders*) loads relay builds into this install's library. For the two kinds that have sub-variants — **contents** and **dimensional carriages (portal rooms)** — the Load slot is two buttons: **Load as sub-variant** and, to its right, the **variant parent** the build lands under (`▸ User builds` by default). The parent button opens *Load under*, listing *User builds (new)* while no such parent exists plus every top-level template of that category (never a member, never the `default` room). The choice is remembered per category for the session. Carriages, parts and tracks have no group system and keep the plain Load.
+
+- Server side: `BuilderRelaySubVariant.join` runs after `BuilderRelayInstall` reports `INSTALLED`, with the same refusals as `group add` (self, single-hop nesting, cycles, built-in parents). A refused join logs `installed at top level, not under '<parent>' — <why>` and the build stays a top-level template.
+- A missing parent is created with **`selfWeight: 0`** — the bundled `contents/traps.group.json` precedent, a parent that only exists to hold its members. A contents parent needs no `.nbt` (the registry lists group parents from `.group.json` basenames); a **room parent must be a real room** (rooms are discovered by `.nbt` scan and the editor stamps the parent plot), so `user_builds.nbt` is written from the first build loaded under it and never spawns as itself. Room-group writes go through `PortalRoomEditor.relayout`, like the editor's own group verbs.
+- The Find a Builder panel header carries a small **relay light**: green while it asks the live relay, dark for dev ("Live"/"Dev" on hover). Clicking it flips the same switch as **Settings → Relay**, re-requests the starred builders and re-searches the typed name against the other pool.
+- Dev write-through applies: a test session mirrors `user_builds.group.json`, the weights label and (for rooms) `user_builds.nbt` into `src/main/resources/data/dungeontrain/…` — `git checkout` / delete those before a PR, since the group would reference an `.nbt` that is not in the repo.
+
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
