@@ -737,3 +737,21 @@ too (`TemplateDecor.Rule.ROOM`) and nothing is said. See
 and [`TemplateDecor.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/template/TemplateDecor.java).
 The same release fixed a long-standing gap where entities saved in a carriage template never reached
 the running train — see [Compatibility](Compatibility#sable-lifts-a-plot-entity-on-its-first-tick--spawn-shell-decor-after-the-contents-sweep-v08260).
+
+## Signing prop books as any author (v0.836.0)
+
+A book & quill signed while standing inside any editor plot can be credited to **any author** — an
+in-fiction name, a character, a pen name — instead of the builder's Minecraft username, so the lore
+books you stock into a carriage chest read as part of the fiction ([PR #1357](https://github.com/bh679/dungeon-train-mc/pull/1357)).
+On the sign screen the vanilla "by *you*" line is replaced with an editable author line that
+**starts blank every time** and is **required**: once a title is typed the *Sign and Close* button
+becomes **Next: Author** and clicking it (or pressing Enter) moves the cursor to the author line;
+with both title and author present the button reads *Sign and Close* again and signs. **Tab** or a
+click switches between the two lines. Vanilla's edit-book packet carries no author, so the name
+travels ahead of it in `EditorBookAuthorPacket` and is applied by the server's sign intercept on its
+editor-plot branch only, sanitized and capped at 32 characters — a book signed out on the live
+train (community book, letter, Death/Love Note) is untouched and keeps your real name. The signed
+book still carries the editor-authored tag, so it stays inert until a player takes it from a chest
+on the live train. Localized in all 21 languages. See
+[`BookEditScreenAuthorMixin.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/BookEditScreenAuthorMixin.java)
+and [`EditorBookAuthorPending.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/narrative/EditorBookAuthorPending.java).
