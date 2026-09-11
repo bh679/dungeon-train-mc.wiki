@@ -460,7 +460,11 @@ On deviation the session runs in [Free Play](Features#ais-data-integrity--sessio
 
 ## Trade Everything
 
-DT bundles the sibling mod [Trade Everything](https://github.com/bh679/tradeeverything-mc) via jarJar (`tradeeverything_version` in `gradle.properties`) — the villager **Trade Anything** slot ([feature page](Feature-Villager-Trading)). Fully mixin-driven on vanilla merchant classes (`MerchantContainer.updateSellItem`, `AbstractVillager.setTradingPlayer`/save path, `MerchantMenu.tryMoveItems`); all injects are exception-guarded so third-party trade hooks degrade to vanilla trading instead of wedging villagers. Third-party mods listening to `TradeWithVillagerEvent` will observe synthetic trades. Bundling is temporary — once its Modrinth/CurseForge listings are approved it moves to the external-required-download contract used by AIN/AIS/PlayerMob/ECP.
+DT requires the sibling mod [Trade Everything](https://github.com/bh679/tradeeverything-mc) as an external download (`tradeeverything_min_version` floor in `gradle.properties`; un-bundled from jarJar in PR #1029 once its Modrinth/CurseForge listings went live) — the villager **Trade Anything** slot ([feature page](Feature-Villager-Trading)). Fully mixin-driven on vanilla merchant classes (`MerchantContainer.updateSellItem`, `AbstractVillager.setTradingPlayer`/save path, `MerchantMenu.tryMoveItems`); all injects are exception-guarded so third-party trade hooks degrade to vanilla trading instead of wedging villagers. Third-party mods listening to `TradeWithVillagerEvent` will observe synthetic trades.
+
+## Keep Trim
+
+DT bundles the sibling mod [Keep Trim](https://github.com/bh679/keeptrim-mc) via jarJar (`keeptrim_version` in `gradle.properties`, since v0.839.0 / PR #1359): crafting-grid repair keeps the left-most (then top-most) input's armor trim ([feature note](Features#repairing-armor-keeps-its-trim-keep-trim)). A single `@Inject` at `RETURN` of `RepairItemRecipe.assemble` that sets `DataComponents.TRIM` on the result — the same injection point [AIS](#adventure-item-stats-ais) uses to carry rolled `ATTRIBUTE_MODIFIERS` through a repair; the two write disjoint components and co-exist (verified in the dev client with AIS 0.7.0). No config, registries or networking; no Sable surface. Bundling is temporary — once its Modrinth (`keep-trim`) and CurseForge (1691315) listings are approved it moves to the external-required-download contract used by AIN/AIS/PlayerMob/ECP/TE.
 
 ## Discord Presence
 

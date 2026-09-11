@@ -96,6 +96,12 @@ Naturally-spawned armor now rolls two independent cosmetic effects alongside the
 
 → [Read more](Feature-Armor-Appearance)
 
+## Repairing armor keeps its trim (Keep Trim)
+
+**Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
+
+Combining two damaged trimmed armor pieces in a **crafting grid** (2x2 inventory or crafting table) no longer strips the trim — vanilla rebuilds the repaired item from scratch and keeps only durability and curses. The repaired piece keeps the trim of the **left-most** input (top-most if both sit in the same column). The rule is strict: an untrimmed piece on the left yields an untrimmed result even when the right piece is trimmed, so put the trim you want to keep on the left. The anvil already keeps the left item's trim in vanilla and is untouched. Provided by the sibling mod [Keep Trim](https://github.com/bh679/keeptrim-mc) (one mixin on `RepairItemRecipe.assemble`), currently bundled inside the DT jar — see [Compatibility → Keep Trim](Compatibility#keep-trim).
+
 ## [Weighted carriage selection](Feature-Carriage-Weighting)
 
 **Since:** [v0.37.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.37.0)
