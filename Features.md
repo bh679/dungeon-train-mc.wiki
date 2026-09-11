@@ -232,6 +232,14 @@ Saving in the Train Builder also uploads the build to your own profile on the mo
 
 → [Read more](Feature-Build-Profiles)
 
+## [Credits page — Translators, Writers and Builders](Feature-Credits-Page)
+
+**Since:** [v0.841.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.841.0) — [PR #1363](https://github.com/bh679/dungeon-train-mc/pull/1363)
+
+The title-screen **Credits** page thanks the people whose work rides every train, in three lists under *Made by*: **Translations** (from the build-time credits plus anyone the relay has approved since — those above 1% of a language first), **Writers** (players with 20 or more community books the train loved — a book counts when its up-votes beat its down-votes better than ten to one), and **Builders** (whoever originally built each shipped carriage, dimensional carriage or contents template). Each list opens on its top names with **See more**, then pages of ten with Previous / Next and **See less**; the Writers list ends with how to get on it. Writers and Builders are refreshed from the community relay every time the page opens and cached for offline launches, so a credit set after a release shows before the next one. Two Tallyman leaderboards go with them: **Most Templates Built** and **Most Praised Writers**.
+
+→ [Read more](Feature-Credits-Page)
+
 ## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
 
 **Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))

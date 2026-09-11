@@ -363,6 +363,19 @@ Sub-variant membership already lives in the parent's `.group.json` rather than i
 
 Both are dev write-through paths: after an in-game session, `git diff --name-only origin/main HEAD -- src/main/resources/data/` lists the `weights.json` and `.group.json` files your test edits touched — keep the ones you meant to ship and `git checkout` the rest.
 
+## Crediting a template's builder
+
+**Since:** [v0.841.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.841.0) — [PR #1363](https://github.com/bh679/dungeon-train-mc/pull/1363)
+
+Every template can carry **who originally built it**: the optional `"builder": {"uuid": "<undashed>", "name": "<display name>"}` on the id's entry in the kind's `weights.json`, beside the weight, gate and label (`TemplateMeta.builder`, `BuilderCredit`). Same tiering as the label — overlays a bundled entry from the user tier, writes through to `src/` in a dev checkout — and nothing at spawn time reads it. The uuid is the identity (what the relay counts); the name is a cache for display. A name with no uuid is allowed (thanked on the Credits page, never counted on a board).
+
+- **X menu → data sheet → Built by.** Read-only in play. In dev mode the cell is a picker: it opens *Find a Builder* in credit mode with **Me** / **No builder** above the relay search (dark light = dev pool, green = live pool through the admin URL). A downloaded build with no authored credit shows its `BuildCredits` creator as a fallback (display only).
+- **Commands:** `/dt editor builder <id> <uuid|none> [name…]`, `/dt editor contents builder <id> …`, `/dt editor <tracks|portals> builder <kind> <name> <uuid|none> [name…]`. `-` as the uuid means name-only.
+- **Relay mirror.** After the local write the command posts the credit to the relay's operator route (`POST /<ADMIN_CAP>/templates/credit?cap=live`, `TemplateCreditClient`) and the second chat line says whether that happened (`recorded` / `saved locally only — no relay admin URL` / `unreachable`). A release jar has no admin URL and never posts. The relay feeds the **Most Templates Built** board and the Credits page's relay half from it.
+- **Catch-up:** `python3 scripts/relay/sync-template-credits.py [--dry-run] [--cap live|dev]` walks every bundled `weights.json` and upserts each credit (idempotent) — run it after committing credits set without an admin URL, or to make the relay match a fresh jar. Reads the admin URL from `$DUNGEONTRAIN_RELAY_ADMIN_URL` or `~/.config/dungeontrain/relay-admin-url.txt`.
+- **Local relay for testing:** `./gradlew runClient -PrelayBaseUrl=<dev cap url> -PrelayLiveBaseUrl=<live cap url> -PrelayAdminUrl=<admin url>` points the dev pool, the live pool (Credits page reads, My Builds' live toggle) and the operator route at a local `dp-relay` run with `CAP`, `DEV_CAP` and `ADMIN_CAP` set.
+- **Dev write-through gotcha:** the whole merged store (bundled + your user tier) is promoted into `src/` on every save, so stale test credits in `run/config/dungeontrain/user/**/weights.json` reappear in the diff until you clear them there. Keep the credits you meant to ship and `git checkout` the rest before Gate 3.
+
 ## The editor screen: tabs, filter bar and the Layout table
 
 **Since:** v0.833.0 — [PR #1353](https://github.com/bh679/dungeon-train-mc/pull/1353)
