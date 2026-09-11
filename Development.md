@@ -465,6 +465,30 @@ Steps 5 and 6 emit workflow warnings (not failures) if the required secrets/vari
 
 To retro-publish an existing tag on Modrinth/CurseForge after adding secrets, trigger `workflow_dispatch` with the tag name.
 
+### Modpacks — `release-modpack.yml` / `release-modpack-modrinth.yml`
+
+Two **modpacks** (CurseForge project `1556213`, Modrinth `bEFyz3ji`) are published from one
+config, `modpack/modpack.config.json`, after every real mod release — never by hand. Each
+bundles that release's DT file + the pinned Sable and companion mods. Full detail lives in
+[`modpack/README.md`](https://github.com/bh679/dungeon-train-mc/blob/main/modpack/README.md).
+
+**CurseForge approval and the catch-up** ([PR #1349](https://github.com/bh679/dungeon-train-mc/pull/1349), v0.830.0).
+A CurseForge pack manifest references the DT jar by file id, and CurseForge rejects a pack
+whose file it has not approved yet. `release-modpack.yml` therefore waits for approval
+(`scripts/modpack/wait-for-approval.py`) — but approval routinely takes **longer than an
+hour**, and until #1349 a timeout *failed* the run and nothing retried, so the pack fell 41
+releases behind while every one of those files had since been approved.
+
+Now a timeout **defers**: the run ends green with a warning, nothing is uploaded, and
+`modpack-reconcile.yml` (every 6h) runs `scripts/modpack/catch-up.py`, which publishes the
+**newest** release once its DT file is publicly listed (= approved). Newest release only — older
+gaps are left as they are by design. Preview with `python3 scripts/modpack/catch-up.py --dry-run`
+or `gh workflow run modpack-reconcile.yml -f dry_run=true`. The Modrinth pack has no approval
+step and follows every release directly.
+
+Set the `CURSEFORGE_API_KEY` secret (a *read* key; `CURSEFORGE_TOKEN` is upload-only) to make
+the approval and publish checks authoritative instead of reading the lagging cfwidget mirror.
+
 ## Data Explorer
 
 **Since:** dp-relay [v0.15.0](https://github.com/bh679/dp-relay/pull/8) · DT echo-usage reporting [PR #635](https://github.com/bh679/dungeon-train-mc/pull/635)
