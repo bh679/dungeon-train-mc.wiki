@@ -14,6 +14,7 @@ Minecraft NeoForge 1.21.1 port of [Dungeon Train](https://brennanhatton.itch.io/
 - [Development](Development) — building and running the dev client, version HUD overlay
 - [Code Structure](Code-Structure) — visual breakdown of Java packages and classes
 - [Blog](Blog) — dev logs and release notes
+- [AI Policy](AI-Policy) — what in Dungeon Train is made by hand and where AI is used (no AI runs on your machine)
 
 ## Dependencies
 
