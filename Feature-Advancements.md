@@ -261,6 +261,17 @@ Originally only `dungeontrain:*` advancements were stored. As of v0.310.0 the st
 - **Existing saves are back-filled:** on login the world's already-earned advancements are swept into the store *before* replay, so progress earned before this update — which never re-fires `AdvancementEarnEvent` — still carries forward to your next world.
 - **No migration:** the sidecar JSON schema is unchanged; existing files just start accumulating vanilla/mod ids.
 
+### Free Play never writes to the profile (v0.831.0, [PR #1350](https://github.com/bh679/dungeon-train-mc/pull/1350))
+
+The sidecar is a record of what you *earned*, so every write to it goes through `RunIntegrity.persistsAdvancement`: a Free Play run (cheats available, creative, a cheat mod, retuned config, `keepInventory`, …) still earns advancements live — toast, chat line, the lot — but nothing from that run is banked to the cross-world profile. `dungeontrain:editor/*` authoring advancements are the one exemption (authoring legitimately happens in creative).
+
+That includes advancements Dungeon Train grants from code rather than from a criterion trigger. As of v0.831.0 the last remaining unconditional write — one code-granted advancement that had been banking regardless of Free Play — goes through the same gate, and any advancement whose prerequisite is another advancement now verifies that prerequisite against the **banked profile**, not just the live tree: `/advancement grant` can put an advancement in front of you, but it can't make the profile believe you earned it. Two consequences worth knowing:
+
+- Command-granted advancements are never recorded, even if the tree's ordering is satisfied live.
+- Operators can't bank anything: with cheats available the run is Free Play by definition (`OperatorIntegrity`).
+
+The relay's Advancements page ([dt.brennan.games](https://dt.brennan.games/#/advancements)) counts Discord announcement posts, not profile records, so a command grant in Free Play still shows there — that page is a *what was announced* feed, not a *what was earned* ledger.
+
 Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) and the player-encounter total (`So Many Potential Friends!`) are similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
 
 ## How the carts counter works
