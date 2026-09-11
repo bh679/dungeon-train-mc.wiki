@@ -76,6 +76,8 @@ Off by default everywhere except tunnels (X + Z on). The `X` → **Mirror** row 
 | `/dt editor <tracks\|portals> reset <kind> <name> [mode]` | The same, addressed by name — what the editor screen's Remove sends. `default` is resettable: its files go (bundled copies too in dev mode) and the kind falls back to its built-in geometry. |
 | `/dt editor <tracks\|portals> label <kind> <name> <label…>` | Display label for a track-side template (works on bundled rooms, which `rename` refuses). |
 | `/dt editor portals group move <child> <new_parent>` | Re-parent a dimensional-carriage sub-variant, keeping its weight, gate and Stage links. |
+| `/dt editor portals fog <next\|auto\|on\|off>` | Whether the room you stand in hides its boundary behind fog. Auto follows the walls mode. |
+| `/dt editor portals room <name> <setting…>` | Every room setting — `length`/`width`/`height`/`size`, `mode`, `lock`, `copies`, `doorwall`, `contents`, `sky`, `fog`, `exits`, `exitevery`, `exitmove`, `books`… — addressed by name instead of by the plot under you. What the editor screen sends for a room you are only looking at. |
 
 ## Carriage parts
 

@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="paged-room-settings-v08400"></a>
+**v0.840.0** — [PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361) — the editor screen's right pane shows **every setting of whichever room is selected** — Walls and its sub-options, Contents, Books, Sky, the new **Fog** row — without standing in it, and contents templates their **Flip** axes; the body under the icon row is **paged**: the 3D model and its sheet first, the rows on the pages after. See [Paged room settings](#paged-room-settings-v08400-section).
+
 <a id="exit-test-mode-reseed-v08370"></a>
 **v0.837.0** — [PR #1355](https://github.com/bh679/dungeon-train-mc/pull/1355) — the editor screen's **Test the Carriage** button becomes **Exit Test Mode** while you stand in a test copy, and a **Reseed** cell beside it either makes every test roll fresh contents (a world switch) or, inside a test, re-rolls the copy around you. See [Exit Test Mode and Reseed](#exit-test-mode-reseed-v08370-section).
 
@@ -524,6 +527,21 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 - **Inside a test — a button** (`/dungeontrain portal test reseed`). Re-rolls the copy you are standing in with a fresh salt whatever the switch says, and puts you back exactly where you stood — unless the new roll filled that spot (a wall variant, furniture), in which case you land in the doorway instead.
 
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
+
+<a id="paged-room-settings-v08400-section"></a>
+## Paged room settings (v0.840.0)
+
+**v0.840.0** — [PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361)
+
+The right pane used to show a dimensional carriage's rows — Walls, Lock, Copies, Door Wall, Contents, Books, Sky, Exits — only while you stood in that room, because every portal command resolved its room from where you stood. Now they show for **whichever room is selected** in the browser.
+
+- The roster the screen loads carries each room's resolved settings tag and box (and each contents template's flip axes), so the rows can be built for a room you are only looking at. Standing in the room, the values still come from the per-tick status and update on the next frame; elsewhere they refresh with the roster about half a second after a tap.
+- The server hangs the whole settings tree off a second root, `/dungeontrain editor portals room <name> …`, which the screen sends for a room you are not standing in. The old spelling is unchanged and still acts on the plot under you.
+- Contents templates get the **Flip** `X / Y / Z / Rooms` quad the world-space Current tab has.
+
+**The body is paged.** Everything between the icon row and Test the Carriage — preview, sheet, rows — is one paged region. Page 1 is the 3D model with its sheet (path, size, blocks, weight, stage, levels). The room's rows fill the pages after, as many per page as the body holds; `<  n / N  >` sits in a slot the layout keeps at the foot of the body on every size, and the mouse wheel over the body turns pages too. A template with no rows (a carriage, a part) has one page and no pager.
+
+Limits: a sub-variant room (a group member) has no roster row of its own, so its rows still need you to stand in it; `Copies › Edit` opens the world-space block-variant panel where you stand, so use **Go here** first.
 
 ## Known limitations
 

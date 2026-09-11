@@ -350,6 +350,31 @@ standing in the plot. Like the other room settings it is stored in the
 template's `weights.json`. A server owner can switch the whole mechanism off
 with the `portalRoomDaylight` setting.
 
+### Fog
+
+Every portal room carries a **Fog** row deciding whether the room hides its
+boundary behind fog:
+
+- **Auto** *(default)* — whatever the walls mode says. Endless Repetition,
+  Endless Open and Bedrockless fog; Bedrock Lock and Chunk Dimension do not.
+  The row shows what Auto resolves to under the current walls, e.g.
+  `Fog: Auto (On)`, so you can read the effect without tapping it.
+- **On** — fogged whatever the walls do. A sealed room built to be murky.
+- **Off** — never fogged, even in an endless room built for long sightlines.
+
+Auto is never written to `weights.json`, so a room that has never been given
+the setting round-trips exactly as it did; On and Off are stored as the
+thirteenth segment of the room's `mode` tag (`…/minecraft:bedrock/off`). A
+forced-on fog in a sealed room has no ramp and a radius tied to the room's
+size, as the endless modes have at their own walls.
+
+Set it from the plot panel's **Fog** row, from `X` → **Fog**, from the editor
+screen, or from chat with
+`/dungeontrain editor portals fog <next|auto|on|off>` while standing in the
+plot — or `/dungeontrain editor portals room <name> fog …` from anywhere.
+
+*Since v0.840.0 ([PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361)).*
+
 ## Weighting
 
 Each template has a weight between 0 and 100 that biases the spawn pick.
