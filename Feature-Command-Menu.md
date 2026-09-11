@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="exit-test-mode-reseed-v08370"></a>
+**v0.837.0** — [PR #1355](https://github.com/bh679/dungeon-train-mc/pull/1355) — the editor screen's **Test the Carriage** button becomes **Exit Test Mode** while you stand in a test copy, and a **Reseed** cell beside it either makes every test roll fresh contents (a world switch) or, inside a test, re-rolls the copy around you. See [Exit Test Mode and Reseed](#exit-test-mode-reseed-v08370-section).
+
 <a id="editor-screen-tabs-v08330"></a>
 **v0.833.0** — [PR #1353](https://github.com/bh679/dungeon-train-mc/pull/1353) — the inventory-style editor screen (the `X` menu in screen space) is rebuilt around three tabs — **Templates · Layout · Settings** — with category and type as **filters** instead of tabs, a **collapsible filter bar** shared by Templates and Layout, and a new **Layout** spawn table. It now opens **anywhere in the editor world**, not only inside a plot. See [Editor screen tabs, filters and Layout](#editor-screen-tabs-v08330-section).
 
@@ -503,6 +506,24 @@ A spawn table of every roster type. Rows are `fold · name · weight · items in
 - **Go here** from between plots no longer falls back to a category switch (which clears and restamps every plot); it uses the roster's stamped category.
 - The **Find creator…** search panel sits over the tile grid, never on the 3D preview.
 - Contents group members now carry their gate and Stage ids like track members, so their chips are truthful.
+
+## Exit Test Mode and Reseed (v0.837.0)
+<a id="exit-test-mode-reseed-v08370-section"></a>
+
+**v0.837.0** — [PR #1355](https://github.com/bh679/dungeon-train-mc/pull/1355)
+
+The bottom row of the editor screen's right pane holds **Test the Carriage** (dimensional carriages only) with a narrow **Reseed** cell at its right end.
+
+### Exit Test Mode
+While you stand in a stamped test copy the button reads **Exit Test Mode** with the exit icon and runs `/dungeontrain portal test back` — back to your plot, test copy swept. It does not depend on what is selected in the roster (the test copy sits in the basement between plots, where nothing is selected), and it reverts to Test the Carriage the moment the session ends. This is the row-list menu's *< Back from '<room>'* row, which the inventory-style screen had been missing.
+
+### Reseed
+A test stamps the room with the same roll every time (`pairKey 0` against the world's generation seed), so an author saw identical chests on every test. The Reseed cell changes that in two ways depending on where you are:
+
+- **Outside a test — a world switch** (`/dungeontrain portal test reseed on|off`, stored in the world's `DungeonTrainWorldData`, off by default). Green tint = on: each test folds a fresh random salt into the room's rolls, so contents and block variants differ per test. Off, the roll is byte-identical to before the switch existed.
+- **Inside a test — a button** (`/dungeontrain portal test reseed`). Re-rolls the copy you are standing in with a fresh salt whatever the switch says, and puts you back exactly where you stood — unless the new roll filled that spot (a wall variant, furniture), in which case you land in the doorway instead.
+
+The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
 
 ## Known limitations
 
