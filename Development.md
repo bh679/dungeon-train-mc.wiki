@@ -806,6 +806,8 @@ See `localization/README.md` for the schema, registry rules, and the zh_cn/zh_tw
 crediting decisions (老本願's #770-attested review; 阿世xAsh's #823 Support-page
 revision pass).
 
+### Credited-name changes and opt-outs
+
 **Credited-name changes (v0.825.0).** A translator can rename themself from the in-game
 Credits page; the relay rewrites their rows at once and logs it
 (`GET /<ADMIN_CAP>/translations/renames`). The import workflow runs
@@ -817,6 +819,15 @@ rows already carry the new name, and importing them against a registry still hol
 one would register the new name as a second person. It never merges onto a name already in
 `authors.json` and cannot rename a name the repo never credited; both are listed in the
 import PR's body for a person. `--dry-run` / `--from-file` mirror the importer.
+
+**Opt-outs (v0.849.0).** The same Edit button offers **Remove my name**: the translator keeps
+their count but is listed as *Anonymous* everywhere the relay names them (reversible with
+**Restore**). After the renames, `apply-translator-renames.py` reads
+`GET /<ADMIN_CAP>/credits/optouts?section=translations` and writes the object form with
+`"credit": false` for every registered name that uuid was credited under; the sidecars are not
+touched, but `build_contributors` leaves the name out of `translation_contributors.json`. A
+restore drops the flag on the next import; the PR body lists hidden and restored names.
+`--optouts-file` mirrors the relay for tests.
 
 ## Versioning
 
