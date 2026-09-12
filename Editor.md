@@ -16,6 +16,12 @@ world: `/dt editor` or press `X` → Editor.
 
 Entering the Editor teleports you to the Carriages plot grid.
 
+The editor world sits at a **stopped midday** — no day/night cycle, no natural mob
+spawning — so every plot is authored under the same light. The one exception is a
+dimensional-carriage plot whose **Sky** is Day/Night: while you stand in it the
+clock runs at 10× (a full day in about two minutes) and snaps back to noon the
+moment you step out. See [Sky](Editor-Templates#sky).
+
 A couple of seconds after you first enter the editor each session, a short welcome
 message appears in chat with a quick orientation and a clickable `@brennanhatton`
 mention — click it to message Brennan directly (it reaches him on Discord), so you

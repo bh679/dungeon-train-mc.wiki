@@ -321,9 +321,13 @@ stood outdoors, and under which sky:
   it, exactly as every room was before this existed.
 - **Daylight** — full daylight, held at noon however late it is on the surface.
 - **Day/Night** — daylight that follows the world clock, so the room darkens at
-  dusk as outdoors would.
-- **Nether** — dim and tinted toward the Nether's red.
-- **End** — pinned, and tinted toward the End's violet.
+  dusk as outdoors would. In the editor, where the clock otherwise rests at
+  noon, standing in such a plot runs it at 10× so you can watch the whole cycle
+  in about two minutes; step out and it is noon again.
+- **Nether** — dim and tinted toward the Nether's red, with the fog coloured to
+  match.
+- **End** — pinned, tinted toward the End's violet, with the fog darkened as the
+  End's is.
 
 The light eases in as you step into the room and eases back out as you leave for
 the corridor home, rather than switching at the threshold. The corridors
@@ -334,8 +338,8 @@ sky-source height per column and floods downward from it without consulting
 what is in the way, so a room cannot be given a sky of its own without taking
 one away from the world above it. What the setting does instead is raise each
 player's own lightmap while they stand inside the room. Nothing is written to
-the world, no light is stored, and nothing about mob spawning or the clock
-changes.
+the world, no light is stored, and nothing about mob spawning changes — nor
+the clock, outside the editor's Day/Night case above.
 
 The practical consequence is that the lift is **flat**: vanilla's own light
 values still decide what is bright and what is shadowed, so the setting flatters
