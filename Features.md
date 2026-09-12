@@ -232,6 +232,12 @@ Saving in the Train Builder also uploads the build to your own profile on the mo
 
 → [Read more](Feature-Build-Profiles)
 
+## Dimensional carriages tell you who built them
+
+**Since:** [v0.845.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.845.0) — [PR #1368](https://github.com/bh679/dungeon-train-mc/pull/1368)
+
+Walk into the room of a dimensional carriage whose template carries a builder credit (the *Built by* set in the editor, or the download credit of a build pulled from another player's profile) and a quiet gray chat line names them — one of eight phrasings, e.g. *"The train speaks of AntonioMacarely here."* — once per visit, in the same voice as the [drifting carriage](Feature-Shared-Carriages) credit line. Enter one you built yourself and it reads *"You built this one."* Uncredited rooms stay silent. Read from local data, so it needs no network consent, and it is translated into all 20 languages.
+
 ## [Credits page — Translators, Writers and Builders](Feature-Credits-Page)
 
 **Since:** [v0.841.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.841.0) — [PR #1363](https://github.com/bh679/dungeon-train-mc/pull/1363)
