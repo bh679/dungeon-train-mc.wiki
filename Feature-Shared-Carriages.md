@@ -150,6 +150,8 @@ pooled build need only the server master switch.
 | `SharedCarriageClient` | HTTP client for the relay `/carriages/*` endpoints |
 | `ReportCarriageCommand` | `/reportcarriage` + `/dungeontrain reportcarriage` |
 | relay `carriages.js` | the single-holder lease pool, moderation verdict, and edit trail (SQLite) |
+| `TemplateLootPrefabs` | the loot prefabs a builder template's chests link to, carried with the build and installed (or asked about) on download — see [Editor-Container-Variants](Editor-Container-Variants#prefabs-travel-with-your-builds-v08570) |
+| relay `carriage-loot-prefabs.js` | the per-builder `loot_prefabs` library those land in; `LOOT_PREFABS_MAX_PER_OWNER` (default 500) caps it by skipping new ids, never evicting |
 
 ## Planned
 

@@ -127,6 +127,31 @@ them or run `/dt debug reroll <prefabId>` — see below.
 In dev mode (editor running from a source checkout), every menu edit also
 writes to the source tree so changes commit through git.
 
+### Prefabs travel with your builds (v0.857.0)
+
+A template you save to **My Builds** takes the loot prefabs its containers
+link to along with it — only the ones you authored (bundled prefabs are on
+every install already). The relay files them in a per-builder library, and
+they come back with the build: load it on another machine, or load someone
+else's build from *Find a Builder*, and the chests roll what the author set
+up rather than an unlinked default.
+
+If a prefab arrives under a name you already have **with different
+contents**, nothing is written until you answer. A screen lays the two
+versions side by side — container, fill range, every entry, with changed
+lines in yellow, entries only in their version in green and entries only in
+yours in red — and you pick per prefab:
+
+| Choice | Effect |
+|---|---|
+| Click **Yours** (default) | your prefab stays; the build's chests use your version |
+| Click **Theirs** | their version overwrites yours — every local template linked to that name changes too |
+| **Rename theirs…** | their version is saved under a new name, and only the loaded build's chests point at it |
+
+Identical prefabs (as parsed — whitespace and key order don't count) are left
+alone silently; prefabs you don't have are installed silently. Cancel leaves
+the install untouched — the download is a read until you confirm.
+
 ## `/dt debug reroll <prefabId>`
 
 OP-only. Scans every loaded train ship's plot chunks, finds block entities

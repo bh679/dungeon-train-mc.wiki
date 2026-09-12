@@ -414,6 +414,19 @@ The editor screen's creator browser (**Find a Builder** → a builder's profile 
 - The Find a Builder panel header carries a small **relay light**: green while it asks the live relay, dark for dev ("Live"/"Dev" on hover). Clicking it flips the same switch as **Settings → Relay**, re-requests the starred builders and re-searches the typed name against the other pool.
 - Dev write-through applies: a test session mirrors `user_builds.group.json`, the weights label and (for rooms) `user_builds.nbt` into `src/main/resources/data/dungeontrain/…` — `git checkout` / delete those before a PR, since the group would reference an `.nbt` that is not in the repo.
 
+## Loot prefabs travel with relay-saved builds
+
+**Since:** v0.857.0 — [PR #1378](https://github.com/bh679/dungeon-train-mc/pull/1378) · relay [dp-relay#573](https://github.com/bh679/dp-relay/pull/573) (v0.185.1)
+
+`TemplateSidecars` carries a template's chest → prefab **links** (the `containers` store) but not the prefabs, which are a library shared by every template. `TemplateLootPrefabs` now carries them: on every profile upload (`BuilderRelayUpload`, both reconcile paths) it collects the **config-tier** prefabs the template's containers store links (`ContainerContentsStore.linkedPrefabIds()`; bundled prefabs are on every install and are skipped) and sends them as the relay's `lootPrefabs {id: json}` field. The relay files them under the row's owner in a per-author `loot_prefabs` table (never on the carriage row — one prefab serves many builds) and records the linked ids on `carriages.lootPrefabIds`; `/carriages/fetch` joins them back.
+
+On download, `BuilderRelayDownload` asks `TemplateLootPrefabs.conflicts` **before writing anything** — once the name collision is settled, so the two questions are each asked once. An incoming id that exists locally with different *parsed* contents comes back as `Outcome.PREFAB_CONFLICT` carrying both texts; the client's `BuilderProfilePrefabConflictScreen` (comparison model in `LootPrefabDiff`, MC-free and unit-tested) shows Yours/Theirs and the answer replays the exact same download press with a `PrefabAnswer` (overwrite set + `old → new` renames). After the template and sidecars land, `install` writes missing ids, overwrites the chosen ones and files renamed ones under their new id; `relink` re-points the installed template's containers store at renamed ids; then `PrefabRegistrySyncPacket` is pushed so the creative tab shows them without a rejoin. Protocol 66 → 67.
+
+- Relay env: `LOOT_PREFABS_MAX_PER_OWNER` (default 500) — past it, **new** ids are skipped and reported as `lootPrefabsSkipped`; never evicted, since an evicted prefab would break a live build's links. Reads: `POST /<cap>/carriages/loot-prefabs {uuid}` (metadata) and `GET /<ADMIN_CAP>/carriages/loot-prefabs?cap=&uuid=` (with json). Schema is created lazily by `carriages.ready()` on the first carriages call after boot.
+- The store seam is `TemplateLootPrefabs.Library` (defaults to `LootPrefabStore`), which is what makes collect/conflicts/install testable without a game directory (`TemplateLootPrefabsTest`).
+- Dev write-through applies to prefabs too: a Gate 2 session mirrors installed prefabs into `src/main/resources/data/dungeontrain/prefabs/loot/` — `git checkout` / delete those before a PR, or the bundled-data tests fail on the leaked files.
+- Test-setup trap: two local relays on the same port answer the same cap (`aaaa…`) — a dev client pointed at `127.0.0.1:<port>` silently talks to whichever session's relay owns it. Pick a port per session.
+
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
