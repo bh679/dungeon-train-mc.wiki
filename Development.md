@@ -329,6 +329,14 @@ A dev-mode source delete also removes the **exploded classpath copy** under `bui
 
 Two deliberate limits: a **built-in** `reset` (`default`, `standard`, `portal`, …) still means "drop my override, revert to the shipped fallback" and leaves the bundled copy, weight and group slot alone; and the cleanup is best-effort — every step is isolated and named in the chat reply (`Also removed: …` / `Could not remove: …`), so a source-tree hiccup never blocks the delete itself. Parts have no built-in/custom split, so a part delete in dev mode does remove the bundled copy (the reply says so; the registry entry lasts until the next build re-reads the classpath).
 
+### New / duplicate carries every sidecar
+
+**Since:** [v0.855.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.855.0) — [PR #1377](https://github.com/bh679/dungeon-train-mc/pull/1377)
+
+The editor's **New** (`tracks new` / `portals new`, `portals group new`, `editor new`, `contents new`, `part new … current`) duplicates the template you're standing in, and it now copies **everything beside the `.nbt`**, not just `<id>.variants.json`: a carriage's `.parts.json` and `.contents-allow.json`, a dimensional carriage's `.copies.json` and `.contents-allow.json`, the `containers/<key>.contents.json` loot links, and the template's `weights.json` entry (weight, gate, Stage link, mode, flip, builder credit — everything but the display label). The `mode` tag is the one that matters most: for a dimensional carriage it holds the sky, walls, copies, exits and door settings, so before this a copy came up as a bare box under no sky.
+
+One enumeration drives it — `editor/TemplateCopy` walks `TemplateSidecars.filesFor`, the same list the rename path moves and the relay install writes — so a sidecar added there is carried by New without a change. Each role is read config-first, then from the bundled classpath (`/data/dungeontrain/<subdir>/…`), so copying a bundled-only room like `house` still brings its variants. With dev mode on, every copied sidecar and the weights entry also land in `src/main/resources/...` (the same write-through as save), so revert them after test copies. Not carried on purpose: the source's own `.group.json`, its membership in other groups, and its photo.
+
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
 ## Authoring weight tweaks that ship with the mod
