@@ -666,6 +666,24 @@ ZGC — it dies during the allocation spike of DH's LOD init landing on top of D
 sub-levels, so it is not a GC-flag problem. DH 2.4.3-b is the version the modpack pins and the one DT is
 tested against.
 
+### DH's own "update available" screen is silenced on the pinned build (v0.858.0)
+
+**Since:** DT 0.858.0 ([PR #1381](https://github.com/bh679/dungeon-train-mc/pull/1381)).
+
+DH's `MixinMinecraft` opens `UpdateModScreen` at startup whenever its self-updater finds a newer build on
+Modrinth — and since the pack pins 2.4.3-b while Modrinth lists 3.x, every pack player saw it at every
+launch, inviting them to install the DH that crashes on DT (above). `client/DistantHorizonsUpdatePromptSuppression`
+watches NeoForge's `ScreenEvent.Opening`, matches that screen **by class name** (no DH import, so the
+class loads with or without DH), and — only when the loaded DH version starts with the pack's pin
+(`distant_horizons_version` from `gradle.properties`, now baked into `dungeontrain_version.properties` as
+`VersionInfo.MODPACK_DISTANT_HORIZONS_VERSION`) — swaps it for the title screen the update screen would
+have returned to anyway. A player on any other DH build gets DH's prompt as before. Nothing of DH's
+config or updater state is written. Log line: `Distant Horizons update prompt suppressed: loaded 2.4.3-b
+matches the modpack pin`.
+
+When you re-pin DH in the modpack, `distant_horizons_version` must move with it or the suppression
+silently stops applying.
+
 ### DH stops drawing in the upside-down band
 
 **Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).

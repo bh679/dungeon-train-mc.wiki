@@ -348,6 +348,14 @@ Displays `Dungeon Train v<version> (<branch>)` in the top-left corner of both th
 
 → [Read more](Feature-Version-Overlay)
 
+## [Versions page — installed vs newest on each launcher, with release notes](Feature-Versions-Page)
+
+**Since:** [v0.858.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.858.0) ([PR #1381](https://github.com/bh679/dungeon-train-mc/pull/1381))
+
+Clicking the top-left version label now opens a **Versions** page: the installed build (`You are on v0.800.0 — 54 versions behind (25 releases)`), the newest modpack release on your launcher, the newest on the other launcher when it is ahead — with the words `CurseForge is delaying Dungeon Train releases` when CurseForge's review queue has left it behind Modrinth — and a **Companion mods** check of AIN/AIS/PMOB/ECP/TE against their newest builds. The selected row's release notes sit beneath (cumulative for a newer release; fullscreen with a tab per version), and the page **opens by itself at launch** when you're behind. Modrinth is the yardstick; CurseForge is read from the keyless cfwidget mirror.
+
+→ [Read more](Feature-Versions-Page)
+
 ## [Difficulty scaling — mob gear & villager trades](Feature-Difficulty-Scaling)
 
 **Since:** [v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0) ([PR #279](https://github.com/bh679/dungeon-train-mc/pull/279)) · latest: [v0.290.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.290.0) ([PR #358](https://github.com/bh679/dungeon-train-mc/pull/358))
