@@ -427,6 +427,34 @@ On download, `BuilderRelayDownload` asks `TemplateLootPrefabs.conflicts` **befor
 - Dev write-through applies to prefabs too: a Gate 2 session mirrors installed prefabs into `src/main/resources/data/dungeontrain/prefabs/loot/` — `git checkout` / delete those before a PR, or the bundled-data tests fail on the leaked files.
 - Test-setup trap: two local relays on the same port answer the same cap (`aaaa…`) — a dev client pointed at `127.0.0.1:<port>` silently talks to whichever session's relay owns it. Pick a port per session.
 
+## Cloning the wood stages (`clone-wood-stage.py`)
+
+The wooden stretch of the run is one Stage per timber, each the same seven parts as
+`wood_oak` (floor `mudbricks_`, walls `mudbricks_` / `mudopen_` / `mudwindows_`, roofs
+`mud_` / `mudopen_`, door `mud_`) with the oak block ids swapped. Rather than copying them
+one at a time in the editor, `scripts/parts/clone-wood-stage.py` builds a wood from the oak
+originals:
+
+```bash
+python3 scripts/parts/clone-wood-stage.py          # write whatever is missing
+python3 scripts/parts/clone-wood-stage.py --check  # report only; exit 1 if anything is missing
+```
+
+Per wood in its `WOODS` table it (1) clones each oak `.nbt` with the palette ids mapped and
+each `.variants.json` with the same map applied to every `minecraft:` id, as
+`<family>_wood_<type>`; (2) adds / re-bands the Stage in `stages.json`; (3) appends a
+manifest entry beside every `wood_oak` entry in the seven templates that carry them
+(`standard, shared, black, cracked, fancywood, pen, windowed`); (4) syncs the legacy
+`parts/<kind>/manifest.json` files. Idempotent — existing parts, stages and entries are left
+alone, so adding a wood is one line in `WOODS` and a re-run. The id map handles the
+non-standard woods: Nether woods use `hyphae` / `stem` for wood / log, bamboo uses
+`bamboo_block` / `stripped_bamboo_block`, and `bamboo_mosaic` swaps the pillar blocks so the
+mosaic reads against them. The NBT codec is `scripts/portal/nbt.py` (byte-exact round-trip).
+
+Woods authored in the editor before the script existed (`darkwood`, `spruce`, `acacia`)
+keep their editor names (`mudbricks_wood_oak_darkwo_spruce` — the copy dialog truncates)
+and have block map `None` in `WOODS`, so the script only manages their bands.
+
 ## Authoring part-variant assignments that ship with the mod
 
 **Since:** [v0.60.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.60.0) — [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75)
@@ -504,6 +532,8 @@ These manifests are still in the repo and still read by the scanner — but only
 ```
 
 If you see drift WARNs after editing the resource tree, either delete the stale manifest entry or commit the new `.nbt`. The manifests will be removed entirely in a follow-up commit once a few releases ship with clean drift logs.
+
+The four `parts/<kind>/manifest.json` files are regenerated from the `.nbt` files on disk by `scripts/parts/clone-wood-stage.py` (v0.860.0 — they had drifted to 388 WARN lines per boot). `contents/customs.json` is not yet synced the same way and still warns.
 
 ### Implementation note
 

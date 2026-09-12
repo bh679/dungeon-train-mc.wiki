@@ -72,6 +72,30 @@ Select a Stage and change its band, and every linked template moves with it. Fro
 
 There is no separate "apply" step — the resolution is live, read at spawn time.
 
+### Sorting the Stages panel (v0.860.0)
+
+The world-space Stages panel has a row of column titles under **+ Add / – Remove**:
+`Name | Blocks | Min | Max | Phases`. Click a title to sort the rows by that column
+(ascending, `▲`); click the same title again to flip it (`▼`). An open-ended max (`≤∞`)
+sorts as the largest value; ties keep the server's order. The sort is client view state —
+row clicks still edit the stage drawn on that row — and it resets when you leave the editor.
+
+### The wood stretch (v0.860.0)
+
+From level 131 the overworld bands are one timber at a time, each with its own
+floors, walls, roofs and doors (`<family>_wood_<type>` parts, cloned from the `wood_oak`
+set — see [Development § Cloning the wood stages](Development#cloning-the-wood-stages-clone-wood-stagepy)):
+
+| Stage | Levels | | Stage | Levels |
+|---|---|---|---|---|
+| `wood_oak` | 131–160 | | `warped` | 321–355 |
+| `birch` | 161–175 | | `bamboo` | 356–375 |
+| `acacia` | 176–205 | | `darkwood` | 376–415 |
+| `jungle` | 206–225 | | `bamboo_mosaic` | 416–435 |
+| `mangrove` | 226–265 | | `spruce` | 436 → ∞ |
+| `cherry` | 266–285 | | | |
+| `crimson` | 286–320 | | | |
+
 ### Editing a linked template's gate does nothing until you detach
 
 `/dt editor minlevel <linked-template> 5` writes to the template's **inline** gate, which
@@ -122,6 +146,14 @@ the id as a tie-break so the answer is stable across runs.
 
 Stage ids are lowercase `a-z`, `0-9`, and `_`, 1–32 characters. In dev mode edits are also
 written to the source tree so author-built Stages ship in the next build.
+
+> **Dev-mode gotcha:** the write-through goes both ways only once. A Stage you edit in-game
+> also lands in `run/config/dungeontrain/stages.json` (and a template you edit in
+> `run/dungeontrain/user/templates/*.parts.json`), and those per-install copies keep
+> **overriding the bundled data** even after the source tree changes underneath them — a
+> stage that "won't take" a new band from `src/`, or a template whose new parts show an
+> empty Blocks column, is almost always a stale user-tier copy. Delete it (or copy the
+> bundled file over it) to see the bundled data again.
 
 ## Commands
 

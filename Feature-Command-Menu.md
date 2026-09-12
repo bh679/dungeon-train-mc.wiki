@@ -517,6 +517,8 @@ A spawn table of every roster type. Rows are `fold · name · weight · items in
 
 The bottom row of the editor screen's right pane holds **Test the Carriage** (dimensional carriages only) with a narrow **Reseed** cell at its right end.
 
+**v0.860.0 — a test spawns the room's hostiles as built.** The test copy used to go through the gentle-onboarding hostile gate like a carriage in play, and since an author in the editor world has travelled 0 carriages that gate sat in its *no hostiles* stage — every zombie, skeleton or pillager spawn-egg cell rolled, cleared its block to air and placed nothing (the log still said `spawned`). A test stamp (`PortalTestSession.isTestStamp`: the test pair key while a session is live) now spawns as authored, and a hostile the gate withholds in play makes `spawnVariantMob` return `false`, so spawn logs and counts only ever name mobs that were placed. [PR #1383](https://github.com/bh679/dungeon-train-mc/pull/1383).
+
 ### Exit Test Mode
 While you stand in a stamped test copy the button reads **Exit Test Mode** with the exit icon and runs `/dungeontrain portal test back` — back to your plot, test copy swept. It does not depend on what is selected in the roster (the test copy sits in the basement between plots, where nothing is selected), and it reverts to Test the Carriage the moment the session ends. This is the row-list menu's *< Back from '<room>'* row, which the inventory-style screen had been missing.
 
