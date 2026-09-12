@@ -144,6 +144,10 @@ v0.826.0 ([PR #1342](https://github.com/bh679/dungeon-train-mc/pull/1342)) adds 
 
 → [Read more](Feature-Container-Contents-Menu)
 
+## Lucky loot — Luck potions add bonus items to train chests
+
+v0.850.0 ([PR #1372](https://github.com/bh679/dungeon-train-mc/pull/1372)). DT's train loot is not vanilla loot-table machinery — `ContainerContentsRoller` bakes a chest's `Items` NBT at carriage placement, before any player exists — so vanilla Luck (`quality` weighting) never touched it. Now every chest and barrel also pre-rolls a set of **bonus candidates from its own pool** at placement ([`LuckyBonusRoller`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/LuckyBonusRoller.java), stored as `NeoForgeData.dt_lucky_bonus` on the block entity so it survives Sable moves, carriage snapshots and save/load; book placeholders excluded). The **first open** spends them ([`LuckyLootEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LuckyLootEvents.java), `RightClickBlock` in plot space): an opener with Luck gets several extra items dropped into **empty slots only** — stronger Luck, more items — with an action-bar "Lucky!" line; an opener without Luck gets nothing. Either way the bonus is consumed, so an already-looted chest can't be revisited with a potion. Base loot is never replaced and the base roll stays deterministic per seed — only whether the bonus is claimed depends on who opens the chest. Bad Luck does nothing; pots, shulkers, dispensers and furnaces carry no bonus.
+
 ## [Prefab library (block-variant + loot)](Feature-Prefab-Library)
 
 **Since:** post-[v0.76.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.76.0) ([PR #108](https://github.com/bh679/dungeon-train-mc/pull/108))
