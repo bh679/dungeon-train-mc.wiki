@@ -62,3 +62,26 @@ If `menu.returnToMenu` can't be found (a third-party mod rewrote the menu), the 
 rest of the pause menu's layout, and adds nothing if `Mods` is absent. It opens the same
 [Shaders page](Feature-Shaders-Menu) the title screen does, and appears in multiplayer too: a shader
 pack is a client-side choice and has nothing to do with whose world you are in.
+
+## Icon strip — Discord, Videos, Help Translate (v0.846.0)
+
+[PR #1369](https://github.com/bh679/dungeon-train-mc/pull/1369) lays the title screen's icon column
+flat on the right end of the `Mods | Shaders` row: **Discord** (the invite, through the vanilla
+confirm-link screen), **Videos** (the [community videos page](Feature-Community-Videos), in-game) and
+**Help Translate** — the [translation editor](Localization#or-skip-the-resource-pack-the-in-game-translation-editor) opened over the world, so a
+translator can work on the game's text without leaving the train. `Mods` and `Shaders` keep their
+labels and split what is left of the row; the icons are 18px, centred on the 20px row.
+
+The translate pencil follows the same rule as its title-screen and Language-screen siblings: hidden on
+`en_us` in a release build (the source language has nothing to translate into), and pointed at the dev
+target locale on a dev build. Opening it in-world also runs the once-per-session relay housekeeping the
+title screen normally does — outbox flush, approved-pool / coverage / credits fetches — for a client that
+launched straight into a world. The three translation screens (list, edit, submit) lay a 50%-black tint
+over vanilla's blurred in-world background so their text stays readable over a moving train; at the title
+screen they render as before.
+
+With Discord moved into the strip, **Support the Mod** takes the whole `Feedback | Report Bugs` row on
+its own. The strip is added by `client.menu.PauseMenuIconRow` at `EventPriority.LOWEST` (after
+`PauseMenuLayoutHandler` has halved the Mods slot), skips Train Builder worlds (their pause menu has
+its own Discord button under the same label), the widgetless F3+Esc pause, and any menu where `Mods` or
+`Shaders` cannot be found — no orphan icons.
