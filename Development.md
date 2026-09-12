@@ -539,6 +539,32 @@ The four `parts/<kind>/manifest.json` files are regenerated from the `.nbt` file
 
 Forge's `UnionFileSystem` doesn't implement `getPathMatcher`, so the scanner uses `Files.newDirectoryStream(dir)` (no glob) and filters by `.nbt` suffix in code. Don't pass `"*.nbt"` to `newDirectoryStream` from anywhere that might run against a `union:` path — it throws `UnsupportedOperationException` at server start.
 
+## Changelog ledger tags (v0.861.0)
+
+Every entry in `.github/release-notes/changelog.json` carries `tags[]` — the in-game Versions page
+filters release notes by them, and the rendered notes (GitHub / Modrinth / CurseForge / Discord) open
+with a tag-count line. At Gate 3:
+
+```bash
+python3 scripts/release-notes/append-entry.py --id <slug> --type feat --title … --summary …   --tag editor --tag train
+```
+
+The type-derived tag (`feat`→`feature`, `fix`→`fix`, `content`→`content`, `perf`→`performance`) is
+automatic; `--tag` adds topical ones. **Tag what the change is about, not what its prose mentions** —
+the ledger's summaries say "rides the train" / "the books other players wrote" constantly, and a tag
+that fires on narration is noise the filter can't be trusted with. The 17 tags and what each means are
+in `.github/release-notes/README.md` § Tags; the list must agree across `changelog_io.VALID_TAGS`, the
+schema enum and the client's `ChangelogTag`, and each tag needs a lang key in all locales.
+
+`scripts/release-notes/backfill-tags.py` classified the pre-tag history by keyword rule; it is a no-op
+on tagged entries. After tuning a rule, `--retag <tag>` recomputes that one tag across the ledger
+(`--show <tag>` lists what a rule catches; `--dry-run` reports counts). Tags whose vocabulary doubles as
+narration (`multiplayer`, `train`) match the **title only** (`TITLE_ONLY`). Open follow-up: [#1385](https://github.com/bh679/dungeon-train-mc/issues/1385)
+audits the remaining body-matched tags.
+
+`scripts/notify-discord.sh` accepts `RELEASE_NOTES=<text>` to preview an announcement without a tag —
+post it to the dev channel with `DISCORD_WEBHOOK_URL=<dev relay cap>/hook`.
+
 ## CI/CD
 
 **Since:** [v0.69.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.69.0) — [PR #94](https://github.com/bh679/dungeon-train-mc/pull/94)

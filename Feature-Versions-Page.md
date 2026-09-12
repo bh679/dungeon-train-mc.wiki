@@ -17,6 +17,7 @@ title screen, once per session, when the launcher's listing says the build is be
 | Row 2 — companion mods (40 %) | `Companion mods` / `All 5 up to date` or `N updates available` — AIN, AIS, PMOB, ECP, TE checked against their newest Modrinth build. Selecting it lists each mod's installed vs newest version with the notes a lagging one is missing. |
 | Row 3 — other launcher | Shown **only when it is ahead**: `Modrinth latest is v0.854.0` / `Not yet available on CurseForge`. |
 | Notes box | The selected row's release notes. For a newer release it is **cumulative** — every version between the installed build and it, newest first, each under a `v…` heading. A **⤢** button in the box's top-right opens the notes **fullscreen with a tab per version** (arrows scroll the tab strip when there are more than fit). |
+| Tag chips (v0.861.0) | One row above the notes box: **All**, then a chip per tag that has at least one change in the notes shown — `Editor (5)`, `New Feature (4)` … — **most to least**, with `<` `>` arrows paging the row when they overflow. Click chips to filter (any selected tag matches; All clears); versions with nothing matching fold away. In fullscreen the chips describe **only the selected tab's version**, and a version the filter empties keeps its tab with *Nothing with those tags in this version*. |
 | Get update on … | Opens the launcher's Dungeon Train page (from `LauncherDetector`). |
 
 The newest version present is selected on open, so the page answers "what did I miss" before a click.
@@ -33,6 +34,12 @@ Rows that could not be read say `Listing unavailable — click to retry`.
   CurseForge's own review lag, which is the thing the page reports. No changelog — CurseForge rows borrow
   Modrinth's text for the same version.
 - **Installed** — the build-baked `VersionInfo.VERSION`; companion versions from `ModList`.
+- **Changelog ledger** (v0.861.0) — `.github/release-notes/changelog.json` from raw `main`, once per
+  session (~180 KB gzipped). It is the source the release notes are rendered from and the only place
+  the **tags** live; for every release it knows, the notes are built from it (title, tag line, summary,
+  bullets) rather than from Modrinth's markdown. Auto-release cascade ticks have no curated entry and
+  keep their Modrinth text (hidden while a filter is on — nothing to match). If the fetch fails the page
+  behaves exactly as before: Modrinth text, no chips.
 
 All fetches are anonymous GETs on a daemon thread, fired once per session from the title screen and
 retried on the next open after a failure. They run regardless of the network-consent toggle, the same
@@ -54,6 +61,13 @@ fakes only the installed version (nothing else in the mod reads it), so the behi
 cumulative notes, boot prompt and header can be seen against real listings on a dev build that is
 otherwise ahead of everything published. Drop a `minecraftinstance.json` into `run/` to see the
 CurseForge layout.
+
+```bash
+./gradlew runClient -PchangelogUrl=https://raw.githubusercontent.com/bh679/dungeon-train-mc/<branch>/.github/release-notes/changelog.json
+```
+
+points the ledger fetch at an unmerged branch — needed to see a ledger change (new tags, new entries)
+on the page before it lands on `main`.
 
 ## Code
 
