@@ -419,6 +419,32 @@ Sable-internal names (`remap=false`) and was bytecode-verified against `sable-2.
 re-verify on any Sable bump. This is not a general cure for the push-vs-overlap difference; any
 other geometry that leaves a box inside a standing entity would still push.
 
+### `worldAABB()` lags `logicalPose()` by one tick — mirror through the pose
+
+**Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
+
+**Symptom:** a portal puppet (a twin-side mob drawn on the carriage, or vice versa) sat a constant fraction of a block off its floor, and the "snap to the corridor floor" that hid it drew anything on a stair or trapdoor a block too low. Measured live: the box-derived carriage origin, taken into plot space, was exactly **−0.100** off an integer on every pair — one tick of train motion, constant, not jitter.
+
+**Root cause:** `SableManagedShip.worldAABB()` reads `subLevel.boundingBox()`, which Sable refreshes from the *previous* pose; every transform (`worldToShip`, `shipToWorld`, the rider carry) reads `logicalPose()`. The corridor origin handed to the portal tick comes from `bb.minX()`, so anything that mixes that origin with a pose-based transform inherits the one-tick gap.
+
+**Fix (puppets only):** `PortalPuppets.poseAligned` takes the box-derived origin into plot space, rounds it to the block grid the corridor is stamped on, and lets the pose put it back — the origin then moves with the pose and only the pose, and the floor snap is gone. The residual it removed is logged once per pair (`snapped to plot grid — residual (…)`); a value near ±0.5 would mean a corridor not on the grid. The swap and facing logic still use the box frame with `SWAP_HYSTERESIS` sized for it.
+
+### Puppet motion: a packet sets a target, the client tick moves
+
+**Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
+
+A still puppet was fine; a walking one stuttered. The server pose was applied when its packet arrived — at an arbitrary point inside a client tick — while render interpolation measures from the tick's start, so the puppet leapt forward by the elapsed fraction and then back when the tick rolled over. Vanilla never does this: a tracked entity's move packet only records a target and `LivingEntity.tick` advances `xo → x` over `lerpSteps = 3`. Puppets now do exactly that in `ClientTickEvent.Post`. Not a Sable issue, but the same lesson as Sable's `renderPose(partialTick)` (verified = `lerp(lastPose, logicalPose)`): anything drawn against the carriage must interpolate in phase with the carriage.
+
+### A player in the twin is 140 blocks from the train — vanilla despawns the carriage side
+
+**Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
+
+**Symptom:** summon a horde in the portal carriage, walk into the twin, and every mob is gone within one tick — no death, no drops, nothing in the save. Puppets vanished 60 ms after the swap.
+
+**Root cause:** not culling. The pair's group stayed resident under its `PORTAL_ROOM` hold and `ContentsDespawnController` swept nothing. `Mob.checkDespawn` discards a non-persistent hostile the tick the nearest player is more than 128 blocks away, and the twin sits at y ≈ −61 under a train at y ≈ 79 (`[despawn] … distSq=20454`). `protectStructureOccupants` already defeated the rule for the twin and room (`PortalOccupants` + `PortalDespawnEvents` → `MobDespawnEvent.DENY`), but the structure box cannot see the carriage — it is on the train.
+
+**Fix:** both corridors of every walked pair are registered with `PortalOccupants` each tick, so the carriage side gets the same 400-tick grace. Mobs in *other* carriages still despawn while a player is in the room — same as walking 130 blocks down the train; DT's own contents mobs are snapshotted regardless. Board item filed to decide whether a player in a room should count as "on the train".
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
