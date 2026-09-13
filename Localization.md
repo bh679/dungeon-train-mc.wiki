@@ -65,7 +65,7 @@ Four doorways, all pointing at the language the game is currently displaying:
 
 The Ways to Help section is the only one that's conditional: it appears when the language you're playing in still has lines that were machine-translated and nobody has reviewed (`LocalizationCreditRegistry.aiFraction() > 0`), and retires itself once a language is fully reviewed. The other three doorways show for any language the mod ships a translation for. None appear on `en_us` — English is the source language, so there's nothing to translate into.
 
-Inside the editor, the **"Needs a human"** filter is the useful one: it narrows the list to exactly the AI-written lines nobody has read yet.
+Inside the editor, the **"Needs a human"** filter is the useful one: it narrows the list to exactly the AI-written lines nobody has read yet — plus, **since v0.874.0** ([PR #1403](https://github.com/bh679/dungeon-train-mc/pull/1403)), the lines whose **English was edited after they were last translated or reviewed**. Those carry an amber **↻** badge beside the key (next to the blue `AI` one; a line can have both) and the edit screen's English heading says the English changed after this was translated. The **"Outdated"** filter shows just those lines, so after a batch of English rewrites a translator can sweep exactly what moved. Every translated line remembers the English it came from (`source_hash` in the provenance sidecars), so this is exact, not a guess — and an approved fix from the relay clears the flag, because it was written against the newer English.
 
 #### What the reviewer sees — **since [v0.575.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.575.0)** ([PR #995](https://github.com/bh679/dungeon-train-mc/pull/995))
 

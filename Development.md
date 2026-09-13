@@ -869,8 +869,10 @@ Two reusable scripts under `scripts/localization/` support the workflow:
 ### Per-line translation provenance (v0.498.0)
 
 Every localized line in the 19 non-English lang files has a repo-side provenance
-record in `localization/provenance/<locale>.json` — `{"author": …, "reviewer": …}`
-per key, in lang-file order (`""` reviewer = not human-reviewed). Author names are
+record in `localization/provenance/<locale>.json` — `{"author": …, "reviewer": …,
+"source_hash": …}` per key, in lang-file order (`""` reviewer = not human-reviewed;
+`source_hash` = 16-hex SHA-256 of the English the line was last stamped against,
+**since v0.874.0**, `""` for the siblings whose English is not in this repo). Author names are
 classified `ai`/`human` in `localization/authors.json`, which makes the headline
 metric computable: **how much of each locale is AI-generated text no human has
 reviewed**. Nothing under `localization/` ships in the jar.
@@ -885,6 +887,18 @@ reviewed**. Nothing under `localization/` ships in the jar.
   restamping `--author` resets the reviewer (a re-translation invalidates review).
 - `backfill-provenance.py` — the one-off July 2026 git-history backfill, kept as
   the audit trail of the initial attribution (do not rerun).
+- **Outdated lines (v0.874.0, [#1403](https://github.com/bh679/dungeon-train-mc/pull/1403)).**
+  Every stamp (`--author`, `--reviewer`, or a new key under `--sync`) records the current
+  English's `source_hash`; `--sync` leaves existing hashes alone, so an `en_us` edit shows up
+  as a mismatch. The shipped `localization_provenance/<locale>.json` manifests carry
+  `source_changed` / `books_source_changed` lists built from that comparison — the in-game
+  editor's ↻ badge and "Outdated" filter. **Consequence:** after editing `en_us.json` or an
+  English book, re-run `stamp-provenance.py --sync` (no `--author` needed when no key is new)
+  or `check-provenance.py` fails on manifest drift; `import-english-edits.yml` does this
+  itself. `build-review-package.py` classifies `source_changed_since_review` from the same
+  hash (git only dates the CSV columns). `backfill-source-hash.py` seeded the hashes from the
+  English at each entry's last stamp commit (one-off, do not rerun) — it surfaced ~100
+  outdated lines and ~25 outdated books per locale that had never been re-translated.
 
 See `localization/README.md` for the schema, registry rules, and the zh_cn/zh_tw
 crediting decisions (老本願's #770-attested review; 阿世xAsh's #823 Support-page
