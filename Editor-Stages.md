@@ -104,6 +104,37 @@ Since [v0.546.0](https://github.com/bh679/dungeon-train-mc/pull/890) the command
 so instead of reporting a bare success. To actually change where a linked template spawns,
 either edit the Stage (affects everything linked) or detach the template to Custom first.
 
+### The Stages tab in the X menu (v0.867.0)
+
+Press **X** anywhere in the editor world and pick the **Stages** tab (between Layout and
+Settings). It works away from the plots and without the world-space panels.
+
+**Browser (left).** Every stage as a tile of a carriage stamped with that stage — the carriage
+and roll the preview is showing, so the tiles compare stages on the same model. The cell above
+the icon column toggles a list view (`≡`): `[most-used block] name · min → max`, with **Name**
+and **Level** titles that sort (click again to flip). Click a tile or row to show that stage.
+
+**Preview (right)**, paged with `< n / N >` (wheel or arrows):
+
+1. **Overview** — the icon row `Refresh · Apply · Rename | Duplicate · Delete | Prev · Next |
+   Re-bake` over a 3D model of one carriage stamped with the stage. Refresh re-rolls the block
+   variants (a new seed), Prev/Next change the carriage, Apply links the template selected on the
+   Templates tab to this stage, Delete asks first, Re-bake re-derives the placeholder palette
+   (overrides kept). Under the model, the same sheet a template has: `Built by` (a picker in dev
+   mode), `Spawns Lv a — b` (click +1, shift-click −1, cmd-click to type) and `Bands O N V E U C`
+   (every band a button), then Parts / Templates / Blocks counts.
+2. **Palette** — the Solid, Shapes and Wood [placeholder blocks](Editor-Stage-Placeholders) with
+   what each resolves to for this stage; a gold dot marks an override. Click a cell holding a
+   block to override it, empty-hand click to clear; click the `Wood:` heading holding a plank to
+   set the family (empty hand unlocks it).
+3. **Stone** — the stone family the same way, one row per kind.
+4. **Blocks** — every block the stage's linked parts use, with usage counts.
+5. **Linked templates** — the parts and templates linked to the stage; click one to select it on
+   the Templates tab.
+
+The page, carriage and roll you are on stay put when you pick another stage, so two stages can
+be compared side by side on the same carriage.
+
 ## Stages as a content set
 
 Beyond gating, a Stage groups the **parts** authored for it.

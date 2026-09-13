@@ -136,6 +136,7 @@ Editing the Stage retunes every linked template at once.
 | `/dt editor stage list` | List every Stage with its gate. |
 | `/dt editor stage new <id>` | Create a Stage (lowercase `a-z0-9_`, 1–32 chars) with the default wide-open gate. |
 | `/dt editor stage rename <id> <name…>` | Change a Stage's display name. Its id, and every link, stay put. |
+| `/dt editor stage builder <id> <uuid\|none> [name…]` | Credit the Stage to a builder (as a template's `builder`), or `none` to clear. The X menu's Built by picker sends this. |
 | `/dt editor stage delete <id>` | Delete a Stage. Templates linked to it fall back to their own inline gate. |
 | `/dt editor stage minlevel\|maxlevel\|phase <id> …` | Edit the Stage's gate — same arguments as the per-template versions above. |
 
