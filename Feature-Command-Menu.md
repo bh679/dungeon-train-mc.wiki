@@ -479,6 +479,8 @@ Its colour is its status:
 
 The status comes from the server's existing dirty scan (`EditorDirtyCheck.findDirty`, the same one the [unsaved-changes screen](#unsaved-changes-confirmation-v01120) uses), fetched with `EditorUnsavedRequestPacket`. It is asked for once when the menu opens and ten ticks after any menu command that can change the plot (Save, Undo/Redo, Clear, Reset, toggles) — never per tick, and no new packets. Parts plots are not covered by the scan, so the icon stays blue there; clicking still saves the part.
 
+**What counts as unsaved (v0.871.0, [PR #1397](https://github.com/bh679/dungeon-train-mc/pull/1397)).** Three things, compared against the baseline taken when the plot was last stamped or saved: its blocks (variant cells excluded — the preview ticker cycles those), its decoration (item frames, paintings and the mobs placed in it, counted by type), and its **variant pools** — adding, removing or reconfiguring block variants with the Z menu flags the template until it is saved, and the [changes list](#unsaved-changes-confirmation-v01120) names the cells as `variants > edited`. Things that do **not** count: the author standing in the plot, a mob turning its head or wandering, and blocks decaying on their own — random ticks are off in the editor world, so grass under a placed block stays grass. Before v0.871.0 the first two lit the icon for every plot you walked into and the variant pools never did. Note the icon reflects *any* plot in the world, not only the one you stand in; `/dt editor unsaved` lists which.
+
 Any `MenuScreen` can offer such a button by overriding `headerAction()` (a `MenuHeaderAction` of icon, label, command and ARGB tint); only the editor screen does today.
 
 ---
