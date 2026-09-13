@@ -59,6 +59,18 @@ the icon / block shows the selected stage's target with the placeholder tile ble
 (30 % on icons, 50 % on placed blocks; repeat slots at half opacity). Outside the editor they are
 the plain lettered tiles. Editor saves always capture the placeholder, never the resolved block.
 
+## The wood stages share one part set
+
+Since [v0.866.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.866.0)
+([PR #1392](https://github.com/bh679/dungeon-train-mc/pull/1392)) the twelve wood stages no longer
+carry their own copies of the `mudbricks_wood` / `mudopen_wood` / `mudwindows_wood` / `mud_wood`
+parts: one set built from the wood placeholders is linked to every wood stage and resolves to
+that stage's wood on spawn. The wood family on those stages is **locked** in `stages.json` — their
+parts no longer contain real wood, so a re-bake would otherwise re-detect spruce. Adding a new
+wood stage is now a stage with a `wood` family in its palette plus the manifest links; no part
+cloning (`scripts/parts/clone-wood-stage.py` is retired; `share-wood-stage.py` did the fold and
+documents the equivalence check).
+
 ## Checking a live train
 
 ```
