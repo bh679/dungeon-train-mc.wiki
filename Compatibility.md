@@ -398,6 +398,27 @@ everything else (mobs, boats) is kicked to world space beside the carriage and r
 Sable's ordinary carry. Boats do not behave once there, which is why templates that ride the train
 refuse them (`TemplateDecor.Rule.CARRIAGE`) while dimensional carriages keep them (`Rule.ROOM`).
 
+### Sable pushes riders out of overlapping boxes — a fence post under a trapdoor jitters (v0.862.0)
+
+Sable resolves an entity against sub-level blocks with SAT minimum-translation pushes
+(`SubLevelEntityCollision.collide`), not vanilla's swept per-axis clip. The difference shows when a
+box already overlaps the entity: vanilla never clips an existing overlap, so on static ground you can
+stand on a closed trapdoor laid over a fence even though the 1.5-tall post pokes 0.3125 into your
+feet. On a carriage the same overlap yields a push — sideways whenever you are off-centre — which
+counts as a horizontal collision, which `tryStepUp` answers by lifting you onto the post top, and
+gravity drops you straight back. Eight substeps a tick of that is a visible bob that fights input.
+Walls, and carpets or slabs over fences, do the same.
+
+`ProtrudingShapeClip` + `SubLevelEntityCollisionShapeClipMixin` (`ship/sable/`, `mixin/`) wrap both
+`getCollisionShape` calls in Sable's sweep and cut any box rising above the unit cube down to
+`y=1.0` **only** when the block above rests flush on top and its bottom face covers that box's
+footprint. A bare fence keeps its full post (you still stand on it at 1.5); a chain on a fence does
+not cover the post so it is left alone. Results are cached per (lower, upper) shape pair; blocks with
+dynamic shapes bypass the cache. Off-train collision is vanilla and untouched. The mixin targets
+Sable-internal names (`remap=false`) and was bytecode-verified against `sable-2.0.5+mc1.21.1` —
+re-verify on any Sable bump. This is not a general cure for the push-vs-overlap difference; any
+other geometry that leaves a box inside a standing entity would still push.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
