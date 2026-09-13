@@ -116,6 +116,7 @@ to get it considered for the next mod release. See [Packaging](Editor-Packaging)
 - [Commands](Editor-Commands) — every hotkey and every slash command, in one place.
 - [Templates](Editor-Templates) — building each kind, plot layout, weighting.
 - [Stages](Editor-Stages) — named, reusable spawn gates many templates share.
+- [Stage placeholder blocks](Feature-Stage-Placeholder-Blocks) — build once with placeholders that resolve to each stage's own blocks.
 - [Block variants](Editor-Block-Variants) — the Z key, lock groups, the clipboard.
 - [Container variants](Editor-Container-Variants) — the C key, weighted item pools.
 - [Template blocks menu](Feature-Template-Blocks-Menu) — the V key, reskin-in-one-pass swap.

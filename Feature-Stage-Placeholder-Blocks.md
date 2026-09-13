@@ -1,0 +1,78 @@
+# Stage placeholder blocks
+
+**Since:** [v0.864.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.864.0) ([PR #1390](https://github.com/bh679/dungeon-train-mc/pull/1390))
+
+Editor blocks that stand in for **"whatever this [Stage](Editor-Stages) is built from"**. Place them
+in a carriage part or contents build and, when that carriage spawns, each one becomes the matching
+real block of the stage it lands in — so one build serves the stone, desert, deep-dark, wood and
+Nether stretches alike, instead of one cloned part set per stage.
+
+They live in the creative tab **Dungeon Train — Stage Blocks** (57 items).
+
+## The blocks
+
+| Group | Blocks | Resolves to |
+|---|---|---|
+| Solid slots | `Stage Block 1` … `Stage Block 10` | the stage's most-used full solid blocks, most-used first. A stage with fewer than 10 loops back to slot 1 (those *repeat* slots show dimmed in the inventory). |
+| Fittings | `Stage Stairs 1/2`, `Stage Slab 1/2`, `Stage Button`, `Stage Pressure Plate` | the stairs / slab of solid slots 1 and 2; the stage's button and plate. |
+| Wood set | log, stripped log, wood, stripped wood, planks, stairs, slab, fence, fence gate, button, pressure plate, door, trapdoor | the stage's **wood family** (oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, bamboo mosaic, crimson, warped). Stages with no wood use spruce. |
+| Stone set | cobbled, stone, bricks, polished, cracked, mossy, feature — each as block, stairs, slab and wall | the stage's **stone family** (stone, deepslate, blackstone, tuff, sandstone, red sandstone, nether brick, quartz, prismarine, end stone, mud, andesite, diorite, granite, purpur). A kind the family lacks falls back: cracked → cobbled, mossy → cracked, feature (chiseled) → polished, polished → stone; a missing stairs/slab/wall walks the same chain. |
+
+Orientation carries over: a placeholder stair placed facing east resolves to the real stair facing
+east; doors keep hinge/half, logs keep their axis.
+
+## Per-stage palettes
+
+What each slot becomes is **baked** into the stage record in `stages.json` as a `palette` object
+(bundled for the shipped stages; your own stages get one in `config/dungeontrain/stages.json`).
+It is derived from the stage's linked parts — the same usage tally the Stage Blocks panel shows —
+and re-derived whenever a stage is saved (new / rename / gate edit / duplicate), at server start for
+any stage that has none, or on demand:
+
+```
+/dungeontrain editor stage bake [<id>|all]
+```
+
+The file is hand-editable. Anything you set in the **Stage Palette panel** (below) is kept through
+every re-bake.
+
+## Stage Palette panel
+
+Selecting a stage in the editor (`/dungeontrain editor stage select <id>`, or a Stages-panel row)
+opens the Stage Blocks panel and, beside it, the **Stage Palette panel** — a table with families as
+rows (Solid 1–10, Wood, Stone and its seven kinds) and block types as columns. Each cell is the
+placeholder's icon, drawn as the block it currently resolves to with the placeholder's own tile
+ghosted over it; the status row names the hovered cell's assignment.
+
+- **Override a slot:** hold the block you want and click the cell. Click again empty-handed to go
+  back to the baked value. Overridden cells are underlined gold.
+- **Set a family:** hold any block of a wood or stone family and click the `Wood:` / `Stone:` row
+  label — the family locks (`*`) and a re-bake keeps it. Empty hand unlocks it.
+- **Re-bake** re-derives the palette from the parts, keeping overrides and locked families.
+
+Overrides and locks are undo-recorded like other stage edits.
+
+## In the editor
+
+Placeholder items and placed placeholders both render **stage-aware** while you are in the editor:
+the icon / block shows the selected stage's target with the placeholder tile blended over it
+(30 % on icons, 50 % on placed blocks; repeat slots at half opacity). Outside the editor they are
+the plain lettered tiles. Editor saves always capture the placeholder, never the resolved block.
+
+## Checking a live train
+
+```
+/dungeontrain debug stage-placeholders
+```
+
+walks every live carriage and reports any placeholder that reached the world unresolved (expected:
+`0 leaked`) plus the most common blocks it found.
+
+## Under the hood
+
+`block/stage/StagePlaceholderBlocks` (catalogue + registration), `StageWoodFamily` /
+`StageStoneFamily` (family tables and fallbacks), `template/StagePalette` (baked record),
+`editor/StagePaletteBaker` (derivation), `train/StagePlaceholderProcessor` +
+`StagePlacementScope` (the swap at every template stamp and variant-sidecar write, scoped to the
+carriage's stage), `client/render/StagePlaceholderItemRenderer` + `StagePlaceholderBakedModel`
+(stage-aware rendering).

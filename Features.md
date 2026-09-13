@@ -64,6 +64,14 @@ A custom world preset whose overworld floor sits at y=32 instead of vanilla y=-6
 
 → [Read more](Feature-World-Type)
 
+## [Stage placeholder blocks](Feature-Stage-Placeholder-Blocks)
+
+**Since:** [v0.864.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.864.0) ([PR #1390](https://github.com/bh679/dungeon-train-mc/pull/1390))
+
+Editor blocks that stand in for "whatever this stage is built from" — ten most-used solid slots, stairs/slabs/button/plate, a 13-block wood set and a 28-block stone set — and are swapped for the stage's real blocks when the carriage spawns, so one build serves every stage. Each stage's answers are baked into `stages.json`; the Stage Palette panel (families × block types) shows them per stage and lets you override any slot or lock the wood/stone family from a held block. In the editor the blocks render as the selected stage's target with their own tile ghosted over.
+
+→ [Read more](Feature-Stage-Placeholder-Blocks)
+
 ## [In-world carriage template editor](Feature-Carriage-Editor)
 
 **Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) · latest: [v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)
