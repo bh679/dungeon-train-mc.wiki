@@ -419,6 +419,16 @@ Sable-internal names (`remap=false`) and was bytecode-verified against `sable-2.
 re-verify on any Sable bump. This is not a general cure for the push-vs-overlap difference; any
 other geometry that leaves a box inside a standing entity would still push.
 
+### PlayerMobs wedged on carriage doors — the reflex now assumes the train axis and probes when stuck (v0.886.0)
+
+**Since:** DT v0.886.0 ([PR #1414](https://github.com/bh679/dungeon-train-mc/pull/1414)) requiring [PlayerMob 0.98.0](https://github.com/bh679/playermob-mc/pull/201). The behaviour lives in PlayerMob's `neoforge/compat/TrainDoorReflex`; DT only raises the floor.
+
+**Symptom:** an echo marching the train stood against a closed corridor door for good. Vanilla's `DoorInteractGoal` never fires on a Sable carriage (it inspects nav path nodes + world collision, and the carriage blocks live in the sub-level frame), so PlayerMob has its own per-tick door reflex. That reflex decided which door was "in the way" from the mob's own displacement — and shoving a closed door produces no progress along the door's axis but a small slide *along* the panel, which re-latched the heading to the panel's axis. A closed door does not obstruct travel along its own panel, so the reflex went idle with the mob wedged. A mob that stalled before ever moving never got a heading at all.
+
+**Fix (PlayerMob):** while a march goal is driving, doors are judged against the **train axis** (carriages run along X; rotation is locked to identity, so sub-level and world axes agree) — X-facing corridor doors are opened ahead of the mob and Z-facing side doors are left alone. Off a march, a decayed displacement heading applies (a one-tick panel slide can't flip it). If the mob still makes no headway for ~1.5 s (progress measured in the carriage frame, like the dig reflex), it **probes**: toggles the nearest train-axis-blocking door, toggles it back on the next strike, then moves to another door, with growing pauses so nothing flaps; the probed door is pinned so the reflex can't undo it. The probe is withheld at the forward group edge, where the mob is waiting to leap the gap. Set `debugSpawnLog=true` in `playermob.properties` for `[DoorReflex]` / `[DoorProbe]` / `[DoorStuck]` / `[Objective]` server-log traces.
+
+**Still open:** a mob can stall *inside* a doorway whose next cell is **carpet** (the narrative room, a brown-carpet room) with the door open and the path live — toggling the door does nothing, so this is Sable's sub-level collision/step-up or seam navigation, not door state. Door-only seams clear after one probe. Tracked on the board; the `[DoorStuck]` trace prints the 3×2×3 block neighbourhood for repro.
+
 ### `worldAABB()` lags `logicalPose()` by one tick — mirror through the pose
 
 **Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
