@@ -214,6 +214,14 @@ A parallel content track to the [narrative lectern](Feature-Narrative-Lectern): 
 
 → [Read more](Feature-Random-Books)
 
+## [A Note From Faulthurst — the stat book](Feature-Stat-Book)
+
+**Since:** [v0.669.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.669.0) ([PR #1113](https://github.com/bh679/dungeon-train-mc/pull/1113)) · toned follow-ups: v0.886.0 ([PR #1417](https://github.com/bh679/dungeon-train-mc/pull/1417))
+
+A one-page note signed by Faulthurst that names one real number from the reader's current run — opener (always by name), stat line, closing remark. The coin-flip half of a `stats_book` loot slot, and one per subject in a Stat Room. v0.886.0 grows it to 15 openers and 61 tails, each tail carrying a tone: positive lines never follow a grim reading, negative lines only do. Kill counts are read against carriages travelled (`KillBudget`) — within budget is plain, over is grim, and zero kills gets its own kind line once the run is far enough in.
+
+→ [Read more](Feature-Stat-Book)
+
 ## [Community books — player-written books as per-player chest loot](Feature-Community-Books)
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #807](https://github.com/bh679/dungeon-train-mc/pull/807))
