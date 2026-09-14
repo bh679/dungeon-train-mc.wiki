@@ -363,6 +363,17 @@ If the source-tree write fails for any reason (read-only mount, file lock), the 
 
 Before v0.58.0, dev-mode weight tweaks lived only in `run/config/` (git-ignored), so a session of in-game tuning was silently lost on commit unless you remembered to copy the JSON by hand.
 
+### The player-side `weights.json` is an overlay of edits, not a snapshot
+
+**Since:** [v0.876.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.876.0) — [PR #1404](https://github.com/bh679/dungeon-train-mc/pull/1404)
+
+The per-install file (`<gameDir>/dungeontrain/user/.../weights.json`, all three kinds) holds **only the entries that differ from the bundled record** — `TemplateWeightOverlay.diff(merged, bundled)`, structural `TemplateMeta` equality on weight, gate, Stage link, mode, flip, label and builder. Each store keeps the bundled tier beside its merged view for exactly this comparison. Two consequences:
+
+- **Bundled retunes reach every player.** Before, any setter wrote the *whole* merged map, so one edit to one room froze every other room's weight as shipped that day — and the overlay wins on reload, so a room later retired to weight 0 (`outsidethebox`) kept spawning for anyone who had ever touched a room setting. An old snapshot self-heals on its next write: redundant entries drop, entries that genuinely differ are kept as overrides (they are indistinguishable from deliberate ones).
+- **A world with custom content disabled reads no overlay at all.** `openConfig()` returns nothing while `EditorContentIntegrity.isSuppressed()`, matching what `UserContentPaths.searchDirs` already does for every other store; the reload barrier re-runs the three `reload()`s when the choice flips. Previously the weights were the one store that bypassed suppression, which is how stale weights leaked into real (non-Free-Play) runs.
+
+Dev mode is unchanged: `saveToSource` still writes the full merged map to `src/` — that *is* the bundled file. Note the overlay is diffed against the **classpath** copy (`build/resources`), which lags `src/` until a rebuild; the merged view stays correct either way, and the leftover delta entries prune themselves after the next build + write.
+
 ## Renaming and re-parenting templates without moving files
 
 **Since:** [v0.825.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.825.0) — [PR #1339](https://github.com/bh679/dungeon-train-mc/pull/1339)
