@@ -49,14 +49,14 @@ The same wide `zh` gate decides the China payment route on the Support screen; t
 
 A "pick what you're building, get a fresh creative world in that part of the editor" shortcut for content authoring. Three steps:
 
-1. **The picker** (since [PR #1265](https://github.com/bh679/dungeon-train-mc/pull/1265), v0.776.0) — clicking the button opens `TrainBuilderScreen`, the same four-tile picker the [Train Builder](Feature-Build-Profiles) uses, titled *Train Editor*. **Nothing is created until a tile is clicked** — Back returns to the title screen having made no world. Each tile stands for one editor category:
+1. **The picker** (since [PR #1265](https://github.com/bh679/dungeon-train-mc/pull/1265), v0.776.0) — clicking the button opens `TrainBuilderScreen`, the same four-tile picker the [Train Builder](Feature-Build-Profiles) uses, titled *Train Editor*. **Since [PR #1405](https://github.com/bh679/dungeon-train-mc/pull/1405) (v0.877.0) it has the Nav tab's shape**: the four tiles fill the left column, and the right column shows the picked tile's name, its picture and a short description, with **Go here** at the bottom and **Back** on the same row under the tiles. Clicking a tile only picks it (no hover lighting, no tooltips — only the chosen tile is lit); **nothing is created until Go here is pressed** — Back returns to the title screen having made no world. Geometry is [`BuilderPickerLayout`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/builder/BuilderPickerLayout.java), unit-tested across GUI scales 1–4. Each tile stands for one editor category:
 
    | Tile | Opens |
    |---|---|
    | Train Outside | `carriages` — the carriage shells |
    | Inside Carriage | `contents` — what fills a carriage |
    | Tracks & Tunnels | `tracks` — track tiles, pillars, tunnels |
-   | Train Dimensions | `portals` — the rooms behind a portal |
+   | Dimensional Carriages | `portals` — the rooms behind a portal |
 
    The mapping lives in [`BuilderModeCategory`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BuilderModeCategory.java). Before this, every editor launch ran a bare `/dungeontrain editor` and always landed in Carriages, whatever the author actually meant to work on.
 2. **Fresh creative void world** — same code path as the [Dev TitleScreen New-World shortcut](Development#dev-titlescreen-shortcut). Calls `Minecraft.createWorldOpenFlows().createFreshLevel(...)` with `GameType.CREATIVE`, `Difficulty.NORMAL`, `allowCommands=true`, a random seed, and the editor's quiet game rules baked in. Since [PR #1281](https://github.com/bh679/dungeon-train-mc/pull/1281) (v0.788.0) the preset is `dungeontrain:dungeon_train_editor` — a void, overworld-only world with **no train** (`PendingWorldChoices` is armed with `startsWithTrain=false`, the Train Builder's seam) — rather than the full `dungeontrain:dungeon_train` world it used to build and never look at. See [Development — The editor world](Development#the-editor-world-dungeontraineditor) for its shape. Tile click → standing on a plot went from ~40 s to ~4 s.
