@@ -515,6 +515,16 @@ DT requires the sibling mod [Keep Trim](https://github.com/bh679/keeptrim-mc) as
 
 **Modrinth is behind CurseForge for this one.** At un-bundle time Keep Trim's Modrinth listing (`keep-trim`, HE6l2LC9) was still in review, so: `release.yml` declares `keep-trim(required)` on CurseForge only; the Modrinth **modpack** pins Keep Trim's GitHub release asset through a `modrinth_pending_url` entry in `modpack.config.json` (Modrinth's pack format accepts `github.com` download URLs; `build-mrpack.py` hashes the asset at build time and `--check-config` warns while any entry rides on it); and anyone installing DT the *mod* standalone from Modrinth sees a missing-`keeptrim` error until the listing goes public. The board item "Keep Trim on Modrinth approved → finish the sibling wiring" covers the swap to a `modrinth_version` pin, the Modrinth relation, and adding `KEEP_TRIM` to the client `SiblingMod` enum.
 
+## Ender Chest Persistence (ECP)
+
+DT requires the sibling mod [Ender Chest Persistence](https://github.com/bh679/enderchestpersistence-mc) as an external download (`enderchestpersistence_min_version` floor in `gradle.properties`). ECP keeps one Ender Chest per player per game mode, outside any world save. DT registers a `SlotKeyProvider` (`EnderChestLockBridge`) that pins a Free Play run onto the `creative` slot and scopes legit chests by difficulty profile.
+
+### Free Play chest expansion rides ECP's file format unchanged (v0.883.0)
+
+The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slots) needs no ECP change: ECP serialises whatever container is live through vanilla's `createTag`/`fromTag` (`Slot` byte per entry, bounded by `getContainerSize()`), so a bigger live container round-trips as-is, and slots 0–26 stay the vanilla 27 so a legit slot never receives an index ≥ 27.
+
+**Ordering matters at login.** ECP restores the stored chest into the live container at `PlayerLoggedInEvent` NORMAL priority. If the live container is still 27 slots at that moment, `fromTag` silently drops every stack past slot 27 — and the next logout saves the truncated chest back over the full one. `EnderChestExpansionEvents` therefore restores capacity at **HIGHEST**, before ECP, and decides purely from the player's own record (the flag file, or — self-healing fallback if the flag went with a reinstall, since ECP's store lives in OS app-data and DT's flag in the instance — `EnderChestLockBridge.freePlaySlotReachesBeyond` reading ECP's `<uuid>.dat` directly for any `creative` entry with `Slot ≥ 27`). It deliberately does **not** consult the Free Play verdict, which isn't settled that early: a legit run with the flag on file gets a silently oversized container behind the vanilla 27-slot menu, which nothing legit can address.
+
 ## Discord Presence
 
 DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. For join / online / advancement presence the bundled mod hooks vanilla events itself; for player **death** DT compiles against its public `DiscordService` API to post a custom run recap (see [Death screen → Discord mirror](Feature-Death-Screen-Buttons#discord-mirror)) and suppresses the mod's generic auto-death message.
@@ -784,6 +794,7 @@ Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin
 
 - **Server-side:**
   - `PlayerFudgeSpawnMixin` — overrides `ServerPlayer.adjustSpawnLocation` for first-time login cached-placement (see Sable section above).
+  - `PlayerEnderChestAccessor`, `PlayerEnderChestContainerAccessor`, `PlayerEnderChestContainerSizeMixin` — swap a player's live Ender Chest container for a bigger one (Free Play expansion, v0.883.0); the size mixin is a `@ModifyConstant` on `PlayerEnderChestContainer`'s `super(27)` reading a thread-local that is 27 everywhere except inside `EnderChestExpansion`'s own construction.
   - `DecoratedPotBlockEntityPotLootMixin` — round-trips the `dt_pot_loot` NBT field that the rolled-content writer adds to vases.
 - **Client-side:** several `CreateWorldScreen*Mixin`s that wire the "Dungeon Train Options…" button into the World tab and inject the dimension picker, plus `CreativeModeInventoryScreenPrefabMixin` for the prefab side-tabs and `AbstractContainerScreenPrefabTintMixin` for the uncommitted-prefab yellow tint. `client.CameraCinematicMixin` overrides `Camera.setup` to drive the spawn-intro cinematic camera (see [Spawn cinematic](Feature-Spawn-Cinematic)).
 
