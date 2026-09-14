@@ -2,8 +2,9 @@
 
 **Since:** [v0.842.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.842.0) — [PR #1362](https://github.com/bh679/dungeon-train-mc/pull/1362) (relay: [dp-relay #566](https://github.com/bh679/dp-relay/pull/566))
 
-A **play-button icon** in the title screen's icon column (between Credits and Discord) opens
-**Dungeon Train Community Videos** — the relay's curated list of every video the community has made
+A **play-button icon** in the title screen's icon column (between Credits and Discord) — with a
+pulsing **green dot** on its corner whenever a streamer is live with the game right now (v0.878.0;
+the pause-menu icon row shows it too) — opens **Dungeon Train Community Videos** — the relay's curated list of every video the community has made
 about the game on YouTube, Bilibili, Twitch and Instagram.
 
 ## The page
@@ -14,13 +15,14 @@ about the game on YouTube, Bilibili, Twitch and Instagram.
 | Twitch streamers toggle | A purple tile with a dot-and-arcs "live" mark, after the platform icons (v0.847.0). Shows/hides the **streamer rows** — see below. |
 | ★ toggle | Only the developer's picks. |
 | Uploader box | Type to narrow (case-insensitive substring). A suggestion panel drops under it: every uploader when empty, narrowing as you type, prefix matches first. Click a name to pick it. |
-| Sort | Cycles **Default** (live → ★ → views → recent; the opening order) → **Views** → **Recent** (live streams first, then newest) → **Dev picks** (starred first, then by views). |
-| Rows | YouTube thumbnail (fetched on demand from `img.youtube.com`, misses cached) or a platform tile · title · `uploader · views · date` · ★ on dev picks · ⚑ to flag. Click a row → vanilla link-confirm → browser. |
-| Streamer rows | The relay stores one bare `twitch.tv/<login>` marker per day a channel streams the game; the page folds them into **one purple row per streamer** — purple bar and wash, a "Streamer" tile with the live mark instead of a thumbnail, `Streamed on N days · last YYYY-MM-DD`, no ⚑ (a row stands for many relay rows). A streamer the relay has verified **live with the game right now** gets a pulsing green dot beside the ★ and a green `LIVE now ·` lead on the sub-line. The uploader box and ★ apply to these rows too; the count on the title line is videos + streamers. Click → the channel. |
+| Sort | Cycles **Default** (the opening order, v0.878.0: live streamers first, then rows *take turns* — odd rows the newest video not yet shown, even rows the top ★ dev pick, falling through to most-viewed once the picks run out; each video once) → **Views** → **Recent** (live streams first, then newest) → **Dev picks** (starred first, then by views). |
+| Rows | YouTube thumbnail (fetched on demand from `img.youtube.com`, misses cached) or a platform tile · title · `uploader · views · age` (v0.878.0: *Today*, *3 days ago*, *2 weeks ago*, *5 months ago*; the date once a year old — the relay sends a publish day only, so a day is the finest unit) · ★ on dev picks · ⚑ to flag. Click a row → vanilla link-confirm → browser. |
+| Streamer rows | The relay stores one bare `twitch.tv/<login>` marker per day a channel streams the game; the page folds them into **one purple row per streamer** — purple bar and wash, a "Streamer" tile with the live mark instead of a thumbnail, `Streamed on N days · last 3 days ago`, no ⚑ (a row stands for many relay rows). A streamer the relay has verified **live with the game right now** gets a pulsing green dot beside the ★ and a green `LIVE now ·` lead on the sub-line. The uploader box and ★ apply to these rows too; the count on the title line is videos + streamers. Click → the channel. |
 | Bottom row | **Creator Tools** (the Video Tools filming guide, which links back here) · **Submit a video** · **Done** · and Brennan's **YouTube · Bilibili · Instagram · Discord** icons bottom-right. |
 
 Loading / failed (with Retry) / "nothing matches" states stand in for the list. The catalogue is
-fetched once per session, the first time the page opens.
+fetched once per session — at title-screen init since v0.878.0 (it feeds the icon's live dot), so
+the page opens already populated.
 
 ## Submit a video
 
