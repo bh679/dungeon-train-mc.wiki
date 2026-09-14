@@ -110,16 +110,22 @@ Press **X** anywhere in the editor world and pick the **Stages** tab (between La
 Settings). It works away from the plots and without the world-space panels.
 
 **Browser (left).** Every stage as a tile of a carriage stamped with that stage — the carriage
-and roll the preview is showing, so the tiles compare stages on the same model. The cell above
+and roll the preview is showing, so the tiles compare stages on the same model. Tiles resolve the
+[placeholder blocks](Feature-Stage-Placeholder-Blocks) through each stage's palette, so every wood
+stage shows its own wood (fixed in v0.880.0, [PR #1410](https://github.com/bh679/dungeon-train-mc/pull/1410)).
+The cell above
 the icon column toggles a list view (`≡`): `[most-used block] name · min → max`, with **Name**
 and **Level** titles that sort (click again to flip). Click a tile or row to show that stage.
 
 **Preview (right)**, paged with `< n / N >` (wheel or arrows):
 
-1. **Overview** — the icon row `Refresh · Apply · Rename | Duplicate · Delete | Prev · Next |
+1. **Overview** — the icon row `Refresh · Select · Rename | Duplicate · Delete | Prev · Next |
    Re-bake` over a 3D model of one carriage stamped with the stage. Refresh re-rolls the block
-   variants (a new seed), Prev/Next change the carriage, Apply links the template selected on the
-   Templates tab to this stage, Delete asks first, Re-bake re-derives the placeholder palette
+   variants (a new seed), Prev/Next change the carriage, **Select (✓)** makes this the editor's
+   focused stage — the same as `/dt editor stage select` — so the placeholder block icons, the
+   placed placeholder textures and the carriage plot previews all follow it (click again to
+   deselect; since v0.880.0, it was *Apply* before — linking a template to a stage now lives on the
+   template's own sheet), Delete asks first, Re-bake re-derives the placeholder palette
    (overrides kept). Under the model, the same sheet a template has: `Built by` (a picker in dev
    mode), `Spawns Lv a — b` (click +1, shift-click −1, cmd-click to type) and `Bands O N V E U C`
    (every band a button), then Parts / Templates / Blocks counts.
