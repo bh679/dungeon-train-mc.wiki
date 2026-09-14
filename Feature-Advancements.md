@@ -288,6 +288,15 @@ Every milestone advancement — carriages traversed, metres ridden, biomes visit
 
 *Revert to jar value* deletes the row; players fall back to the jar at their next launch. Values affect what the game checks **and** what the tooltip says, in every language.
 
+## Enabled / Burrito switches: relay-settable per advancement (v0.885.0, [PR #1416](https://github.com/bh679/dungeon-train-mc/pull/1416), [dp-relay #576](https://github.com/bh679/dp-relay/pull/576))
+
+The same page has two checkbox columns per Dungeon Train advancement, **Enabled** and **Burrito** (also at the top of each row's drilldown). Ticked is the jar's baseline; the relay stores only the exceptions (`PUT|DELETE /<ADMIN_CAP>/advancement-flags/<id>/<flag>`), which ride the same public `advancement-requirements` payload as `flags` — one fetch per launch, same disk cache.
+
+- **Enabled off** (`disabled`): [`AdvancementDisabler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/requirement/AdvancementDisabler.java) drops the advancement from the datapack map inside the same mixin, before vanilla parses it, and re-parents its children to the nearest surviving ancestor (vanilla would otherwise orphan them). Absent from the registry means not earnable, not on the L screen, and not a prerequisite of the capstone. Log line per datapack load: `Advancement flags: N disabled by relay: […] (re-parented child→parent, …)`. The root cannot be disabled.
+- **Burrito off** (`notRequired`): the advancement stays in the game but the capstone's registry walk skips it — read live on every check ([`AdvancementRequirementOverrides.notRequired()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/requirement/AdvancementRequirementOverrides.java)), so it needs a fetch but no datapack reload. The capstone itself and its successor can't carry this flag (the code skips them anyway).
+
+A machine picks flags up once per launch; a player made eligible for the capstone only by a new `notRequired` receives it at their next login or next earn, like any backfill. There is nothing to import back into the repo — the jar has no per-advancement flag, the baseline is always "enabled, required".
+
 ## How the carts counter works
 
 [`BoardingProgressEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/BoardingProgressEvents.java) scans every 10 ticks for boarded players, finds the leader's current carriage AABB, and computes `delta = current - data.lastLeaderCarriage()` — naturally signed. The delta is passed to [`AchievementEvents.notifyCartAdvance`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java), which calls `PlayerRunState.recordCartMovement(signedDelta)`:
