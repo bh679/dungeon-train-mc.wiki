@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="observers-setting-v08820"></a>
+**v0.882.0 — Observers stay quiet while you build** — [PR #1407](https://github.com/bh679/dungeon-train-mc/pull/1407) — observers in an editor plot no longer fire on their own while the editor shows you things (the variant preview cycle, a row click in the variant menu, a plot reset), and the Settings tab gains an **Observers | On | Off** row: Off keeps every observer inside a plot quiet even for blocks you place and break by hand, so a contraption can be wired without setting it off. See [Observers setting](#observers-setting-v08820-section).
+
 <a id="paged-room-settings-v08400"></a>
 **v0.840.0** — [PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361) — the editor screen's right pane shows **every setting of whichever room is selected** — Walls and its sub-options, Contents, Books, Sky, the new **Fog** row — without standing in it, and contents templates their **Flip** axes; the body under the icon row is **paged**: the 3D model and its sheet first, the rows on the pages after. See [Paged room settings](#paged-room-settings-v08400-section).
 
@@ -536,6 +539,17 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
 
 <a id="paged-room-settings-v08400-section"></a>
+## Observers setting (v0.882.0)
+
+<a id="observers-setting-v08820-section"></a>
+
+Settings tab, after Plot Lighting: **Observers | On | Off**. The same Label-plus-cells row shape as Editor Menus; the active cell is highlighted and each cell runs `/dt editor observers on|off`.
+
+- **On** (default) — observers behave as in vanilla for anything *you* do. What they no longer react to is the editor's own scaffolding: the 1 Hz variant preview cycle, previewing a row in the Z / block-variant menu, the template-blocks preview, the variant mirror's stamp, and `/dt reset` / delete-and-restamp. Those writes run under the same stamp guard that keeps observers quiet while a carriage is spawned (PR #1345), so a contraption facing a variant cell no longer fires itself every second.
+- **Off** — every observer *inside an editor plot* (or anywhere in the Train Editor void world) stays quiet, hand-placed and broken blocks included. Wire the contraption, switch back to On, test it.
+
+The choice is world state — saved with the world (`DungeonTrainWorldData`), shown to everyone online, and restored on login. It is scoped by position (the observer's block must sit in a located editor plot), so a play world's train is never affected.
+
 ## Paged room settings (v0.840.0)
 
 **v0.840.0** — [PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361)
