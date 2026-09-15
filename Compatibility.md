@@ -545,6 +545,54 @@ The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slo
 - **Required external mods on CurseForge only** — `release.yml` declares `dungeon-train-backup(required)` + `sable-fence-trapdoor-fix(required)` in the CurseForge list, and the CurseForge modpack ships them as Includes (`curseforge_only: true` on their `modpack.config.json` entries keeps them out of the `.mrpack`). The CurseForge app therefore installs both from their own pages, which get the download credit.
 - **Both copies present is fine:** NeoForge's `JarSelector` strips a nested jar whose mod id is already provided by a top-level file in `mods/` (`Attempted to select a dependency jar for JarJar which was passed in as source: <id>` — the `mods/` copy wins). `neoforge.mods.toml` declares both `required` with `[<floor>,)`, so a top-level copy older than the floor is rejected at load rather than silently used. The dependency-contract harness covers both layouts: Case A (top-level jars present → dedupe warnings, clean boot) and Case G (nested only → clean boot, sibling mixin applied).
 
+## Fast Paintings + Moonlight (required, DT v0.892.0)
+
+**Third-party hard dependencies** since [PR #1425](https://github.com/bh679/dungeon-train-mc/pull/1425):
+[Fast Paintings](https://www.curseforge.com/minecraft/mc-mods/fast-paintings) `1.21-1.3.0` (MehVahdJukaar) and its
+library [Moonlight](https://www.curseforge.com/minecraft/mc-mods/selene) `1.21.1-3.6.4`. Declared `required` in
+`neoforge.mods.toml` as floors (`[1.21-1.3.0,)` / `[1.21.1-3.6.4,)`), pinned in both modpacks as required downloads
+(`fast-paintings(required)`, `selene(required)` — Moonlight's CurseForge slug is `selene`), and put on the dev
+classpath from the Modrinth maven **by version id** (`PQ155hbf` / `BnjVBHVl` — version *numbers* are shared across
+loaders and re-uploads there, so they are ambiguous coordinates).
+
+### Why paintings are blocks now
+
+Fast Paintings' `HangingEntity.tick` mixin converts every painting entity into `fastpaintings:painting` blocks on its
+first tick: one **master** cell holding a `PaintingBlockEntity` (`variant`), plus **slave** cells for anything larger
+than 1×1, related by `master = cell.above(y_offset).relative(facing.getClockWise(), x_offset)`. Blocks are what Sable
+moves natively and what structure templates capture, so paintings stop being the one decoration that drifted, vanished
+or fell off a carriage: editor saves carry them as palette + BE NBT (0 entities), shared carriages round-trip them through
+the relay delta upload, and `setblock` on a live moving carriage survives. DT's decor-entity path
+(`TemplateDecor.DECOR_TYPES`, `TrainStaticContentsCarrier`) keeps `minecraft:painting` for legacy templates and still
+carries **item frames**, which FP does not touch.
+
+A template holding those blocks is air for anyone without the mod — that is why FP is a hard dependency rather than a
+companion.
+
+### Flipped stamps re-hang paintings (`compat/PaintingTransformProcessor`)
+
+`PaintingBlock` overrides neither `mirror()` nor `rotate()`. The default contents-flip roll (`FlipOptions.DEFAULT` = Z,
+50 % per carriage, `Mirror.LEFT_RIGHT`) therefore left every painting beside the far wall still facing the near one; no
+support ⇒ `canSurvive` fails ⇒ every cell pops as a loose painting item. Even with the facing fixed, a mirror reverses the
+run, so the master would sit at the wrong end and every slave would point at air.
+
+`PaintingTransformProcessor` (a `StructureProcessor` on every flipped contents stamp and on `TrackGenerator`'s mirrored
+pillar stamps) runs at `finalizeProcessing` over the moved block list and hands the painting cells to
+`PaintingBlockLayout.relayout`: facing ← `rotation.rotate(mirror.mirror(facing))`, the master ← the cell at the start of
+the new run (least along `facing.getCounterClockWise()`, top row), offsets re-derived, block-entity tag moved to the new
+master. Handles X/Z mirror, 90°/180° rotation and DT's vertical flip. **The image is not mirrored** — the painting re-hangs
+on the wall it now stands beside. Finds the block by registry id and its properties by name, so DT compiles without FP.
+If FP ever adds its own `mirror()`, this double-applies — re-check on FP bumps.
+
+Verified headless (18 carriages, 8 Z-flipped → 8/8 kept every cell, facing the new wall, master on the correct end,
+variant intact; 0/N before).
+
+### Two paintings sharing a cell pop both
+
+FP's group-destroy cascade: overwriting one cell of a painting destroys the whole painting, including cells another
+painting just claimed. A contents template painting that lands on a shell template painting kills both — a
+template-authoring rule, not a code bug (it masqueraded as a flip failure during testing).
+
 ## Discord Presence
 
 DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. For join / online / advancement presence the bundled mod hooks vanilla events itself; for player **death** DT compiles against its public `DiscordService` API to post a custom run recap (see [Death screen → Discord mirror](Feature-Death-Screen-Buttons#discord-mirror)) and suppresses the mod's generic auto-death message.

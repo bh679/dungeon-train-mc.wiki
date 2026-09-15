@@ -49,6 +49,13 @@ pattern applies.
 
 **Sable Fence & Trapdoor Fix (DT v0.891.0, [PR #1421](https://github.com/bh679/dungeon-train-mc/pull/1421))** publishes a single jar named after its mod id from a repo whose name doesn't match the module (`sable-fence-trapdoor-fix-mc` → `sable_fence_trapdoor_fix-<v>.jar`), so it has its own Ivy repo `GitHubReleasesSableFenceTrapdoorFix` with the pattern `[organization]/sable-fence-trapdoor-fix-mc/releases/download/v[revision]/[module]-[revision].[ext]`. It and Dungeon Backup are the **hybrid siblings** — `implementation` + `jarJar` in `build.gradle` (nested for Modrinth/manual installs) *and* required external mods on CurseForge; `_min_version` floors + `modpack.config.json` entries with `curseforge_only: true`. See [Compatibility → Hybrid siblings](Compatibility#hybrid-siblings-dungeon-backup--sable-fence--trapdoor-fix). The deptest harness (`scripts/deptest/run-all.sh`) gained keys `db`/`sff` and Case G (nested-only layout) for them.
 
+**Fast Paintings + Moonlight (DT v0.892.0, [PR #1425](https://github.com/bh679/dungeon-train-mc/pull/1425))** are the first
+*third-party* required deps. They come from the Modrinth maven (`maven.modrinth:fast-paintings` / `maven.modrinth:moonlight`)
+keyed by **Modrinth version id** (`fastpaintings_version` / `moonlight_version` in `gradle.properties`), with separate
+`_min_version` floors rendered into `neoforge.mods.toml`. `./gradlew runClient` / `runServer` load them from the Gradle
+cache — no `run/mods/` drop needed. The deptest harness gained keys `fp`/`moon` on every case and Case H (missing FP +
+Moonlight). See [Compatibility → Fast Paintings](Compatibility#fast-paintings--moonlight-required-dt-v08920).
+
 **AIN followed suit at its 0.46.0** (DT 0.581.0, [PR #1002](https://github.com/bh679/dungeon-train-mc/pull/1002)):
 adding Minecraft 1.20.1 builds gave it the same `+<mcversion>` asset suffix, so `build.gradle` now
 declares a third Ivy repo, `GitHubReleasesAdventureItemNames`, scoped to the `adventureitemnames`
