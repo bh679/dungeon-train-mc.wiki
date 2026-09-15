@@ -644,6 +644,15 @@ Steps:
 4. Create the GitHub Release (pre-release flag set automatically)
 5. Run `scripts/publish-wiki.sh` to update `Downloads.md` and `Downloads-Archive.md` ([PR #96](https://github.com/bh679/dungeon-train-mc/pull/96))
 6. Publish to Modrinth + CurseForge via `Kir-Antipov/mc-publish@v3.3` ([PR #97](https://github.com/bh679/dungeon-train-mc/pull/97))
+7. **Push shipped-template fingerprints to the relay** — `./gradlew bundledFingerprints` writes
+   `build/bundled-fingerprints.json` (the relay-side SHA-256 of every shipped template, computed by
+   `tools/BundledFingerprints` through the same `fromTemplateTag` + `encode` path a reconcile upload
+   uses) and `scripts/relay/push-bundled-fingerprints.py` POSTs it to
+   `/<ADMIN_CAP>/carriages/bundled-fingerprints`. The relay keeps the set cumulatively and uses it to
+   tell an untouched copy of a stock template from a build (see [Build Profiles](Feature-Build-Profiles)).
+   `continue-on-error` — never blocks a release; needs the `RELAY_ADMIN_BASE` secret. To backfill
+   older template versions by hand, extract them from git history into trees of the same layout and
+   run `./gradlew bundledFingerprints -PfingerprintExtra=<dir>,<dir>…` ([PR #1434](https://github.com/bh679/dungeon-train-mc/pull/1434)).
 
 Steps 5 and 6 emit workflow warnings (not failures) if the required secrets/variables are not configured: `WIKI_TOKEN`, `MODRINTH_TOKEN`, `MODRINTH_PROJECT_ID`, `CURSEFORGE_TOKEN`, `CURSEFORGE_PROJECT_ID`.
 

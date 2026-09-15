@@ -105,6 +105,13 @@ build, so a builder who later renames themselves keeps the old name on copies al
   so on its tile in My Builds, which is the only place its author could learn why.
 - Uploads are capped at roughly half a megabyte of blocks; an over-size build is kept locally and the
   game says why rather than failing silently.
+- **Untouched copies of built-in templates don't count as builds.** Opening a stock part or carriage
+  in the builder and saving it unchanged still uploads it, but the relay recognises it (its blocks
+  hash matches a template the mod ships) and leaves it out of *Find a Builder*'s counts, out of
+  other players' view of your profile, and out of *All builders*. It stays in your own My Builds
+  with a note saying so. Change a single block and it is your build again. Nothing is deleted —
+  this is a read-time filter ([PR #1434](https://github.com/bh679/dungeon-train-mc/pull/1434),
+  relay [#580](https://github.com/bh679/dp-relay/pull/580)).
 
 ## Time spent building is counted too
 
