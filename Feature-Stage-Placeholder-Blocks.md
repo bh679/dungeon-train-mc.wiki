@@ -88,3 +88,14 @@ walks every live carriage and reports any placeholder that reached the world unr
 `StagePlacementScope` (the swap at every template stamp and variant-sidecar write, scoped to the
 carriage's stage), `client/render/StagePlaceholderItemRenderer` + `StagePlaceholderBakedModel`
 (stage-aware rendering).
+
+The scope is entered at every runtime placement entry point — `CarriagePlacer.placeAt` (spawn),
+`applyContentsBlocksAt`, the portal-room stamps, and, since
+[v0.890.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.890.0)
+([PR #1423](https://github.com/bh679/dungeon-train-mc/pull/1423)), the two stamps
+`TrainAssembler` runs outside `placeAt`: the **half-flatbed pads** at each end of a group (scoped to
+the stage of the carriage they abut) and **shared-carriage relay leases** (`CarriageBlockSnapshot.place`,
+scoped to the leasing slot's stage — Train Builder uploads carry placeholders verbatim on purpose, so
+one build resolves differently in every stage it is leased into). Editor stamps stay unscoped. If a
+placeholder ever shows up on a live train, the cause is a new stamp path that bypasses `placeAt`
+without entering the scope.
