@@ -712,6 +712,18 @@ jar and never appears in a page URL.
   day, a per-build table (the "did the fix help" view) and the reasons with a gloss each. Backed by
   `GET admin/stats/portals?from&to&vfrom&vto` (`portal-rollup.js`), bucketed by each event's own
   `modVersion`.
+- **`#/books` — bundled books** (dp-relay [#581](https://github.com/bh679/dp-relay/pull/581),
+  0.190.0): the random loot books, narrative stories and starting/welcome books that ship in the
+  mod list here **whether or not anyone has read them**, with the Viewer text served by the relay.
+  The relay pulls the corpus itself: `bookcorpus.js` checks the latest
+  [dungeon-train-mc release](https://github.com/bh679/dungeon-train-mc/releases) tag hourly and,
+  when it changes, walks `src/main/resources/data/dungeontrain/narratives/{random_books,stories,starting_books/**}`
+  at that tag (GitHub Contents API) into `data/book-corpus.json`. So: **add a book JSON under
+  `narratives/` and it appears on the Books page after the next release** — nothing to regenerate
+  or commit on the relay side (the old hand-run `tools/build-book-content.js` bundle is gone). Every
+  folder under `starting_books/` is a context (`StartingBookContext`); the page header names the
+  synced tag and **↻ Sync books** re-pulls on demand (`POST /<ADMIN_CAP>/book-corpus/refresh`).
+  `/health` → `bookCorpus` shows the tag, counts and last error.
 
 **Where it lives / how to deploy:** the site is the `web/` directory of the
 [bh679/dp-relay](https://github.com/bh679/dp-relay) repo, plus an
