@@ -531,6 +531,10 @@ DT requires the sibling mod [Keep Trim](https://github.com/bh679/keeptrim-mc) as
 
 DT requires the sibling mod [Ender Chest Persistence](https://github.com/bh679/enderchestpersistence-mc) as an external download (`enderchestpersistence_min_version` floor in `gradle.properties`). ECP keeps one Ender Chest per player per game mode, outside any world save. DT registers a `SlotKeyProvider` (`EnderChestLockBridge`) that pins a Free Play run onto the `creative` slot and scopes legit chests by difficulty profile.
 
+### Crash safety — the chest is checkpointed on every player save (ECP 0.5.0, DT v0.893.0)
+
+Up to ECP 0.4.0 the store file was written only at logout and server stop. A crash skipped both, and on the next login `restore()` put the *previous logout's* chest over vanilla's fresher autosaved `EnderItems` — players saw their Ender Chest rolled back to before the session they crashed in. Since 0.5.0 `EnderChestStore.checkpoint` runs from `PlayerEvent.SaveToFile` (autosave, `/save-all`, logout) and after every slot swap (`swapGameMode`, `refreshSlot` — i.e. `/gamemode` and DT's Free Play lock), writing only when the slot actually changed so an idle autosave neither touches the file nor rotates `.bak`. The residual loss window is the last autosave interval, the same one vanilla already has for the rest of the player's inventory. DT's floor (`enderchestpersistence_min_version`) moved to 0.5.0 with it — the floor is the only lever that upgrades existing installs.
+
 ### Free Play chest expansion rides ECP's file format unchanged (v0.883.0)
 
 The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slots) needs no ECP change: ECP serialises whatever container is live through vanilla's `createTag`/`fromTag` (`Slot` byte per entry, bounded by `getContainerSize()`), so a bigger live container round-trips as-is, and slots 0–26 stay the vanilla 27 so a legit slot never receives an index ≥ 27.
