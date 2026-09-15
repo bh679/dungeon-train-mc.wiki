@@ -803,6 +803,29 @@ an `inventory_particles` compat set) and marks `inventory_particles < 2.0.1` inc
 mixin apply failures. Licence CC-BY-ND 4.0: bundled by reference (platform file id), never modified.
 **Pinned** 1.5.0 (CF file `8325471`, Modrinth `AH6BZ7jO`).
 
+## Effortless Building
+
+**Optional companion** — shipped **off** (opt-in) in the modpack, `optional` in `neoforge.mods.toml`, never a
+compile dependency. DT ships two compat mixins for it (`dungeontrain.effortlessbuilding.mixins.json`,
+`required:false`, gated on the mod's presence by `EffortlessBuildingMixinPlugin`; both reach its classes by
+`targets` string + reflection, so a renamed seam degrades to "no effect", never a crash — the seams are those of
+`effortlessbuilding-4.2+1.21.1`, whose classes sit under a relocated `neoforge.` package prefix):
+
+- **Free Play gate (server).** `EffortlessBuildingPacketHandlerMixin` hooks its server packet handlers — a
+  multi-block place/break, undo/redo, or switching a mirror / array / radial modifier **on** — and puts the run
+  into Free Play behind the same confirmation as `/gamemode`. Merely installing it, or ordinary single-block
+  placement, changes nothing. The same hooks wrap each build in an editor undo capture, since EB writes with raw
+  `setBlock` and fires no block events the editor's recorder could see.
+- **Variant clipboard shape paste (v0.893.0).** `EffortlessBuildingTriggerItemMixin` makes
+  `BuildPipeline.isBuildTriggerItem` accept the editor's variant clipboard, so Floor / Wall / Cube (and the
+  modifiers) open their shape UI with it in hand — the clipboard is a plain `Item`, and EB otherwise only arms a
+  sequence for block items, its randomizer, buckets and digging tools. The resulting `PlaceBuildModePacket`
+  is consumed server-side by `compat.EffortlessBuildingVariants`, which asks EB's own `BuildPipeline.SERVER`
+  for the cell list and calls `VariantClipboardItem.pasteAt` on every cell inside the author's plot (pool, lock
+  group, copy settings, mirror and container pool all come along), saving the plot and contents store once
+  under one Ctrl+Z step. Cells outside the plot are skipped and counted; no item is consumed. With EB set to
+  Disabled the clipboard's plain right-click paste still runs as before.
+
 ## Distant Horizons
 
 **Optional companion** — DH is an opt-in (off by default) entry in the Dungeon Train modpack and an
