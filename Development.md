@@ -212,6 +212,30 @@ Details:
   exactly the condition under which the screen would have appeared. Turn the volume back up and it
   sticks across relaunches; `rm run/options.txt` to get the fresh-profile behaviour back.
 
+## Custom-content prompt: "I'm a dev — ignore" (dev builds)
+
+**Since:** v0.896.0 — [PR #1433](https://github.com/bh679/dungeon-train-mc/pull/1433)
+
+The **Custom train content** prompt (New World / reboard, or at join as the fallback) normally offers
+two answers: *Default Train* (suppress the content, run counts) or *Custom Train* (keep it, run is
+Free Play). A dev checkout's user tier is nearly always populated — the editor auto-writes it — so on
+a dev build every new world cost either the in-progress content or the stats.
+
+On dev builds (`DungeonTrain.isDevBuild()`) a third, plainer button sits under the two cards:
+**I'm a dev — ignore**. It keeps the custom content loading *and* the run Live.
+
+- Recorded per-world as `CustomContentChoice.DEV_IGNORE` (`dev_ignore` on `DungeonTrainWorldData`),
+  and rememberable like the other two (`CustomContentPreference.DEV_IGNORE`; shows as **Dev: ignore**
+  under Options → Dungeon Train → Custom Train Content, dev builds only).
+- The waiver lives in one place — `EditorContentIntegrity.isSessionFreePlay()` — and applies only
+  while `isDevBuild()` is true. A release build reads a carried-over `DEV_IGNORE` as `ALLOW` (Free
+  Play); the join-time handler records `ALLOW` outright, and the options screen shows it as *Always
+  continue*.
+- Logging in to a dev-ignored world skips the Free Play badge and the prompt
+  (`… dev-ignored for this world; <name> joined Live`). `/customcontent` reports
+  *ON … and the run still counts (dev build)*.
+- `CustomContentChoicePacket` now carries the choice id (string) rather than a boolean.
+
 ## `/new-world` — re-roll a fresh world from inside the current world
 
 **Since:** [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227)
