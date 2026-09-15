@@ -723,6 +723,24 @@ That is correct for re-centring mods generally and an exact no-op when none is i
 
 DT's toggle targets **1.5.1**, which has no config option for the colour picker (the swatches are built unconditionally in its `BookEditScreenMixin.initButtons()`). Scribble 2.x added `showFormattingButtons`, but it needs MC 1.21.4+ and also hides the bold/italic column, which DT keeps. Scribble 2.x additionally replaces the screens outright (`ScribbleBookViewScreen`) rather than mixing into them — **re-verify the `bookTop()` probe if the pin is ever moved to 2.x**.
 
+## Particle Effects
+
+**Enabled companion (v0.889.0)** — [Particle Effects](https://www.curseforge.com/minecraft/mc-mods/particle-effects)
+(LopyMine / KlashRaick) ships **on by default** in both the CurseForge and Modrinth modpacks. It replaces
+the flat vanilla colour swirl of every status effect with a unique textured particle per effect, so a
+glance tells you what a player or mob is under. DT-the-mod neither bundles nor depends on it; it is a
+`particle-effects(optional)` platform relation only.
+
+**Client-only, no server side.** `side="CLIENT"` in its `neoforge.mods.toml` — auto-skipped on dedicated
+servers, nothing networked, nothing in saves. Declares NeoForge `[1,)` and MC `1.21.1` exactly, so it
+does not constrain `neo_version`. It carries two client mixin configs (`particle_effects.mixins.json` and
+an `inventory_particles` compat set) and marks `inventory_particles < 2.0.1` incompatible — not in the pack.
+
+**Verified with the shipped render stack:** loaded alongside the pack's pinned Sodium 0.8.12 + Iris
+1.8.14-beta.1 with Sable choosing its Sodium renderer mixins — clean boot, world join and shutdown, zero
+mixin apply failures. Licence CC-BY-ND 4.0: bundled by reference (platform file id), never modified.
+**Pinned** 1.5.0 (CF file `8325471`, Modrinth `AH6BZ7jO`).
+
 ## Distant Horizons
 
 **Optional companion** — DH is an opt-in (off by default) entry in the Dungeon Train modpack and an
