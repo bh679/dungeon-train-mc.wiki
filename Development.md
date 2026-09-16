@@ -642,7 +642,8 @@ Triggers on `v*.*.*` tag push, or manually via `workflow_dispatch` with a `tag` 
 Steps:
 1. Verify the tag matches `mod_version` in `gradle.properties`
 2. Build the release jar
-3. **Compute release type** — tag MAJOR = 0 → GitHub Pre-release + Modrinth/CurseForge `beta`; MAJOR ≥ 1 → Release + `release` ([PR #101](https://github.com/bh679/dungeon-train-mc/pull/101))
+3. **Compute release type** — tag MAJOR = 0 → GitHub Pre-release + Modrinth/CurseForge `beta`; MAJOR ≥ 1 → Release + `release`; `test_release=true` → `alpha` ([PR #101](https://github.com/bh679/dungeon-train-mc/pull/101)).
+   **Since v0.904.0 ([PR #1445](https://github.com/bh679/dungeon-train-mc/pull/1445)) the rule lives in one script, `scripts/release/release-type.sh`**, called by `release.yml`, `reupload-curseforge.yml` and both modpack publish scripts. It was previously copy-pasted per publisher and the CurseForge re-upload path had drifted to a hardcoded `release` — which is how `dungeontrain-0.692.0.jar` became the only full-release file on CurseForge (its GitHub/Modrinth copies are beta). Any new upload path must call the script rather than name a channel.
 4. Create the GitHub Release (pre-release flag set automatically)
 5. Run `scripts/publish-wiki.sh` to update `Downloads.md` and `Downloads-Archive.md` ([PR #96](https://github.com/bh679/dungeon-train-mc/pull/96))
 6. Publish to Modrinth + CurseForge via `Kir-Antipov/mc-publish@v3.3` ([PR #97](https://github.com/bh679/dungeon-train-mc/pull/97))
