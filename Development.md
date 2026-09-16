@@ -836,8 +836,35 @@ Conventions:
   by the three Support-page section descriptions (Chinese wording says
   整合包 vs 模组/模組).
 
-Still hard-coded (not translatable via lang keys yet): the creative/dev-gated
-**editor** UI (`client/menu/*`) and command feedback (`command/*`).
+**Editor UI and command feedback — keyed as of v0.906.0 (PR #1447).**
+
+- The world-space editor menus (`client/menu/**` — X-menu rows, plot labels, block-variant /
+  container-contents / parts / stage-palette / template-blocks panels, Options, Packages, the
+  status HUD) resolve every label through `client/menu/MenuLang` under
+  `gui.dungeontrain.editor_menu.<screen>.<label>`. Labels stay plain `String`s (the menus rebuild
+  each tick, so a language switch shows on the next frame; `MenuRowPainter.ellipsize` trims a
+  label that outgrows its cell). `MenuLang.named(group, id, fallback)` translates data-driven ids
+  (portal-room settings, stage-palette rows, part kinds), `MenuLang.typeName` translates the
+  English type names the server pushes *at the draw seam only* — the English string stays the
+  identity the roster compares by. Count-dependent labels go through `MenuLang.plural`, which
+  picks the `.one/.few/.many/.other` form via `PluralRules`. `MenuLangKeysTest` pins every
+  `MenuLang` literal to an `en_us` line and every `editor_menu.*` key back to a call site.
+- Every player-facing line the editor commands send (`command/EditorCommand`, `SaveCommand`,
+  `ResetCommand`, `PortalCommand`, `PortalTestCommand`, `PackageCommand`, `TrainCommand`,
+  `ExportCommand`/`ImportCommand`/`DtpCommand`, the label/builder sub-commands) is
+  `Component.translatable` under `chat.dungeontrain.{editor,save,portal,package,train,common}.*`,
+  resolved on each client in its own language. ON/OFF badges (`chat.dungeontrain.common.on_caps`
+  …) and counted nouns (`chat.dungeontrain.common.noun.<x>.singular|plural`) are translatable
+  pieces slotted into `%s`; the server cannot know a client's plural rule, so those are
+  singular/plural only. Dev-only listing dumps (`/dt editor … list`, `/dt debug …`) stay literal.
+- The in-game Translate tool's *From* cycle has a **Build editor** body
+  (`TranslationFilters.isEditorKey` — the `editor_menu.`, `editor_screen.`, `builder.`,
+  `block_variant.`, … roots), so *Menus & messages* is the game a player sees and the editor's
+  jargon can be taken or left whole.
+- Unit tests that assert on menu labels run under `MenuTestLanguage`
+  (`@ExtendWith`), which installs the shipped `en_us.json` as the active `Language` for the class
+  and restores it afterwards. A global `META-INF/services` registration does not work here — it
+  loads in a different class loader from the tests under the dev classpath's union filesystem.
 
 ### Shipped languages
 
