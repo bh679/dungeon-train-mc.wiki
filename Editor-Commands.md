@@ -47,6 +47,7 @@ it. `/dt` is shorthand for `/dungeontrain` and both work everywhere.
 | `/dt reset` | Restore the plot from its last save, discarding unsaved edits. |
 | `/dt editor clear` | Wipe interior blocks to air without removing the template. |
 | `/dt editor observers on\|off` | Editor Settings → Observers. Off keeps every observer inside an editor plot quiet, hand edits included; saved with the world. Either way the editor's own rewrites (variant previews, resets) never pulse one. See [Observers setting](Feature-Command-Menu#observers-setting-v08820-section). |
+| `/dt editor mobs blocks\|live` | Editor Settings → Mobs. Blocks (default): a spawn egg in an editor plot places a frozen, one-hit mob and variant cells with a mob entry show the mob in the preview cycle; Live is the vanilla egg. Saved with the world. See [Mobs setting](Feature-Command-Menu#mobs-setting-v09030-section). |
 | `/dt editor unsaved` | List every template with unsaved edits and its first differing blocks (`expected -> live`, or `variants -> edited` for a variant-pool change) — the same scan behind the pulsing Save icon, in chat and the server log. |
 
 ## Templates

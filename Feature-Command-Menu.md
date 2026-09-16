@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="mobs-setting-v09030"></a>
+**v0.903.0 — Place mobs like blocks** — [PR #1442](https://github.com/bh679/dungeon-train-mc/pull/1442) — the Settings tab gains a **Mobs | Blocks | Live** row (default Blocks). Under Blocks a spawn egg used in an editor plot stands the mob frozen on the cell you clicked, facing you, and one left-click removes it; variant cells whose pool can roll a mob show that mob standing on the cell, taking its turn in the preview cycle. Live is the vanilla egg. See [Mobs setting](#mobs-setting-v09030-section).
+
 <a id="observers-setting-v08820"></a>
 **v0.882.0 — Observers stay quiet while you build** — [PR #1407](https://github.com/bh679/dungeon-train-mc/pull/1407) — observers in an editor plot no longer fire on their own while the editor shows you things (the variant preview cycle, a row click in the variant menu, a plot reset), and the Settings tab gains an **Observers | On | Off** row: Off keeps every observer inside a plot quiet even for blocks you place and break by hand, so a contraption can be wired without setting it off. See [Observers setting](#observers-setting-v08820-section).
 
@@ -549,6 +552,20 @@ Settings tab, after Plot Lighting: **Observers | On | Off**. The same Label-plus
 - **Off** — every observer *inside an editor plot* (or anywhere in the Train Editor void world) stays quiet, hand-placed and broken blocks included. Wire the contraption, switch back to On, test it.
 
 The choice is world state — saved with the world (`DungeonTrainWorldData`), shown to everyone online, and restored on login. It is scoped by position (the observer's block must sit in a located editor plot), so a play world's train is never affected.
+
+## Mobs setting (v0.903.0)
+
+<a id="mobs-setting-v09030-section"></a>
+
+Settings tab, after Observers: **Mobs | Blocks | Live**. Same row shape as Observers; each cell runs `/dt editor mobs blocks|live`. Default **Blocks**.
+
+- **Blocks** — a spawn egg right-clicked on a block inside an editor plot places the mob the way a block is placed: on the clicked cell (the face-adjacent cell when the clicked block is solid), facing you snapped to a quarter turn, and **frozen** — no AI, silent, invulnerable, never despawns, so it stays exactly where you put it and does not burn in the plot's daylight. One left-click removes it, like breaking a block in creative. The egg is kept in creative. Holding **Z** still adds the egg as a *variant* of the clicked cell instead.
+- **Variant-cell ghosts** (Blocks only) — a cell whose variant pool holds a mob entry used to show the command-block sentinel for that entry. Now, when the 3-second preview cycle lands on the mob entry, the cell is aired and the mob is drawn standing on it (a client-side model — it cannot be hit; break the cell block to remove the variant). A cell of `[stone, zombie]` alternates stone ↔ zombie the way a cell of two blocks alternates. Only the plot you stand in is ghosted, within four chunks of the camera.
+- **Live** — the vanilla egg: a wandering mob, as every world did before v0.903.0. No ghosts.
+
+A frozen mob is the real entity, so it is captured into the template by the same entity capture that carries item frames and paintings and stamps back frozen into an editor plot. When the template is stamped onto a **real train** the freeze is stripped and the mob comes alive as normal — at every template → entity restore path, including shared-carriage leases authored in the builder world. The choice is world state (`DungeonTrainWorldData`), shown to everyone online and restored on login.
+
+Known quirks: vanilla non-AI ticking still runs on a frozen mob (a frozen chicken lays eggs); a template saved under Blocks stamps back frozen in the editor whichever mode is active.
 
 ## Paged room settings (v0.840.0)
 
