@@ -21,7 +21,13 @@ player is standing in (or on top of) that specific plot:
 - `[  Contents  ]` — carriage panels only; opens the per-carriage Contents
   allow-list drilldown.
 - `[  Enter  ]` — teleports the player **inside** the cage (under the
-  default on-top landing). Visible only when already inPlot.
+  default on-top landing). Visible only when already inPlot. Carriages,
+  contents and dimensional carriages land in the **−X front doorway,
+  facing in**; **shift-click** lands at the footprint centre instead.
+  Either way the landing steps to the nearest free two-block column, so a
+  walled-up doorway puts you one block inside rather than in the wall
+  (`EditorPlotArrival.inside`). Tracks, pillars, tunnels and parts have no
+  doorway and land at the centre, with the same free-space check.
 
 A bright green frame draws around the panel for the player's current plot
 — the same visual cue used in the row's start menu's active-row tint.
@@ -62,7 +68,12 @@ read as one extended UI rather than two independent floaters.
 
 Every editor `enter()` method now defaults to landing the player on top
 of the cage (`Y = origin.y + footprint.y + 1`) instead of inside it
-(`Y = origin.y + 1`). Applies to:
+(`Y = origin.y + 1`) — and since v0.907.0, **in front of the plot's
+floating menu, facing it**: three blocks along −X from the panel's anchor
+(`EditorPlotLabels.anchorAbove`, the +X back edge, Z-centred), yaw −90.
+`EditorPlotArrival` derives the spot from the same anchor the panel renders
+at, so the two cannot drift; short plots clamp to their own −X edge.
+Applies to:
 
 - `/dt editor enter <variant>` — carriages
 - `/dt editor contents enter <id>` — contents
@@ -77,6 +88,13 @@ type-menu header click — they all dispatch the same enter slash commands.
 `plotContaining` upper Y bound was bumped by `+2` in every editor's
 containment check so a player on top of the cage still counts as inPlot:
 the green border, action row, and Enter button stay visible.
+
+**Entering a plot you are already standing in does not restamp it.** The
+X menu's **Go here** is offered even while inside the selected template
+(alongside `● you are here`); the walk is a teleport to the menu spot, and
+the editors skip the erase-and-restamp so unsaved edits survive. Entering
+from anywhere else — or a contents enter that names a different shell —
+restamps as before.
 
 The per-plot panel's new `[Enter]` button reverses this — it dispatches a
 new `EditorPlotActionPacket.Action.ENTER_INSIDE` that calls
