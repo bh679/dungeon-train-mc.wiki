@@ -50,6 +50,15 @@ are sometimes open or roofs that occasionally show sky.
 The action bar confirms with `(empty-space)` and the entry shows as `nothing`
 in the list.
 
+In the plot the empty entry stands as a **translucent ghost cube** (the
+`dungeontrain:variant_placeholder` block, since v0.903.0 /
+[PR #1443](https://github.com/bh679/dungeon-train-mc/pull/1443)) — it reads
+as "nothing here" at a glance and you can place blocks against it with a plain
+right-click. Before v0.903.0 the placeholder was a vanilla command block, which
+opened its screen on right-click (you had to hold shift to build against it);
+templates saved with command blocks still load and are rewritten to the ghost
+cube the next time you save them.
+
 ## Mob entries (since v0.174.0)
 
 Hold a vanilla **spawn egg** instead of a block and the pool gets a *mob*
@@ -60,7 +69,7 @@ the menu — both accept spawn eggs.
 The action bar confirms with light-purple `+ minecraft:zombie (mob)` and the
 menu row shows the spawn-egg icon next to the mob's name (e.g. `zombie (mob)`).
 
-A pool of `[command_block (nothing), zombie, skeleton]` rolls one of three
+A pool of `[nothing, zombie, skeleton]` rolls one of three
 each time — sometimes nothing, sometimes a zombie, sometimes a skeleton. Mix
 mob and block entries freely; weights apply across the whole pool.
 
@@ -96,7 +105,7 @@ matches, etc.
 1. Open the variant menu on the first block. Click **Lock** — the lock cycles
    to a new number (e.g. `1`).
 2. Click **Copy** — a *variant clipboard* item appears in your hotbar. It
-   looks a lot like a vanilla command block.
+   looks like the ghost-cube placeholder block.
 3. Place the clipboard at another position in the plot. That position joins
    the same lock group — same pool, same number.
 4. At spawn, every block in the group rolls the same variant, every time.
