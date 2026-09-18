@@ -99,3 +99,16 @@ scoped to the leasing slot's stage — Train Builder uploads carry placeholders 
 one build resolves differently in every stage it is leased into). Editor stamps stay unscoped. If a
 placeholder ever shows up on a live train, the cause is a new stamp path that bypasses `placeAt`
 without entering the scope.
+
+**Dimensional carriages resolve through the carriage's *recorded* stage** — since
+[v0.923.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.923.0)
+([PR #1471](https://github.com/bh679/dungeon-train-mc/pull/1471)). A carriage picks its stage from
+the group's real placed world-X (`GateContext.forCarriageAtWorldX`); the portal twin, the room tile
+copies and the extra exit corridors used to re-derive one from the static `pIdx × stride` formula,
+which drifts behind the real placement along the run — a warped-wood corridor in the Nether stretch
+got an oak twin. `CarriagePlacer` now records the stage in scope beside the portal stamp record
+(`PortalRegistry.stampedStages`, persisted in `dungeontrain_hallway_portals.dat`), and
+`PortalCarriageBuilder.stageIdFor` — the one lookup for the base pair, `PortalRoomTiler` tiles and
+`PortalExitCopyTiler` copies (which were previously stamped with no scope at all) — reads it back.
+A pair with no record (a world saved under an older build) is given one from its entry carriage's
+live X before its base stamp; the formula is the last fallback only.
