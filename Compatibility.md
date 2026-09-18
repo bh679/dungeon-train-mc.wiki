@@ -781,6 +781,34 @@ This bit the upside-down band: its per-block visual flip wrapped `tesselateBlock
 
 [Scribble](https://github.com/chrrs/scribble) makes writing a book in-game bearable: page insert/delete, undo/redo, and save/load a book to a file. Books written with it look identical to everyone else, with or without the mod.
 
+### Never `allChanged()` as a side effect — one-worker Sodium clients freeze on a full reload (v0.921.0)
+
+A player on an Intel UHD 610 (Sodium started **one** chunk-build worker) hard-froze on **< Back** from
+Test the Carriage. Their log shows the render thread stopped ticking the instant the test-session packet
+called `LevelRenderer.allChanged()`, while the integrated server kept going; the same call on test *entry*
+had already cost 3 s + 21 s of client stall. On the way out it landed in the same tick as the teleport home
+and a 1 M-block sweep of the test window, on a renderer that had just thrown away every mesh.
+
+`allChanged()` was there because Skybox Blocks flip between "there" (collide + occlude) and "not there"
+when a test starts or ends, and standing meshes were built against the other answer. But only sections
+that *contain* a Skybox Block — plus their six neighbours, whose faces the occlusion shape culls — can
+mesh differently. `SkyboxSectionRebuild` now palette-tests the sections in render distance
+(`LevelChunkSection.maybeHas`) and marks just those through `LevelRenderer.setSectionDirty(int,int,int)`,
+the vanilla entry point Sodium overrides with its own scheduler, so one call serves both renderers.
+
+Rules of thumb from this one:
+
+- A full renderer reload is a deliberate *user* action (the Skybox Blocks toggle in Settings keeps its
+  `allChanged()`); it is never an acceptable side effect of a packet, a teleport, or a state flip.
+- Under Sodium the build-worker count follows the CPU; on a 2-core machine it is **one**, and the render
+  thread waits on it for the sections it must have this frame. Budget rebuilds for that machine.
+- `ResumeRenderDiagnostics` is the tell in a player log: it dumps 30 ticks after any 2 s gap — a single
+  dump line followed by silence while the server thread keeps logging is a hung render thread, not a crash.
+
+Not covered: Skybox Blocks aboard a Sable carriage are meshed by Sable's plot-space renderer, which the
+dirty pass does not reach — a carriage-resident wall keeps its previous mesh until its next rebuild.
+The still-synchronous `PortalClear.clearBox` on Back is tracked in #1469.
+
 ### The colour picker is removed, not hidden
 
 DT wants the written page close to vanilla, so `ClientDisplayConfig.isScribbleColorPickerVisible()` (default `false`) strips Scribble's 16 swatches from the book-editing screen. **Setting `visible = false` does not work** — Scribble's `invalidateControlButtons` re-asserts visibility on page insert/delete, page change, undo/redo and entering signing mode, and it re-asserts only `visible`, not `active`, so the swatches came back looking live but doing nothing. DT instead *unregisters* the widgets on `ScreenEvent.Init.Post`; Scribble's own `colorSwatches` list keeps live references, so nothing NPEs. See `ScribbleColorPickerToggle` for the full reasoning (including why this is an event, not a mixin — DT's mixin config is `required: true`, so targeting a soft-dependency mod would need an `IMixinConfigPlugin` purely to stay inert when Scribble is absent).
