@@ -265,7 +265,10 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 ```
 /dungeontrain debug gen-timing on|off|status       # [gen.timing] per-chunk cost attribution in latest.log
 /dungeontrain debug band-earlyout on|off|status    # A/B kill-switch for the off-band worldgen skips
+/dungeontrain debug substep-tuner on|off|status    # A/B kill-switch for the Sable substepsPerTick tuner (2→1 on a real train)
 ```
+
+`substep-tuner` (default **on**, since v0.922.0 engaging at ≥ 12 resident sub-levels — every real train, single-player included) is the physics-side twin of `band-earlyout`: `off` restores Sable's baseline substeps at the next reconcile, so flipping it mid-ride gives a matched A/B on the `[mspt]` line, which since the same release ends with `physMs=<mean native Rapier step per tick over the window> substeps=<live value> blockChanges=<carriage block edits in the window>`. `physMs` is the number to read when a ride "feels laggy": it was invisible before (70 % of the server thread, found only by jstack) and is what the tuner halves. See [Compatibility](Compatibility#one-rapier-scene-per-level--adaptive-substepspertick-on-long-trains) for why one substep costs nothing on DT's kinematic-only scene.
 
 `gen-timing` (default **on** in dev builds, off in prod) drains per-window worker-thread cost into a DEBUG log line: `[gen.timing] … perChunk df=… biome=… track=…` — the per-chunk figures are the load-bearing numbers while riding forward.
 
