@@ -457,6 +457,16 @@ A still puppet was fine; a walking one stuttered. The server pose was applied wh
 
 **Fix:** both corridors of every walked pair are registered with `PortalOccupants` each tick, so the carriage side gets the same 400-tick grace. Mobs in *other* carriages still despawn while a player is in the room — same as walking 130 blocks down the train; DT's own contents mobs are snapshotted regardless. Board item filed to decide whether a player in a room should count as "on the train".
 
+### A sub-level's biome is frozen at assembly — a carriage born in the Nether stays "Nether" (v0.920.0)
+
+**Since:** v0.920.0 ([PR #1467](https://github.com/bh679/dungeon-train-mc/pull/1467), [#1448](https://github.com/bh679/dungeon-train-mc/issues/1448))
+
+**Symptom:** a player placed a bed inside a carriage well after the train had left the Nether band and it exploded with `badRespawnPoint`, ending a one-life run.
+
+**Root cause:** Sable gives every sub-level plot **one biome, chosen once at assembly** from the world biome under the ship's spawn pose (`ServerSubLevelContainer.createSubLevel` → `plot.setBiome`). Every block of that plot reports it for the plot's whole life. A carriage appended while the train is in the Nether core is therefore an `IS_NETHER` plot forever — and `BedBlockMixin`, which explodes beds by the baked biome at the bed's block position, saw "Nether" 1,000 blocks into the overworld. The same holds for End-core-born carriages.
+
+**Fix:** anything biome-gated *aboard* must not trust `level.getBiome(plotPos)`. `BedBlockMixin` now resolves the carriage (`Shipyards.of(level).findAt(pos)`) and samples the parent world at `ship.shipToWorld(pos)` — the bed follows where the train actually is. Ground beds are untouched (`findAt` is `null` off-plot). Other readers of a carriage block's baked biome (mob-spawn biome checks inside carriages, grass/foliage tint on carriage blocks) inherit the same stale value; none are lethal and none are changed here.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
