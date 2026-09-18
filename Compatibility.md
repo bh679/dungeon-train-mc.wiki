@@ -597,6 +597,26 @@ FP's group-destroy cascade: overwriting one cell of a painting destroys the whol
 painting just claimed. A contents template painting that lands on a shell template painting kills both — a
 template-authoring rule, not a code bug (it masqueraded as a flip failure during testing).
 
+### Template stamps never use flag 3 (`CarriageStampGuard.STAMP_FLAGS`, DT v0.916.0)
+
+**Since:** DT 0.908.0 ([PR #1451](https://github.com/bh679/dungeon-train-mc/pull/1451)) for the fix, DT 0.916.0
+([PR #1461](https://github.com/bh679/dungeon-train-mc/pull/1461)) for the single owner + guard.
+
+`StructureTemplate.placeInWorld(…, 3)` — `Block.UPDATE_ALL`, the flag vanilla structure blocks and `/place` use —
+fires `neighborChanged` on every cell already down each time the next one lands. FP answers that with `canSurvive`,
+which wants the picture's master block entity **and** every one of its cells present already; half-way through a 3×2
+that is false, so FP removes the whole group and drops the item. Every picture in a relay build popped on load.
+`Block.UPDATE_CLIENTS` (2) still runs the neighbour cascade, once, in `placeInWorld`'s own final pass after every cell
+and its NBT are in — the play-side stamps had always used it, which is why they kept their pictures.
+
+That choice now has one owner: **`CarriageStampGuard.STAMP_FLAGS`** (`= Block.UPDATE_CLIENTS`, rationale in its
+javadoc). `template/TemplateStamp` wraps the common guard + `placeInWorld` + `TemplateDecor.replace` shape for the
+editor plot loaders, builder and persistence restores; the stamps that erase inside the guard or use a non-default
+decor rule reference the constant directly. **`StampFlagsSourceScanTest`** scans `src/main/java` and fails the
+build on any `placeInWorld(` whose last argument is not `STAMP_FLAGS`, so a future loader cannot quietly bring
+flag 3 back. Out of scope, on purpose: cage/outline `setBlock(…, 3)` writes, `PortalBuilder`'s procedural
+`UPDATE_ALL` fills, and `BuilderStructureStamp`.
+
 ## Discord Presence
 
 DT bundles the sibling mod [Discord Presence](https://github.com/bh679/discordpresence-mc) via jarJar (`discordpresence_version` in `gradle.properties`). It posts player presence (join / online / death) to a Discord channel and is **off by default** — a server owner opts in by setting a webhook URL + bot token in `config/discordpresence-server.toml`. For join / online / advancement presence the bundled mod hooks vanilla events itself; for player **death** DT compiles against its public `DiscordService` API to post a custom run recap (see [Death screen → Discord mirror](Feature-Death-Screen-Buttons#discord-mirror)) and suppresses the mod's generic auto-death message.
