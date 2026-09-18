@@ -26,6 +26,12 @@ On first entry to a world the player now spawns **standing on a flatbed of the m
 
 → [Read more](Feature-Spawn-Cinematic)
 
+## End exit portal returns you to the train
+
+**Since:** v0.924.0 ([PR #1473](https://github.com/bh679/dungeon-train-mc/pull/1473))
+
+Beat the Ender Dragon and drop into the exit portal and you land **back on the train** — front flatbed of the world's starting-dimension train, facing along the track, inventory intact, with the same deck hold the login placement uses — instead of vanilla's bed / world spawn in an empty Overworld. Handled in [`RespawnDimensionEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RespawnDimensionEvents.java), which hooks both ways vanilla 1.21.1 leaves the End: the first exit (credits → `PlayerRespawnEvent.isEndConquered()`) and every later one (a plain dimension change → `PlayerChangedDimensionEvent`, gated on a real portal transit so DT's own End→Overworld teleports — login placement, the rolled respawn, `/dtp` — don't bounce the player back). In an End-start world this returns you to the End train.
+
 ## ~~[Successor-train chain](Feature-Train-Chain)~~ — *retired*
 
 **Active:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0) – [v0.82.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.0). The Sable migration (per-carriage sub-levels, [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) eliminated the 128-chunk shipyard wall this feature worked around, so the entire mechanism — `TrainChainManager`, `spawnSuccessor`, `forwardLimit`/`backwardLimit` — was removed. Page kept as historical context only.
