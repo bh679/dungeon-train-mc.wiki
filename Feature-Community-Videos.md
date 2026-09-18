@@ -24,6 +24,17 @@ Loading / failed (with Retry) / "nothing matches" states stand in for the list. 
 fetched once per session — at title-screen init since v0.878.0 (it feeds the icon's live dot), so
 the page opens already populated.
 
+## Streaming? The menu nudges you (v0.924.0)
+
+If **OBS Studio or Streamlabs is running** when you reach the main menu, the Videos icon slides a
+full-height tag out of its right edge — *"Streaming? Share link!"* (or the shorter *"Share stream!"*
+where the window is too narrow for the full line) — and the **Submit a video** button on this page
+pulses red. The tag is part of the same button (click anywhere on it → this page); a small × just
+above its far end hides it for the rest of the session. The check is one process-name lookup per
+session, shared with the DPI-bypass warning's probe, and nothing about it leaves your machine —
+it only knows the app is open, not whether you are live. Dev: `./gradlew runClient
+-PstreamingTest=obs64.exe` forces it.
+
 ## Submit a video
 
 A **Video | Livestream** switch above the box — both halves always visible, the active one framed.
