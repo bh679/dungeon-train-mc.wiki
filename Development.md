@@ -477,6 +477,53 @@ The editor screen's creator browser (**Find a Builder** → a builder's profile 
 - The Find a Builder panel header carries a small **relay light**: green while it asks the live relay, dark for dev ("Live"/"Dev" on hover). Clicking it flips the same switch as **Settings → Relay**, re-requests the starred builders and re-searches the typed name against the other pool.
 - Dev write-through applies: a test session mirrors `user_builds.group.json`, the weights label and (for rooms) `user_builds.nbt` into `src/main/resources/data/dungeontrain/…` — `git checkout` / delete those before a PR, since the group would reference an `.nbt` that is not in the repo.
 
+## Whole carriages: stores, pools and the `every N` setting
+
+**Since:** v0.927.0 — [PR #1477](https://github.com/bh679/dungeon-train-mc/pull/1477)
+
+`EditorCategory.WHOLE` (first in the enum, so first in every bar) with `PlotCategory.WHOLE` (rooms)
+and `PlotCategory.WHOLE_GROUP` (groups, the PARTS-style extra whose `owner()` is WHOLE;
+`browsesUnder` replaces the old `CARRIAGES && PARTS` folds). `Template.WholeCarriage` gained a plot
+and `Template.CarriageGroup` / `TemplateKind.CARRIAGE_GROUP` are new. Plots: `WholeCarriageEditor`
+— rooms at `Z=0`, groups at `EditorLayout.WHOLE_GROUP_FIRST_Z` (the parts band; safe because only
+the resident category answers `plotContaining`). A group plot is `groupSize × length` long, from
+`DungeonTrainConfig.getGroupSize()`.
+
+- **Stores** `WholeCarriageTemplateStore` / `CarriageGroupTemplateStore` are three-tier now
+  (bundled `/data/dungeontrain/whole/{room,group}/`, user `wholecarriages/` / `carriagegroups/`
+  — the old subdirs kept on purpose — dev promote). Registries are bundled + user via
+  `BundledNbtScanner.scanBasenames`. `TemplateStores.reload()` now reloads the group store too
+  (it never did). Both stores judge dims per call, not in the cache (`CarriageTemplateStore`'s rule).
+- **Weights** `WholeWeights` keyed by `WholeKind {ROOM, GROUP}` (modelled on `TrackVariantWeights`:
+  one `weights.json` per kind, overlay-diffed, gates/stages/labels/credits). **`every N`** lives in
+  `WholeGroupSettings` — bundled `whole/group/settings.json`, whole-file user override
+  `carriagegroups/settings.json` — editor content, not world SavedData, so it ships and travels in
+  packages. `WholeVariantBlocks` is the Z/C sidecar (`<id>.variants.json` beside the template) and
+  `BlockVariantPlot.WholePlot` (keys `whole:<id>` / `whole_group:<id>`) is what makes the Z and C
+  menus resolve inside a whole plot.
+- **Spawn** `WholeCarriageSelection.pickRoom` runs beside `tryLeaseShared` in
+  `TrainAssembler.spawnGroup` when the shell roll is the `whole` variant (portal slot → null; pool
+  empty / gated out / wrong dims → null → `whole.nbt` places as a plain carriage). `WholeGroupSelection`
+  decides the group before the slot loop (`SeededDraw.hit` with `GROUP_SALT`; portal group wins;
+  `WholeGroupSettings.force(n)` is a session-only periodic override) and stamps the run at the first
+  enclosed slot before `Shipyards.assemble`; every slot then skips shell, lease, room and contents
+  passes. `WholeOverlay` rolls the sidecar pools and container prefabs after either stamp. Log lines:
+  `whole room pIdx=N → ROOM_HIT id=…|POOL_EMPTY|NO_FIT|PORTAL_SLOT`, `whole group anchorPIdx=N →
+  GROUP_HIT id=…`, and `whole=group=<id>` / `rooms=[…]` on the `Spawned group` line.
+- **Wire** `EditorTypeMenusPacket.wholeGroupEvery` rides every push (the Settings page reads it);
+  protocol 74 → 75. The Group companion's header carries the value beside the title
+  (`EditorTypeMenuSettingsRow.headerEvery`); the nav menu draws it as a settings row.
+- **Relay** `BuilderRelayWholeRoom`: the sentinel parent id `whole:room` (never a valid template id)
+  routes a CARRIAGE or CONTENTS download into the room pool; contents are baked onto the bundled
+  `standard` shell by stamp-into-scratch-then-capture (no stage scope, so placeholders survive).
+- **Commands** `/dungeontrain editor whole …` (`WholeEditorCommand`, incl. `stage apply
+  whole|whole_group`) and `/dungeontrain whole …` (`WholeCarriageCommand`). Dev write-through applies
+  to whole weights, settings and sidecars — `git checkout` those before a PR.
+- Headless Gate 2 recipe: seed `run-server/dungeontrain/user/wholecarriages/<id>.nbt` (a shell is a
+  valid room) and a tiled 27×7×7 `carriagegroups/<id>.nbt`, `portal carriage off`, `whole group
+  force 1` → every group logs `GROUP_HIT`; then `whole group off` + `editor weight whole 100` →
+  `ROOM_HIT` on `whole` slots.
+
 ## Loot prefabs travel with relay-saved builds
 
 **Since:** v0.857.0 — [PR #1378](https://github.com/bh679/dungeon-train-mc/pull/1378) · relay [dp-relay#573](https://github.com/bh679/dp-relay/pull/573) (v0.185.1)
