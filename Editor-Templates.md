@@ -249,7 +249,11 @@ appended tile is rolled from the template's
 - **Single** *(Endless Open only)* — the appended tiles stop being copies of the
   room at all: their floor and ceiling are one block you choose. The room you
   arrive in keeps everything you built; only the ground stretching away from it
-  goes uniform.
+  goes uniform. The **Floor** and **Roof** rows take whatever you are holding —
+  a block, a variant copied from a cell, nothing at all for air, or (since
+  v0.928.0, [PR #1480](https://github.com/bh679/dungeon-train-mc/pull/1480)) a
+  **filled bucket**, so the plain can be open water underfoot or a sheet of lava
+  overhead. A liquid plane joins up cleanly across tile edges.
 
 ### Room Walls (Kept / Merged)
 
