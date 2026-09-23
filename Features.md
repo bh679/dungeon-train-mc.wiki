@@ -464,6 +464,12 @@ The Nether crossing has looked like the Nether since v0.354.0, but generated no 
 
 → [Read more](Feature-Nether-Structures)
 
+## BetterNether in alternating Nether bands
+
+**Since:** v0.936.0 ([PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501))
+
+Every **second** Nether band (the 2nd, 4th, 6th… crossing, i.e. odd cycle passes) generates its core from **[BetterNether: New Dawn](https://modrinth.com/mod/betternether-neoforge)** biomes; the 1st, 3rd, 5th crossings stay vanilla. The core is cut into 300-block cells along X, each taking the next biome from a world-seeded shuffle of BetterNether's standalone biomes (edge/terrace/cleared sub-biomes excluded), with cell borders waved along Z — a 5000-block core visits every biome, never the same one twice in a row. BetterNether's own placed features (trees, vines, plants, ores) run through the normal core decoration pass; floors get a per-biome skin mirroring BetterNether's WorldWeaver surface rules ([`BetterNetherSurfaceSkins`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/BetterNetherSurfaceSkins.java)); ground mobs come from the biome's own MONSTER spawn list (naga, skulls, jungle skeletons…); fog uses each biome's colour. Vanilla passes sample a **private vanilla-only** Nether source built from `MultiNoiseBiomeSourceParameterList.knownPresets()` — WorldWeaver injects BetterNether into both the live Nether source and the registered Nether preset, so neither can be sampled directly. `/dungeontrain debug nether-passes` prints each band's core X range and biomes. BetterNether (+ BCLib, WorldWeaver, WunderLib) is a **required** dependency — see [Compatibility](Compatibility#betternether-new-dawn--required-worldgen-dependency-v09360).
+
 ## Chuncks — a mostly-void band of scattered floating chunks
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))

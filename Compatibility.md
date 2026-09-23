@@ -478,6 +478,18 @@ A still puppet was fine; a walking one stuttered. The server pose was applied wh
 
 Every band that rewrites terrain after generation (End erosion, chuncks slices, the upside-down mirror, the spheres carve) writes through `LevelChunkSection.setBlockState(…, false)`, the Sable-safe path that bypasses `LevelChunk.setBlockState` and therefore the light engine. The chunk keeps the sky light computed for the terrain it *used* to have: anything that was underground before the rewrite stays dark when it ends up in open air. The spheres band ([PR #1484](https://github.com/bh679/dungeon-train-mc/pull/1484)) is the first band to fix this, and it does so without a light pass: [`SunlitChunks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/SunlitChunks.java) hands the engine a full-daylight `DataLayer` per sky section through `queueSectionData` — the call the chunk loader uses for saved light — and resends the chunk two ticks later so a first send to a player can't beat the light thread. Block light is untouched. The stamp is band-agnostic; the other three bands could take it in one line each. Riding the moving train through the band was verified headless (dedicated server + auto-joined client, four rides): carriages carry the rider through, the corridor is preserved as bed + rails only, and tick time stays where the resident carriage count puts it.
 
+## BetterNether: New Dawn — required worldgen dependency (v0.936.0)
+
+[PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501) makes **BetterNether: New Dawn** (Reijin2312's MIT NeoForge continuation of BetterNether; the official build is Fabric-only on 1.21.1) a required dependency, with its libraries **BCLib**, **WorldWeaver** and **WunderLib** (same `*-neoforge` slugs on Modrinth and CurseForge). All four are pinned ON in both modpacks. Things learned wiring it in:
+
+- **WorldWeaver injects BetterNether biomes into the vanilla Nether preset**, not just the live Nether source — `MultiNoiseBiomeSource.createFromPreset(NETHER)` returns BetterNether biomes too. DT's vanilla bands build their source from `MultiNoiseBiomeSourceParameterList.knownPresets()` filtered to `minecraft:`.
+- **The overworld biome source is NOT replaced**, so `MultiNoiseBiomeSourceMixin`'s instance gate keeps working; the End band's live End source sampling is also unaffected (verified from region files).
+- **Dedicated servers:** WorldWeaver's `DedicatedServerPropertiesMixin` swaps the *fallback* `level-type` for its own preset (`config/wover/main.json` → `force_default_world_preset`). An explicit `level-type` is respected; the bands work on both.
+- **Create World:** WorldWeaver changes the default preset in `openFresh` / `WorldCreationUiState.<init>`, both before DT's `CreateWorldScreenDefaultPresetMixin` (`<init>` TAIL), so Dungeon Train stays default-selected.
+- **First launch:** WorldWeaver shows a one-time Welcome screen and checks for updates (`config/wover/client.json` → `did_present_welcome_screen`, `check_for_new_versions`). It blocks `--quickPlayMultiplayer` auto-join in headless harnesses — set the flag in `run/config` first.
+- **BCLib fog:** `config/bclib/client.json` has its own Nether fog rendering (`custom_fog_rendering`, `nether_thick_fog`); no conflict seen with DT's band fog.
+- Deptest **Case I** (BetterNether missing) fails with `betternether [21.0.27,)`.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
