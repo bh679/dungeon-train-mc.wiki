@@ -580,6 +580,14 @@ library [Moonlight](https://www.curseforge.com/minecraft/mc-mods/selene) `1.21.1
 classpath from the Modrinth maven **by version id** (`PQ155hbf` / `BnjVBHVl` — version *numbers* are shared across
 loaders and re-uploads there, so they are ambiguous coordinates).
 
+**Mod-page relations differ by platform slug.** In `release.yml`, CurseForge `curseforge-dependencies` has
+`fast-paintings(required)` + `selene(required)`; the Modrinth `dependencies` list has `fast-paintings(required)` +
+`moonlight(required)` (Moonlight's Modrinth slug is `moonlight`). PR #1425 only added the CurseForge pair, so Modrinth
+versions up to v0.934.0 didn't declare either and the Modrinth app didn't auto-install them — fixed in
+[PR #1500](https://github.com/bh679/dungeon-train-mc/pull/1500). `scripts/modpack/check-relations.py` now fails CI if
+any `dependency_type: required` modpack entry with a `modrinth_project` (and not `curseforge_only`) is missing from
+the Modrinth list.
+
 ### Why paintings are blocks now
 
 Fast Paintings' `HangingEntity.tick` mixin converts every painting entity into `fastpaintings:painting` blocks on its
