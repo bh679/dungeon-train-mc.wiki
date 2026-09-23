@@ -40,6 +40,16 @@ Toolbar buttons:
 Click an entry's name to **preview** that variant in place. Handy for picking
 which option looks right against the rest of the template.
 
+**Shift-click** an entry's name to **replace** it with the block in your hand
+(since v0.930.0, [PR #1486](https://github.com/bh679/dungeon-train-mc/pull/1486)).
+The row keeps its weight, rotation lock, half setting and difficulty band, and
+orientation carries over where the two blocks share a property — a north-facing
+stone stair swapped for a stage stair still faces north. An empty hand turns
+the row into an empty-space entry; a filled bucket turns it into that fluid's
+source. Spawn eggs, armor stands and clipboards are refused, as are mob and
+group-reference rows — remove those and add instead. Undo (Ctrl+Z) reverts it
+like any other menu edit, and a locked cell takes its whole group along.
+
 ## Empty space (the "air" entry)
 
 Add an entry with an empty hand and the pool gets an *empty space* entry — it
