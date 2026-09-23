@@ -392,6 +392,32 @@ plot — or `/dungeontrain editor portals room <name> fog …` from anywhere.
 
 *Since v0.840.0 ([PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361)).*
 
+## Lights and loot at a glance
+
+The editor screen's info panel (the sheet under a selected build's preview) carries two rows
+for sizing a build up before testing it:
+
+- **Lights** — one small icon per kind of light-giving block with its count beside it, most
+  common first. A wall torch and a standing torch count as one torch; hover for the light level.
+  A build with none reads `0`.
+- **Loot** — opens with the build's **total loot value**, then one small icon per kind of block
+  that hands out loot, most valuable first, with its count beside it. A purple corner mark means
+  the block only appears through a [block variant](Feature-Block-Variant-Menu), so it may not
+  spawn. Hover an icon for where its loot comes from (an authored pool, a loot prefab, items saved
+  in the block, a vanilla loot table, or a block default like the chiseled bookshelf's `bookshelf`
+  prefab), its chance, its value, and its best items as icons.
+
+Click anywhere on the Loot row to jump to the **Loot pages** (after the settings pages in the
+panel's pager): every item the build can give as an icon grid, most valuable first, paged so all
+of them show. Hover an item for its value and the blocks that can hold it.
+
+The value is a comparison score, not a price — it reuses the gear ranking the rest of the mod uses
+(combat stat + rarity + enchantments), scaled by how full a container rolls and by the chance the
+block is there. Use it to compare builds against each other. It reads the loot sidecars on your own
+disk, so builds from the relay show only loot saved in the blocks themselves.
+
+*Since v0.935.0 ([PR #1495](https://github.com/bh679/dungeon-train-mc/pull/1495)).*
+
 ## Weighting
 
 Each template has a weight between 0 and 100 that biases the spawn pick.

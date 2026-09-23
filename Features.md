@@ -196,6 +196,12 @@ A worldspace onboarding panel that appears beside the first [template navigation
 
 → [Read more](Feature-Editor-Help-Panel)
 
+## [Lights and loot rows in the editor info panel](Editor-Templates#lights-and-loot-at-a-glance)
+
+v0.935.0 ([PR #1495](https://github.com/bh679/dungeon-train-mc/pull/1495)). The editor screen's data sheet gains a **Lights** row (a small icon + count per light-block kind) and a **Loot** row: the build's total loot value, then a small icon + count per loot-bearing block kind, most valuable first, variant-only blocks corner-marked, hover for source / chance / value / best items as icons. Clicking the row opens **Loot pages** at the end of the panel's pager — every item the build can give, as a value-sorted icon grid paged so all show, hover for value and holding blocks. Reads containers-store pools and prefab links, container variant candidates, saved `Items`/`LootTable` NBT, suspicious sand/gravel, and `block_loot_defaults.json`; value reuses `ItemPowerScore`. Client UI only — no packets.
+
+→ [Read more](Editor-Templates#lights-and-loot-at-a-glance)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))
