@@ -490,6 +490,17 @@ Every band that rewrites terrain after generation (End erosion, chuncks slices, 
 - **BCLib fog:** `config/bclib/client.json` has its own Nether fog rendering (`custom_fog_rendering`, `nether_thick_fog`); no conflict seen with DT's band fog.
 - Deptest **Case I** (BetterNether missing) fails with `betternether [21.0.27,)`.
 
+## BetterEnd: New Dawn — required worldgen dependency (v0.937.0)
+
+[PR #1503](https://github.com/bh679/dungeon-train-mc/pull/1503) makes **BetterEnd: New Dawn** (Reijin2312's MIT NeoForge port; paulevs' BetterEnd is Fabric-only on 1.21.1) a required dependency. It shares BCLib, WorldWeaver and WunderLib with BetterNether (one declaration, floors `bclib_min_version` etc.). Things learned wiring it in:
+
+- **Dev-only boot crash:** in a dev environment (`!FMLEnvironment.production`, i.e. runClient/runServer/JUnit) BetterEnd's `EndItems.ensureStaticallyLoaded` builds `DebugDataItem`s *after* item registration, and the registry freeze fails with "Some intrusive holders were not registered". Production is unaffected. DT cancels that method with `mixin/betterend/BetterEndDebugItemsMixin`.
+- **BCLib patches `TheEndBiomeSource` itself** — even a freshly `create()`d instance returns BetterEnd biomes. DT's vanilla End bands (chorus, End-city gating, biome labels) use [`VanillaEndBiomes`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/VanillaEndBiomes.java), a reimplementation of vanilla's rule (verified against the 1.21.1 bytecode).
+- **The End terrain density is unchanged**: vanilla band islands are block-for-block identical to pre-BetterEnd (A/B vs main). Chorus *sites* move, because added placed features shift DT's decoration-RNG feature index.
+- BetterEnd also changes the real End dimension — the `dungeon_train_end` start preset and the spheres band's End spheres.
+- The JUnit launcher boots the full mod set; with these mods it needs `maxHeapSize = '2g'`.
+- Deptest **Case J** (BetterEnd missing) fails with `betterend [21.0.35,)`.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
