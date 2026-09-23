@@ -474,6 +474,10 @@ A still puppet was fine; a walking one stuttered. The server pose was applied wh
 
 **Fix:** anything biome-gated *aboard* must not trust `level.getBiome(plotPos)`. `BedBlockMixin` now resolves the carriage (`Shipyards.of(level).findAt(pos)`) and samples the parent world at `ship.shipToWorld(pos)` — the bed follows where the train actually is. Ground beds are untouched (`findAt` is `null` off-plot). Other readers of a carriage block's baked biome (mob-spawn biome checks inside carriages, grass/foliage tint on carriage blocks) inherit the same stale value; none are lethal and none are changed here.
 
+### Raw section writes leave a chunk's light stale — stamp it, don't recompute (v0.930.0)
+
+Every band that rewrites terrain after generation (End erosion, chuncks slices, the upside-down mirror, the spheres carve) writes through `LevelChunkSection.setBlockState(…, false)`, the Sable-safe path that bypasses `LevelChunk.setBlockState` and therefore the light engine. The chunk keeps the sky light computed for the terrain it *used* to have: anything that was underground before the rewrite stays dark when it ends up in open air. The spheres band ([PR #1484](https://github.com/bh679/dungeon-train-mc/pull/1484)) is the first band to fix this, and it does so without a light pass: [`SunlitChunks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/SunlitChunks.java) hands the engine a full-daylight `DataLayer` per sky section through `queueSectionData` — the call the chunk loader uses for saved light — and resends the chunk two ticks later so a first send to a player can't beat the light thread. Block light is untouched. The stamp is band-agnostic; the other three bands could take it in one line each. Riding the moving train through the band was verified headless (dedicated server + auto-joined client, four rides): carriages carry the rider through, the corridor is preserved as bed + rails only, and tick time stays where the resident carriage count puts it.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`

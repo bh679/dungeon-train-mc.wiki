@@ -1115,7 +1115,7 @@ Since v0.491.0 ([#818](https://github.com/bh679/dungeon-train-mc/pull/818)) the
 per-world `generationSeed` in `DungeonTrainWorldData` is **derived from the level
 seed** (salted splitmix64) instead of session entropy — the same level seed always
 produces the same band front (`NetherMountainTerrain.wavyX`), highland biome
-palette, mountain relief, chuncks-band gates, mirror dither, and track/tunnel
+palette, mountain relief, chuncks-band gates, spheres-band field, mirror dither, and track/tunnel
 layout. Existing saves keep their persisted seed. The `NetherBandContext`
 snapshot also publishes on every server-side `LevelEvent.Load` (before
 spawn-region chunk generation), not just `ServerStartedEvent`, so the first
