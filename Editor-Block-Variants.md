@@ -46,9 +46,16 @@ The row keeps its weight, rotation lock, half setting and difficulty band, and
 orientation carries over where the two blocks share a property — a north-facing
 stone stair swapped for a stage stair still faces north. An empty hand turns
 the row into an empty-space entry; a filled bucket turns it into that fluid's
-source. Spawn eggs, armor stands and clipboards are refused, as are mob and
-group-reference rows — remove those and add instead. Undo (Ctrl+Z) reverts it
-like any other menu edit, and a locked cell takes its whole group along.
+source. Spawn eggs and armor stands are refused, as are mob rows — remove
+those and add instead. Undo (Ctrl+Z) reverts it like any other menu edit, and a
+locked cell takes its whole group along.
+
+Holding a **variant clipboard** instead turns the row into a reference to the
+clipboard's lock group (since v0.931.0, [PR #1488](https://github.com/bh679/dungeon-train-mc/pull/1488)),
+under the same rules as **Add** with a clipboard: the source cell must be locked,
+a cell can't reference its own group or create a loop, and it can hold only one
+reference per group. The row keeps its weight. Shift-clicking an existing
+reference row with a different clipboard points it at the new group.
 
 ## Empty space (the "air" entry)
 
