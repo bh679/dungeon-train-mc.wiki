@@ -253,7 +253,16 @@ appended tile is rolled from the template's
   a block, a variant copied from a cell, nothing at all for air, or (since
   v0.928.0, [PR #1480](https://github.com/bh679/dungeon-train-mc/pull/1480)) a
   **filled bucket**, so the plain can be open water underfoot or a sheet of lava
-  overhead. A liquid plane joins up cleanly across tile edges.
+  overhead. A liquid plane joins up cleanly across tile edges. Since v0.931.0
+  ([PR #1483](https://github.com/bh679/dungeon-train-mc/pull/1483)) the Floor
+  row also carries a **`[-] N [+]` depth**: the floor is laid that many blocks
+  deep from the tile's bottom, so a water floor becomes a pool you can dive
+  into and a stone one solid ground you can dig. One is the old single plane;
+  the room's height caps it so the roof and one open row always survive. The
+  X menu has a matching *Floor height* row, and
+  `/dt editor portals copies floor height inc|dec|<n>` does the same by
+  command. A liquid floor is always laid on a solid bed, so a pool over a
+  hollow never drains.
 
 ### Room Walls (Kept / Merged)
 
