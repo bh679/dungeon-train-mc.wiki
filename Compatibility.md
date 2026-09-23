@@ -501,6 +501,19 @@ Every band that rewrites terrain after generation (End erosion, chuncks slices, 
 - The JUnit launcher boots the full mod set; with these mods it needs `maxHeapSize = '2g'`.
 - Deptest **Case J** (BetterEnd missing) fails with `betterend [21.0.35,)`.
 
+## WWOO + Biomes O' Plenty — required worldgen dependencies (v0.938.0)
+
+[PR #1506](https://github.com/bh679/dungeon-train-mc/pull/1506) makes **William Wythers' Overhauled Overworld** (+ **Cristel Lib**) and **Biomes O' Plenty** (+ **TerraBlender**, **GlitchCore**) required dependencies, pinned ON in both modpacks (CurseForge slugs `william-wythers-overhauled-overworld`, `cristel-lib`, `biomes-o-plenty`, `terrablender-neoforge`, `glitchcore`; Modrinth `wwoo`, `cristel-lib`, `biomes-o-plenty`, `terrablender`, `glitchcore`). BoP's floor `21.1.0.14` is not strict semver, so its modpack entry carries no `gradle_property` (same as Fast Paintings). Things learned wiring them in:
+
+- **TerraBlender HEAD-cancels `MultiNoiseBiomeSource.getNoiseBiome(x,y,z,sampler)`** from its own mixin, so a `@ModifyReturnValue` on that method never runs once TerraBlender is installed. DT's biome override is now a cancellable HEAD inject at mixin `priority = 500` (applied first ⇒ runs first).
+- **TerraBlender fills each chunk's biomes through an `Object.clone()` of the overworld source** (its region-noise cache isn't thread-safe). An identity gate on the published source therefore skips real chunk generation while `/locate` and debug samples on the original still look right — DT's Nether-core / End-core / highland biomes were being silently lost on disk. The source is now marked with a `@Unique` field the shallow clone inherits (`OverworldBiomeSourceMark`). Verify from region files (`sections[].biomes.palette`), never from the source object.
+- TerraBlender only initialises stems whose dimension type is in `#terrablender:overworld_regions`; DT's `dungeontrain:overworld*` types join it via `data/terrablender/tags/dimension_type/overworld_regions.json`. Without it BoP never appears on the classic preset (no regions, no surface rules, not in `possibleBiomes`).
+- `/locate biome` pre-filters by `possibleBiomes()`, so it can never find DT's forced Nether/End biomes in the overworld — sample `getNoiseBiome` directly (the debug command does).
+- **`VanillaRegistries.createLookup()` fails once WorldWeaver is present** ("Unreferenced key … betternether:…"): it patches the biome-source parameter lists to reference its biomes, which aren't in vanilla's biome bootstrap. `VanillaWorldgenLookup` builds only carvers, processor lists, configured/placed features and biomes — self-contained.
+- **"Differs from vanilla" is the wrong scope for WWOO confinement**: BetterNether (WorldWeaver) patches the vanilla Nether biomes and BetterEnd the End ones, and those edits must stay everywhere. `WwooDatapack` reads the `data/minecraft/worldgen/{biome,placed_feature,configured_feature}` files out of WWOO's jar and scopes both confinement layers to exactly those.
+- WWOO's biome effects leak visibly if unconfined: cyan beach water (`#43D5EE`), near-black old-growth-taiga water, tan flower-forest fog, yellow taiga leaves — a "colour plane" seen from the train on lap 0 was the first symptom.
+- Deptest **Case K** (WWOO + BoP missing, libraries present) fails with `wwoo [2.6.7,)` + `biomesoplenty [21.1.0.14,)`.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
