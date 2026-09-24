@@ -428,6 +428,40 @@ Sable-internal names (`remap=false`) and was bytecode-verified against `sable-2.
 re-verify on any Sable bump. This is not a general cure for the push-vs-overlap difference; any
 other geometry that leaves a box inside a standing entity would still push.
 
+### Sable's `LevelAccelerator` sync-loads chunks on the server thread — three DT seams keep it non-loading (v0.940.0)
+
+**Symptom:** the server thread freezes for 5 s to several minutes and the stall watchdog stack ends in
+`LevelAccelerator.grabChunkFast → Level.getChunk → ServerChunkCache.getChunk (managedBlock)`. Players
+report it as "frozen again" when they break or place blocks on a carriage, or as items dropping through
+the train, or as a permanent hang at first spawn.
+
+**Root cause:** Sable's `LevelAccelerator` is a cached block-state reader. Its fast path uses the
+visible chunk holder, but when the chunk isn't loaded it falls back to `Level.getChunk(x, z)`, which on
+the server **synchronously loads and generates** the chunk on the main thread. Train plot chunks use
+Dungeon Train's expensive worldgen, so that fallback costs seconds to minutes, and when it fires inside
+another `managedBlock` (forced worldgen) it deadlocks. Sable has three callers that reach it:
+
+| Sable caller | DT seam | Since |
+|---|---|---|
+| `SubLevelEntityCollision.collide` (items/mobs sweeping against sub-levels) | `SubLevelEntityCollisionNoLoadMixin` flags the per-sweep accelerator `noSyncLoad` | v0.5xx, [#831](https://github.com/bh679/dungeon-train-mc/pull/831) |
+| Block changes during DT's forced spawn worldgen (`postProcessGeneration` fluid ticks) | `WorldgenForceGuard` + `SableBlockChangeGuardMixin` cancel the physics hook inside a forced load | v0.513.0, [#846](https://github.com/bh679/dungeon-train-mc/pull/846) |
+| `RapierPhysicsPipeline.handleBlockChange → VoxelNeighborhoodState.getState` (every block change in a sub-level, any time) | `RapierPipelineNoSyncLoadMixin` flags the pipeline's lifetime accelerator `noSyncLoad` in its constructor | v0.940.0, [#1509](https://github.com/bh679/dungeon-train-mc/pull/1509) |
+
+All three route through one wrap, `LevelAcceleratorNoSyncLoadMixin`, which turns the loading fallback
+into a lazily built `EmptyLevelChunk`: an unloaded neighbour reads as air, and the real state arrives
+with that chunk's own block-change events when it loads. `setBlockFast` writes are deliberately left
+on the loading path so no block write is ever dropped into an unloaded chunk. The Rapier class ships
+in Sable's jar-in-jar, so the mixin uses a string `targets` + `remap = false` and must be re-verified
+against the bytecode on every `sable_version` bump (each `new LevelAccelerator` site is counted in the
+javadoc).
+
+**What this does not fix:** the autosave stall in the same player logs (Sable's holding
+`saveAll` writing sub-level storage with `DSYNC` on the server thread, made far worse by Distant
+Horizons writing its SQLite database on the same disk) is tracked in
+[#1508](https://github.com/bh679/dungeon-train-mc/issues/1508); NeoForge's own
+`FluidInteractionRegistry` neighbour lookup can still sync-load ([#1450](https://github.com/bh679/dungeon-train-mc/issues/1450) item 2).
+
+
 ### PlayerMobs wedged on carriage doors — the reflex now assumes the train axis and probes when stuck (v0.886.0)
 
 **Since:** DT v0.886.0 ([PR #1414](https://github.com/bh679/dungeon-train-mc/pull/1414)) requiring [PlayerMob 0.98.0](https://github.com/bh679/playermob-mc/pull/201). The behaviour lives in PlayerMob's `neoforge/compat/TrainDoorReflex`; DT only raises the floor.
