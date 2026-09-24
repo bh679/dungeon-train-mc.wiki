@@ -290,6 +290,10 @@ The server decides when to ask, so every Editor save path prompts: the X menu, t
 
 Note: in carriage templates the inner floor, wall, roof and door cells are drawn by **parts**, so an edit there is saved but covered by the part. Edit the part itself to change those cells.
 
+## `/dtp` — teleport by coordinate or band (OP)
+
+`/dtp <x>` teleports you to world-X `x`, spawns a fresh train there and drops you on its flatbed (difficulty matched to the destination). `/dtp <band> [distance]` does the same for the **next** occurrence of a band ahead of you — `overworld`/`ow`, `nether`, `void`, `end`, `upside_down`/`ud`, `chuncks`, `spheres`, `stacks` — landing `distance` blocks past its entry (default 32; negative lands before it). If you're already inside that band it jumps to the following one. A band disabled in config reports "No <band> band ahead of you". Band entry is found by [`BandLocator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/command/BandLocator.java) scanning `TrainPhase.phaseAt`. *(v0.948.0, #1522)*
+
 ## Dimensional carriages tell you who built them
 
 **Since:** [v0.845.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.845.0) — [PR #1368](https://github.com/bh679/dungeon-train-mc/pull/1368)
