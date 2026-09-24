@@ -534,6 +534,17 @@ Every band that rewrites terrain after generation (End erosion, chuncks slices, 
 - BetterEnd also changes the real End dimension — the `dungeon_train_end` start preset and the spheres band's End spheres.
 - The JUnit launcher boots the full mod set; with these mods it needs `maxHeapSize = '2g'`.
 - Deptest **Case J** (BetterEnd missing) fails with `betterend [21.0.35,)`.
+- **Chorus cosmetic forced off (v0.949.0, [PR #1525](https://github.com/bh679/dungeon-train-mc/pull/1525)):** BetterEnd's `generator.json` → `cosmetic.change_chorus_plant` (default `true`) swaps the vanilla `chorus_plant` / `chorus_flower` block models for its `custom_chorus_*` on the client (`BlockStateModelLoaderMixin`) and changes the flower hitbox. A model swap is global, so it restyled the chorus DT grows on the vanilla End bands. `mixin/betterend/BetterEndChorusCosmeticMixin` answers `false` from `GeneratorOptions.changeChorusPlant()`, the single getter every reader uses, whatever the player's config says. Chorus is vanilla everywhere, including BetterEnd's own bands.
+
+## Offline sample chunks — decoration correctness (v0.949.0)
+
+[PR #1525](https://github.com/bh679/dungeon-train-mc/pull/1525). `OfflineChunkSampler` runs a dimension's real generator into a throwaway `ProtoChunk` for foreign spheres, BetterEnd End-band copies and dimensional-carriage rooms. Three things it got wrong, all fixed there:
+
+- **Heightmaps went stale during decoration.** `ProtoChunk.setBlockState` only maintains the heightmaps in `getPersistedStatus().heightmapsAfter()`; at `SURFACE` that is just the `*_WG` pair, so every heightmap-placed feature (trees use `OCEAN_FLOOR`) read the noise-fill ground for the whole pass. Trees stacked at ground level; a jungle tree whose trunk column was already logs passed `TrunkPlacer.isFree` (allows logs) but `placeLog` rejected every log, and `CocoaDecorator` threw on the empty log list. `fillGround` now raises the sample to `FEATURES` after priming (still below `INITIALIZE_LIGHT`).
+- **`DUMMY` block-entity placeholders.** `WorldGenRegion.setBlock` records a data-less `{id:"DUMMY"}` tag for a block-entity block in a proto chunk; vanilla promotes it in `LevelChunk.promotePendingBlockEntity`. DT's copy-outs forwarded it and `BlockEntity.loadStatic` logged `Block entity has invalid type: DUMMY` and dropped the block entity. `OfflineChunkSampler.isPlaceholderBlockEntity` filters them so the apply side creates the block entity fresh.
+- **DT's own features ran inside samples.** The track bed is added to every DT dimension's biomes, so a sample laid its own corridor at `trainY` and the copy carried it 20 blocks above the real track in BetterEnd bands (and into lifted spheres). `OfflineChunkSampler.decorate` sets a thread flag and `ChunkGeneratorDecorationMixin` vetoes every `dungeontrain:` feature while it is set. Local overworld spheres had the same symptom by another route — `WorldSpheresEvents` lifted the corridor's own bed/rail rows with the column — and now leave those rows behind.
+
+Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligned 64×4 slab (the 256-chunk cap; an unaligned X gives 65 columns and the whole command is refused), wait for the samplers, `save-all flush`, then scan region files. `/locate` is not a usable check here — a set absent from `possibleStructureSets` answers in 0 s, and DT's re-sited band sets answer "Could not find" in 0 s too.
 
 ## WWOO + Biomes O' Plenty — required worldgen dependencies (v0.938.0)
 
