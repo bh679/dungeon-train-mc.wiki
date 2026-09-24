@@ -484,6 +484,12 @@ The Nether crossing has looked like the Nether since v0.354.0, but generated no 
 
 → [Read more](Feature-Nether-Structures)
 
+## Netherrack face on the Nether band's walls
+
+**Since:** v0.951.0 ([PR #1531](https://github.com/bh679/dungeon-train-mc/pull/1531))
+
+The real-Nether core carves its caverns right up against the transition mountain, whose body is overworld stone. From inside the Nether that used to show as grey stone cliffs. Now the **one-block face** of rock next to open core space (air or lava), plus the single block past any open top or bottom row of the core's Y band, is repainted netherrack. The mountain behind the face, and the train tunnel through it, stay stone right up to the edge. Openness is read from the same `NetherCoreGeometry` density the core is stamped with, so the face is exact across chunk borders. Code: [`NetherRockCover`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/NetherRockCover.java), `NetherTransitionFeature.coverCoreFacingFace` / `coverCoreCaps`. Only newly generated chunks are affected.
+
 ## BetterNether in alternating Nether bands
 
 **Since:** v0.936.0 ([PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501))
