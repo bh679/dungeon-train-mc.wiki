@@ -52,6 +52,13 @@ groups whose footprint matches this train's group size; if none fits, the group 
 
 - Enter the plot, build, **Save**. Rooms and groups have their own sidecars for **Z** (block
   variants) and **C** (container contents), saved with the plot.
+- **New** ("+" on the Room or Group world-space menu, or on the X menu's Whole tab) makes a room or
+  group in the editor: **Blank** starts from an empty plot, **Current** copies the one you're
+  standing in — geometry, weights entry (gate, Stage, builder credit; not the label), Z pools and C
+  links. You're walked into the new plot; later plots in the row shift along to make room.
+  Command form: `/dungeontrain editor whole new <name> [blank|<room>]` and
+  `/dungeontrain editor whole group new <name> [blank|<group>]`
+  ([PR #1510](https://github.com/bh679/dungeon-train-mc/pull/1510), v0.941.0).
 - Weights, gates, Stage links, labels and builder credits: the same cells and verbs as carriages,
   under `/dungeontrain editor whole …` and `/dungeontrain editor whole group …`.
 - **Load under → Whole carriage room**: in *Find a Builder*, a carriage or a contents build can be
