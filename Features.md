@@ -274,6 +274,22 @@ Saving in the Train Builder also uploads the build to your own profile on the mo
 
 → [Read more](Feature-Build-Profiles)
 
+## Save-as for built-in templates
+
+**Since:** v0.946.0 — [PR #1520](https://github.com/bh679/dungeon-train-mc/pull/1520)
+
+Saving a template that ships with the mod, in the Train Editor or the Train Builder with dev mode off, no longer writes over it. A **Save-as** screen asks instead:
+
+- **Save as new `<name>`**: your edits become a new template of your own on its own plot, carrying the source's sidecars (variant pools, parts, contents allow-list, container links, weights). It goes to [My Builds](Feature-Build-Profiles) and can be submitted. The built-in is put back exactly as it was last saved.
+- **Keep as local edit**: saves over the built-in on this install only. It is never uploaded, and chat says why.
+- **Cancel**: nothing is written.
+
+The server decides when to ask, so every Editor save path prompts: the X menu, the header Save icon, the editor screen, the plot panel, the unsaved-changes list and a typed `/dt save`. The typed answers are `/dt save as <name>` and `/dt save local`. Every template kind is covered: carriages, contents (a sub-variant's copy joins its parent's group), whole rooms and groups, parts, track tiles, pillars, adjuncts, tunnels and dimensional carriages.
+
+"Built-in" means the mod jar ships a template under that name, so shipped customs such as `black` or `cracked`, shipped contents, parts and named tracks and rooms all count. The same check keeps them off My Builds. Dev checkouts (dev mode on) save built-ins in place as before, which is how the mod's own templates are authored.
+
+Note: in carriage templates the inner floor, wall, roof and door cells are drawn by **parts**, so an edit there is saved but covered by the part. Edit the part itself to change those cells.
+
 ## Dimensional carriages tell you who built them
 
 **Since:** [v0.845.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.845.0) — [PR #1368](https://github.com/bh679/dungeon-train-mc/pull/1368)
