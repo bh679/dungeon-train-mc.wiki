@@ -14,6 +14,9 @@
 <a id="editor-nav-tab"></a>
 **v0.869.0 — Nav tab** — [PR #1395](https://github.com/bh679/dungeon-train-mc/pull/1395) — the editor screen gains a fourth tab, **Nav**, between Layout and Settings: the four picture tiles from the title-screen picker (Train Outside · Inside Carriage · Tracks & Tunnels · Dimensional Carriages), 2×2 in the left column, with a green dot on the area the plots are stamped with. Picking a tile swaps the right column's rotating model for that area's picture, a short description of what the area is for, and a red **Go here** along the bottom (greyed *You're here* when already there). Go here asks first — it runs the same in-world `/dungeontrain editor <id>` switch as Enter, which re-stamps every plot and drops unsaved edits — then closes the screen. The same descriptions are the hover tooltips on the Train Editor / Train Builder picker tiles. Renamed alongside: the picker's *Train Dimensions* is now **Dimensional Carriages**, and the in-editor category label *Portals* is now **Dimensions** (ids and commands unchanged). Behind it, the editor status packet now carries the category **id** rather than its label, since every reader compared that string to command tokens; the HUD bar maps id → label when drawing.
 
+<a id="test-carriage-contents-v09590"></a>
+**v0.959.0** — [PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553) — **Test the Carriage** now works for **carriage** and **contents** templates, not only dimensional carriages. See [Testing carriages and contents](#test-carriage-contents-v09590-section).
+
 <a id="exit-test-mode-reseed-v08370"></a>
 **v0.837.0** — [PR #1355](https://github.com/bh679/dungeon-train-mc/pull/1355) — the editor screen's **Test the Carriage** button becomes **Exit Test Mode** while you stand in a test copy, and a **Reseed** cell beside it either makes every test roll fresh contents (a world switch) or, inside a test, re-rolls the copy around you. See [Exit Test Mode and Reseed](#exit-test-mode-reseed-v08370-section).
 
@@ -526,7 +529,7 @@ A spawn table of every roster type. Rows are `fold · name · weight · items in
 
 **v0.837.0** — [PR #1355](https://github.com/bh679/dungeon-train-mc/pull/1355)
 
-The bottom row of the editor screen's right pane holds **Test the Carriage** (dimensional carriages only) with a narrow **Reseed** cell at its right end.
+The bottom row of the editor screen's right pane holds **Test the Carriage** (dimensional carriages, carriages and contents — see [v0.959.0](#test-carriage-contents-v09590-section)) with a narrow **Reseed** cell at its right end.
 
 **v0.860.0 — a test spawns the room's hostiles as built.** The test copy used to go through the gentle-onboarding hostile gate like a carriage in play, and since an author in the editor world has travelled 0 carriages that gate sat in its *no hostiles* stage — every zombie, skeleton or pillager spawn-egg cell rolled, cleared its block to air and placed nothing (the log still said `spawned`). A test stamp (`PortalTestSession.isTestStamp`: the test pair key while a session is live) now spawns as authored, and a hostile the gate withholds in play makes `spawnVariantMob` return `false`, so spawn logs and counts only ever name mobs that were placed. [PR #1383](https://github.com/bh679/dungeon-train-mc/pull/1383).
 
@@ -540,6 +543,17 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 - **Inside a test — a button** (`/dungeontrain portal test reseed`). Re-rolls the copy you are standing in with a fresh salt whatever the switch says, and puts you back exactly where you stood — unless the new roll filled that spot (a wall variant, furniture), in which case you land in the doorway instead.
 
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
+
+<a id="test-carriage-contents-v09590-section"></a>
+### Testing carriages and contents (v0.959.0)
+
+[PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553). Select a carriage or contents template and press **Test the Carriage** (or the Nav tab's row in the world-space menu). One whole copy is stamped as relit world blocks under the world — shell, parts, block variants, contents, loot and mob cells, rolled at carriage index 0 the way the train rolls a carriage — and you are put inside it in creative. **Reseed** and **Exit Test Mode** work exactly as for a dimensional carriage (the same `portal test reseed` / `portal test back` commands forward to it). Parts and track tiles have nothing to stand up, so the button stays greyed there.
+
+- **Carriage** (`/dungeontrain editor test carriages <id>`) — furnished with what the train would put in it: the pick runs through that carriage's contents allow-list and weights. `portal` / `portal_short` corridors are built the way the train builds them, with their corridor contents; `portal_middle` stands up empty; flatbeds get no contents.
+- **Contents** (`/dungeontrain editor test contents <id>`) — stands in a carriage that **currently has those contents enabled** in its Contents list, drawn by carriage weight (sub-variants count through their group's top parent; portal parts, flatbeds and weight-0 carriages never qualify). If no carriage enables it the test is refused with a message saying so. A group parent rolls one of its members; portal contents are tested inside their corridor.
+- **Editor contents plots** follow the same rule for their surrounding shell (`ContentsShellPicker`), fixed per template so a plot shows the same carriage on every visit; the standard carriage is only the fallback when nothing enables the contents.
+- Hostiles spawn as authored during a test (`CarriageTestSession.isTestStamp`), like a dimensional-carriage test.
+- The copy sits at the bottom of the world beside the dimensional-carriage test band; Exit sweeps its blocks and entities. Quitting the world mid-test leaves the copy standing, as with dimensional carriages.
 
 <a id="paged-room-settings-v08400-section"></a>
 ## Observers setting (v0.882.0)
