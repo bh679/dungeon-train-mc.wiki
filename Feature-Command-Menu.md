@@ -14,6 +14,9 @@
 <a id="editor-nav-tab"></a>
 **v0.869.0 — Nav tab** — [PR #1395](https://github.com/bh679/dungeon-train-mc/pull/1395) — the editor screen gains a fourth tab, **Nav**, between Layout and Settings: the four picture tiles from the title-screen picker (Train Outside · Inside Carriage · Tracks & Tunnels · Dimensional Carriages), 2×2 in the left column, with a green dot on the area the plots are stamped with. Picking a tile swaps the right column's rotating model for that area's picture, a short description of what the area is for, and a red **Go here** along the bottom (greyed *You're here* when already there). Go here asks first — it runs the same in-world `/dungeontrain editor <id>` switch as Enter, which re-stamps every plot and drops unsaved edits — then closes the screen. The same descriptions are the hover tooltips on the Train Editor / Train Builder picker tiles. Renamed alongside: the picker's *Train Dimensions* is now **Dimensional Carriages**, and the in-editor category label *Portals* is now **Dimensions** (ids and commands unchanged). Behind it, the editor status packet now carries the category **id** rather than its label, since every reader compared that string to command tokens; the HUD bar maps id → label when drawing.
 
+<a id="reseed-hotkey-v09630"></a>
+**v0.963.0** — [PR #1557](https://github.com/bh679/dungeon-train-mc/pull/1557) — **Ctrl+R (⌘R on macOS)** re-rolls the test copy you are standing in without opening the menu. See [Reseed](#reseed).
+
 <a id="test-carriage-contents-v09590"></a>
 **v0.959.0** — [PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553) — **Test the Carriage** now works for **carriage** and **contents** templates, not only dimensional carriages. See [Testing carriages and contents](#test-carriage-contents-v09590-section).
 
@@ -541,6 +544,7 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 
 - **Outside a test — a world switch** (`/dungeontrain portal test reseed on|off`, stored in the world's `DungeonTrainWorldData`, off by default). Green tint = on: each test folds a fresh random salt into the room's rolls, so contents and block variants differ per test. Off, the roll is byte-identical to before the switch existed.
 - **Inside a test — a button** (`/dungeontrain portal test reseed`). Re-rolls the copy you are standing in with a fresh salt whatever the switch says, and puts you back exactly where you stood — unless the new roll filled that spot (a wall variant, furniture), in which case you land in the doorway instead.
+- **Hotkey — Ctrl+R (⌘R on macOS)** (v0.963.0, `EditorUndoHotkeyClient`, key `key.dungeontrain.editor_reseed`, rebindable under Dungeon Train in Controls). It runs the same in-test reseed with no screen open. It only fires while a test is active: outside a test it does nothing rather than flip the world switch.
 
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
 
