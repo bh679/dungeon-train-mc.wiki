@@ -1035,6 +1035,13 @@ compile dependency. DT ships two compat mixins for it (`dungeontrain.effortlessb
   group, copy settings, mirror and container pool all come along), saving the plot and contents store once
   under one Ctrl+Z step. Cells outside the plot are skipped and counted; no item is consumed. With EB set to
   Disabled the clipboard's plain right-click paste still runs as before.
+- **Shape breaks clear variant pools (v0.966.0).** EB's shape break fires no `BlockEvent.BreakEvent`, so the
+  hand-break cleanup (`VariantBlockBreakHandler`) never ran and broken cells kept their variant pools.
+  `compat.EffortlessBuildingVariantBreaks` now brackets `handleBreakBuildMode`: it notes the plot's occupied
+  flagged cells before the break and drops the pool of each one left as air afterwards (diff-based, so EB's
+  shape / mirror / array maths never need reproducing). The undo capture includes the plot's sidecar, so one
+  Ctrl+Z restores blocks and pools. EB's own plain-`Z` undo restores blocks only; DT's "V" variant-mirror
+  toggle is not applied to EB breaks.
 
 ## Distant Horizons
 
