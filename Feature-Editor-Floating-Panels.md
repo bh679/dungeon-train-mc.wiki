@@ -10,7 +10,7 @@ tracks, pillar sections, stairs adjuncts, tunnels.
 
 ## Per-plot label panel
 
-A small billboarded panel hovers above each stamped template's cage. Always
+A small floating panel hovers above each stamped template's cage. Always
 visible: the template name and pick weight (`×N`). Visible only when the
 player is standing in (or on top of) that specific plot:
 
@@ -59,10 +59,9 @@ independently clickable:
   currently standing in. Same green family as the in-plot panel border.
 
 When the player is inside a plot, a **companion duplicate** of that
-template's type menu floats next to the per-plot panel. The two share the
-per-plot panel's billboard frame (same world anchor, same cylindrical
-basis) and the companion is translated `+X` in panel-local space — they
-read as one extended UI rather than two independent floaters.
+template's type menu floats next to the per-plot panel, stepped along the
+plot's grid axis (`+Z`) past the plot panel's width. Each companion holds
+its own facing, so it turns independently of the plot panel beside it.
 
 ## On-top default teleport
 
@@ -99,6 +98,35 @@ restamps as before.
 The per-plot panel's new `[Enter]` button reverses this — it dispatches a
 new `EditorPlotActionPacket.Action.ENTER_INSIDE` that calls
 `enter(player, model, false)` to drop the player to the floor.
+
+## Facing and the ↻ button
+
+*Since [PR #1550](https://github.com/bh679/dungeon-train-mc/pull/1550).*
+
+Panels no longer billboard to follow the camera. Each panel turns to **face
+the player the first frame it appears**, and again after any teleport (a
+client-side jump of more than 8 blocks in one tick, or a dimension change),
+then **holds still** as the player walks around it.
+
+Every panel (per-plot panels, nav menus, companions, Stages, the Welcome
+board, Stage Blocks and the Stage Palette) carries a **`↻` button in its
+top-right corner**:
+- **Click** turns just that panel to face the player.
+- **Shift-click** snaps it to the grid-aligned default: door panels face
+  `+X` (or `+Z` on Tracks / Dimensional Carriages rows), plot panels face `-X`.
+
+Each panel has its own facing and spins about its own centre. Panels placed
+beside another (companions, the Welcome board) are positioned along their
+parent's **grid** axis, so turning one never moves another. The Z (block
+variant) and C (container) menus are unaffected.
+
+Implementation: `client/menu/EditorPanelFacing` (the per-panel facing
+store, keyed per panel; renderer and raycast of a panel share the key) and
+`EditorPanelFacingEvents` (teleport/logout re-arm, the shared click
+handler).
+
+The floating **Packages** board that used to sit at the editor entrance is
+no longer shown; packages remain in the X menu.
 
 ## Worldspace scaling
 
@@ -138,8 +166,8 @@ fresh session:
 - **Auto, inside a template** — only that plot's panel draws; every other
   plot's panel stops rendering (and stops being hoverable/clickable) until
   the player steps out. Auto additionally caps every world-space editor
-  menu — plot panels, type-menu rows, the help board, the package and
-  Stages panels — to 15 blocks from the camera while inside a template.
+  menu — plot panels, type-menu rows, the help board, the Stages
+  panels — to 15 blocks from the camera while inside a template.
 - **On** — every plot's panel draws at any distance, in or out of a
   template. The escape hatch for seeing the whole board at once.
 - **Off** — no world-space editor panel draws.

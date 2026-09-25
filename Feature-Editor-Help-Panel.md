@@ -6,7 +6,7 @@ A worldspace help panel that floats beside the first [template navigation menu](
 
 ## What the player sees
 
-While inside any editor category (Carriages, Contents, Tracks, Parts), a small billboarded panel appears one row away from the first nav menu. The panel reads:
+While inside any editor category (Carriages, Contents, Tracks, Parts), a small floating panel appears beside the first nav menu. The panel reads:
 
 ```
 Dungeon Train Editor                [X]
@@ -44,9 +44,9 @@ To bring it back, press **X** for the editor menu and toggle **Welcome Panel** b
 
 Clicking the X never punches the block behind the panel — the input handler cancels the attack the same way it does for the wiki button.
 
-## Anchor + billboard
+## Anchor + facing
 
-The panel has its **own** cylindrical-billboard anchor (offset 5 blocks perpendicular to the row direction from the first nav menu) so it stays at a stable world position and rotates independently to face the camera as the player walks around it. The two panels read as siblings facing the player, not as one rigidly-attached compound panel.
+The panel sits on the reader's left of the first nav menu, offset along the nav menu's grid axis by both panels' half-widths plus a small gap, so it never overlaps the nav menu however wide that grows ([PR #1550](https://github.com/bh679/dungeon-train-mc/pull/1550)). It holds its **own** facing: it faces the player when it appears and after a teleport, then stays still. Its `↻` button (just left of the close X) turns only this panel; shift-click squares it to the grid. See [Facing and the ↻ button](Feature-Editor-Floating-Panels#facing-and-the--button).
 
 Direction by row axis:
 
