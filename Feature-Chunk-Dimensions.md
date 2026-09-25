@@ -32,7 +32,7 @@ ground cover and plants, not island shape. Weights and Diff-Levels are authored 
 |---|---|
 | **The ground** | Real terrain from the dimension's own generator — a hillside, a beach, a cavern floor — carved, surfaced and decorated by the same passes that build the world outside. |
 | **The doorways** | Each of the room's two mouths stands at the height of the terrain in front of it, so a sloped chunk gives two doors at two heights. Exactly two blocks are cleared per door — nothing else is added or taken away. |
-| **A structure, always** | Every room has one: a village, a pyramid, a fortress, an outpost. One room in ten borrows another dimension's — an End city standing in a meadow, a bastion in a birch forest. |
+| **A structure, always** | Every room has one: a village, a pyramid, a fortress, an outpost. One room in ten borrows another dimension's — an End city standing in a meadow, a bastion in a birch forest. The vanilla End room is the exception: six in ten show an End city, and the rest borrow another dimension's structure (see [Structures](#structures)). |
 | **Its inhabitants** | The structure's own people, the biome's animals, and — where a room would otherwise be empty, which in practice means the Nether and the End — that biome's own monsters. |
 | **Chests** | Carry the loot table the structure gave them, rolled when first opened, exactly as in the world. |
 | **The walls** | The dimension's skybox block (`skybox_surface` / `skybox_nether` / `skybox_end`, the same blocks the bands use to show a sky underground) on the floor, ceiling and both sides, so the chunk reads as floating in its own sky. Bedrock outside it is the backstop. |
@@ -64,6 +64,34 @@ cannot be planned without, since its doorways stand on it; that is a few hundred
 room is built the moment it lands. The structure and the features cost seconds and move nothing, so
 they are written into the standing room afterwards, as a rewrite that skips every cell already
 holding the block it would write. A player inside sees the room grow, not change.
+
+## Structures
+
+Since v0.964.0 ([PR #1559](https://github.com/bh679/dungeon-train-mc/pull/1559)):
+
+- **The vanilla Nether and End rooms are `minecraft:` only.** A vanilla-biome generator was not
+  enough. BetterEnd, through a WorldWeaver `biome_modifications` file, adds `betterend:crashed_ship`
+  and its flavolite, thallasium and ender ores to `minecraft:end_barrens`/`end_midlands`/`end_highlands`.
+  Its `eternal_portal` and `end_bridge` structures list vanilla End biomes in their own biome tags, and
+  BetterNether does the same to the vanilla Nether biomes. So `Source.vanillaOnly()` (NETHER, END)
+  vetoes every non-`minecraft:` placed feature while the sample decorates
+  (`ChunkGeneratorDecorationMixin` + [`VanillaOnlySample`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/VanillaOnlySample.java))
+  and drops non-`minecraft:` structures from both candidate lists. A headless A/B on the same 12 End
+  sites went from 12/12 rooms with BetterEnd blocks to 0/12. The Better rooms are unchanged.
+- **If one list has nothing that generates, the other stands in.** A room draws from its own
+  dimension's structures, or from another dimension's one time in ten. If every candidate in the
+  drawn list fails to generate a valid start at the sample, the other list is tried before the room
+  goes without.
+- **The other-dimension list works in editor worlds.** It is read through `PortalChunkSources`,
+  stand-ins included, and keyed off the room's own dimension. Before, an editor world (a superflat
+  overworld with no Nether or End) always had an empty list, so Test the Carriage never showed the
+  one-in-ten borrowing.
+- **The vanilla End rolls 60% End city.** The End city is the vanilla End's only structure and needs
+  ground 60+ blocks up under its footprint, which most sampled islands lack, so only about one room in
+  five had one. The room now rolls 60% native / 40% other dimension. On the native side, an End city
+  the sampled island turns down is generated on another outer-End island (up to 64 tries, 1.5k–41.5k
+  blocks out) and moved onto the room's ground, the same way any structure that generated outside the
+  room's rows is moved. Measured headless: 28/50 rooms.
 
 ## Mobs
 
