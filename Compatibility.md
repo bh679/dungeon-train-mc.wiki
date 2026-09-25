@@ -445,7 +445,7 @@ another `managedBlock` (forced worldgen) it deadlocks. Sable has three callers t
 |---|---|---|
 | `SubLevelEntityCollision.collide` (items/mobs sweeping against sub-levels) | `SubLevelEntityCollisionNoLoadMixin` flags the per-sweep accelerator `noSyncLoad` | v0.5xx, [#831](https://github.com/bh679/dungeon-train-mc/pull/831) |
 | Block changes during DT's forced spawn worldgen (`postProcessGeneration` fluid ticks) | `WorldgenForceGuard` + `SableBlockChangeGuardMixin` cancel the physics hook inside a forced load | v0.513.0, [#846](https://github.com/bh679/dungeon-train-mc/pull/846) |
-| `RapierPhysicsPipeline.handleBlockChange → VoxelNeighborhoodState.getState` (every block change in a sub-level, any time) | `RapierPipelineNoSyncLoadMixin` flags the pipeline's lifetime accelerator `noSyncLoad` in its constructor | v0.940.0, [#1509](https://github.com/bh679/dungeon-train-mc/pull/1509) |
+| `RapierPhysicsPipeline.handleBlockChange` and `handleChunkSectionAddition → VoxelNeighborhoodState.getState` (every block change in a sub-level, and every chunk section the physics ticket manager adds as the train moves) | `RapierPipelineNoSyncLoadMixin` flags the pipeline's lifetime accelerator `noSyncLoad` in its constructor. Both methods read the same `accelerator` field (bytecode-checked, sable 2.0.5) | v0.940.0, [#1509](https://github.com/bh679/dungeon-train-mc/pull/1509) |
 
 All three route through one wrap, `LevelAcceleratorNoSyncLoadMixin`, which turns the loading fallback
 into a lazily built `EmptyLevelChunk`: an unloaded neighbour reads as air, and the real state arrives
@@ -455,11 +455,40 @@ in Sable's jar-in-jar, so the mixin uses a string `targets` + `remap = false` an
 against the bytecode on every `sable_version` bump (each `new LevelAccelerator` site is counted in the
 javadoc).
 
-**What this does not fix:** the autosave stall in the same player logs (Sable's holding
-`saveAll` writing sub-level storage with `DSYNC` on the server thread, made far worse by Distant
-Horizons writing its SQLite database on the same disk) is tracked in
-[#1508](https://github.com/bh679/dungeon-train-mc/issues/1508); NeoForge's own
-`FluidInteractionRegistry` neighbour lookup can still sync-load ([#1450](https://github.com/bh679/dungeon-train-mc/issues/1450) item 2).
+**What this does not fix:** the autosave stall in the same player logs is a separate cause, covered
+in the next section. NeoForge's own `FluidInteractionRegistry` neighbour lookup can still sync-load
+([#1450](https://github.com/bh679/dungeon-train-mc/issues/1450) item 2).
+
+
+### Sable's train save waited on the disk for every write — DT drops `DSYNC` (v0.954.0)
+
+**Symptom:** "Saving world" freezes: 5–15 s at nearly every autosave or pause, and one ~500 s autosave
+on a Windows player with Distant Horizons. Stall watchdog stacks sit in native disk I/O
+(`FileChannel.force0` / `write0` / `SetEndOfFile`) under
+`SubLevelHoldingChunkMap.saveAll → SubLevelStorageFile.write/flush/close`.
+
+**Root cause:** Sable saves trains **on the server thread** (`ServerLevel.save → saveAll`), unlike
+vanilla chunks, which go through the IOWorker. `SubLevelStorageFile` opens its channel with
+`CREATE, READ, WRITE, DSYNC`, so every header, sector and padding write blocks until the disk confirms
+it, and `flush()` then `force()`s every open file. Distant Horizons writing its SQLite LOD database to
+the same disk queues each of those synced writes behind its own I/O.
+
+**DT's fix** ([#1536](https://github.com/bh679/dungeon-train-mc/pull/1536)):
+`SubLevelStorageFileNoDsyncMixin` removes `DSYNC` from the constructor's open options and skips
+`flush()`'s `force()` for files with no writes since the last flush. Changed files are still forced
+at flush, so a completed save is on disk exactly as before. `SubLevelRegionFile` (holding chunks)
+extends the class, so both file kinds are covered. What is saved, when, and what Sable moves to
+holding are all unchanged; the on-disk format is byte-identical.
+
+**Tradeoff:** writes made *outside* a save (e.g. a carriage filed to holding on chunk unload) wait in
+the OS cache until the next save's flush. A game or JVM crash loses nothing; a power cut or OS crash
+in that window could. Vanilla singleplayer chunk saves work the same way.
+
+**Diagnosing:** `SubLevelHoldingChunkMapSaveTimingMixin` logs every holding save as
+`[DT-SableSave] saveAll <dim> took N ms (F files synced, S unchanged skipped)`: WARN above 1 s,
+DEBUG otherwise, so a bug report's `debug.log` shows every save. If saves still run long, the next
+step is moving `saveAll` off the server thread ([#1508](https://github.com/bh679/dungeon-train-mc/issues/1508)).
+Both mixins target Sable's own classes and must be re-verified on every `sable_version` bump.
 
 
 ### PlayerMobs wedged on carriage doors — the reflex now assumes the train axis and probes when stuck (v0.886.0)
