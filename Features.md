@@ -584,6 +584,14 @@ A dimensional carriage whose pocket room is one chunk of genuine world generatio
 
 → [Read more](Feature-Chunk-Dimensions)
 
+## Dimensional carriages match their stage, and doors come whole
+
+**Since:** v0.954.0 ([PR #1537](https://github.com/bh679/dungeon-train-mc/pull/1537))
+
+The cart between a dimensional carriage's two corridors is built from the `stage_stone_bricks` placeholder, so it takes the current stage's bricks (cut sandstone in the desert, deepslate bricks in the deep dark, …) instead of plain stone bricks everywhere; the editor's `portal_middle` plot keeps the placeholder itself. The two cells behind each dummy door are always black concrete — now on short corridors too, not only long ones. The short corridor (`portal_short`) and the `woodwooddoor` door part also use stage blocks.
+
+Stored templates now always stamp doors, beds and tall plants whole: [`DoubleBlockTemplateRepair`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/DoubleBlockTemplateRepair.java) completes a missing partner half (or makes a mismatched one match its lower half / bed foot) when any carriage, part, contents, group, whole-carriage or track/room template is loaded, and again before an editor save. A half door — lower with nothing above — had shipped in `portal_short` and `fire`, mismatched halves in the copper door part and `twoway`, and lone tall-grass lowers in several contents templates. Variant-rolled doors were already completed at placement by [block variants' multi-space span](Editor-Block-Variants).
+
 ## Dimensional carriages tile exactly as their author built them
 
 **Since:** v0.799.0 ([PR #1305](https://github.com/bh679/dungeon-train-mc/pull/1305))
