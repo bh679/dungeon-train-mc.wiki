@@ -552,6 +552,30 @@ The last band of the world-gen cycle, after [Spheres](#spheres--floating-spheres
 
 Under the hood: a chuncks-style seed-stable per-chunk classifier ([`StacksBand`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/StacksBand.java) — `TERRAIN / VOID / STACK`, corridor rows excluded, memoised per chunk); a catalogue of every `minecraft:` structure NBT the server can load ([`VanillaTemplateCatalogue`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/VanillaTemplateCatalogue.java) — `StructureTemplateManager#listTemplates()`, ~1010 pieces, trial chambers excluded, sorted for determinism); and a `top_layer_modification` feature on the worldgen worker ([`StacksFeature`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/StacksFeature.java)) that picks a piece per chunk (rerolling deterministically when it does not fit a one-chunk footprint) and stamps it layer after layer with jigsaw/structure-block processors and the position-pure `StampRandom` for loot. Void and tower chunks take the all-air fast path and skip vanilla decoration; the bedrock floor is skipped in-band; a `FlowingFluid` veto keeps liquid from pouring into empty chunks. Cost is about 27 ms per tower on the worker thread (`[gen.timing] stacks=`).
 
+## Legacy eras — the third leg's run through old Minecraft generators
+
+**Added:** v0.949.0 — [PR #1524](https://github.com/bh679/dungeon-train-mc/pull/1524) · **Reordered, Superflat added:** v0.951.0 — [PR #1533](https://github.com/bh679/dungeon-train-mc/pull/1533)
+
+One slot of the cycle (after Spheres) in which ports of old world generators crossfade straight into one another, 480 blocks per crossfade. The default run, as core lengths in blocks:
+
+| Era | Core | Notes |
+|---|---|---|
+| Amplified | 5000 | vanilla preset |
+| Beta 1.7.3 | 5000 | |
+| Far Lands | 4320 | Beta read ~12.55M blocks out |
+| Caves of Chaos | 4000 | void below |
+| Skylands | 5000 | void below |
+| Indev floating | 2000 | void below |
+| Alpha 1.1.2 | 2000 | back half is winter |
+| Infdev | 2000 | plays newest first: 20100611 20% → 0420 20% → 0415 20% → 0227 40% |
+| Classic 0.30 | 2000 | 256 × 256 levels tiled |
+| Superflat | 1000 | grass, dirt, dirt, bedrock just under the track, void below, plains; **one chunk (16 blocks) lower on each later loop**, clamped at the world floor |
+| Void | 200 | nothing at all |
+
+From Alpha on, the run goes back in time. The order comes from the `legacy:` token of `worldgenCycleOrder`, e.g. `legacy:amplified=5000:beta=5000:…:superflat=1000:void=200`. Named eras run **in the order written** (an era named twice keeps its first place); a bare `legacy` takes every enabled era in declaration order. Each era also has `legacy<Era>{Enabled,HoldBlocks,FadeBlocks,LeadGapBlocks}` keys. Superflat has no `TrainPhase` of its own, so its carriages use overworld styling and it has no `/dtp` target. Find its X with `/dungeontrain debug cycle-layout`.
+
+Under the hood: [`CycleLayout.parseEras`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/CycleLayout.java), [`LegacyChunkWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/LegacyChunkWriter.java) (per-era fill; Superflat's sheet in `writeSuperflat`), [`LegacyBands`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/LegacyBands.java) (Y offsets, `superflatGrassY`), [`InfdevVersion`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/infdev/InfdevVersion.java).
+
 ## [Chunk dimensions — a portal room made of real world generation](Feature-Chunk-Dimensions)
 
 **Since:** [v0.797.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.797.0) ([PR #1301](https://github.com/bh679/dungeon-train-mc/pull/1301))
