@@ -98,6 +98,15 @@ When you save a loot prefab via the C-key menu, the server also reads the world 
 
 The schema bumps to v2 for this — files written by older code without a `block` field still load and fall back to `minecraft:chest`.
 
+## Deleting a prefab (Cmd-click, since v0.967.0)
+
+[PR #1558](https://github.com/bh679/dungeon-train-mc/pull/1558). Cmd-click (Ctrl on Windows/Linux) a prefab in the **Block Variants**, **Containers / Loot** or **Armor Stands / Item Frames** tab to open a vanilla confirm screen ("Delete loot prefab 'x'? This can't be undone."). If you choose Yes, the prefab is deleted and the registry is re-broadcast, so the slot disappears for every player. Prefabs you can delete show a grey "Cmd-click to delete" tooltip line.
+
+- **Who can delete:** you can delete prefabs saved on this install, meaning the file is in the active package's user tier (`UserContentPaths.provenanceOf == USER`). In editor dev mode in a checkout, the dev can also delete bundled prefabs; that removes the `src/main/resources` JSON and its `build/resources/main` twin through `SourceTreeFiles.deleteWithClasspathTwin`. Bundled prefabs outside dev mode, and prefabs from imported packages, never prompt. Every delete needs OP 2, the same as saving.
+- **Server-authoritative:** each `PrefabRegistrySyncPacket` entry carries a `deletable` flag, and the client prompt only shows when that flag is set. `DeletePrefabPacket` (C→S) then re-checks OP and `PrefabDeletes.canDelete` on the server. Protocol 90 → 91.
+- **Linked chests:** containers linked to a deleted loot prefab fall back to their own pool, because placers skip a missing prefab.
+- Code: `editor/PrefabDeletes`, `net/DeletePrefabPacket`, `mixin/client/CreativePrefabDeleteMixin` (on `slotClicked` HEAD).
+
 ## Storage
 
 | Library | Files | Schema |
@@ -210,7 +219,7 @@ Right-click                             # places a barrel containing rolled diam
 
 ## Known limitations
 
-- **No rename / delete UI in the tab.** Manage prefabs by editing or deleting the `.json` files in `config/dungeontrain/user/prefabs/` and reconnecting. A `/dt prefab delete <id>` command is a follow-up.
+- **No rename UI in the tab.** Rename by editing the `.json` files in `config/dungeontrain/user/prefabs/` and reconnecting. Deleting is in-game: see [Deleting a prefab](#deleting-a-prefab-cmd-click-since-v09670).
 - **No mid-session hot reload.** A reload from `.json` requires a server restart; clients see new entries on next reconnect (sync packet only fires on `PlayerLoggedInEvent` and after a Save).
 - **No filtering or search inside the tabs.** Vanilla's creative search bar still searches across all tabs by item name, but won't filter by prefab id.
 - **Loot prefab doesn't preserve item NBT.** The pool stores `(itemId, count, weight)` only — the same shape as the C-key menu writes. Enchantments / damage / custom NBT are not captured.
