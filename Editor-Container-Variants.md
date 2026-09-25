@@ -152,6 +152,20 @@ Identical prefabs (as parsed — whitespace and key order don't count) are left
 alone silently; prefabs you don't have are installed silently. Cancel leaves
 the install untouched — the download is a read until you confirm.
 
+### Large builds keep their container setups (v0.965.0)
+
+A build's container setups (per-chest pools and prefab links) travel together
+with its block variants and weights. Until v0.965.0 that whole bundle was
+dropped when it came to more than 200,000 characters, which most large
+dimensional carriage rooms do: the build uploaded, but downloads arrived with
+an empty `C` menu and chests holding only the one roll captured in the blocks.
+
+Oversized bundles are now compressed, which makes them 60–100× smaller. If a
+build is still too big, the largest file is dropped first and the container
+setups last, and the builder gets a yellow chat message naming what was left
+out. **Builds uploaded before v0.965.0 need to be saved again by their author**
+to pick up their container setups.
+
 ## `/dt debug reroll <prefabId>`
 
 OP-only. Scans every loaded train ship's plot chunks, finds block entities
