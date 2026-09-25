@@ -130,6 +130,29 @@ matches, etc.
 Locked blocks show their lock number on every face while you're in the plot,
 so you can tell at a glance which blocks belong together.
 
+## Doors, beds and tall plants (since v0.953.0)
+
+A variant cell can hold two-block things — doors, beds, tall grass, tall
+flowers, pitcher plants. When one is rolled, **both halves** spawn (a bed's head
+follows its rolled facing, even when rotation is random).
+
+Aim at **either half** and tap `Z` — the same menu opens, placed on the half
+you looked at.
+
+If the cell also holds ordinary one-block entries, a **Span** button appears
+on the toolbar. It decides how an ordinary block fills the two spaces, and
+opens a small popup above the menu:
+
+| Section | Options | Shown when |
+|---|---|---|
+| **How many** | `1` · `2` · `R` (random per carriage) | always |
+| **Position** | `1` (the cell) · `2` (the other half's space) · `R` | How many is 1 or R |
+| **Repeat** | **Same** block in both · **Random** re-roll from the cell's one-block entries | How many is 2 or R |
+
+Until you pick, the cell follows its first entry: a door added first means
+**2 / Same**, a one-block entry added first means **1 / Position 1**. The space
+that isn't used is left as air, so no half-doors are left floating.
+
 ## The particle outline
 
 Every block with a variant pool shows a soft white sparkle outline in the
@@ -154,6 +177,7 @@ same behaviour.
 | **All four corners of a window match** | Tap `Z` on corner A → **Lock** → **Copy**. Place the clipboard at corner B, then C, then D. All four corners now share one pick. |
 | **A pattern of decorative blocks across many cars** | Build the pattern with block variants per position. Use lock groups for any blocks that need to match each other. |
 | **A pad that sometimes spawns an enemy** | Pick the pad cell. Hold a zombie spawn egg + Z + right-click. Hold a husk spawn egg + Z + right-click. Now each carriage rolls between the empty pad, a zombie, and a husk at that position — they spawn when you walk close. |
+| **A doorway that's sometimes a door, sometimes a bookshelf stack** | Tap `Z` on the doorway's bottom block, **Add** with an oak door held, then with a bookshelf held. Open **Span** → How many **2**, Repeat **Same**. Each carriage rolls a whole door or a two-high bookshelf. |
 
 ## See also
 
