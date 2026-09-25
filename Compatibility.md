@@ -1058,6 +1058,24 @@ ZGC — it dies during the allocation spike of DH's LOD init landing on top of D
 sub-levels, so it is not a GC-flag problem. DH 2.4.3-b is the version the modpack pins and the one DT is
 tested against.
 
+### macOS native crashes: DH's GL_POLYGON_MODE read overflowed the heap (v0.970.0)
+
+**Since:** DT 0.970.0 ([PR #1571](https://github.com/bh679/dungeon-train-mc/pull/1571)).
+
+DH's `GLState.saveState()` (2.x `core.render.glObject.GLState`, 3.x `common.render.openGl.glObject.GLState`)
+reads `GL_POLYGON_MODE` with LWJGL's one-int `glGetInteger`. Apple's GL-over-Metal driver writes **two**
+ints, so the second one landed 4 bytes past the end of the render thread's 64 KB `MemoryStack` buffer,
+every frame, overwriting the low half of the next malloc block's first word. On macOS with DH that
+surfaced as random JVM crashes with no DT frames: C2 `Chunk::chop()` SIGBUS or Metal `objc_msgSend`
+SIGSEGV, with the fault address ending in **`00001b02`** (`GL_FILL`). JVM flags, GC choice and newer JDKs
+don't help.
+
+`mixin/client/distanthorizons/DhGlStateSaveMixin` (`@Pseudo`, config `dungeontrain.distanthorizons.mixins.json`,
+gated by `DistantHorizonsMixinPlugin`) redirects those reads to `client/gl/SafeGlGet`, which gives the
+driver a 4-slot buffer. Log line when it applies: `Distant Horizons GL_POLYGON_MODE overflow guard applied
+to …GLState`. **If a DH update moves `GLState` or renames `saveState`, that line disappears and the guard
+silently stops applying**, so check it after re-pinning DH.
+
 ### DH's own "update available" screen is silenced on the pinned build (v0.858.0)
 
 **Since:** DT 0.858.0 ([PR #1381](https://github.com/bh679/dungeon-train-mc/pull/1381)).
