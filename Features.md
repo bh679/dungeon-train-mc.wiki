@@ -634,6 +634,10 @@ The "Dungeon Train…" screen off vanilla's Options menu is rebuilt on Minecraft
 
 → [Read more](Feature-Client-Options-Screen)
 
+## Double-tap forward to sprint while flying
+
+Vanilla 1.21.1 only starts a sprint from a double-tapped forward key on the ground or underwater, so a player already in creative flight had to hold the sprint key. Dungeon Train applies the same rule in the air: two fresh forward presses within 7 ticks start sprint-flying, which also triggers the `/dt flyspeed` boost. Client-side only (`LocalPlayerFlyDoubleTapSprintMixin`, timing in `player/FlyDoubleTapSprint`); ground double-tap and stopping the sprint are untouched vanilla ([PR #1546](https://github.com/bh679/dungeon-train-mc/pull/1546)).
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
