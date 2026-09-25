@@ -7,10 +7,24 @@ whose pocket room is not a room anybody built. It is one chunk of genuine Minecr
 — 16 × 16 across, two chunk sections tall — with terrain, caves, decoration, a structure and the mobs
 that live there, sealed in a box of sky, with the corridor doorways standing on its ground.
 
-Three variants share one group: `chunk_dimension` (Overworld), `chunk_dimension_nether`
-(from Diff-Level 4) and `chunk_dimension_end` (from Diff-Level 5), weighted 50 : 8 : 2 inside a pool
-weight of 4. So most chunk dimensions are a slice of the world the train is crossing, and the other
-two stay a surprise.
+Seven variants share one group. Each is pinned to one look ([PR #1547](https://github.com/bh679/dungeon-train-mc/pull/1547), v0.958.0):
+
+| Variant | Shows | How the look is held |
+|---|---|---|
+| `chunk_dimension` | Plain vanilla overworld | Sites in any band (fades included), legacy era or modded stretch are rejected before generation ([`WorldGenCycle.isOverworldGapAt`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java) + `SecondLapOverworld.at`). |
+| `chunk_dimension_wwoo` | The WWOO overworld stretch | Handed a site inside a WWOO stretch within ±960k blocks ([`StretchSites`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/StretchSites.java)); the biome mixin and decoration pass key on the sample's own X. |
+| `chunk_dimension_bop` | The Biomes O' Plenty stretch | Same, inside a BoP stretch. |
+| `chunk_dimension_nether` | Vanilla Nether | Cut with a private generator over the `minecraft:`-only Nether biome source ([`SampleGenerators`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/SampleGenerators.java)). |
+| `chunk_dimension_nether_better` | BetterNether | Live Nether; site kept only when its centre biome is `betternether:`. |
+| `chunk_dimension_end` | Vanilla End | Private generator: `VanillaEndBiomeSource` over an unmarked copy of the End settings, so BetterEnd's terrain hook never applies. |
+| `chunk_dimension_end_better` | BetterEnd | Live End; site kept only when its centre biome is `betterend:`. |
+
+Before this, overworld sites were scattered over ±960k blocks regardless of the train, and 43% landed in a
+band, legacy era or modded stretch, so the room showed that terrain anywhere. In DT worlds BetterEnd's own
+island generator is off (it only runs for its "PauleVs" End config), so the two End rooms differ in biomes,
+ground cover and plants, not island shape. Weights and Diff-Levels are authored in the editor's group sidecar.
+`/dungeontrain debug portal-sites [count]` reports each variant's site mix (expect 100% on target, 0 exhausted);
+`portal-sites probe-end [n]` generates one site both ways and logs the difference.
 
 ## What a player walks into
 
