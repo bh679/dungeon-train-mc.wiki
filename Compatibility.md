@@ -685,6 +685,24 @@ The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slo
 - **Required external mods on CurseForge only** — `release.yml` declares `dungeon-train-backup(required)` + `sable-fence-trapdoor-fix(required)` in the CurseForge list, and the CurseForge modpack ships them as Includes (`curseforge_only: true` on their `modpack.config.json` entries keeps them out of the `.mrpack`). The CurseForge app therefore installs both from their own pages, which get the download credit.
 - **Both copies present is fine:** NeoForge's `JarSelector` strips a nested jar whose mod id is already provided by a top-level file in `mods/` (`Attempted to select a dependency jar for JarJar which was passed in as source: <id>` — the `mods/` copy wins). `neoforge.mods.toml` declares both `required` with `[<floor>,)`, so a top-level copy older than the floor is rejected at load rather than silently used. The dependency-contract harness covers both layouts: Case A (top-level jars present → dedupe warnings, clean boot) and Case G (nested only → clean boot, sibling mixin applied).
 
+## Optional add-ons: Stream Detect + DPI Bypass Detect (DT v0.961.0)
+
+**Since [PR #1554](https://github.com/bh679/dungeon-train-mc/pull/1554).** DT used to read the running-process list itself (OSHI, names only) for two title-screen prompts. That code now lives in two small **optional** client-side sibling mods (Fabric/Forge/NeoForge):
+- [Stream Detect](https://github.com/bh679/streamdetect-mc) (`streamdetect`): is OBS or Streamlabs open? This drives the Videos icon's **Share stream!** tab and the Videos page's Submit pulse.
+- [DPI Bypass Detect](https://github.com/bh679/dpibypassdetect-mc) (`dpibypassdetect`): is zapret or GoodbyeDPI running? This drives the **Connection Blocker Detected** card.
+
+**Why split out.** Reading the process table is the kind of thing that can send a mod into CurseForge's manual review. DT releases many times a week, so the reading moved into mods that get reviewed once on their own listings. DT's jar (including its jarJar'd siblings) contains no process enumeration.
+
+**Contract.**
+- The add-ons are **not** jarJar'd; bundling them would put the code back in DT's jar.
+- `neoforge.mods.toml` declares both as `optional`, `[0.1.0,)`, `side=CLIENT`.
+- `build.gradle` puts them on the compile and dev-run classpath (`implementation`, from the shared bh679 Ivy repo).
+- All UI and wording stays in DT. `compat/StreamDetectBridge` and `compat/DpiBypassDetectBridge` call the add-on APIs behind a `ModList` check, from a nested holder class so absent classes are never loaded. A missing add-on, or one whose API fails to link, reads as "nothing found": no tab, no card, no error.
+- The `-PstreamingTest=obs64.exe` and `-PdpiBypassTest=winws.exe` dev seams now set the add-ons' `streamdetect.test` / `dpibypassdetect.test` properties.
+- Deptest Case A includes both add-ons; every other case runs without them.
+
+**Pending.** The modpack `optional_mods` entries (shipped ON) and the `stream-detect(optional)` / `dpi-bypass-detect(optional)` relations in `release.yml` wait on the add-ons' CurseForge + Modrinth listings. Until then, only players who install the add-ons by hand see either prompt.
+
 ## Fast Paintings + Moonlight (required, DT v0.892.0)
 
 **Third-party hard dependencies** since [PR #1425](https://github.com/bh679/dungeon-train-mc/pull/1425):
