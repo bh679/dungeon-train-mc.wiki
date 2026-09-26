@@ -430,6 +430,12 @@ Every villager gains a **Trade Anything** slot at the top of its trade list — 
 
 → [Read more](Feature-Villager-Trading)
 
+## Pigman villagers (Pigman Villagers)
+
+**Since:** v0.973.0 (unreleased) ([PR #1579](https://github.com/bh679/dungeon-train-mc/pull/1579))
+
+About **1 in 100 villagers is a pigman**: an ordinary villager drawn with the player model wearing a pig-headed skin ("EmbeddedPigman"), with pig sounds instead of villager sounds (ambient, trade and "yes" → pig oink; "no" and hurt → pig hurt; death → pig death; job-site work sounds unchanged). It trades, works, breeds and gossips exactly like any villager — it is a flag on the vanilla villager, not a new mob. The roll happens once per villager (on its first tick) and is saved, so a pigman stays a pigman across reloads and when an unloaded carriage comes back. Villagers stamped from a **template** — carriage contents, part decor, dimensional carriages, shared carriages, and vanilla structure templates — each roll their own chance instead of copying the villager the template was captured from. Chance is set in `config/pigmanvillagers.properties` (`chance=0.01`); force one with `/summon minecraft:villager ~ ~ ~ {PigmanVillager:1b}`. Provided by the sibling mod [Pigman Villagers](https://github.com/bh679/pigmanvillagers-mc), built into the Dungeon Train jar. See [Compatibility → Pigman Villagers](Compatibility#pigman-villagers).
+
 ## [Advancements](Feature-Advancements)
 
 **Since:** [v0.236.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.236.0) ([PR #292](https://github.com/bh679/dungeon-train-mc/pull/292)) · latest: v0.310.0 ([PR #413](https://github.com/bh679/dungeon-train-mc/pull/413))
