@@ -1022,6 +1022,23 @@ an `inventory_particles` compat set) and marks `inventory_particles < 2.0.1` inc
 mixin apply failures. Licence CC-BY-ND 4.0: bundled by reference (platform file id), never modified.
 **Pinned** 1.5.0 (CF file `8325471`, Modrinth `AH6BZ7jO`).
 
+## Advanced Shulkerboxes
+
+**Enabled companion (v0.973.0)**: [Advanced Shulkerboxes](https://www.curseforge.com/minecraft/mc-mods/advanced-shulkerboxes)
+by henkelmax ships **on by default** in both the CurseForge and Modrinth modpacks. Right-clicking a Shulker
+Box in the main hand opens its inventory without placing it. DT-the-mod neither bundles nor depends on it;
+it is an `advanced-shulkerboxes(optional)` platform relation only.
+
+**Server-side logic.** modId `shulkerbox`, `side="BOTH"` dependencies on NeoForge `[21.0.0-beta,)` and MC
+`[1.21,1.21.1]`, with no other dependencies. Modrinth lists the client as unsupported, so a multiplayer
+server needs the mod installed as well. It carries a small `shulkerbox.mixins.json` item-use set. In the dev
+client its refmap warning is harmless, because NeoForge 1.21.1 runs Mojang mappings.
+
+**Verified:** loads in the DT dev client alongside Sable and the sibling mods with no mixin failures (PR #1578).
+It is licensed All Rights Reserved, so the modpacks bundle it by reference (platform file id) and never modify it.
+**Pinned** 1.21.1-2.0.5 (CF project `253861`, file `5610975`; Modrinth `TFonUZnY`). This is the only NeoForge
+1.21.1 build, and it is on the beta channel.
+
 ## Effortless Building
 
 **Optional companion** — shipped **off** (opt-in) in the modpack, `optional` in `neoforge.mods.toml`, never a
