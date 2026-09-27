@@ -560,6 +560,19 @@ Inside the upside-down band and its entry lead-in (the zone that renders flipped
 
 Only chunks mirrored from now on are affected. *(v0.977.0, [#1589](https://github.com/bh679/dungeon-train-mc/pull/1589))*
 
+## Mountains kept off the upside-down track
+
+The band mirrors ordinary overworld terrain about the train plane, so any source terrain that rises above the train turns into a solid hang beneath it, and the train tunnels through it. Near the track, the band now weights the overworld's **erosion** climate input up toward a lowland floor (0.25). In 1.21 terrain height and biome both come from that climate noise, so the ground drops and the biome follows (snowy slopes and grove become snowy plains and taiga). Mountains further out stay as they are.
+
+- **Noisy edge.** Each side of the track has its own seeded edge that wanders along X. At its tightest, the ground is flat within 6 blocks and fully natural by 16, so mountains can stand one chunk from the line. At its widest it is flat to 32 blocks and fades out by 160.
+- **Where.** Across the entry lead-in, the band and the exit crossfade, ramping in and out over 160 blocks past each end.
+- **How.** [`UpsideDownTrackFlatten`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/UpsideDownTrackFlatten.java) holds the weight maths. [`TrackErosionDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/TrackErosionDensityFunction.java) wraps every copy of the erosion noise node in the overworld router (`RandomStateMixin`), covering the terrain splines as well as the climate field.
+- **Side effect.** Flattening uncovers the river valleys the mountains sat on, so there is more water and ice near the track.
+- **Config.** `upsideDownTrackFlatten` (common config, default `true`).
+- **Unflipped chunks fixed.** NeoForge fires `ChunkEvent.Load` before the chunk is published FULL, so the 3×3 neighbour check behind the deferred mirror never saw the loading chunk. Band chunks beside the track could unload before they flipped. `WorldUpsideDownEvents.promoteNeighbourhood` now counts the loading chunk as loaded.
+
+Only newly generated chunks are affected. *(v0.981.0, [#1596](https://github.com/bh679/dungeon-train-mc/pull/1596))*
+
 ## Chuncks — a mostly-void band of scattered floating chunks
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))
