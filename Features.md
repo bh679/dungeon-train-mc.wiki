@@ -579,7 +579,7 @@ One slot of the cycle (after Spheres) in which ports of old world generators cro
 
 | Era | Core | Notes |
 |---|---|---|
-| Amplified | 5000 | vanilla preset |
+| Amplified | 5000 | vanilla preset, **sunk 80 blocks** (see below) |
 | Beta 1.7.3 | 5000 | |
 | Far Lands | 4320 | Beta read ~12.55M blocks out |
 | Caves of Chaos | 4000 | void below |
@@ -590,6 +590,17 @@ One slot of the cycle (after Spheres) in which ports of old world generators cro
 | Classic 0.30 | 2000 | 256 × 256 levels tiled |
 | Superflat | 1000 | grass, dirt, dirt, bedrock just under the track, void below, plains; **one chunk (16 blocks) lower on each later loop**, clamped at the world floor |
 | Void | 200 | nothing at all |
+
+### The sunk zone — Amplified rides high (v0.974.0, [PR #1584](https://github.com/bh679/dungeon-train-mc/pull/1584))
+
+The train used to spend most of Amplified inside its mountains. Amplified's terrain, and a short **500-block overworld approach** right after Spheres (`ow:sunk:500` in `worldgenCycleOrder`), are generated **80 blocks lower**. That depth is the whole stock basement, so the train rides high over the valleys. Every ordinary chunk in Amplified's fades is sunk too, so the entry has no 80-block steps and no ocean pouring off chunk edges.
+
+- **How:** `PresetTerrain` builds the Amplified preset and a *sunk overworld* preset with the depth gradient, noise window and sea level shifted by `AmplifiedDrop` (sea 63 → −17). The window is capped under the lid, so there's no extra noise work. `SunkZone` says which columns are sunk. Surface, carvers and structure `getBaseHeight` run on the sunk preset, so bedrock, lava pools and villages sit at the sunk height.
+- **Twins move up:** the sunk terrain fills the basement, so dimensional-carriage twins in the zone go to an **attic** above an invisible **barrier lid** (`AmplifiedDrop.lidY`, y224 at stock height). The lid is stamped in air only. From train height the rooms sit above the clouds.
+- **Floor-aware systems:** `WorldFloor.terrainFloorY` / `seaLevelAt` feed the bedrock stamp, the worldgen write clip, structure starts, and the track's pillar and stairs probes, so pillars and stairs reach the valley floor.
+- **No deep underground set in legacy:** ancient cities, trial chambers, mineshafts, amethyst geodes, monster rooms and fossils are skipped in every legacy band and the sunk zone (`LegacyUnderground`). They sit at vanilla's absolute depths and would surface in the open. Strongholds stay.
+
+Existing worlds keep chunks already generated, so there's a seam where new ones begin. Config v7 moves an unedited shipped order to the new default.
 
 From Alpha on, the run goes back in time. The order comes from the `legacy:` token of `worldgenCycleOrder`, e.g. `legacy:amplified=5000:beta=5000:…:superflat=1000:void=200`. Named eras run **in the order written** (an era named twice keeps its first place); a bare `legacy` takes every enabled era in declaration order. Each era also has `legacy<Era>{Enabled,HoldBlocks,FadeBlocks,LeadGapBlocks}` keys. Superflat has no `TrainPhase` of its own, so its carriages use overworld styling and it has no `/dtp` target. Find its X with `/dungeontrain debug cycle-layout`.
 
