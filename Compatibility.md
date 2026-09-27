@@ -900,6 +900,22 @@ Sable redirects `Entity.move` into `SubLevelEntityCollision.collide`, which swee
 
 **DT's fix** ([#831](https://github.com/bh679/dungeon-train-mc/pull/831)): two `remap = false` mixins. [`SubLevelEntityCollisionNoLoadMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/SubLevelEntityCollisionNoLoadMixin.java) flags the per-sweep accelerator through the `NoSyncLoadChunkAccess` duck interface; [`LevelAcceleratorNoSyncLoadMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/LevelAcceleratorNoSyncLoadMixin.java) then swaps the flagged instance's fallback to non-blocking `ServerChunkCache.getChunkNow`, treating a missing chunk as an `EmptyLevelChunk` (pure air). The flag is **instance-scoped**: every other `LevelAccelerator` user in Sable — including `setBlockFast` block *writes* — keeps the loading behaviour, so nothing can silently write into an empty chunk. Real players never enter this sweep (`collide()` short-circuits `ServerPlayer` at the top). Zero hot-path cost: the wrap only executes on the already-exceptional fallback branch. **Accepted tradeoff:** an item/mob colliding against a not-yet-generated plot chunk sees air and may fall through geometry that doesn't exist server-side yet. Complementary to the trailing-carriage force-load work ([#519](https://github.com/bh679/dungeon-train-mc/issues/519)) — that prevents one specific unload case; this makes *any* unloaded-chunk collision non-blocking. **Re-verify `grabChunkFast` + the single `new LevelAccelerator` site in `collide` on any `sable_version` bump.**
 
+### Stronghold ring cache — mixin ordering (DT v0.983.0)
+
+ModernFix's `perf.cache_strongholds` wraps the `ServerLevel` constructor's `ensureStructuresGenerated()`
+call to record where its ring cache lives, and redirects the ring search's background executor to a pool it
+creates only once that path is known. DT's `ServerLevelDeferRingGenMixin` skips that same call for the
+overworld (the ring search runs later, once DT's biome context is published — v0.967.0). In v0.982.0 DT's
+skip nested *outside* ModernFix's wrap, so the path was never recorded and every new world died with
+`NullPointerException: Exception generating new chunk` (or sat at 33% on the loading screen).
+
+Fixed in v0.983.0 (PR #1603): the DT mixin runs at priority 900 so it nests *inside* ModernFix's wrap, and
+`compat/ModernFixStrongholdCache` records the path through ModernFix's `IChunkGenerator` duck as a
+backstop that does not depend on mixin order. ModernFix's cache is written on the first boot and read on
+the next (`Using cached stronghold positions`), and stronghold positions match with or without ModernFix.
+**Any change to that constructor hook must be re-tested with the ModernFix jar in `run/mods`** — the dev
+client does not load ModernFix by default, so the crash is invisible there.
+
 ## Vivecraft (VR)
 
 [Vivecraft](https://modrinth.com/mod/vivecraft) is an **optional, player-installed** VR mod — it is **not bundled and not in the DT modpack**. DT ships a small, gated compat layer so VR works on the train (added in **v0.382.0**, [#629](https://github.com/bh679/dungeon-train-mc/pull/629)).
