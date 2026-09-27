@@ -535,6 +535,17 @@ Both mods (+ Cristel Lib, TerraBlender, GlitchCore) are **required** dependencie
 
 The upside-down band (with its entry lead-in and exit fade) generates no **dungeons** (`monster_room`, `monster_room_deep`), **trial chambers** or **mineshafts** (`mineshaft`, `mineshaft_mesa`). Mirrored into the ceiling, their spawners dropped mobs past the train, and `BandMobSpawnEvents` can't cancel them because spawner spawns aren't natural spawns. **Strongholds are kept**, since the End portal and the stronghold rings depend on them. [`UpsideDownSpawnerStructures`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/UpsideDownSpawnerStructures.java) holds the ids and a per-chunk band gate, wired through the same seams as `LegacyUnderground`: `StructureBasementMixin` declines the start and `ChunkGeneratorDecorationMixin` vetoes the features and clips pieces reaching in from outside the band. Only newly generated chunks are affected. *(v0.976.0, [#1590](https://github.com/bh679/dungeon-train-mc/pull/1590))*
 
+## Upside-down gravity
+
+Inside the upside-down band and its entry lead-in (the zone that renders flipped), gravity points **up**. Sand, gravel, concrete powder, anvils and suspicious sand/gravel fall up (+Y) and settle against the ceiling. A falling block's gravity is negated, it lands when it hits something above, and it rests on the cell above. This runs on both sides, so the client animates the rise too. Blocks inside Sable ship plots keep normal gravity. [`UpsideDownGravity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/UpsideDownGravity.java) holds the rules. `FallingBlockUpsideDownMixin`, `BrushableBlockUpsideDownMixin` and `FallingBlockEntityUpsideDownMixin` apply them.
+
+- **Held until the flip.** The mirror is applied on a deferred drain, so a band chunk is live before it flips. While a chunk still carries `NEEDS_UPSIDE_DOWN_MIRROR`, gravity ticks are held and recorded instead of dropping blocks through the un-flipped terrain. When the flip lands, each one is replayed at the block's mirrored position (`UpsideDownMirror.armFallUp`). Only blocks that actually tried to fall are replayed. Gravel blobs in cave ceilings stay put, as they do in vanilla.
+- **Real sand in the ceiling.** In band columns the reflected ceiling keeps real sand and gravel. The hanging hills below the train and the lead-in/exit dithers are still anchored to sandstone and stone (`FallingBlockAnchor`), so nothing rises across the track.
+- **Suspicious blocks come along.** Suspicious sand and gravel are mirrored into the ceiling with their loot data. Before this they were deleted.
+- **Debug.** `[DT-UDGravity]` lines in `debug.log` show how many held ticks each chunk replayed after its flip.
+
+Only chunks mirrored from now on are affected. *(v0.977.0, [#1589](https://github.com/bh679/dungeon-train-mc/pull/1589))*
+
 ## Chuncks — a mostly-void band of scattered floating chunks
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))
