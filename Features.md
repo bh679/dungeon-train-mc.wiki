@@ -617,12 +617,13 @@ Under the hood: a chuncks-style seed-stable per-chunk classifier ([`StacksBand`]
 
 **Added:** v0.949.0 — [PR #1524](https://github.com/bh679/dungeon-train-mc/pull/1524) · **Reordered, Superflat added:** v0.951.0 — [PR #1533](https://github.com/bh679/dungeon-train-mc/pull/1533)
 
-One slot of the cycle (after Spheres) in which ports of old world generators crossfade straight into one another, 480 blocks per crossfade. The default run, as core lengths in blocks:
+One slot of the cycle (after Spheres) in which ports of old world generators crossfade straight into one another. Each crossfade is the incoming era's own `legacy<Era>FadeBlocks` (480 for every era except Lost City's 750-block run-in, since v0.981.0). The default run, as core lengths in blocks:
 
 | Era | Core | Notes |
 |---|---|---|
 | Amplified | 5000 | vanilla preset, **sunk 80 blocks** (see below) |
-| Beta 1.7.3 | 5000 | |
+| Lost City | 4000 | modern overworld dense with Big Lost City ruins; 750-block run-in (see below) |
+| Beta 1.7.3 | 3500 | |
 | Far Lands | 4320 | Beta read ~12.55M blocks out |
 | Caves of Chaos | 4000 | void below |
 | Skylands | 5000 | void below |
@@ -643,6 +644,18 @@ The train used to spend most of Amplified inside its mountains. Amplified's terr
 - **No deep underground set in legacy:** ancient cities, trial chambers, mineshafts, amethyst geodes, monster rooms and fossils are skipped in every legacy band and the sunk zone (`LegacyUnderground`). They sit at vanilla's absolute depths and would surface in the open. Strongholds stay.
 
 Existing worlds keep chunks already generated, so there's a seam where new ones begin. Config v7 moves an unedited shipped order to the new default.
+
+### Lost City — ruined cities between Amplified and Beta (v0.981.0, [PR #1599](https://github.com/bh679/dungeon-train-mc/pull/1599))
+
+An era of ordinary modern overworld terrain, crowded with the ruins of the [Big Lost City](https://modrinth.com/mod/big-lost-city) mod (a required dependency, see [Compatibility](Compatibility#big-lost-city--required-worldgen-dependency-v09810)).
+
+- **Terrain is vanilla.** `LegacyBandKind.LOST_CITY` answers `usesVanillaTerrain()`, so every terrain hook (`NoiseBasedChunkGeneratorMixin`, `LegacyBiomes`, `LegacyDecorateFeature`, `ChunkGeneratorDecorationMixin`) treats its chunks as plain overworld: no port, no preset generator, vanilla multinoise biomes. It stands at stock height, so there's a step against the sunk Amplified chunks in the run-in.
+- **Cities only here.** DT's `dungeontrain:lost_city` structure set (spacing 8, separation 4) places the mod's 42 structures densely. `StructureBasementMixin` drops every `big_lost_city` start that isn't on a chunk the era owns ([`LostCityStructures`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/LostCityStructures.java)), which also silences the mod's own 42 sets everywhere else: other bands, other dimensions, worlds without a train.
+- **Run-in and exit.** Amplified → Lost City crossfades over 750 blocks (`legacyLostCityFadeBlocks`). A city may start on any crossfade chunk already rolled to Lost City, so cities thicken in across the run-in. On the way out a start must keep 128 blocks short of the core's end, because Beta's old generator drops structure pieces in its chunks and would cut a city in half.
+- **Big buildings beside the track.** The mod lets its skyscrapers, power plant, houses, store, warehouse and ferris wheel start almost only in plains. DT ships copies of those 13 (`dungeontrain:lost_city/<name>`, identical but for `biomes: #dungeontrain:lost_city_trackside`, i.e. vanilla land biomes) in the same set at the same weights, allowed only within 160 blocks of the track centre. Away from the track the mod's own biome rules stand.
+- **Flat along the line.** The upside-down band's erosion weighting (`UpsideDownTrackFlatten`) also covers the whole Lost City slot, so the ground settles low beside the track.
+- **Not a mix-zone pick** (plain terrain; its cities can't live in a lone mix chunk).
+- `TrainPhase.LOST_CITY` (protocol 96), `/dtp lost_city`, and a band advancement. Config v11 moves an unedited shipped order to the new default.
 
 From Alpha on, the run goes back in time. The order comes from the `legacy:` token of `worldgenCycleOrder`, e.g. `legacy:amplified=5000:beta=5000:…:superflat=1000:void=200`. Named eras run **in the order written** (an era named twice keeps its first place); a bare `legacy` takes every enabled era in declaration order. Each era also has `legacy<Era>{Enabled,HoldBlocks,FadeBlocks,LeadGapBlocks}` keys. Superflat has no `TrainPhase` of its own, so its carriages use overworld styling and it has no `/dtp` target. Find its X with `/dungeontrain debug cycle-layout`.
 

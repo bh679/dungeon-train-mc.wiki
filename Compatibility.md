@@ -617,6 +617,16 @@ Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligne
 - **Foliage and water tint are confined per block, not per camera** ([PR #1549](https://github.com/bh679/dungeon-train-mc/pull/1549), v0.958.0). `Biome.getFoliageColor()` / `getWaterColor()` take no position, so gating them on the camera's X tinted every visible chunk by which side of the stretch the player stood on, and `ClientLevel`'s per-chunk tint cache kept those colours after crossing. `client.BiomeColorsTwinMixin` instead wraps those calls inside `BiomeColors.FOLIAGE_COLOR_RESOLVER` / `WATER_COLOR_RESOLVER`, which receive the block's `(biome, x, z)`, and swaps in the vanilla twin there. Those resolvers are vanilla's only callers of the two getters; Sodium and Distant Horizons tint through the same `ColorResolver`. Grass was already per block (`getGrassColor(x, z)`). Water fog, sky, fog, sounds, music and particles still follow the camera, because they describe where the player is.
 - Deptest **Case K** (WWOO + BoP missing, libraries present) fails with `wwoo [2.6.7,)` + `biomesoplenty [21.1.0.14,)`.
 
+## Big Lost City — required worldgen dependency (v0.981.0)
+
+[PR #1599](https://github.com/bh679/dungeon-train-mc/pull/1599) makes **[Big Lost City](https://modrinth.com/mod/big-lost-city)** (modId `big_lost_city`; Modrinth `big-lost-city`, CurseForge 1472594) a required dependency. Its ruined cities fill the legacy run's [Lost City era](Features#lost-city--ruined-cities-between-amplified-and-beta-v09810).
+
+- **Structure-only.** An MCreator datapack-in-a-jar: 42 jigsaw structures, 42 `random_spread` sets, 4 chest loot tables. No blocks, items, mixins or registries, and every block and entity in its NBTs is `minecraft:`, so Sable, the editor and stamping see nothing foreign. It does place 154 zombie spawners and its own chest loot, which bypass DT's loot roller.
+- **All Rights Reserved**, so it can't be jarJar'd. Declared `big-lost-city(required)` in both `release.yml` relation lists, `big_lost_city [${biglostcity_min_version},)` in `neoforge.mods.toml`, pinned in `modpack.config.json` with `mod_ids: ["big_lost_city"]` (whitelisted for fair play).
+- **Confined by id, not by biome.** The mod's structures accept only vanilla overworld biomes, so on their own they'd scatter across every vanilla overworld stretch. `StructureBasementMixin` returns `INVALID_START` for any `big_lost_city:*` (and DT's `dungeontrain:lost_city/*` copies) outside the era, keeping `/locate` and chunk references clean.
+- **DT's data depends on it.** The `lost_city` structure set and the 13 trackside structure copies carry `neoforge:conditions` `mod_loaded big_lost_city`, so a forced load without the mod doesn't break datapack loading.
+- Pins live in `gradle.properties` (`biglostcity_version` = Modrinth version id, `biglostcity_min_version`). Run `scripts/deptest/run-all.sh` before the first release that ships it.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
