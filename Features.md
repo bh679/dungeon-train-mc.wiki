@@ -450,6 +450,24 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 Dungeon Train's balance is tuned against [Adventure Item Stats](Compatibility#adventure-item-stats-ais)' standard settings. At every server start, [`AisDataIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/AisDataIntegrity.java) compares `config/adventureitemstats.properties` against the **installed AIS build's own defaults** (read live from AIS's `AisConfig.defaults()` — always consistent with whatever AIS version the release ships, with a guarded built-in fallback). When the settings deviate, the whole session runs in **Free Play** through the existing `RunIntegrity.isCheated` seam: advancements/stats don't persist to the cross-world profile, the Ender Chest swaps to the Free Play slot, and the Free Play effect shows. **Session-only** — restoring the standard settings restores normal play on the next boot; nothing is written to the world or players. (Cheating *during* a tainted session still records the permanent `RUN_CHEATED` flag, quietly.) The join notice explains the cause, lists the exact deviating keys, and ends with a clickable line running **`/fixaisconfig`** — open to everyone (it can only write the known-good defaults, and it's allowlisted so clicking never taints), it backs up the old file to a timestamped `.bak-*` sibling before restoring and reports the backup name in chat.
 
+## DT config integrity — Free Play on changed balance settings
+
+**Since:** mid-run check + bundled siblings in v0.983.0 ([PR #1604](https://github.com/bh679/dungeon-train-mc/pull/1604))
+
+[`DtConfigIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/DtConfigIntegrity.java) holds DT's **balance** settings to their shipped defaults, the DT-side twin of the [AIS check](#ais-data-integrity--session-free-play-on-changed-settings). Performance, visual, privacy and content-restriction settings are deliberately **not** watched: turning off telemetry or restricting content never costs a run.
+
+| What's watched | Where | Takes effect |
+|---|---|---|
+| Train speed, generation mode, group size; every `[difficulty]` key; Player Mob spawn rates; break-blocks-on-contact | `dungeontrain-server.toml`, `dungeontrain-common.toml` | Live |
+| Edible Backpacks `resetOnDeath`, `maxSlots` | `ediblebackpacks-server.toml` | Live |
+| PlayerMob combat and scavenging (TNT/End crystal/fire combat, arrows, engage ranges, container/armor-stand/floor looting, hunting, dig-through, natural spawns, extra pickups, modded ranged weapons) | `playermob.properties`, via [`PlayerMobConfigCheck`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/PlayerMobConfigCheck.java) comparing PlayerMob's live getters against its `DEFAULT_*` constants | Next game launch |
+
+**Two ways it trips:**
+- **At world start**, deviations make the whole session Free Play (**session-only**): restore the defaults and the next boot is clean. The join notice lists the changed keys and links **`/fixconfig`**, and the title-screen prompt offers the same reset. It moves every governed file aside to `.bak-<stamp>` (DT's two, AIS, Edible Backpacks, PlayerMob).
+- **Mid-run**, a deviation the session did not start with **permanently** marks every online player's run Free Play (`RunIntegrity.markCheated`), the same as the `/dungeontrain` tuning commands. This closes the "change it, play, change it back before quitting" hole that in-game config editors such as Configured, or DT's own settings screen, would otherwise open. It's detected by DT's `ModConfigEvent.Reloading` plus a 5 s sweep that only re-parses a file whose modification time changed; the sweep also catches Edible Backpacks, whose reload event fires on its own mod bus. No confirmation prompt: the change is already live when DT sees it. Choices made on the Create World screen are rebaselined in `WorldLifecycleEvents` so they never taint the creator.
+
+Deliberately unchecked siblings: Ender Chest Persistence `store-location` (a storage choice; `off` only removes cross-world persistence), Pigman Villagers `chance` (cosmetic), DiscordPresence, Dungeon Backup and Edible Backpacks' client UI settings.
+
 ## Mod whitelist — session Free Play for unsupported mods
 
 **Since:** v0.980.0 ([PR #1594](https://github.com/bh679/dungeon-train-mc/pull/1594)) · relay [bh679/dp-relay#606](https://github.com/bh679/dp-relay/pull/606)

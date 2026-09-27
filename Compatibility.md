@@ -687,6 +687,10 @@ DT expects AIS's runtime config (`config/adventureitemstats.properties`) to matc
 
 On deviation the session runs in [Free Play](Features#ais-data-integrity--session-free-play-on-changed-settings) (session-only), and the join notice offers one-click **`/fixaisconfig`**: timestamped backup, then defaults restored. AIS reads its config once at game launch, so the fix takes effect on the next game/server restart.
 
+### Other sibling configs held to defaults (v0.983.0)
+
+PlayerMob's combat/scavenging settings and Edible Backpacks' `resetOnDeath`/`maxSlots` are held to their defaults by the DT config check. Edible Backpacks' settings are a NeoForge config that in-game editors (Configured) can change live; PlayerMob's apply from the next launch. See [DT config integrity](Features#dt-config-integrity--free-play-on-changed-balance-settings).
+
 ## Trade Everything
 
 DT requires the sibling mod [Trade Everything](https://github.com/bh679/tradeeverything-mc) as an external download (`tradeeverything_min_version` floor in `gradle.properties`; un-bundled from jarJar in PR #1029 once its Modrinth/CurseForge listings went live) — the villager **Trade Anything** slot ([feature page](Feature-Villager-Trading)). Fully mixin-driven on vanilla merchant classes (`MerchantContainer.updateSellItem`, `AbstractVillager.setTradingPlayer`/save path, `MerchantMenu.tryMoveItems`); all injects are exception-guarded so third-party trade hooks degrade to vanilla trading instead of wedging villagers. Third-party mods listening to `TradeWithVillagerEvent` will observe synthetic trades.
