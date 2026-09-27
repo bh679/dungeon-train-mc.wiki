@@ -531,6 +531,10 @@ In the default order that means WWOO carries through the Reassembly and up the N
 
 Both mods (+ Cristel Lib, TerraBlender, GlitchCore) are **required** dependencies — see [Compatibility](Compatibility#wwoo--biomes-o-plenty--required-worldgen-dependencies-v09380).
 
+## No spawner structures in the upside-down band
+
+The upside-down band (with its entry lead-in and exit fade) generates no **dungeons** (`monster_room`, `monster_room_deep`), **trial chambers** or **mineshafts** (`mineshaft`, `mineshaft_mesa`). Mirrored into the ceiling, their spawners dropped mobs past the train, and `BandMobSpawnEvents` can't cancel them because spawner spawns aren't natural spawns. **Strongholds are kept**, since the End portal and the stronghold rings depend on them. [`UpsideDownSpawnerStructures`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/UpsideDownSpawnerStructures.java) holds the ids and a per-chunk band gate, wired through the same seams as `LegacyUnderground`: `StructureBasementMixin` declines the start and `ChunkGeneratorDecorationMixin` vetoes the features and clips pieces reaching in from outside the band. Only newly generated chunks are affected. *(v0.976.0, [#1590](https://github.com/bh679/dungeon-train-mc/pull/1590))*
+
 ## Chuncks — a mostly-void band of scattered floating chunks
 
 **Since:** [v0.485.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.485.0) ([PR #810](https://github.com/bh679/dungeon-train-mc/pull/810))
