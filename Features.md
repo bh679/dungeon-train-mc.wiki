@@ -414,6 +414,12 @@ Clicking the top-left version label now opens a **Versions** page: the installed
 
 → [Read more](Feature-Versions-Page)
 
+## New-version chat notice
+
+**Since:** [v0.984.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.984.0) ([PR #1605](https://github.com/bh679/dungeon-train-mc/pull/1605))
+
+When a new Dungeon Train release drops while you're in a world, a chat line tells you: `[Dungeon Train] Version 0.984.0 is out! [What's new] - it dropped 7 minutes ago`. The gold line names the version, the aqua **[What's new]** link opens the GitHub release, and the grey "dropped … ago" is worked out on your client at the moment the line appears from the release's GitHub `published_at` (seconds → minutes → hours → days, localized in all 21 languages; left off if GitHub can't be reached). Client-only: each client checks the repo's `update.json` (`promos.1.21.1-latest`) every 10 minutes while in a world — no server code or packets, so it behaves the same in singleplayer and on servers. **Live only** — the first check of a session records what's already out, and only a newer release announces, once; joining on an old version relies on the Versions page instead. **Real releases only** — major/minor bumps, never the ~22 auto-release cascade patches. Toggle: Options → Dungeon Train → **New Version Chat** (on by default; `updates.updateNoticeChat` in `dungeontrain-client.toml`). Dev seams: `./gradlew runClient -PupdateFeedUrl=<url> -PupdatePollSeconds=<n> -PreleaseApiUrl=<base>` (also enables the notice on dev builds, which are otherwise silent).
+
 ## [Difficulty scaling — mob gear & villager trades](Feature-Difficulty-Scaling)
 
 **Since:** [v0.227.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.227.0) ([PR #279](https://github.com/bh679/dungeon-train-mc/pull/279)) · latest: [v0.290.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.290.0) ([PR #358](https://github.com/bh679/dungeon-train-mc/pull/358))
