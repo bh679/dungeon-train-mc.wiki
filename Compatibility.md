@@ -1211,6 +1211,35 @@ DT kept several, and the most surprising one was a cache that looked safe:
 
 **If memory climbs again,** the first check is that histogram: if `ServerSubLevel` tracks the *resident* carriage count, the leak is elsewhere (Sable's own physics-body maps are the next suspects, and belong upstream). If it tracks the number of carriages ever *spawned*, something in DT is holding a handle strongly again.
 
+## Farmer's Delight + Cutting Delight (DT v0.988.0)
+
+Not officially supported, but both are on the approved-mod whitelist (`farmersdelight`, `cuttingdelight`),
+so installing them doesn't put a run in Free Play. No compile dependency: DT only knows Farmers' Delight's
+modId, config file and one key. Code: `cheat/FarmersDelightSoupStacking`.
+
+**Stackable soups are held off.** Farmers' Delight's `farmersdelight-common.toml` →
+`[overrides.stack_size] enableStackableSoupItems` (default `true`) lets vanilla soups and stews stack to 16.
+DT is balanced around unstackable soups, so:
+
+| How it gets turned on | What DT does |
+|---|---|
+| First launch with Farmers' Delight | DT switches it off once (marker `config/dungeontrain/farmersdelight_soup_stacking_off.marker`). |
+| From a config menu (Configured, NeoForge's config screen) | The change is undone and a confirm screen asks first. Accepting turns it on and the run is Free Play. |
+| Editing the file by hand | No prompt. `DtConfigIntegrity` governs the key: session Free Play at launch, permanent Free Play if changed mid-run. |
+
+`/fixconfig` and the launch "Settings Changed" reset back the file up and set only this key back to off.
+
+**Gotchas worth knowing for any other mod's config:**
+- **Menu save vs hand edit is told apart by thread.** `ILoadedConfig.save()` (used by Configured and
+  NeoForge's screen) writes the file and posts `ModConfigEvent.Reloading` on the client thread. A hand
+  edit only reaches the game through NeoForge's file watcher, which posts on its own thread.
+- **Another mod's `Reloading` fires on that mod's bus:** register via
+  `ModList.get().getModContainerById(id).get().getEventBus()`.
+- **Don't pre-create a partial toml.** NeoForge "corrects" it and leaves `<name>-1.toml.bak` behind.
+  For a missing file, set the value on its first `ModConfigEvent.Loading` instead. COMMON configs
+  load before registry events, so that is still before the mod reads the key.
+- night-config 3.8 file builders write asynchronously by default; add `.sync()`.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:
