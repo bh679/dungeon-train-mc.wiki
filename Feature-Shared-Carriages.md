@@ -31,6 +31,13 @@ build is only ever edited by one player at a time, then travels on to the next w
   villagers standing in a shared carriage are saved with the build and placed back when another world
   receives it — and they ride the moving train with it, rather than being left on the tracks. Players
   are never captured, and neither are echoes (they carry a real person's name and skin) or bosses.
+- **What you leave shapes your echo.** Leaving items of worth in storage in someone else's drifting
+  carriage makes your echo a little friendlier, scaled by the items' value (`LootValue.stackScore`,
+  0.05 kindness per point, capped at 1.0 per chest visit). Only deposits beyond the most you have
+  ever left in that container count, so putting the same item back in earns nothing, and a carriage
+  you authored doesn't count. Bringing TNT aboard does the opposite and makes the echo angrier. Both
+  are silent and local, and nothing is sent to the relay (`event/DriftGenerosity`,
+  `event/DriftingCarriageSabotageEvents`).
 - If you find a carriage with offensive or broken content, stand on it and run **`/reportcarriage
   [reason]`**; enough independent reports auto-withhold it from the pool pending review.
 
