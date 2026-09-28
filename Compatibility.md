@@ -558,6 +558,16 @@ with RCON enabled — the train bootstraps and runs with nobody aboard, so `[msp
 
 **Still open:** a mob can stall *inside* a doorway whose next cell is **carpet** (the narrative room, a brown-carpet room) with the door open and the path live — toggling the door does nothing, so this is Sable's sub-level collision/step-up or seam navigation, not door state. Door-only seams clear after one probe. Tracked on the board; the `[DoorStuck]` trace prints the 3×2×3 block neighbourhood for repro.
 
+### A PlayerMob's friend-pair companion skips `finalizeSpawn` — DT names it through the spawn seam
+
+**Since:** DT ([PR #1639](https://github.com/bh679/dungeon-train-mc/pull/1639)), built against [PlayerMob 0.100.0](https://github.com/bh679/playermob-mc/pull/205). `playermob_min_version` was deliberately **not** raised.
+
+**Symptom:** when two PlayerMobs boarded together, the second one had no nameplate. PlayerMobs are named by Adventure Item Names' `Mob.finalizeSpawn` mixin (`NameComposer.applyMobName`). On a DT (`EVENT`) spawn, PlayerMob rolls a 10% random friend inside the leader's `finalizeSpawn` and builds it with `EntityType.create` + `addFreshEntity`. That **skips `finalizeSpawn`** on purpose, so pairs never chain. As a result, AIN never saw the companion.
+
+**Fix:** PlayerMob fires `PlayerMobSpawnHooks.SpawnObserver#onCompanionSpawned(companion, leader)` just before the companion is added. [`PlayerMobSpawnBridge`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/PlayerMobSpawnBridge.java) overrides it to run the same `applyMobName` call, so AIN's chance, category and colour config still apply. On an older PlayerMob the default method is never called, so the companion stays unnamed as before, with no crash. Friend-echoes are titled "Echo of X" by PlayerMob and are unaffected.
+
+**Also skipped:** anything else DT does only in `PlayerMobGroupSpawner#spawnPlayerMob` (difficulty gear, the `dungeontrain_contents_pidx_*` tag, persistence) never reaches the companion either. This seam is the place to add it.
+
 ### `worldAABB()` lags `logicalPose()` by one tick — mirror through the pose
 
 **Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
