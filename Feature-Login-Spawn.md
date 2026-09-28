@@ -85,6 +85,29 @@ Each slide anchor must be **above ground at the corridor centerline** — `Tunne
 
 In testing, sliding 60–300 blocks east or west rescues most mountain / dense-forest seeds that the original anchor couldn't satisfy. Worlds that still fall to the on-train roof are typically the rare seeds where terrain rises above `trainCenter.y + 8` in every direction within ±300 blocks of the train.
 
+#### Loaded chunks only, time-boxed, aimed above the slot rim (v0.1004.0)
+
+**Since:** v0.1004.0 — [PR #1640](https://github.com/bh679/dungeon-train-mc/pull/1640).
+
+Every step above used to force-generate each candidate's chunk synchronously on the server thread
+(`WorldgenForceGuard.forceChunk`), and `hasLineOfSight`'s `Level.clip` sync-loaded every chunk under
+the ray. On hilly terrain the aim point `trainCenter.y + 8` sits *inside* the carriage-width slot the
+track is cut into, so every ray hit the slot wall, every anchor was tried, and one player's server
+froze for 61 s at join (22 s at world create) before falling to the on-train roof anyway.
+
+Now:
+
+- A candidate, a slide anchor, or a ray whose chunk is not already loaded (`getChunkNow`) is skipped —
+  the joining player's view distance is the useful search area. `chunksAlongRay` walks the 16-block
+  grid under the ray before `clip` runs.
+- The aim Y is `max(trainCenter.y + AIM_ABOVE_TRAIN, rimY + AIM_ABOVE_RIM)` where `rimY` is the
+  terrain top just outside the track footprint at the anchor column (`aimYFor`); flat terrain gives the
+  old aim. In Phase B the ray aims above the slid anchor, not back at the train 300 blocks away.
+- The whole search is time-boxed at `SPAWN_SEARCH_BUDGET_NANOS` (20 ms); when it trips, the on-train
+  roof fires and the WARN line says `hit its time budget` / `exhausted`, anchors tried and ms.
+- Server config `intro.spawnSearchSyncGen` (default `false`) restores the force-generating search,
+  still under the budget.
+
 #### On-train-roof last resort
 
 If neither the random retry, the widened walk, nor any X-slide anchor finds an LOS-clear column within `±MAX_X_SLIDE` (rare — happens on tiny-island biomes where the corridor is on a strip of land surrounded by deep ocean, OR in dense mountain biomes that wall off the train in every direction), spawn the player on top of the carriage roof at `(trainCenter.x, trainCenter.y + 8, trainCenter.z)`. The player is literally on the train, so LOS to the train is trivially satisfied. Better than drowning on a seabed; the player can step off the roof when the train stops.
@@ -111,7 +134,7 @@ The `referencePoint` Y is `bedY + 1.5` (rail surface). `EYE_HEIGHT` is the playe
 3. **Lookup-only fallback**: no buffered window — first non-tunnel X, accept that the player may be near a tunnel mouth.
 4. **Widened perpendicular walk** (≤ 60 blocks) with LOS check: when random retry exhausts.
 5. **X-slide along the track** (≤ ±300 blocks): re-run random + perp walk at non-tunnel anchors stepped by 60 blocks. Camera still points at the train area; the player just ends up further down the tracks. *(Since v0.181.0.)*
-6. **On-train roof**: corner case. Player on the carriage roof — trivially has LOS to the train.
+6. **On-train roof**: corner case, and since v0.1004.0 also whenever the loaded-chunk search runs out of candidates or its 20 ms budget. Player on the carriage roof — trivially has LOS to the train.
 
 ## Constants ([PlayerJoinEvents.java](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java))
 

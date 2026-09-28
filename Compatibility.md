@@ -499,6 +499,55 @@ step is moving `saveAll` off the server thread ([#1508](https://github.com/bh679
 Both mixins target Sable's own classes and must be re-verified on every `sable_version` bump.
 
 
+### `handleBlockChange` also reads each neighbour straight through the `ServerLevel` — a second non-loading seam (v0.1004.0)
+
+**Symptom:** the same freeze class as the section above, on a build that already has
+`RapierPipelineNoSyncLoadMixin`: a player log at DT 0.994.0 shows a 35 s stall plus five more of 5 s,
+every stack ending in `RapierPhysicsPipeline.handleBlockChange:395 → ServerLevel.getBlockState →
+ServerChunkCache.getChunk (managedBlock)`, triggered by a fluid tick in `LevelChunk.postProcessGeneration`
+setting a block on the edge of a sub-level plot chunk.
+
+**Root cause:** inside the six-neighbour loop of `handleBlockChange`, the statement after the
+accelerator read (`VoxelNeighborhoodState.getState`, covered by v0.940.0) calls
+`level.getBlockState(neighbourPos)` **directly** on the `ServerLevel` to fetch the neighbour's physics
+data. On a server that is `getChunk(FULL, true)`: a synchronous generation when the neighbour chunk isn't
+loaded. Bytecode of `sable_rapier-1.21.1-2.0.5`: exactly one `ServerLevel.getBlockState(BlockPos)` call
+in the method (offset 103, line 395); the second `getPhysicsDataForBlock` takes the changed block's own
+`BlockState` parameter and reads no chunk.
+
+**DT's fix** ([#1640](https://github.com/bh679/dungeon-train-mc/pull/1640)):
+[`RapierPipelineBlockChangeNoLoadMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/RapierPipelineBlockChangeNoLoadMixin.java)
+wraps that one call: if `getChunkNow` says the neighbour chunk is not loaded, the neighbour reads as air,
+otherwise the original read runs. Same tradeoff as v0.940.0 — the unloaded chunk's voxels are not in the
+scene anyway, and Sable adds them when the chunk loads. String target + `remap = false`; **re-verify
+against the bytecode on every `sable_version` bump** (the javadoc records the offset/line).
+
+### A soft-frozen body left behind its pose costs Rapier per block of gap — re-park it (v0.1004.0)
+
+**Symptom:** the "constant" lag players describe — item pickups and the train's own movement land
+late — whenever the rider is away from the train (`[mspt] near=0`): `physMs` 45–205 ms in four players'
+logs. Reproduced on a headless dev server with **no player at all**: 13 carriages, 12 parked by the
+soft freeze, `physMs` 3 ms at 16 blocks of body lag → 45 ms at 128 → 109 ms at 368 → 262 ms at 414,
+until the vanilla watchdog killed a 60 s tick. An RCON A/B with `/dungeontrain debug physicsfreeze off`
+(every body teleported per tick) dropped it to 4.5 ms flat.
+
+**Root cause:** the soft freeze ([#646](https://github.com/bh679/dungeon-train-mc/issues/646)) parks the
+native body where it was frozen while the Java pose keeps following the train (previous section). Sable's
+native step turned out to cost roughly linearly in the distance between the two — the gap, not the
+teleport, is what is expensive. Why Rapier charges for it is not established (a question for the Sable
+author); the empirical curve is in the `PhysicsFreeze` javadoc.
+
+**DT's fix** ([#1640](https://github.com/bh679/dungeon-train-mc/pull/1640)):
+[`PhysicsFreeze.reparkIfLagging`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/PhysicsFreeze.java)
+— once a parked body lags `REPARK_LAG_BLOCKS` (8) behind its pose, one park-at-rest pass teleports it onto
+the pose with the freeze gate lifted for that call, and the parked position is re-based there. The
+per-tick Java work the freeze skips is still skipped; the body just never drifts far. Same headless
+server, five minutes: 7.6 ms tick, 5.6 ms physics, lag capped at 7.7 blocks, ~800 re-parks. The `[mspt]`
+line now carries `activeTracked/activeEntity/activeSettling/frozen/maxBodyLag/reparks/reanchors` so a
+slow-physics report can be attributed from the log. Repro recipe: `./gradlew runServer` in a worktree
+with RCON enabled — the train bootstraps and runs with nobody aboard, so `[mspt]` samples appear every
+2 s in `debug.log`.
+
 ### PlayerMobs wedged on carriage doors — the reflex now assumes the train axis and probes when stuck (v0.886.0)
 
 **Since:** DT v0.886.0 ([PR #1414](https://github.com/bh679/dungeon-train-mc/pull/1414)) requiring [PlayerMob 0.98.0](https://github.com/bh679/playermob-mc/pull/201). The behaviour lives in PlayerMob's `neoforge/compat/TrainDoorReflex`; DT only raises the floor.
