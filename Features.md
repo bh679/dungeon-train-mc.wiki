@@ -264,6 +264,8 @@ Certain carriage slots become community-authored spaces that live on the mod's r
 
 The editor's new **Whole** section, first in the row, holds templates saved as a single build: a **Room** is one complete carriage, shell and interior together; a **Group** is a whole run of three. Rooms roll into the train the way [shared carriages](Feature-Shared-Carriages) do — the `whole` entry in the carriage weights sets how often a slot draws from the room pool, and the pool's own weights, gates and Stage links pick which — while groups replace an entire carriage group one in every *N*, the same seeded lottery [dimensional carriages](Feature-Dimensional-Carriages) use (portals win). Both are stamped verbatim and then get their Z-menu variant pools and C-menu container prefabs rolled on top. Other creators' carriage or contents builds can be loaded straight into the room pool from *Find a Builder*, and Firefly_on_ytb's `basiccave1` and `jungletemple` ship as the first two whole rooms.
 
+**Test the Carriage** works on both (v0.996.0): the saved room or group is stood up in the basement test band, rolled the way the train rolls it, with Reseed and Back. *Whole group every* goes up to 1000.
+
 → [Read more](Feature-Whole-Carriages)
 
 ## [Build profiles — your Train Builder creations follow you](Feature-Build-Profiles)

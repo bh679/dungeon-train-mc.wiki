@@ -627,6 +627,21 @@ Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligne
 - **DT's data depends on it.** The `lost_city` structure set and the 13 trackside structure copies carry `neoforge:conditions` `mod_loaded big_lost_city`, so a forced load without the mod doesn't break datapack loading.
 - Pins live in `gradle.properties` (`biglostcity_version` = Modrinth version id, `biglostcity_min_version`). Run `scripts/deptest/run-all.sh` before the first release that ships it.
 
+## Effortless Building — editor mirroring (v0.996.0)
+
+Effortless Building writes blocks with raw `setBlock` / `destroyBlock` from its own packet handlers
+and `UndoManager`, so it fires no NeoForge block events and the editor's live mirror
+(`EditorMirrorLiveHandler`) never saw its builds. DT now wraps those writes
+(`EffortlessBuildingPacketHandlerMixin`, `EffortlessBuildingUndoManagerMixin`), records each cell
+(`compat/EffortlessBuildingMirror`) and mirrors them through the hand-edit path when the action ends —
+before `EffortlessBuildingHistory` closes its undo capture, so one Ctrl+Z reverts both halves.
+
+The **preview** is mirrored client-side: `EditorMirrorPlotPacket` syncs the mirror plot (the one the
+player stands in, else the one they aim at, else the last one) and a mixin on EB's client
+`ModifierSystem.processBlocks` appends the images, built like EB's own `MirrorModifier` copies. It adds
+nothing while EB's build mode is `DISABLED`. The mixins are `required: false` and gated on EB being
+loaded; a renamed EB seam degrades to "no mirroring", never a crash.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
