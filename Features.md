@@ -536,6 +536,17 @@ The Nether crossing has looked like the Nether since v0.354.0, but generated no 
 
 The real-Nether core carves its caverns right up against the transition mountain, whose body is overworld stone. From inside the Nether that used to show as grey stone cliffs. Now the **one-block face** of rock next to open core space (air or lava), plus the single block past any open top or bottom row of the core's Y band, is repainted netherrack. The mountain behind the face, and the train tunnel through it, stay stone right up to the edge. Openness is read from the same `NetherCoreGeometry` density the core is stamped with, so the face is exact across chunk borders. Code: [`NetherRockCover`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/feature/NetherRockCover.java), `NetherTransitionFeature.coverCoreFacingFace` / `coverCoreCaps`. Only newly generated chunks are affected.
 
+## Clocks and compasses spin in the otherworldly stretches
+
+**Since:** v0.1008.0 ([PR #1636](https://github.com/bh679/dungeon-train-mc/pull/1636))
+
+The bands are overworld, so clocks used to keep showing the time of day and compasses kept pointing to spawn. Now both spin at random, as they do in the real End and Nether:
+
+- inside the **End and Nether bands**, from about where the band's music takes over (intensity ≥ 0.5);
+- from the **Far Lands** (halfway into the Beta → Far Lands crossfade) to the **end of that run**. Every run restarts at the overworld, so they work again there.
+
+**Lodestone and recovery compasses** keep their targets. The check reads the holder's position, so a clock in an item frame inside a band spins whoever is looking at it. The change is client-side only and off on non-train worlds. Code: [`OtherworldBand`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/OtherworldBand.java), `ClockBandSpinMixin`, `CompassBandSpinMixin`, `WorldGenCycle#isAtOrPastFarLands`.
+
 ## BetterNether in alternating Nether bands
 
 **Since:** v0.936.0 ([PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501))
