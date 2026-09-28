@@ -7,7 +7,7 @@ in a carriage part or contents build and, when that carriage spawns, each one be
 real block of the stage it lands in — so one build serves the stone, desert, deep-dark, wood and
 Nether stretches alike, instead of one cloned part set per stage.
 
-They live in the creative tab **Dungeon Train — Stage Blocks** (57 items).
+They live in the creative tab **Dungeon Train — Stage Blocks** (58 items).
 
 ## The blocks
 
@@ -15,11 +15,16 @@ They live in the creative tab **Dungeon Train — Stage Blocks** (57 items).
 |---|---|---|
 | Solid slots | `Stage Block 1` … `Stage Block 10` | the stage's most-used full solid blocks, most-used first. A stage with fewer than 10 loops back to slot 1 (those *repeat* slots show dimmed in the inventory). |
 | Fittings | `Stage Stairs 1/2`, `Stage Slab 1/2`, `Stage Button`, `Stage Pressure Plate` | the stairs / slab of solid slots 1 and 2; the stage's button and plate. |
-| Wood set | log, stripped log, wood, stripped wood, planks, stairs, slab, fence, fence gate, button, pressure plate, door, trapdoor | the stage's **wood family** (oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, bamboo mosaic, crimson, warped). Stages with no wood use spruce. |
+| Wood set | log, stripped log, wood, stripped wood, planks, stairs, slab, fence, fence gate, button, pressure plate, door, trapdoor, leaves | the stage's **wood family** (oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, bamboo mosaic, crimson, warped). Stages with no wood use spruce. **Stage Leaves** becomes that tree's leaves; crimson and warped use their nether wart / warped wart block, and bamboo (which has no leaves) uses jungle leaves. |
 | Stone set | cobbled, stone, bricks, polished, cracked, mossy, feature — each as block, stairs, slab and wall | the stage's **stone family** (stone, deepslate, blackstone, tuff, sandstone, red sandstone, nether brick, quartz, prismarine, end stone, mud, andesite, diorite, granite, purpur). A kind the family lacks falls back: cracked → cobbled, mossy → cracked, feature (chiseled) → polished, polished → stone; a missing stairs/slab/wall walks the same chain. |
 
 Orientation carries over: a placeholder stair placed facing east resolves to the real stair facing
-east; doors keep hinge/half, logs keep their axis.
+east; doors keep hinge/half, logs keep their axis. Hand-placed Stage Leaves are persistent, so the
+leaves they become never decay.
+
+**Test the Carriage** resolves placeholders for the stage the editor is previewing, in carriages,
+contents, whole rooms and whole groups alike, so the test copy looks the way the train will
+(since [PR #1633](https://github.com/bh679/dungeon-train-mc/pull/1633)).
 
 ## Per-stage palettes
 
