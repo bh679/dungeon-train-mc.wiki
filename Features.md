@@ -647,8 +647,7 @@ One slot of the cycle (after Spheres) in which ports of old world generators cro
 
 | Era | Core | Notes |
 |---|---|---|
-| Amplified | 5000 | vanilla preset, **sunk 80 blocks** (see below) |
-| Lost City | 4000 | modern overworld dense with Big Lost City ruins; 750-block run-in (see below) |
+| Amplified | 5000 | vanilla preset, **sunk 80 blocks** (see below); since v0.998.0 crossfades straight into Beta — Lost City moved to its own run on Lap 2 (see below) |
 | Beta 1.7.3 | 3500 | |
 | Far Lands | 4320 | Beta read ~12.55M blocks out |
 | Caves of Chaos | 4000 | void below |
@@ -682,6 +681,21 @@ An era of ordinary modern overworld terrain, crowded with the ruins of the [Big 
 - **Flat along the line.** The upside-down band's erosion weighting (`UpsideDownTrackFlatten`) also covers the whole Lost City slot, so the ground settles low beside the track.
 - **Not a mix-zone pick** (plain terrain; its cities can't live in a lone mix chunk).
 - `TrainPhase.LOST_CITY` (protocol 96), `/dtp lost_city`, and a band advancement. Config v11 moves an unedited shipped order to the new default.
+
+### The journey's new route — Lost City on Lap 2, seated into WWOO (v0.998.0, [PR #1613](https://github.com/bh679/dungeon-train-mc/pull/1613))
+
+The default `worldgenCycleOrder` was reordered. **Lap 1:** overworld → Nether (`vanilla>bop`) → WWOO (4500) → one End band made of two joined pieces (vanilla 1200, then BoP 2000, one void fade, a ±200-block seed-stable crossfade at the seam — `WorldGenCycle#endSourcePassAt`) → upside-down. **Lap 2:** BoP overworld → BetterNether → **Lost City as its own legacy run** (`legacy:wwoo:lost_city=4000`) → BetterEnd. Then spheres → sunk → the legacy run (Amplified now crossfades straight into Beta) → chuncks → mix → stacks. The hidden "Plenty at the End" advancement is gone. Config v12 and v13 move an unedited order to the new default (v13 also catches an interim dev order without the WWOO style).
+
+An order may hold several `legacy:` runs; eras live per run and each era belongs to exactly one. A legacy run can carry a style (`legacy:wwoo:`), and a run opening with a vanilla-terrain era gets a **lead-in** on the preceding Nether's exit mountains (`CycleLayout#legacyLeadIn` = mega-hold + rise).
+
+The Lost City itself changed:
+
+- **WWOO look** over its whole run, lead-in included (`WorldGenCycle#stretchStyleAt` → `SecondLapOverworld`).
+- **Flat only through mountains.** The track's erosion flattening (`UpsideDownTrackFlatten#mountainGate`, also in the upside-down band) samples the untouched erosion on the track line and opens a valley only where the line would cut a mountain; the Lost City zone ramps in inside its slot and never reaches the Nether's mountains.
+- **Buildings sit in the ground** ([`LostCityGroundProcessor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/LostCityGroundProcessor.java), attached to every `big_lost_city` template by `SinglePoolElementMixin`). Every template has a one-block pad: its natural ground (grass, dirt, moss, stone, sand, water…) and plant cover yield to the world wherever the world has ground or water there; roads, pavements, walls and props are placed as authored. Template air yields to the world's water at any height and to a contiguous column of natural ground (a shape test: dry solid full cube, not foliage, no block entity), so hills climb over the lower floors and rooms below the water line flood. Vanilla adaptation is off for these structures (`StructureTerrainAdaptationMixin`); `BeardifierMixin` adds the beard's **fill** without its carve ([`LostCitySeating#fillContribution`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/LostCitySeating.java)), so ground slopes up to the pad within 12 blocks and fills under it; a footing column (dirt under ground pads, stone under paving, up to 24 deep) covers deeper drops.
+- **Seated on the footprint.** `LostCitySeating#seat` (from `StructureBasementMixin`) samples `OCEAN_FLOOR_WG` on an 8-block grid across the start's footprint and drops the pad to the 30th percentile, so ~70% of the footprint is at or under the natural ground; in water the pad sits on the seabed.
+- **Every biome, everywhere in the era.** DT's copies of the big buildings use `#minecraft:is_overworld` and start in any chunk the era owns (the trackside strip is gone); set spacing is 6.
+- **Fades in** (`LostCityStructures#density`): a deterministic per-chunk roll. Nothing on the Nether's exit range; from the foot of its fall (`#fallFoot` = mega-hold + the two tallest stages) half the placement grid, rising to full 2900 blocks on. Lap 1's WWOO stretch keeps 4% of its starts — a few ruins as a foretaste. The exit margin before BetterEnd stays 128 blocks.
 
 From Alpha on, the run goes back in time. The order comes from the `legacy:` token of `worldgenCycleOrder`, e.g. `legacy:amplified=5000:beta=5000:…:superflat=1000:void=200`. Named eras run **in the order written** (an era named twice keeps its first place); a bare `legacy` takes every enabled era in declaration order. Each era also has `legacy<Era>{Enabled,HoldBlocks,FadeBlocks,LeadGapBlocks}` keys. Superflat has no `TrainPhase` of its own, so its carriages use overworld styling and it has no `/dtp` target. Find its X with `/dungeontrain debug cycle-layout`.
 
