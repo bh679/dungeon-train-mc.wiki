@@ -17,6 +17,8 @@
 <a id="reseed-hotkey-v09630"></a>
 **v0.963.0** — [PR #1557](https://github.com/bh679/dungeon-train-mc/pull/1557) — **Ctrl+R (⌘R on macOS)** re-rolls the test copy you are standing in without opening the menu. See [Reseed](#reseed).
 
+**v0.1035.0** — [PR #1673](https://github.com/bh679/dungeon-train-mc/pull/1673) — **Test the Carriage** starts you on a **flatbed** facing **two rolls** of the template (same template, different seed). A whole group stands between two flatbeds. See [Testing carriages and contents](#test-carriage-contents-v09590-section).
+
 <a id="test-carriage-contents-v09590"></a>
 **v0.959.0** — [PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553) — **Test the Carriage** now works for **carriage** and **contents** templates, not only dimensional carriages. See [Testing carriages and contents](#test-carriage-contents-v09590-section).
 
@@ -556,6 +558,10 @@ The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; 
 - **Carriage** (`/dungeontrain editor test carriages <id>`) — furnished with what the train would put in it: the pick runs through that carriage's contents allow-list and weights. `portal` / `portal_short` corridors are built the way the train builds them, with their corridor contents; `portal_middle` stands up empty; flatbeds get no contents.
 - **Contents** (`/dungeontrain editor test contents <id>`) — stands in a carriage that **currently has those contents enabled** in its Contents list, drawn by carriage weight (sub-variants count through their group's top parent; portal parts, flatbeds and weight-0 carriages never qualify). If no carriage enables it the test is refused with a message saying so. A group parent rolls one of its members; portal contents are tested inside their corridor.
 - **Editor contents plots** follow the same rule for their surrounding shell (`ContentsShellPicker`), fixed per template so a plot shows the same carriage on every visit; the standard carriage is only the fallback when nothing enables the contents.
+- **Layout** (v0.1035.0, [PR #1673](https://github.com/bh679/dungeon-train-mc/pull/1673)) — laid out along +X as the train would meet it, and you arrive on the flatbed facing the copies:
+  - carriage / contents / whole room: `[flatbed | roll A | roll B]` — roll B is the same template on a seed derived from roll A's, so **Reseed** re-rolls both and a focus reseed keeps the untested half of both. Roll A picks its back door as a carriage behind a flatbed would.
+  - whole group: `[flatbed | group | flatbed]` — it already spans several carriages.
+  - **Exit Test Mode** sweeps the whole span, both rolls and flatbeds included.
 - Hostiles spawn as authored during a test (`CarriageTestSession.isTestStamp`), like a dimensional-carriage test.
 - The copy sits at the bottom of the world beside the dimensional-carriage test band; Exit sweeps its blocks and entities. Quitting the world mid-test leaves the copy standing, as with dimensional carriages.
 
