@@ -1459,3 +1459,15 @@ wakeUpObjectsAt(III)V`; `PhysicsChunkTicketManager.physicsChunks` must still be 
 `Map<SectionPos, PhysicsChunkTicket>`; and `handleChunkSectionAddition`'s native `addChunk` is
 assumed safe to call after `handleChunkSectionRemoval` on the same section (the load path only
 ever adds fresh sections). Verified against `sable-2.0.5+mc1.21.1` with `javap -c -p`.
+
+### `findAll()` is empty while a player is in another dimension — never spawn a seed on "nothing loaded" (v0.1026.0)
+
+**Symptom:** a player beat the dragon, dropped through the End's exit portal, and came back to two trains overlapping at the origin ([PR #1660](https://github.com/bh679/dungeon-train-mc/pull/1660)).
+
+**Cause:** with nobody in the Overworld for the length of a dragon fight, Sable culls every carriage to holding, so `Shipyards.findAll()` lists nothing. `TrainBootstrapEvents.ensureTrainSpawned` used that as "no train" and laid a fresh seed — and `spawnTrain → deleteExistingTrains` wiped the registry, `SableHoldingIndex` and the carriage/contents stores for the sleeping train on the way, so its groups came back as untracked orphans under the new one.
+
+**Rule:** a train is *known* in a dimension when a carriage is loaded **or** the grow-only `Trains.knownGroups` registry names a group that `Shipyard.isHeld` still answers for (`TrainBootstrapEvents.trainKnownIn`). `ensureTrainSpawned` refuses to spawn over a held train. Callers that need a deck — the End return and the rolled-dimension respawn in `RespawnDimensionEvents.placeOrWake` — wake one held group via `TrainCarriageAppender.wakeHeldGroup` (reload + adopt, same as the remote-player wake pass and `PortalRoomRescue`), park the player invulnerable at the ground pose, and let `DtpPlacementService` land them once the reloaded deck settles.
+
+**Dedicated-server caveat:** the appender's tick returns early with no players in the level, so its near-player force-loads are never released and the train stays resident while the player is away. The bug is only reachable there after a walk-away; singleplayer culls readily.
+
+**Not covered:** a relaunch while in the End starts with an empty registry, so that path still spawns a seed as before.
