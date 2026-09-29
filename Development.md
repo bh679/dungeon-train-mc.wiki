@@ -276,6 +276,20 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 
 `band-earlyout` (default **on**) gates the off-band early-outs added in [#819](https://github.com/bh679/dungeon-train-mc/pull/819): O(1) window predicates ([`WorldGenCycle.netherInfluence`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/WorldGenCycle.java)) let the density raise ([`NetherBandTerrainDensityFunction`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandTerrainDensityFunction.java)), biome forcing ([`BandBiomeDecision`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BandBiomeDecision.java)) and track-bed feature skip chunks provably outside their bands. `off` restores the exact pre-#819 code paths — output is **byte-identical either way** (pinned by the seam-safety test suites), only timing differs, so flipping it mid-ride gives a clean matched A/B (~2.5–3× DT gen cost difference in overworld gaps). Same pattern as `debug physicsfreeze`.
 
+## Attributing a slow tick from a Lag log (`[mspt]` load fields, v0.1020.0)
+
+The `[mspt]` line (every 40 ticks per level with a train) now ends with the non-physics suspects,
+so `avgTickMs − physMs` can be attributed instead of guessed:
+`gcMs= gcN= heapUsedMb= heapMaxMb= chunkWaitMs= chunkWaits= chunksLoaded= pendingChunkTasks= entities= onCarriages= tickMaxMs=`.
+
+- **`gcMs`/`gcN`**: GC *pause* time and collections in the window (G1 Young/Old, ZGC/Shenandoah "Pauses"; concurrent cycles excluded). A full `heapUsedMb` near `heapMaxMb` with large `gcMs` is heap starvation.
+- **`chunkWaitMs`/`chunkWaits`**: server-thread time blocked on a synchronous chunk load (`ServerChunkCacheWaitTimingMixin`, observe-only). Only waits still pending on entry count; already-loaded cache misses are ignored.
+- **`entities`/`onCarriages`**: loaded entities, and non-player entities inside a resident carriage's world box (live contents mobs ride in world space, not shipyard coords).
+- **`tickMaxMs`**: the worst single tick in the last 40. Far above `avgTickMs` means a spike, not steady load.
+
+Fields are only ever appended; `scripts/perf/analyze.py`'s `parse_mspt()` reads every vintage by name.
+Full field table: `scripts/perf/README.md`. Source: `perf/ServerLoadSampler`.
+
 ## Editor tick-cost profiling (`[editor.timing]`, v0.827.0)
 
 The Train Editor's per-tick server work lives in [`VariantOverlayRenderer.onLevelTick`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — labels, type menus, hover, outlines, stray sweep — and the `[stuck.timing] overlay=` bucket never reaches the log there because the editor world has no train (the tick handler returns early). Since [#1344](https://github.com/bh679/dungeon-train-mc/pull/1344) dev builds log a 1 Hz DEBUG line while anyone is at plot height:
