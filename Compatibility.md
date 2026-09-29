@@ -540,6 +540,9 @@ otherwise the original read runs. Same tradeoff as v0.940.0 — the unloaded chu
 scene anyway, and Sable adds them when the chunk loads. String target + `remap = false`; **re-verify
 against the bytecode on every `sable_version` bump** (the javadoc records the offset/line).
 
+**Third seam, outside Sable:** the same fluid tick also reached an unloaded chunk through NeoForge's
+`FluidInteractionRegistry` — see [NeoForge 1.21.1 → Fluid interactions sync-load neighbour chunks](#fluidinteractionregistrycaninteract-sync-loads-neighbour-chunks--defer-dont-skip-v010190) (v0.1019.0).
+
 ### A soft-frozen body left behind its pose costs Rapier per block of gap — re-park it (v0.1004.0)
 
 **Symptom:** the "constant" lag players describe — item pickups and the train's own movement land
@@ -744,6 +747,46 @@ NeoForge cleaned up the event-bus subscriber annotation. Drop the `Mod.` prefix.
 ### Vertex / color builder API rewrite
 
 `vertex(...)` / `color(...)` / `endVertex()` chain on `BufferBuilder` was replaced by `addVertex(...)` / `setColor(...)`. Affects every custom render. ([commit `504ef03`](https://github.com/bh679/dungeon-train-mc/commit/504ef03))
+
+### `FluidInteractionRegistry.canInteract` sync-loads neighbour chunks — defer, don't skip (v0.1019.0)
+
+**Symptom:** the third and last member of the fluid-tick freeze family (#1450): with both Sable seams
+above already closed, player logs at DT 0.999.0–0.1001.0 still showed 5–60 s server-thread stalls,
+every stack ending in `FluidInteractionRegistry.canInteract:62 → InteractionInformation.lambda$new$2:121
+→ Level.getFluidState → ServerChunkCache.getChunk (managedBlock)`, from a fluid tick in
+`LevelChunk.postProcessGeneration` at a chunk border.
+
+**Root cause:** `canInteract(level, pos)` — called from `LiquidBlock.onPlace` and
+`LiquidBlock.neighborChanged` — asks every registered interaction predicate about the six face
+neighbours of the liquid block, and NeoForge's built-in predicates read them with
+`level.getFluidState(relativePos)` / `level.getBlockState(relativePos)`. On a `ServerLevel` that is
+`getChunk(FULL, true)`: a synchronous generation when the neighbour's chunk is not loaded, and each
+generated chunk's own post-processing can repeat it into the next. Bytecode of `forge-universal 21.1.228`:
+`canInteract` itself reads only `pos` (offset 2); the neighbour reads live inside the predicates, which is
+why the guard sits at the method head rather than around one call.
+
+**DT's fix** ([#1651](https://github.com/bh679/dungeon-train-mc/pull/1651)) — **defer, don't skip.**
+[`FluidInteractionNoLoadMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/FluidInteractionNoLoadMixin.java)
+injects at the head of `canInteract`. Interior blocks (both local coordinates in 1..14) take a zero-lookup
+fast path. For a border block, if a chunk across that border is not loaded (`getChunkNow == null`) the call
+returns `false` ("no interaction") and the position goes into a per-level
+[`FluidInteractionDeferral`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/world/FluidInteractionDeferral.java)
+store. [`FluidInteractionDeferralEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/FluidInteractionDeferralEvents.java)
+drains the store on `LevelTickEvent.Post` and re-runs `canInteract` once every missing chunk is loaded — so
+obsidian / cobblestone / basalt still form, a moment later, and the server thread never waits for terrain.
+Unlike the two Sable seams (which read air), the outcome here is preserved rather than dropped, so no
+opt-in setting was needed.
+
+**Bounds and the one visible cost:** at most 4096 pending positions per level; an entry older than 5 minutes
+is dropped unreplayed (the train has left; that chunk is not coming). A dropped entry is a lava/water pair
+at a chunk border that never turned to stone. `debug.log` carries a `[fluid.defer] dim=… deferred= replayed=
+expired= dropped= pending=` line every 10 s per level; a large `expired` share in a lag report is a finding
+(#1653). Dev baselines: 66/336 expired headless with no rider, 24/1012 with a rider, 0/332 in a short
+singleplayer session; `dropped` always 0.
+
+**Not covered:** third-party interaction predicates that read positions other than the six neighbours.
+**Maintenance:** `canInteract` is public NeoForge API and identical on 21.1.228 and the 21.1.230 builds
+players run; still re-verify the target on any NeoForge bump.
 
 ## Adventure Item Names (AIN)
 
