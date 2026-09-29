@@ -76,6 +76,28 @@ and Sable uses the returned velocity to carry ride-along entities. Because every
 
 Kinematic drive (prescribe the transform) replaced force-based drive (`applyInvariantForce` with a PD controller) back in v0.4 after the force-based variant silently froze at count=20 — see [Compatibility (VS legacy) § Force-based drive silently gates above ~3–6M kg](Compatibility-VS-Legacy) for the finding.
 
+## Collisions: train blocks vs player-added blocks (v0.1014.0)
+
+The train's own blocks and the blocks players add to it collide in opposite ways ([PR #1647](https://github.com/bh679/dungeon-train-mc/pull/1647)):
+
+- **Train-built blocks** (the carriage templates) never break. They break any solid terrain they overlap, and they push other Sable physics objects aside, because the train body has zero mass. Terrain breaking can be switched off per world with `/dungeontrain breakblocks`.
+- **Player-added blocks** break off. When one hits solid terrain or touches a non-train Sable sub-level, the player's block is removed from the carriage and drops as items at its world position, with break particles and sound. A container's contents drop too; a shulker box keeps its contents in the item. Whatever it hit is left standing. This ignores the `breakblocks` toggle and the rail floor, since those only protect the world.
+
+How it works:
+
+- [`PlayerPlacedTrainBlocks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/PlayerPlacedTrainBlocks.java) records which cells of each carriage sub-level a player placed. Positions are stored relative to the plot, and only in memory: trains are deleted at server stop, so builds don't outlive the session.
+  - [`PlayerPlacedTrainBlockEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerPlacedTrainBlockEvents.java) marks a cell on a player's place or multi-place event. Pistons, dispensers and mobs don't count.
+  - `SableBlockChangeGuardMixin` clears a mark when the block *type* changes. A door opening keeps it.
+  - Marks are pruned when a sub-level is deleted (`SableShipyard.delete`).
+- **Terrain.** `TrainTickEvents.sweepFootprint` resolves each overlap with the pure `contactAction` rule (`BREAK_TERRAIN` / `BREAK_OFF` / `NONE`). Carriages with no player blocks take the unchanged fast path.
+- **Physics objects.** [`PlayerBlockBreakOff.checkPhysicsContacts`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/PlayerBlockBreakOff.java) probes each player block (centre, corners and face centres, pushed 0.1 outward) against nearby non-train sub-levels. It uses its own probe because Rapier never reports contacts on the kinematic train. Both passes share the 256-per-tick break budget.
+- **Debug log:** `[sweep.breakoff]` in `debug.log`, throttled to once per second.
+
+Limitations:
+
+- Blocks placed before v0.1014.0 aren't tracked and still behave like train blocks until they are re-placed.
+- Modded containers that don't implement vanilla `Container` drop only the block.
+
 ## Per-carriage architecture (the train goes on forever)
 
 **Since:** [v0.83.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.83.0) — [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)

@@ -373,6 +373,16 @@ The load-bearing piece is **zero mass + zero inertia on the native body**. Rapie
 - Sable **re-creates `ServerSubLevel` instances** (world load, cull→reload) while DT's driver survives in `SableManagedShip`'s UUID-keyed map without `setKinematicDriver` being called again — so an instance flag alone reads as "not locked". `TrainRotationLock.isLocked` falls back to that map and caches a positive on the new instance.
 - Bodies are re-created too, so the immovable-mass push is keyed on `getRuntimeId()`, not on the sub-level.
 
+### Rapier never reports a contact on the kinematic train — player-block break-off probes for it (v0.1014.0)
+
+Player-added carriage blocks break off when they touch another physics object; see [Train § Collisions](Feature-Train#collisions-train-blocks-vs-player-added-blocks-v010140). DT can't hear that contact from Sable:
+- The train body has zero mass, so Rapier resolves each contact by pushing the other body away.
+- Sable's per-block `BlockSubLevelCollisionCallback` is attached per `BlockState`, so using it would mean hooking every block type.
+
+Instead, `PlayerBlockBreakOff.checkPhysicsContacts` probes each player block's world-space centre, corners and face centres (pushed 0.1 outward) against the plots of nearby non-train sub-levels. Two notes:
+- **Placement position.** A player placement aimed at a carriage arrives in `EntityPlaceEvent` at the **plot** position, which was verified in game. `CarriagePlotResolver` maps it straight to the sub-level.
+- **Re-verify on a Sable bump.** Check that the plot-position placement still holds and that `LevelPlot.getChunkMin()` (the key origin for `PlayerPlacedTrainBlocks`) is unchanged.
+
 ### Sable carries a rider outside `deltaMovement` — shed it when you teleport them off the train (v0.822.0)
 
 A rider on a moving carriage gets the train's motion two ways, neither of them the entity's
