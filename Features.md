@@ -774,6 +774,18 @@ The "Dungeon Train…" screen off vanilla's Options menu is rebuilt on Minecraft
 
 Vanilla 1.21.1 only starts a sprint from a double-tapped forward key on the ground or underwater, so a player already in creative flight had to hold the sprint key. Dungeon Train applies the same rule in the air: two fresh forward presses within 7 ticks start sprint-flying, which also triggers the `/dt flyspeed` boost. Client-side only (`LocalPlayerFlyDoubleTapSprintMixin`, timing in `player/FlyDoubleTapSprint`); ground double-tap and stopping the sprint are untouched vanilla ([PR #1546](https://github.com/bh679/dungeon-train-mc/pull/1546)).
 
+## [Low-memory warning — "give Minecraft more memory"](Memory)
+
+**Since:** v0.1023.0 ([PR #1655](https://github.com/bh679/dungeon-train-mc/pull/1655))
+
+When Minecraft has less than 5 GB of heap on a computer with about 8 GB of RAM or more, Dungeon Train says so once per launch:
+- a full-screen card over the title screen (**How to do it** / **Got it** / **Don't show again**);
+- one chat line on the first world join.
+
+**How to do it** opens the [memory guide](Memory) page for the player's own launcher (CurseForge, Modrinth App, the Minecraft Launcher, Prism, MultiMC or ATLauncher), falling back to the hub when the launcher can't be told. Players can turn it off with **Don't show again** or in **Options → Dungeon Train → General → Low Memory Warning** (`lowMemoryNoticeChat` in the client config). The CurseForge modpack also recommends 6 GB (`recommendedRam`).
+
+The warning and its link live in [`LowMemoryNotice`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/LowMemoryNotice.java), the card in [`LowMemoryPromptScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/LowMemoryPromptScreen.java). Launcher detection is `LauncherDetector.launcher()`.
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
