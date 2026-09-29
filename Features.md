@@ -716,6 +716,33 @@ The Lost City itself changed:
 - **Every biome, everywhere in the era.** DT's copies of the big buildings use `#minecraft:is_overworld` and start in any chunk the era owns (the trackside strip is gone); set spacing is 6.
 - **Fades in** (`LostCityStructures#density`): a deterministic per-chunk roll. Nothing on the Nether's exit range; from the foot of its fall (`#fallFoot` = mega-hold + the two tallest stages) half the placement grid, rising to full 2900 blocks on. Lap 1's WWOO stretch keeps 4% of its starts — a few ruins as a foretaste. The exit margin before BetterEnd stays 128 blocks.
 
+### Shorter bands, a blended first Nether, no dead upside-down tail (v0.1030.0, [PR #1668](https://github.com/bh679/dungeon-train-mc/pull/1668))
+
+The default `worldgenCycleOrder` is shorter. The run-1 cycle drops from 116,028 to 97,428 blocks. Core lengths:
+
+| Band | Before | After |
+|---|---|---|
+| Lap 1 Nether | 3000 | 2750 |
+| WWOO overworld | 4500 | 3250 |
+| Upside-down Reassembly | 5000 | 3000 |
+| BoP overworld | 8000 | 4500 |
+| BetterNether | 8000 | 4500 |
+| Lost City run | 4000 | 3000 |
+| BetterEnd | 8000 | 5000 |
+| Legacy: amplified / beta / caves_of_chaos / skylands | 5000 / 3500 / 4000 / 5000 | 4000 / 2500 / 3500 / 4000 |
+
+- **Lap 1 Nether split** (`nether:vanilla=1000~400+bop>bop:2750`).
+  - **Syntax:** `a=N~M+b` means look `a` for the first `N` core blocks, a mix over the next `M`, then look `b`. It applies on the first cycle only and is Nether slots only. `~M` is optional; without it the switch is hard.
+  - **Cycle 1:** 1000 vanilla, 400 mixed, 1350 BoP. **Cycle 2 onward:** all BoP.
+  - **How the mix works:** in the mix, BoP's share rises 0 → 1, and a seed-stable coherent noise picks each column's look, so the two interleave in clumps roughly 9–24 blocks across. The core's terrain comes from the Nether density router whatever the look, so the ground stays continuous.
+  - **Code:** the column-aware look is `WorldGenCycle#netherLookAt(x, z, seed)`, and every Nether biome consumer calls it. `/dungeontrain debug nether-passes` labels the pass `vanilla→BoP`.
+- **BoP Nether is all BoP.** `NetherCoreBiomes#resolveBopRegions` now picks only BoP's TerraBlender Nether regions, not vanilla's own region. BoP's regions still hold some vanilla biomes.
+- **No trailing fade before a Reassembly.**
+  - **Before:** the 600-block trailing fade after the upside-down core was held at full strength whenever a Reassembly followed, so it was just more upside-down.
+  - **Now:** `CycleLayout#udTrailingFade` drops it in that case, and the band is entry fade → core → Reassembly → exit gap. A band with no Reassembly keeps it.
+  - **Still to know:** the Reassembly's first ~20% still reads as mostly mirrored. The mirror-disperse gate compares a centre-heavy noise against a linear ramp, so mirror loss is S-shaped: about 2% gone at 20%, 50% at 50%, 98% at 80%.
+- **Config v15** moves an unedited v14 order to the new default.
+
 From Alpha on, the run goes back in time. The order comes from the `legacy:` token of `worldgenCycleOrder`, e.g. `legacy:amplified=5000:beta=5000:…:superflat=1000:void=200`. Named eras run **in the order written** (an era named twice keeps its first place); a bare `legacy` takes every enabled era in declaration order. Each era also has `legacy<Era>{Enabled,HoldBlocks,FadeBlocks,LeadGapBlocks}` keys. Superflat has no `TrainPhase` of its own, so its carriages use overworld styling and it has no `/dtp` target. Find its X with `/dungeontrain debug cycle-layout`.
 
 Under the hood: [`CycleLayout.parseEras`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/CycleLayout.java), [`LegacyChunkWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/LegacyChunkWriter.java) (per-era fill; Superflat's sheet in `writeSuperflat`), [`LegacyBands`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/LegacyBands.java) (Y offsets, `superflatGrassY`), [`InfdevVersion`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/legacy/infdev/InfdevVersion.java).
