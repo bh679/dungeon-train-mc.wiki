@@ -1293,13 +1293,29 @@ launch, inviting them to install the DH that crashes on DT (above). `client/Dist
 watches NeoForge's `ScreenEvent.Opening`, matches that screen **by class name** (no DH import, so the
 class loads with or without DH), and — only when the loaded DH version starts with the pack's pin
 (`distant_horizons_version` from `gradle.properties`, now baked into `dungeontrain_version.properties` as
-`VersionInfo.MODPACK_DISTANT_HORIZONS_VERSION`) — swaps it for the title screen the update screen would
-have returned to anyway. A player on any other DH build gets DH's prompt as before. Nothing of DH's
+`VersionInfo.MODPACK_DISTANT_HORIZONS_VERSION`) — cancels it and runs what vanilla was about to run
+instead (below). A player on any other DH build gets DH's prompt as before. Nothing of DH's
 config or updater state is written. Log line: `Distant Horizons update prompt suppressed: loaded 2.4.3-b
-matches the modpack pin`.
+matches the modpack pin (RUN_INITIAL_SCREENS; current screen …GenericMessageScreen)`.
+
+**What the prompt replaces, and why the fix is a capture (v0.1021.0,
+[PR #1656](https://github.com/bh679/dungeon-train-mc/pull/1656)).** DH's hook is a `@Redirect` of the
+`Runnable.run()` in `Minecraft#onGameLoadFinished`: when it has an update to offer it runs its prompt *in
+place of* vanilla's initial-screen task — the one that opens the title screen, or with `--quickPlayMultiplayer`
+/ `--quickPlaySingleplayer` joins straight in, behind NeoForge's loading-warnings screen. At that moment
+the current screen is the `Minecraft` constructor's "Loading Minecraft" `GenericMessageScreen`, not a
+`ConnectScreen`. Until 0.1021.0 DT opened a fresh `TitleScreen` there, which silently cancelled quick-play
+joins (`./gradlew runClient -PquickJoin=…`, used by `scripts/perf/run-arm.sh`); cancelling the event
+alone would have parked the player on the loading placeholder. `mixin/client/MinecraftInitialScreensMixin`
+now stashes vanilla's task in `client/InitialScreensCapture` at the end of `buildInitialScreens` and
+forgets it at the end of `onGameLoadFinished`; the suppression cancels the prompt and runs the captured
+task, so QuickPlay, the warnings screen and the title screen all come back exactly as vanilla intended.
+The decision is the pure `DistantHorizonsUpdatePromptSuppression.decide(...)` (unit-tested): task
+captured → run it; otherwise keep whatever screen is showing; otherwise a fresh title screen.
 
 When you re-pin DH in the modpack, `distant_horizons_version` must move with it or the suppression
-silently stops applying.
+silently stops applying. If a DH update changes where its prompt opens from, the log line's
+`current screen` tells you what it interrupted.
 
 ### DH stops drawing in the upside-down band
 
