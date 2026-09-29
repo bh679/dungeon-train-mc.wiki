@@ -1363,3 +1363,40 @@ alone can be switched off server-side with `portalRoomDaylight` (see
 it is implicated.
 
 If a mixin fails to apply at startup (`InvalidInjectionException` in the FATAL log), the mod won't load — most often the cause is a method rename in a Minecraft / NeoForge minor version, since SpongePowered Mixins target methods by name. Fix by retargeting to the new name; see [`fix(login): retarget fudge mixin to ServerPlayer`](https://github.com/bh679/dungeon-train-mc/commit/e46b826) for the canonical example.
+
+### Sable updates its voxel collider one block at a time — batch it over a carriage stamp (v0.1018.0)
+
+Every `LevelChunk.setBlockState` inside a sub-level (and in any world section the physics scene
+tracks) runs `SableCommonEvents.handleBlockChange → SubLevelPhysicsSystem.handleBlockChange →
+RapierPhysicsPipeline.handleBlockChange`, which re-derives the neighbourhood state of the changed
+cell and its six neighbours and pushes seven native `Rapier3D.changeBlock` calls, then
+`wakeUpObjectsAt` queries every body around the cell. One `TrainAssembler.spawnGroup` hit that
+three to four times per block — the source-world stamp, Sable's lift into the plot, the airing of
+the source cells and the contents pass — about 2,100 per group, which was the 2,000–7,000
+`blockChanges=` per `[mspt]` window in player lag logs and a 1.3–2.7× tick after every append.
+
+Sable itself never goes per block when it *loads* a sub-level: `ServerLevelPlot.load` writes the
+chunks and then calls `PhysicsChunkTicketManager.addTicketForSection` +
+`PhysicsPipeline.handleChunkSectionAddition(section, x, y, z, true)` once per non-air section — one
+native `addChunk` per 16³. `ColliderBatch` (`ship/sable`) uses that seam: a scope opened around
+`spawnGroup` makes `SubLevelPhysicsBlockChangeBatchMixin` (two `@WrapOperation`s on
+`SubLevelPhysicsSystem.handleBlockChange`) skip the pipeline call and the wake-up while the scope is
+open, and on the outermost exit — in a `finally` — every touched section is re-uploaded once
+(`handleChunkSectionRemoval` + `handleChunkSectionAddition` when the ticket manager already tracks
+it, `addSectionIfNotTracked` when not; `PhysicsChunkTicketManagerAccessor` reads the private
+`physicsChunks` map), then woken once per section. Sable's ticket, mass-tracker and DT's pivot-pin
+paths still run per block, so centre-of-mass behaviour is unchanged.
+
+Measured on the headless bootstrap (11 groups, 23,268 block changes): Sable's per-block handling
+fell from ~700 ms per boot to ~110–190 ms plus 40–80 ms of section rebuilds, i.e. 63–68 ms per
+group → 14–24 ms. `[mspt]` now carries `colliderRebuilds=`, `batchedBlockChanges=` and
+`blockChangeMs=` (wall time of the per-block handler); `blockChanges=` still counts un-batched
+edits. Toggle with `/dungeontrain debug colliderbatch <on|off|status>` or boot with
+`./gradlew runServer -PcolliderBatch=false`.
+
+**Re-verify on any `sable_version` bump:** `SubLevelPhysicsSystem.handleBlockChange` must contain
+exactly one `invokeinterface PhysicsPipeline.handleBlockChange` and one `invokevirtual
+wakeUpObjectsAt(III)V`; `PhysicsChunkTicketManager.physicsChunks` must still be a
+`Map<SectionPos, PhysicsChunkTicket>`; and `handleChunkSectionAddition`'s native `addChunk` is
+assumed safe to call after `handleChunkSectionRemoval` on the same section (the load path only
+ever adds fresh sections). Verified against `sable-2.0.5+mc1.21.1` with `javap -c -p`.
