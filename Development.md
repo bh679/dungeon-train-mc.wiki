@@ -693,6 +693,22 @@ The four `parts/<kind>/manifest.json` files are regenerated from the `.nbt` file
 
 Forge's `UnionFileSystem` doesn't implement `getPathMatcher`, so the scanner uses `Files.newDirectoryStream(dir)` (no glob) and filters by `.nbt` suffix in code. Don't pass `"*.nbt"` to `newDirectoryStream` from anywhere that might run against a `union:` path — it throws `UnsupportedOperationException` at server start.
 
+## Authoring Lost City buildings that ship with the mod (`scripts/lost-city/`, v0.1032.0)
+
+DT's own Lost City templates are generated, never edited by hand — the NBT under `src/main/resources/data/dungeontrain/structure/lost_city/` and the pools/structures/processor lists under `worldgen/*/lost_city/` are build outputs.
+
+```bash
+python3 scripts/lost-city/test_lostcity.py            # generator unit tests
+python3 scripts/lost-city/build-templates.py          # recipes → <name>.nbt + manifest.json (byte-identical re-runs)
+python3 scripts/lost-city/generate-variants.py        # designs → template_pool / structure / processor_list JSON + structure_set entries
+python3 scripts/lost-city/build-templates.py --check  # CI: outputs up to date?
+python3 scripts/lost-city/generate-variants.py --check
+```
+
+- **Add a building:** a recipe module in `lostcity/archetypes/` exposing `ARCHETYPE = Archetype(SPEC, draw)`, listed in `archetypes/__init__.py`; its designs in `lostcity/variants.py`. `ArchetypeSpec` declares size, margin, weight and the exact `floor_period` / `bay_period_x` / `bay_period_z` the stretch may use (`None` when the building has no clean repeat — the wrecks). `draw` lays the pad (`footprint_pad`), the shell, interiors (`furnish.kit`, `spawners_and_loot`), then `finish()` from `archetypes/common.py`; anything that must survive the damage pass (a summit chest, dangling chunks) goes after `finish()`.
+- **Conventions the checks enforce** (`lostcity/check.py`, `LostCityTemplatesTest`): pad at `y = 0` over the whole footprint (natural ground the world may take, paving it may not); nothing inside the margin; the top of the box within four layers of the roof; no fallable block unsupported; no iron/gold/diamond/netherite blocks; block-entity NBT only on spawners and loot chests; declared periods must be real repeats (Jaccard ≥ 0.45 of full-cube mass, as `LostCityStretchProcessor#findBand` measures).
+- **Licensing rule:** the generator never reads Big Lost City's jar; `datagen.py` refuses to write any file naming a `big_lost_city:` resource except the shared structure set. See `scripts/lost-city/README.md`.
+
 ## Changelog ledger tags (v0.861.0)
 
 Every entry in `.github/release-notes/changelog.json` carries `tags[]` — the in-game Versions page
