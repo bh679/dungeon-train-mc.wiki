@@ -836,6 +836,14 @@ When Minecraft has less than 5 GB of heap on a computer with about 8 GB of RAM o
 
 The warning and its link live in [`LowMemoryNotice`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/LowMemoryNotice.java), the card in [`LowMemoryPromptScreen`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/LowMemoryPromptScreen.java). Launcher detection is `LauncherDetector.launcher()`.
 
+## Open template files from the editor
+
+**Since:** v0.1042.0 ([PR #1679](https://github.com/bh679/dungeon-train-mc/pull/1679))
+
+The X editor screen's icon row has a folder button (between Redo and Reset) that opens your file manager on the folder holding the selected template's `.nbt` and its sidecars — the copy the game actually loads (the active package, or whichever enabled package supplies it). For a built-in you have never saved, it opens the active package's folder for that kind, which is where your first save lands. Hover it to see the file's path inside the package, e.g. `wholecarriages/<id>.nbt`. Works for any selection, not only the plot you stand in. Greyed out on a multiplayer server (the files are on the server) and for Architecture. See [Packaging](Editor-Packaging#finding-a-templates-files) for the folder layout.
+
+The folder mapping lives in [`TemplateFileLocator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TemplateFileLocator.java); the button is `EditorScreenActions.openFilesIcon`.
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):

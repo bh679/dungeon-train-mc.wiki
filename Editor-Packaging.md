@@ -25,6 +25,26 @@ Below that, one row per package: `Name | Save | Open | Enable`.
 | **Open** | Opens this package's folder in your file manager. |
 | **Enable / Disable** | Toggles whether this package's content shows up in the train. Disabled packages stay on disk but stop contributing to spawn. |
 
+## Finding a template's files
+
+In the `X` editor screen, select a template and click the **folder** button in the icon row to open its folder. Inside a package, each kind has its own folder:
+
+| Kind | Folder |
+|---|---|
+| Whole rooms | `wholecarriages/` |
+| Whole groups | `carriagegroups/` |
+| Carriages | `templates/` |
+| Contents | `contents/` |
+| Parts | `parts/<kind>/` |
+| Track tiles | `tracks/` |
+| Pillars | `pillars/top/`, `pillars/middle/`, `pillars/bottom/` |
+| Stairs | `pillars/adjunct_stairs/`, `pillars/adjunct_stairs_entrance/` |
+| Tunnels | `tunnels/section/`, `tunnels/portal/` |
+| Dimensional carriages | `portals/room/` |
+| Chunk frames | `chunk_frames/` |
+
+The package root is `<game dir>/dungeontrain/user/` for the **unsaved** package, and `<game dir>/dtpacks/<name>/` for a named one. Built-in templates live inside the mod jar and only appear on disk once you save your own copy.
+
 ## Saving as a zip
 
 Everything you build starts in a package called **unsaved**. When you're
