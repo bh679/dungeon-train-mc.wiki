@@ -17,6 +17,9 @@
 <a id="reseed-hotkey-v09630"></a>
 **v0.963.0** — [PR #1557](https://github.com/bh679/dungeon-train-mc/pull/1557) — **Ctrl+R (⌘R on macOS)** re-rolls the test copy you are standing in without opening the menu. See [Reseed](#reseed).
 
+<a id="test-carriage-tracks-v01045"></a>
+**v0.1045.0** — [PR #1685](https://github.com/bh679/dungeon-train-mc/pull/1685) — **Test the Carriage** works for every **Tracks** template: track tiles, pillar sections, stairs, stairs entrances, tunnel sections and portals. See [Testing track pieces](#test-carriage-tracks-v01045-section).
+
 **v0.1035.0** — [PR #1673](https://github.com/bh679/dungeon-train-mc/pull/1673) — **Test the Carriage** starts you on a **flatbed** facing **two rolls** of the template (same template, different seed). A whole group stands between two flatbeds. See [Testing carriages and contents](#test-carriage-contents-v09590-section).
 
 <a id="test-carriage-contents-v09590"></a>
@@ -550,10 +553,23 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
 
+<a id="test-carriage-tracks-v01045-section"></a>
+### Testing track pieces (v0.1045.0)
+
+[PR #1685](https://github.com/bh679/dungeon-train-mc/pull/1685). Select any template under **Tracks** and press **Test the Carriage** (`/dungeontrain editor test tracks <model> <name>`, where `<model>` is `track`, `pillar_bottom|middle|top`, `adjunct_stairs`, `adjunct_stairs_entrance`, `tunnel_section` or `tunnel_portal`). In the basement it stands up **two rolls** of a stretch of line:
+
+- **Open line** — three columns on the generator's own spacing (12 high, so bottom, middle and top sections and the full arch all show) with a pillar staircase beside the middle one, over a grass floor.
+- **Tunnel** — entrance portal, two sections and a mirrored exit portal on a stone embankment, with a down-stairs shaft rising through the middle of the sections to its entrance on the roof.
+- **A train on the section under test** — `[½ flatbed | carriage | ½ flatbed]`, the way a one-carriage sub-level stands on the real line. It stands over the middle column for pillar sections and stairs, across the mouth for a portal, and inside the tunnel for a section or a staircase entrance. You arrive on its back pad, facing down the line.
+
+The piece under test is used everywhere that kind of piece appears; everything else is picked the world's way. The whole scene stands in a **band drawn at random from the tested template's gate** (its phases; the level is the gate's lowest), and the other pieces, the carriage and its contents are picked within that band — the chat line names it. **Reseed** re-rolls everything, possibly into another allowed band; a **focus** reseed (Shift) re-rolls only the piece and keeps the line and band. **Exit Test Mode** sweeps the whole scene. An unknown piece or template name is refused.
+
+The stamping is the generator's own (`TrackGenerator` / `TunnelPlacer`), not a copy — only the choice of names differs. Layout lives in `track/TrackTestLayout`, the band in `track/TrackTestBand`.
+
 <a id="test-carriage-contents-v09590-section"></a>
 ### Testing carriages and contents (v0.959.0)
 
-[PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553). Select a carriage or contents template and press **Test the Carriage** (or the Nav tab's row in the world-space menu). One whole copy is stamped as relit world blocks under the world — shell, parts, block variants, contents, loot and mob cells, rolled at carriage index 0 the way the train rolls a carriage — and you are put inside it in creative. **Reseed** and **Exit Test Mode** work exactly as for a dimensional carriage (the same `portal test reseed` / `portal test back` commands forward to it). Parts and track tiles have nothing to stand up, so the button stays greyed there.
+[PR #1553](https://github.com/bh679/dungeon-train-mc/pull/1553). Select a carriage or contents template and press **Test the Carriage** (or the Nav tab's row in the world-space menu). One whole copy is stamped as relit world blocks under the world — shell, parts, block variants, contents, loot and mob cells, rolled at carriage index 0 the way the train rolls a carriage — and you are put inside it in creative. **Reseed** and **Exit Test Mode** work exactly as for a dimensional carriage (the same `portal test reseed` / `portal test back` commands forward to it). Parts have nothing to stand up, so the button stays greyed there; track pieces are stood up in a stretch of line (see [Testing track pieces](#test-carriage-tracks-v01045-section)).
 
 - **Carriage** (`/dungeontrain editor test carriages <id>`) — furnished with what the train would put in it: the pick runs through that carriage's contents allow-list and weights. `portal` / `portal_short` corridors are built the way the train builds them, with their corridor contents; `portal_middle` stands up empty; flatbeds get no contents.
 - **Contents** (`/dungeontrain editor test contents <id>`) — stands in a carriage that **currently has those contents enabled** in its Contents list, drawn by carriage weight (sub-variants count through their group's top parent; portal parts, flatbeds and weight-0 carriages never qualify). If no carriage enables it the test is refused with a message saying so. A group parent rolls one of its members; portal contents are tested inside their corridor.
