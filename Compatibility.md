@@ -1317,6 +1317,36 @@ When you re-pin DH in the modpack, `distant_horizons_version` must move with it 
 silently stops applying. If a DH update changes where its prompt opens from, the log line's
 `current screen` tells you what it interrupted.
 
+### DH's LOD generator is capped, and DT decorates its LOD chunks lightly (v0.1027.0)
+
+**Since:** DT 0.1027.0 ([PR #1662](https://github.com/bh679/dungeon-train-mc/pull/1662)).
+
+DH's distant generator (`distantGeneratorMode = FEATURES`, its default) runs the vanilla chunk pipeline
+up to FEATURES on its own `DH-World Gen Thread[N]` workers — so it also runs DT's density functions, the
+Nether-core stamp and the Nether-core feature pass, at up to ~24 chunks/s. Lag reports showed that
+starving the server and Sable physics threads on 4-core machines (91 ms ticks with nothing nearby).
+Two independent halves:
+
+- **Modpack override** `overrides/config/DistantHorizons.toml` (partial file; DH fills the rest): 1
+  generator thread at 50 % duty — the absolute values behind DH's MINIMAL_IMPACT preset, which is GUI-only
+  and never written to the file — `threadPriority = 3`, and a 128-chunk LOD radius (DH default 256). DH is
+  still off by default in the pack, so the file is inert until a player enables it. **Trade-off:** launchers
+  replace `config/` on every pack update and DH re-saves its whole file, so a player's own DH settings reset
+  on each update. `rendererMode` and `distantGeneratorMode` are deliberately untouched.
+- **LOD-lite decoration** (`worldgen/LodGeneration`, common config `distantLodLiteDecoration`, default
+  true): on a `DH-World Gen` thread the Nether-core feature pass places only the silhouette steps
+  (`LOCAL_MODIFICATIONS`, `SURFACE_STRUCTURES`, `VEGETAL_DECORATION`, `TOP_LAYER_MODIFICATION`) and skips
+  ores, glowstone, fire, mushrooms and springs, which are below LOD resolution. Skipped features still
+  consume their seed index, so the kept fungi and pillars stand where the real chunk's will. DH never saves
+  LOD chunks, so real terrain is unaffected. Headless A/B: 1.39 → 0.63 ms per decorated chunk. Detection is
+  **by thread name** (DH API 5.0.0 has no hook): a DH release that renames its `World Gen` pool silently
+  falls back to full decoration — check `lodLite=true` on the `Decorated … Nether core chunk` debug line
+  after re-pinning DH. `/dungeontrain debug lod-lite auto|force|off|status` is the A/B seam.
+
+Measuring it: DH FEATURES generation never runs SPAWN and never fires `ChunkEvent.Load`, so `[gen.timing]`
+`chunksFulled` does not count LOD chunks; read the `deco=` bucket totals and count the decorated-chunk
+lines instead. Under DH the largest DT bucket is biome forcing (`biome=`), not decoration.
+
 ### DH stops drawing in the upside-down band
 
 **Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).
