@@ -290,6 +290,31 @@ so `avgTickMs − physMs` can be attributed instead of guessed:
 Fields are only ever appended; `scripts/perf/analyze.py`'s `parse_mspt()` reads every vintage by name.
 Full field table: `scripts/perf/README.md`. Source: `perf/ServerLoadSampler`.
 
+## Log levels in player builds vs dev (v0.1024.0)
+
+FML's `log4j2.xml` runs the root logger at `all` and writes DEBUG to `debug.log` **synchronously on the calling
+thread**, so any DEBUG line is a server-thread cost for every player (a Lag report once stalled 6 s inside that
+appender). Since [#1658](https://github.com/bh679/dungeon-train-mc/pull/1658) (`util/DtLogging`):
+
+- **`games.brennan.dungeontrain.jitter`** (per-event physics/train probes: `[freeze.unpark]`, `[reanchor]`,
+  `[pinCorrected]`, `[subTrack]`, `[colliderBatch]`, …) is **DEBUG in dev** (`runClient`/`runServer`) and **INFO in
+  shipped jars**. WARN/INFO lines on it (`[tripwire]`, `[baseline]`, `[panic.canonicalPos]`) still reach players.
+- **`games.brennan.dungeontrain.perf`** carries the 2 s window summaries Lag reports are read from — `[mspt]`,
+  `[freeze]`, `[gen.timing]`, `[sweep.perf]`, `[ud-drain.win]`, `[despawn] dim=`, throttled `[stuck.timing]` — and is
+  left uncapped, so they stay in players' `debug.log`.
+- Repeating lines go through `util/ThrottledLog` (one summary per window with a count): `[tripwire]` per train
+  (`trainTrips=`), portal "copy skipped", Nether-core decoration, the force-load "kept held" line.
+
+Switches:
+
+```bash
+./gradlew runClient -PjitterDebug=false   # log like a player: jitter capped + dev traingen trace left off
+```
+
+To get the per-event lines from a **player's** install, have them add `-Ddungeontrain.jitterDebug=true` to their
+launcher's JVM arguments. Adding a new probe: per-event → the jitter logger (guard any `String.format` with
+`isDebugEnabled()`); once-per-window summary a Lag report needs → `DtLogging.PERF`.
+
 ## Editor tick-cost profiling (`[editor.timing]`, v0.827.0)
 
 The Train Editor's per-tick server work lives in [`VariantOverlayRenderer.onLevelTick`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — labels, type menus, hover, outlines, stray sweep — and the `[stuck.timing] overlay=` bucket never reaches the log there because the editor world has no train (the tick handler returns early). Since [#1344](https://github.com/bh679/dungeon-train-mc/pull/1344) dev builds log a 1 Hz DEBUG line while anyone is at plot height:
