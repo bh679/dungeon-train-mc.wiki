@@ -1520,3 +1520,14 @@ ever adds fresh sections). Verified against `sable-2.0.5+mc1.21.1` with `javap -
 **Dedicated-server caveat:** the appender's tick returns early with no players in the level, so its near-player force-loads are never released and the train stays resident while the player is away. The bug is only reachable there after a walk-away; singleplayer culls readily.
 
 **Not covered:** a relaunch while in the End starts with an empty registry, so that path still spawns a seed as before.
+
+## BetterEnd / WorldWeaver: End-band terrain is generated in worldgen (v0.1077.0)
+
+The sampled End-band passes (BetterEnd, and BoP from cycle 2) used to generate each display chunk empty and copy the real End terrain in later from a background sample, which showed as chunk-shaped void squares on `/dtp` arrival or fast flight until the sample landed. Since v0.1077.0 the sample runs **inside the display chunk's own generation** (`event/EndBandInlineTerrain`, called at the tail of `applyBiomeDecoration`), so a chunk never exists without its islands. The COMMON key `endBandTerrain` (`WORLDGEN` default, `BACKGROUND` = the old path) switches it; the background path still repairs old saves' `end_band_pending` chunks via the sweep.
+
+Two things bite when an End sample runs on a vanilla worldgen worker:
+
+- **The sample must never wait on the worldgen pool.** `NoiseBasedChunkGenerator.fillFromNoise` schedules on `Util.backgroundExecutor()` and returns a future; joining it from a worker deadlocks (the portal-room lesson). `OfflineChunkSampler.fillGroundInline` calls the private `doFill` directly (`NoiseBasedChunkGeneratorInvoker`).
+- **WorldWeaver's `WoverBiomePicker.getBiomeAt` loads live chunks.** BetterEnd's `SpireFeature` → `EndBiome.findUnderMaterial` asks it for the biome under a spire, and it answers with `level.getChunkSource().getChunk(x, z, status, true)` — on a `WorldGenRegion` that is the live End's chunk cache. On the old sampler thread every spire loaded and generated a real End chunk 16 000+ blocks out; from a worker it waited on the pool it occupied (a 10-minute server stall in testing). `WoverBiomePickerSampleMixin` answers from the sample while `OfflineChunkSampler.isSampling()`, and `OfflineChunkSampler.SampleRegion` hands every sample a chunk source that never loads (logs once, the asking feature fails alone).
+
+Also: vanilla's `end_islands` erosion (`EndIslandDensityFunction`) is pure (x, z) but is asked once per quart by every End biome source and per cell corner by the terrain interpolator (625 simplex evaluations each; `RandomState` strips `cache_2d`). `EndIslandDensityFunctionMixin` memoises it by column for every caller, live End included — about 70 % of an End-band sample.

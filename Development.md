@@ -279,6 +279,19 @@ Two runtime toggles for profiling DT's chunk-generation cost (both op-only, live
 
 `biome-memo` (default **on**) gates the per-thread column memo in the biome-source hook ([`ColumnBiomePlan`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/ColumnBiomePlan.java), [#1663](https://github.com/bh679/dungeon-train-mc/pull/1663)): the legacy override, band verdict, sampled Nether/End core biome and stretch look are computed once per column instead of once per quart (96× per column). `off` restores the exact per-quart path — output is **byte-identical either way**. The `[gen.timing]` line carries a `pick=` sub-bucket of `biome=`: the climate sample + table lookup vanilla itself would do, so `biome − pick` is DT's own cost. Headless slab A/B (7 band positions): DT's own share fell from ≈6.9 to ≈0.86 ms per FULL chunk; the BoP End core alone from 47 to 2.9 ms. Memo validity keys: the published contexts, the config cycle, the legacy-biome token and the live reverse slide.
 
+## Headless void-on-first-sight rides and JFR on the dev server (v0.1077.0)
+
+Used for the End-band void-square fix (#1725). Boot `./gradlew runServer -PserverDir=<dir>` with RCON on, join a `./gradlew runClient -PquickJoin=127.0.0.1:<port>` client, then over RCON step a spectator along X (`tp` once a second by the tested speed) and probe the chunk column N chunks ahead on first sight and again ~8 s later while it is still in view:
+
+```
+execute if loaded <x> 100 <z>                                  # never probe an unloaded chunk — execute if blocks would generate it synchronously on the server thread
+execute if blocks <x> 20 <z> <x+15> 131 <z+15> <x> 200 <z> all  # "Test passed" = all air = void
+```
+
+A chunk that is void on first sight and holds terrain on the revisit is a visible void square; one that stays void is a real gap between islands. `/dtp` arrivals use the same probe over the 21×21 view at +3 s, +11 s and +31 s. Count chunks still owed terrain afterwards by scanning the region files for the `dungeontrain:end_band_pending` attachment id (it is serialized only while set).
+
+Profile the sampler with JFR: `jcmd <pid> JFR.start name=x settings=profile` on the `net.neoforged.devlaunch.Main @…/serverRunProgramArgs.txt` JVM (not the Gradle wrapper), forceload a strip, `JFR.dump`, then `jfr print --events jdk.ExecutionSample --stack-depth 80` and bucket samples by the innermost `OfflineChunkSampler` phase frame. `[gen.timing]` in `debug.log` gives `endSample`/`endApply` per window; divide by the chunks that reached `FEATURES` (each gets a sample), which for a forceload is the FULL area plus a one-chunk ring.
+
 ## World-load cost of the band context (v0.1065.0)
 
 `NetherBandContextEvents.publish` runs on every server-side dimension load and again at `ServerStarted` (about 4× per boot). Its log lines carry the cost: `Nether-band terrain context (re)published on level load: … (N ms, overworld stretches N ms)` at DEBUG per load, and `… published: … (N ms, overworld stretches N ms)` at INFO for the final one. Since [#1706](https://github.com/bh679/dungeon-train-mc/pull/1706), [`OverworldStretchBiomes.resolve`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/OverworldStretchBiomes.java) reuses its build while the biome registry and TerraBlender's `Region` objects are the same, so only the first publish shows a non-zero `overworld stretches` figure (≈3 s headless; it was 16–23 s per boot rebuilt four times). A non-zero figure on a later publish means the memo missed. [`VanillaWorldgenLookup.get()`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/VanillaWorldgenLookup.java) builds the code-made vanilla registries once per JVM; each build logs `Vanilla worldgen lookup built on <thread> (N ms)` at DEBUG, so there should be one per game session.
