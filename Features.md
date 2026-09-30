@@ -202,6 +202,12 @@ v0.935.0 ([PR #1495](https://github.com/bh679/dungeon-train-mc/pull/1495)). The 
 
 → [Read more](Editor-Templates#lights-and-loot-at-a-glance)
 
+## [Blocks page in the editor screen](Editor-Templates#blocks-page--swap-a-builds-blocks)
+
+v0.1054.0 ([PR #1694](https://github.com/bh679/dungeon-train-mc/pull/1694)). The X editor screen's detail pane gains a **Blocks page** (opened from the data sheet's Blocks count): every block the build uses — structure blocks and block-variant candidates — as an icon grid with counts. Standing in the build, clicking a cell replaces that cell's blocks with the held block, keeping orientation, as one undo step. A re-skinned cell stays separate from any other cell of the same block until the template is saved, then cells merge one per block (`TemplateBlockGroups`, server-side per player; dropped on editor or builder save). Off-plot the page is a read-only tally of the saved file. Undo/redo hotkeys now also work while the X screen is open. Protocol 105 → 106 (`template_block_groups_edit` / `template_block_groups_sync`).
+
+→ [Read more](Editor-Templates#blocks-page--swap-a-builds-blocks)
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))

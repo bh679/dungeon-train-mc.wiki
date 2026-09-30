@@ -418,6 +418,28 @@ disk, so builds from the relay show only loot saved in the blocks themselves.
 
 *Since v0.935.0 ([PR #1495](https://github.com/bh679/dungeon-train-mc/pull/1495)).*
 
+## Blocks page — swap a build's blocks
+
+Click the number on the info panel's **Blocks** row (or page forward) to open the **Blocks page**:
+every block the build uses as an icon grid with its count, most used first. Block-variant
+candidates count as uses too.
+
+Standing in the build, click a block to replace **all of it** with the block in your hand — stairs,
+slabs and logs keep their facing, block-variant candidates are re-skinned as well, and the whole
+swap is one undo step. It is the quickest way to copy a model and re-skin it.
+
+A re-skinned block keeps its **own cell until you save**. Swap the stone bricks to oak planks in a
+build that already had planks and the page shows two planks cells — the old planks and the new —
+so you can still re-skin either one on its own. Saving merges them back into one cell per block.
+Undo and redo (the icon row, or Ctrl/⌘+Z and Ctrl/⌘+Y, which work with the screen open) keep the
+cells in place.
+
+Away from the build the page shows the saved file's blocks to look at; clicking one reminds you to
+go there first. The same re-skin is available in-world through the **V** template-blocks menu,
+which merges by block straight away.
+
+*Since v0.1054.0 ([PR #1694](https://github.com/bh679/dungeon-train-mc/pull/1694)).*
+
 ## Weighting
 
 Each template has a weight between 0 and 100 that biases the spawn pick.
