@@ -439,6 +439,20 @@ One enumeration drives it — `editor/TemplateCopy` walks `TemplateSidecars.file
 
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
+## Community item trade values
+
+The [item values page](Feature-Item-Values) runs on the relay; the mod only consumes it. Three tools keep the two in step.
+
+| Task | Command | Output |
+|---|---|---|
+| Refresh the page's item list | `/dungeontrain debug trade-values dump` on a dev server or client | `run/trade-values-catalog.json` → copy to dp-relay `public/dungeontrain/items/catalog.json` |
+| Refresh the page's icons | `./gradlew runClient -PtradeValueIcons` (renders at the first menu, then quits) | `run/trade-values-icons/` → copy to dp-relay `public/dungeontrain/items/icons/` |
+| Ship approved values | `./gradlew pullTradeValues` (`-PtradeValuesUrl=` for a local relay) | `src/main/resources/data/dungeontrain/trade_values.json` → review the diff, commit in its own PR |
+
+- **`pullTradeValues` is never part of `build`.** CI and the auto-release cascade build offline, so each pull is a deliberate, reviewable change.
+- **Re-dump the catalog after a Trade Everything bump.** The catalog records each item's real villager quote; dp-relay's `item-values-trade-quote.test.js` fails if the page's pricing port no longer matches it.
+- **Re-render icons after adding mods with new items.** Items with no icon simply show none on the page.
+
 ## Authoring weight tweaks that ship with the mod
 
 **Since:** [v0.58.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.58.0) — [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73)
