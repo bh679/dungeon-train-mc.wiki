@@ -324,6 +324,14 @@ A third narrative-pool track, sibling to [Random Books](Feature-Random-Books) an
 
 Wherever the train's corridor runs through thick enough rock or dirt, a stone-brick tunnel auto-generates: walls, arched roof, floor extension, and sea-lantern wall lamps every 10 blocks (baked into the section NBT). v0.29.0 turns the tunnel geometry into **editable NBT templates** — `/dungeontrain editor enter tunnel_section|tunnel_portal` lets you redesign the section + portal models in-world the same way you already customise carriages; the v0.23.0 procedural paint remains as the fallback. v0.46.0 brings tunnels into the [unified track-side variant system](Feature-Track-Variants) — both section and portal support multiple named NBTs with weighted random pick per tunnel. v0.85.0 moves placement entirely to **chunk-gen time** (no more runtime drain) and adds an extended qualifier that tolerates soft spots inside an active tunnel run; portals + 20-block approach trench are pulled out for now and will return when worldgen-time portal stamping lands.
 
+v0.1049.0 ([PR #1690](https://github.com/bh679/dungeon-train-mc/pull/1690)) adds **tunnel template groups**:
+- **Groups:** tunnel sections and entrances can belong to any number of named groups. A tunnel rolls one group (weighted, among groups with a section *and* an entrance allowed there) and builds every stamp from entrance to exit from it, each member at its own weight inside that group. Templates in no group form the *Ungrouped* pool.
+- **Keeping a tunnel one group:** the choice is saved per chunk X (`dungeontrain_tunnel_groups` SavedData), so a tunnel generated a chunk at a time stays one group. Stretches of tunnel less than one stamp apart count as one tunnel.
+- **Bundled groups:** `stone`, `blackstone` (Nether only), `copper`, `mud` and `mossy`. New `copper` and `mud` templates, and `overgrowth`, `brassish` and `fancytunnel` by Pumpkin_P_Patch.
+- **Editing:** the X editor's **Groups** tab (Tracks only) lists every group with its block icon, weight and counts. It has pages to add or remove entrances and sections and set their in-group weights, plus Rename, Delete and a **Test** that builds a tunnel from the group alone. The editor world lays tunnel plots out by group, so each group's entrances stand over its sections.
+- **Commands:** `/dt editor tracks tunnelgroups list|new|weight|ungrouped|rename|delete|toggle|member` and `/dt editor test tracks tunnelgroup <id>`.
+- **Data:** memberships are stored as `groups` / `groupWeights` in the tunnel `weights.json`, and group weights in `tunnels/groups.json`.
+
 → [Read more](Feature-Tunnel-Generation)
 
 ## [Main menu Dungeon Train wordmark](Feature-Main-Menu-Logo)
