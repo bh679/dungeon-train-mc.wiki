@@ -892,6 +892,12 @@ The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slo
 - Dev seams: `-PstreamingTest=obs64.exe` and `-PdpiBypassTest=winws.exe` set the add-ons' `streamdetect.test` / `dpibypassdetect.test` properties.
 - Deptest: Case A (top-level copies → nested skipped) and Case G (DT jar only → loaded from the nested copies).
 
+## Lost City Terrain Fit (hybrid sibling, DT v0.1068.0)
+
+DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/lostcityterrainfit-mc) (`lostcityterrainfit`, floor `lostcityterrainfit_min_version` 0.2.0, pinned build `lostcityterrainfit_version` 0.3.0). It is how Big Lost City's buildings sit in the ground — footprint-floor seating, the no-carve + fill-only beard, terrain and water climbing over the ruins — extracted from DT in 0.1031.0; DT still decides *where* the cities start (`worldgen/LostCityStructures`) and vetoes the sibling's own `lostcityterrainfit:all_biome/*` copies. Requires Big Lost City; WWOO optional. Declared `required`, side BOTH.
+
+**Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1704](https://github.com/bh679/dungeon-train-mc/pull/1704).** jarJar'd inside the DT jar for Modrinth and manual installs, *and* declared `lost-city-terrain-fit-wwoo-and-vanilla(required)` on CurseForge (listing 1717775, approved 2026-09-29) with a `curseforge_only: true` modpack entry (file 9009664) so the CurseForge app installs it as its own mod — NeoForge's JarSelector drops the nested copy when a top-level one is present. No Modrinth listing yet. `_version` is pinned to the exact CurseForge upload so the nested and top-level jars are byte-identical; `_min_version` is the API floor DT calls and is what `neoforge.mods.toml` renders. Deptest key `lctf` rides Case A (CurseForge layout — nested copy skipped) and is absent from Case G (Modrinth layout — nested copy loads); both boot cleanly. No physics or collision surface.
+
 ## Fast Paintings + Moonlight (required, DT v0.892.0)
 
 **Third-party hard dependencies** since [PR #1425](https://github.com/bh679/dungeon-train-mc/pull/1425):
