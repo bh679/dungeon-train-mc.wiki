@@ -21,7 +21,11 @@ train** so a carriage of yours turns up in anyone's run.
 - **Submit for Review** offers a build to the developer, whatever kind it is — a carriage, a carriage
   room, a shell part, a track tile, a portal room, a whole group. The tile then shows where it stands:
   *waiting on review*, *accepted*, or *not accepted*. **Withdraw Submission** takes an undecided one
-  back.
+  back. **v0.1066.0** ([PR #1705](https://github.com/bh679/dungeon-train-mc/pull/1705)): submitting
+  also announces the build on the community Discord — author, name, kind, the reviewer answers and a
+  picture of the build, rendered from its tile on your machine at the moment you submit. Release
+  builds post to a dedicated build-submissions channel; dev builds post to the dev channel.
+  Withdrawing announces nothing.
 - What acceptance leads to still differs by kind. An accepted **carriage** can be leased into other
   players' worlds exactly as any [shared carriage](Feature-Shared-Carriages) is; the other kinds are
   collected and reviewed, and placing them in a run is
