@@ -707,6 +707,17 @@ Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligne
 - **DT's data depends on it.** The `lost_city` structure set and the 13 trackside structure copies carry `neoforge:conditions` `mod_loaded big_lost_city`, so a forced load without the mod doesn't break datapack loading.
 - Pins live in `gradle.properties` (`biglostcity_version` = Modrinth version id, `biglostcity_min_version`). Run `scripts/deptest/run-all.sh` before the first release that ships it.
 
+## VanillaBackport — required worldgen dependency (v0.1059.0)
+
+[PR #1701](https://github.com/bh679/dungeon-train-mc/pull/1701) makes **VanillaBackport** (BlackGear, MIT) a required dependency, with its library **Platform** (LGPL-3.0). Both are needed on client **and** server — a client without them is rejected at login ("Incompatible client"), and vice-versa. Pinned ON in both modpacks; deptest **Case M** (VanillaBackport missing) fails with `vanillabackport [1.1.7.10,)`.
+
+- **Nether-exit caves:** the mountain interior after every Nether core rolls deep dark 50% · sulfur caves 30% · lush/dripstone 20% over 512-block regions (`worldgen/NetherBandBiomes#pickCavePost`). Without the sulfur biome the original 3-in-4 deep-dark roll is kept pick for pick.
+- **Overworld biomes confined:** VanillaBackport registers Pale Garden / Sulfur Caves / Dappled Forest in the `minecraft` namespace and Platform *appends* their climate points to vanilla's `OverworldBiomeBuilder`. DT keeps them to the vanilla overworld stretches (and spheres / chuncks / stacks); WWOO, Lost City, BoP and legacy-band chunks pick from `OverworldStretchBiomes#vanillaTableWithoutBackport`. `mixin/terrablender/RegionsMixin` drops VanillaBackport's TerraBlender region, which DT never reads but which would reshuffle the BoP stretch's region layout. A/B vs main: WWOO and BoP stretch censuses byte-identical.
+- **Surface rule:** VanillaBackport injects its sulfur/cinnabar rule into every `NoiseGeneratorSettings` constructor, so `dungeontrain:overworld*` carry it with no DT code; `event/VanillaBackportSurfaceRuleCheck` warns at server start if that stops.
+- **No overworld decoration in the Nether core:** found while adding this — the core is stamped at CARVERS, so later overworld features (cave features, and the core's own low overworld-labelled rows) decorated it. `worldgen/feature/OverworldDecorationGuard` refuses `WorldGenRegion` writes into core columns while a non-DT feature places (decoration loop + `WwooDecorationPass` extras).
+- **Tunnels:** sulfur, potent sulfur, cinnabar, dripstone block and pointed dripstone count as underground material (`TunnelPalette`).
+- **Performance:** smoke-tested before adopting — no measurable tick or chunk-gen cost; no Sable crash on a moving train (VanillaBackport issue #403 did not reproduce).
+
 ## Effortless Building — editor mirroring (v0.996.0)
 
 Effortless Building writes blocks with raw `setBlock` / `destroyBlock` from its own packet handlers
