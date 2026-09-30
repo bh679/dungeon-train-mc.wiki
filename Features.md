@@ -332,6 +332,13 @@ v0.1049.0 ([PR #1690](https://github.com/bh679/dungeon-train-mc/pull/1690)) adds
 - **Commands:** `/dt editor tracks tunnelgroups list|new|weight|ungrouped|rename|delete|toggle|member` and `/dt editor test tracks tunnelgroup <id>`.
 - **Data:** memberships are stored as `groups` / `groupWeights` in the tunnel `weights.json`, and group weights in `tunnels/groups.json`.
 
+v0.1051.0 ([PR #1692](https://github.com/bh679/dungeon-train-mc/pull/1692)) gives groups **spawn filters**:
+- **Filters:** each group has the same filters as a template — a Stage link, or its own min/max Diff-Level and bands.
+- **Rolling:** a tunnel only rolls a group where the group's filters allow the spot. Its members are still filtered by their own gates.
+- **Editing:** the Groups tab's Group page shows the same Stage picker, level steppers and band letters a template's sheet has. Gated groups are marked `◆` in the list, and member icons show their weight inside the group.
+- **Commands:** `tunnelgroups minlevel|maxlevel|phase|stage`.
+- **Data:** each group in `groups.json` is written in the template weight format, a bare weight until it has a gate or Stage.
+
 → [Read more](Feature-Tunnel-Generation)
 
 ## [Main menu Dungeon Train wordmark](Feature-Main-Menu-Logo)
