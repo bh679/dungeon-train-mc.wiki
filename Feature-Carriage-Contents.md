@@ -24,6 +24,8 @@
 
 **[v0.885.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.885.0)** — [PR #1415](https://github.com/bh679/dungeon-train-mc/pull/1415) — fix: [player heads](#player-heads-wear-the-dead-v06130) now draw their death pool from the carriage **group** anchor (`DeathHeadSkins.poolIndexFor`), so every carriage — not just every third — shows a real fallen player.
 
+**v0.1048.0** — [PR #1688](https://github.com/bh679/dungeon-train-mc/pull/1688) — [new contents templates are opt-in](#opt-in-new-templates-v010480). A newly created **top-level** contents template (editor `contents new`, Save As copy, Train Builder save, relay install) now starts **OFF** in every carriage's and portal room's Contents list, and only spawns where someone switches it on. Existing templates and sub-variants are unchanged. The Contents drilldown also now shows each carriage's real state; before this it showed every row ON regardless. Protocol bumped 102 → 103.
+
 Every carriage shell spawned before v0.36.0 was hollow — the interior `(length-2) × (height-2) × (width-2)` volume was pure air. **Contents variants** add a second catalogue *inside* that volume: a global list of interior layouts authored through a shell-style editor plot, saved as structure NBT, and picked deterministically per spawned carriage from the same `(world seed, carriage index)` pair that drives shell selection. The default contents is a single `stone_pressure_plate` at the floor centre — every existing world immediately gets that minimal default without any authoring work.
 
 Contents are **independent of shells** — any shell variant can pair with any contents variant. Picks happen independently, so a rolling train of 10 carriages might show `standard/bedroom`, `windowed/maze`, `open/workspace`, … each combination rolled from world seed + carriage index.
@@ -157,7 +159,7 @@ Lives next to the carriage NBT and `<id>.parts.json`:
 }
 ```
 
-The wire model stores **only excluded** ids. Empty list (or no file) = every registered content is allowed. A content added to the registry later (via `/dt editor contents new <name>`) is automatically allowed for every existing carriage — no sidecar rewrite needed. The `.contents-allow.json` suffix keeps `CarriageVariantRegistry`'s `*.nbt`-only scan from picking these up as custom carriages.
+The sidecar stores the author's **explicit decisions**: `excluded` (switched off here) and, since v0.1048.0, `included` (switched on here, schemaVersion 2). Anything with no decision falls to the template's own default. See [Opt-in new templates](#opt-in-new-templates-v010480). Before v0.1048.0 the file stored only `excluded`, and every content added later was automatically allowed everywhere. Those schema-1 files still read unchanged. The `.contents-allow.json` suffix keeps `CarriageVariantRegistry`'s `*.nbt`-only scan from picking these up as custom carriages.
 
 ### Spawn-time filter
 
@@ -187,7 +189,19 @@ The variant is threaded through `applyContents` from `CarriageTemplate.placeAt` 
 
 ### State sync to the X-menu
 
-The Toggle rows can't read the sidecar directly client-side (that file lives in the server's config dir). Instead, [`EditorStatusPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/EditorStatusPacket.java) gained an `excludedContents` field (joined the `category / model / weight / partMenuEnabled` tuple). The server pushes the latest set with every editor-status tick when the player is on a carriage variant; the client overlay caches it; `CarriageContentsAllowScreen.entries()` reads it for per-row state. Protocol version bumped 13 → 14.
+The Toggle rows can't read the sidecar client-side, and the ON/OFF state now depends on more than the sidecar (the template's opt-in mark lives in `contents/weights.json`). Since v0.1048.0 the screen asks the server: [`ContentsAllowRequestPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/ContentsAllowRequestPacket.java) (op-only) is answered with a [`ContentsAllowSyncPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/ContentsAllowSyncPacket.java) carrying every top-level contents id and the ones that are effectively **off**. The client caches it in `ClientContentsAllowState`, and the screen shows "Loading..." until the answer arrives. Each `carriage-contents` / `portal-room-contents` toggle pushes a fresh answer. (The original v0.92.0 route through `EditorStatusPacket.excludedContents` had stopped being sent, so the screen had been showing every row ON.)
+
+### Opt-in new templates (v0.1048.0)
+
+A contents template carrying `"optIn": true` in `contents/weights.json` is **off** in every carriage and portal room unless that Contents list switches it on. Every new top-level template gets the mark when it is created: editor `contents new` (blank or from a source), Save As copy, Train Builder save and relay install. Sub-variants are never marked, because the allow-list only ever consults top-level ids.
+
+| Decision in the sidecar | Opt-out template (all pre-v0.1048.0 ones) | Opt-in template (new ones) |
+|---|---|---|
+| in `excluded` | off | off |
+| in `included` | on | on |
+| neither | **on** | **off** |
+
+A template that existed before v0.1048.0 has no mark, so every carriage keeps exactly the contents assignments it had.
 
 ### Files
 
