@@ -202,7 +202,7 @@ A `portal_room` template is the space behind a portal carriage's door. Beyond
 the ordinary template controls, its plot carries a **Walls** row deciding what
 the room does at its own edges:
 
-- **Bedrock Lock** *(default)* — the room, its two corridors and the plugs
+- **Bedrock** *(default)* (called Bedrock Lock before 0.1052) — the room, its two corridors and the plugs
   behind them are sealed in a one-block skin. No repetition. Bedrock unless you
   pick something else — see [The seal's block](#the-seals-block).
 - **Endless Repetition** — the whole room repeats as a grid of copies around
@@ -212,12 +212,12 @@ the room does at its own edges:
 - **Endless Open** — the same grid, but only the floor and ceiling planes
   repeat. No side walls at all, so it reads as an open plain rather than a hall
   of rooms.
-- **Bedrockless** — Bedrock Lock with the skin taken away: no repetition, and
+- **Void** — Bedrock with the skin taken away (called Bedrockless before 0.1052): no repetition, and
   empty space out to the fog.
 
 ### The seal's block
 
-The two modes that seal — **Bedrock Lock** and **Chunk Dimension** — grow a
+The two modes that seal — **Bedrock** and **Chunk Dimension** — grow a
 **Lock** row directly under Walls, showing the block the shell is made of. Hold
 the block you want and tap the row; it takes whatever is in your hand. Bedrock
 is the default, so a room you never touch is sealed exactly as it always was.
@@ -229,7 +229,7 @@ their dead outer doors.
 Tapping with an **empty hand** sets it to nothing at all. That genuinely unseals
 the room — no skin, no corridor shells, no plugs — which is what you want for a
 room meant to be dug out of, and not what you want by accident. It is not the
-same as Bedrockless, which additionally sweeps empty space out to the fog and
+same as Void, which additionally sweeps empty space out to the fog and
 hides the room's edge behind it.
 
 Portals already standing keep the settings they were built with, so a change
@@ -373,7 +373,7 @@ Every portal room carries a **Fog** row deciding whether the room hides its
 boundary behind fog:
 
 - **Auto** *(default)* — whatever the walls mode says. Endless Repetition,
-  Endless Open and Bedrockless fog; Bedrock Lock and Chunk Dimension do not.
+  Endless Open and Void fog; Bedrock and Chunk Dimension do not.
   The row shows what Auto resolves to under the current walls, e.g.
   `Fog: Auto (On)`, so you can read the effect without tapping it.
 - **On** — fogged whatever the walls do. A sealed room built to be murky.

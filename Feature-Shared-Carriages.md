@@ -129,8 +129,8 @@ Shared carriages are served immediately and moderated in three layers:
 
 ## Dimensional carriages drift too
 
-A sealed ([Bedrock Lock](Feature-Dimensional-Carriages)) dimensional carriage can take part in the
-same loop. When a pair rolls its room, and that room's walls are Bedrock Lock, the pair has a
+A sealed ([Bedrock](Feature-Dimensional-Carriages)) dimensional carriage can take part in the
+same loop. When a pair rolls its room, and that room's walls are Bedrock, the pair has a
 **1 in 15** chance (`sharedRoomChance`) of being a *drifting* room; the other fourteen are the plain
 template and never touch the relay. A drifting room then rolls the same pool / yours / fresh split a
 shared slot does — and it will only ever be handed a copy of **exactly the same room**: the resolved
@@ -140,8 +140,8 @@ places or breaks inside it uploads it as a `portal_room` build, with later edits
 Walking into one gives the usual gray line ("…drifting dimensional carriage…"), and a leased copy
 adds the credit and death lines a leased carriage does.
 
-Only Bedrock Lock rooms qualify because a sealed box is one thing a single blob describes; Endless,
-Bedrockless and Chunk Dimension rooms are never drifted. Authors can keep any room out of it with the
+Only Bedrock rooms qualify because a sealed box is one thing a single blob describes; Endless,
+Void and Chunk Dimension rooms are never drifted. Authors can keep any room out of it with the
 room's **Drift** setting (a row on the plot panel, or `/dt editor portals <room> drift off`); it
 defaults to on. Two differences from a carriage worth knowing: edits made by redstone, pistons or
 explosions inside a room are not captured (only a player's place/break), and a room re-laid after the
@@ -159,7 +159,7 @@ author's profile.
 | `sharedCarriagePoolChance` | `0.65` | Per shared slot, chance to lease a build by any player |
 | `sharedCarriageOwnChance` | `0.30` | Per shared slot, chance to lease back a build by a player in this world. Whatever pool + own leave over is the fresh-template share; if the two are set past 1.0 together, the own share is trimmed to fit |
 | `sharedCarriageMaxEntities` | `64` | How many entities a shared carriage may carry into and out of the pool. `0` disables entity capture entirely — builds then travel as bare blocks |
-| `sharedRoomChance` | `0.0667` | Per Bedrock Lock dimensional carriage, chance that it drifts at all (1 in 15). A drifting room then uses the pool / own chances above |
+| `sharedRoomChance` | `0.0667` | Per Bedrock dimensional carriage, chance that it drifts at all (1 in 15). A drifting room then uses the pool / own chances above |
 
 Contributing (uploading your edits) needs network consent, like signing a book; leasing and placing a
 pooled build need only the server master switch.
