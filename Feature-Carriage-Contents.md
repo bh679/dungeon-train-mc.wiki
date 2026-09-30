@@ -12,6 +12,7 @@
 **[v0.132.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.132.0)** — [PR #172](https://github.com/bh679/dungeon-train-mc/pull/172) — [contents groups & sub-variants](#contents-groups--sub-variants-v01320). A contents id can now be a **group parent** with weighted **sub-variant** members. At spawn time the parent's pick resolves to one of `[parent self, ...members]` by weight, so the parent's own `.nbt` is always the "default" sub-variant in rotation. Editor adds a new **Sub-Variants** companion menu next to the per-plot label (mirrors the existing type-row companion) with a `+ New` button that prompts for a name and atomically creates the child, joins it to the group, and teleports the player to its plot. Plots laid out as 2D — parents in the +X row at `z = PLOT_Z`, sub-variants in a +Z column from their parent (2 air blocks between cages). [Allow-list](#per-carriage-allow-list-v0920) operates at parent level only; sub-variants follow their parent's allowance. Bundles `cows` as the first group, with `chickens` as its first sub-variant (`pigs`/`sheep` were removed in the same change as standalone contents).
 **[v0.134.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.134.0)** — [PR #175](https://github.com/bh679/dungeon-train-mc/pull/175) — [Sub-Variants weight editor](#sub-variants-weight-editor-v01340): clicking a `×N` weight cell in the Sub-Variants companion menu now bumps the per-member weight in the parent's `.group.json` sidecar (+1; shift-click −1; clamped 0–100). Previously the click fired the top-level `editor contents weight` command which the spawn pipeline ignored for group members. New subcommand `editor contents group set-weight <parent> <child> <inc|dec|value>` routes the click through `CarriageContentsGroup.withMember` / `withSelfWeight`. The parent's `(default)` row is now editable too — `CarriageContentsGroup` schema extended with an optional `selfWeight` field (default 1; backwards compatible — pre-v1.1 sidecars without the field load with the prior hardcoded weight). Four new animal contents shipped with this PR — `armadillo`, `pigs`, `rabbits`, `sheep` — wired into the `cows` group (replacing the legacy standalone `pigs`/`sheep` entries from v0.95.0); `craft` group rebalanced with `selfWeight: 5` and kitchen/smelt weights bumped to 5.
 **[v0.137.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.137.0)** — [PR #178](https://github.com/bh679/dungeon-train-mc/pull/178) — bundled-content reshape: three new groupings move existing leaves under parents so the editor's CONTENTS row surfaces them as inline sub-variant chips instead of cluttering the top-level list.
+**[v0.1060.0](https://github.com/bh679/dungeon-train-mc/pull/1702)** — [PR #1702](https://github.com/bh679/dungeon-train-mc/pull/1702) — [contents sizes](#contents-sizes--room--half--full-v010600): contents now come in **Room**, **Half** and **Full** sizes, each its own type in the editor, and a carriage only takes contents of its own size. Adds the `long` Full carriage and `default_full` Full contents; Full carriages on the train are off by default.
 
 **[v0.141.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.141.0)** — [PR #182](https://github.com/bh679/dungeon-train-mc/pull/182) — seven new animal sub-variants under the `cows` group: `horse`, `donkey`, `mule`, `bee`, `fox`, `goat`, `frog`. Each ships an `.nbt` template plus a `.variants.json` sidecar — `bee`, `donkey`, `fox`, `horse`, `mule` carry substantive variant data (mob displays + barrels); `frog` and `goat` ship as minimal stubs ready for future variant authoring. `horse`/`donkey`/`mule` barrel cells exercise **both** loot systems in parallel: the primary draw is a fixed inline-NBT barrel (wheat + saddle), with a weighted alternative that rolls the new `prefabs/loot/horse.json` weighted table (lead/hay/wheat/apple/golden_apple/saddle/chest, weight 1 each) via `"lootPrefab": "horse"`. The third weighted option per cell is the empty `command_block` placeholder so the cell can also vanish entirely. Group-weight retune in [`weights.json`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/resources/data/dungeontrain/contents/weights.json): `cows` 8→15, `ender` 2→1, added `default: 1`. Within the `cows` group: `selfWeight` 1→2, `chickens`/`pigs`/`sheep` 1→2, `rabbits` 5→2, all new mob members at weight 1. Pure data PR — zero Java changes, no save-format break; existing worlds load normally and just see a wider rotation of cow-group interiors.
 
@@ -208,6 +209,42 @@ A template that existed before v0.1048.0 has no mark, so every carriage keeps ex
 - [`CarriageContentsAllowList.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageContentsAllowList.java) — immutable record; `withAllowed`, `withExcluded`, `toggle`, JSON codec
 - [`CarriageVariantContentsAllowStore.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/CarriageVariantContentsAllowStore.java) — three-tier sidecar load/save (config → bundled → empty), per-id cache (mirrors `CarriageVariantPartsStore`)
 - [`CarriageContentsAllowScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/menu/CarriageContentsAllowScreen.java) — X-menu DrillIn screen; one Toggle row per content + Back row
+
+## Contents sizes — Room / Half / Full (v0.1060.0)
+
+Every contents template has a **size**, and a carriage only ever picks contents of its own size.
+
+| Size | Box (default dims) | Interior | Who uses it |
+|---|---|---|---|
+| **Room** | one carriage, 9×7×7 | 7×5×5 | every ordinary carriage; `portal_short` and its sub-variants |
+| **Half** | the long portal corridor, 13×7×7 | 11×5×5 | the `portal` carriage: `portal` and its sub-variants |
+| **Full** | a whole group as one carriage, 27×7×7 (group size 3) | 25×5×5 | Full carriages such as `long` |
+
+- **Declared, not measured.** A contents template's size lives in `contents/sizes.json` and a carriage's in `templates/sizes.json` (`{"schemaVersion":1,"sizes":{"<id>":"room|half|full"}}`). Anything absent is Room. User tiers are `<user>/contents/sizes.json` and `<user>/template-sizes.json`. A sub-variant always takes its group root's size.
+- **Full needs room to fit.** Full = group size × carriage length. Past the 32-block cap (e.g. 4 × 9) Full is off in that world.
+- **Picking.**
+  - The train's contents pick, the Contents allow list (X menu), the editor plot's shell and Test the Carriage are all filtered to the carriage's size.
+  - Carriages whose template has no blocks are never used as a shell.
+
+### Editor
+
+- **Types.** Room, Half and Full are separate types: tabs in the floating Contents menu and groups in the Templates screen.
+- **One size at a time.** They share the plot origin, so only one size is stamped at a time. Picking another size's tab or template erases the standing plots and repopulates that size's. The resident size is saved with the world.
+- **New.** "New" offers only the selected size:
+  - a blank of it
+  - a copy of the template you stand in
+  - that size's **Standard**: `default` (Room), `portal` (Half), `default_full` (Full)
+- **Command.** `editor contents new <name> blank_half|blank_full` makes a blank of that size.
+- **New carriages.** "New carriage" offers Blank Room and Blank Full (`editor new <name> blank_full`).
+- **Test the Carriage** shows exactly the template you test. Cmd/Ctrl+R only re-seeds its variants and flip.
+
+### Full carriages on the train
+
+`FullCarriageSelection` can replace a group with one Full carriage furnished with Full contents.
+- **Off by default.** It's a seeded one-in-N group lottery, and portal and whole groups win collisions.
+- **Turning it on.** Set it with `/dungeontrain whole full every <n>|off`, or `templates/full-settings.json` (`{"every": 0}`).
+- **Testing.** `/dungeontrain whole full force <n>|off` sets a session-only cadence.
+- **Requirements.** A Full carriage needs a built Full shell with some allowed Full contents.
 
 ## Contents groups & sub-variants (v0.132.0)
 
