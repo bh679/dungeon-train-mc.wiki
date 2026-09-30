@@ -297,6 +297,34 @@ so `avgTickMs − physMs` can be attributed instead of guessed:
 Fields are only ever appended; `scripts/perf/analyze.py`'s `parse_mspt()` reads every vintage by name.
 Full field table: `scripts/perf/README.md`. Source: `perf/ServerLoadSampler`.
 
+## Sable Pathfinder: presence line + `-PnoSablePathfinder` A/B seam (v0.1069.0)
+
+Sable Pathfinder is `optional` in `neoforge.mods.toml` (required on Modrinth, not listed on
+CurseForge), so players split into two mob-pathing behaviours. Since
+[PR #1714](https://github.com/bh679/dungeon-train-mc/pull/1714) every server start logs one INFO
+line from `compat/SablePathfinderPresence` (`ServerAboutToStartEvent`, integrated and dedicated):
+
+```
+[DungeonTrain] Sable Pathfinder present (v1.4.0) — mobs path across carriages; villager POI/sleep/golem logic runs in sub-level coordinates
+[DungeonTrain] Sable Pathfinder absent — vanilla mob pathing; carriages are opaque to pathfinding
+```
+
+Grep a Lag log for `Sable Pathfinder` before reasoning about mob behaviour on carriages.
+
+`./gradlew runServer -PnoSablePathfinder` (or `runClient`) boots the dev classpath without the
+jar, matching an absent player. The 2026-09-30 headless A/B (4 interleaved arms, 15 carriages, 40
+wandering villagers, parked and moving) found **no measurable `avgTickMs` or `physMs` cost** from
+it; the shared >50 ms `tickMaxMs` spikes in that scenario were DT's own contents-despawn sweep.
+What it does change: villagers on a carriage resolve POIs placed in the carriage's shipyard plot
+(a bell became `meeting_point`, beds `home`), but none slept on a moving carriage in the test and
+untagged mobs aboard vanished once the train moved (suspect `TrainTickEvents.killEntitiesAhead`,
+tracked separately). Sable Pathfinder itself has no config; the ask to its author, should a cost
+ever appear, is a per-region gate in `PathNavigationRegionMixin` rather than a per-node lookup.
+
+Headless harness traps: on the dedicated server the `dungeon_train_flat` ground is **y=0** (mobs
+summoned at track height fall into the void), and lines appended to `run/logs/debug.log` from
+outside are overwritten by log4j — mark windows with wall-clock times instead.
+
 ## Log levels in player builds vs dev (v0.1024.0)
 
 FML's `log4j2.xml` runs the root logger at `all` and writes DEBUG to `debug.log` **synchronously on the calling
