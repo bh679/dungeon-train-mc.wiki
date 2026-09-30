@@ -17,6 +17,9 @@
 <a id="reseed-hotkey-v09630"></a>
 **v0.963.0** — [PR #1557](https://github.com/bh679/dungeon-train-mc/pull/1557) — **Ctrl+R (⌘R on macOS)** re-rolls the test copy you are standing in without opening the menu. See [Reseed](#reseed).
 
+<a id="test-hotkey-v01056"></a>
+**v0.1056.0** — [PR #1698](https://github.com/bh679/dungeon-train-mc/pull/1698) — the same **Ctrl+R (⌘R)** outside a test now runs **Test the Carriage** for the plot you are standing in (or, with the editor screen open, the selected template), through the usual save check: straight in when the plot is clean, *Save and test / Test without saving / Back* when it isn't. The binding is relabelled *Test / Reseed Carriage*. See [Reseed](#reseed).
+
 <a id="test-carriage-tracks-v01045"></a>
 **v0.1045.0** — [PR #1685](https://github.com/bh679/dungeon-train-mc/pull/1685) — **Test the Carriage** works for every **Tracks** template: track tiles, pillar sections, stairs, stairs entrances, tunnel sections and portals. See [Testing track pieces](#test-carriage-tracks-v01045-section).
 
@@ -549,7 +552,7 @@ A test stamps the room with the same roll every time (`pairKey 0` against the wo
 
 - **Outside a test — a world switch** (`/dungeontrain portal test reseed on|off`, stored in the world's `DungeonTrainWorldData`, off by default). Green tint = on: each test folds a fresh random salt into the room's rolls, so contents and block variants differ per test. Off, the roll is byte-identical to before the switch existed.
 - **Inside a test — a button** (`/dungeontrain portal test reseed`). Re-rolls the copy you are standing in with a fresh salt whatever the switch says, and puts you back exactly where you stood — unless the new roll filled that spot (a wall variant, furniture), in which case you land in the doorway instead.
-- **Hotkey — Ctrl+R (⌘R on macOS)** (v0.963.0, `EditorUndoHotkeyClient`, key `key.dungeontrain.editor_reseed`, rebindable under Dungeon Train in Controls). It runs the same in-test reseed with no screen open. It only fires while a test is active: outside a test it does nothing rather than flip the world switch.
+- **Hotkey — Ctrl+R (⌘R on macOS)** (v0.963.0, `EditorUndoHotkeyClient`, key `key.dungeontrain.editor_reseed`, rebindable under Dungeon Train in Controls). It runs the same in-test reseed with no screen open. Outside a test it never flips the world switch: since v0.1056.0 it is **Test the Carriage** instead — for the plot you are standing in, or the selected template when the editor screen is open — via `PortalTestSaveCheckScreen` (clean → straight in, unsaved → save prompt). In a plot with nothing to test (a part), or outside the editor, it does nothing.
 
 The salt lives on `PortalStructure.seedSalt` and only ever reaches test stamps; live pairs carry `0` and keep their position-determined rolls. The switch's state rides on `PortalTestSessionPacket`, sent on every join, so the cell shows the server's state before the first test.
 
