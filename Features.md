@@ -858,6 +858,26 @@ Many languages cannot write a sentence about a character without knowing their g
 
 In the list, **From** has a **Characters** option. Under it, a third cycle picks one character ("All" = every character's lines). A character's lines are their own book, every book whose English names them, and their mapped lang keys (e.g. the Conductor's chat lines, Brennan's death-screen text). Book ownership comes from `books`, lang lines from `keys` / `key_prefixes`, and mentions from a per-character `mentions` list matched as whole, case-sensitive words, so Della's letters show under Pip. State **All** is offered under Characters even before a first approved translation, because in an already-reviewed language every other State would hide a character's lines. Search also matches character names. `TranslationCharactersTest` checks that every referenced book and key still exists, every story narrator has a card, and every character has lines.
 
+## Translation editor — previews (v0.1084.0)
+
+*[PR #1736](https://github.com/bh679/dungeon-train-mc/pull/1736)*
+
+The edit screen's **Preview** button (a square item icon) shows the text in the box — saved or not — where the game shows it, so a translator sees fit and context before saving. A view is offered only when it is certain: the code or data fixes where the string goes, or this install has seen the game show it there. Views:
+
+| View | Offered for | Shows |
+|---|---|---|
+| Book | book prose, stat-book and leaderboard lines | the page; **Full Context** rebuilds the whole page/book (stat page, leaderboard with real relay rows, narrative cover, starting books paged on `%PAGE%`), **Refresh** re-rolls sampled parts |
+| Death screen | death lore, `death.attack.*` | the death-screen layout, drawn by the screen's own `DeathScreenText` |
+| Item | item/block names, recorded tooltip lines | the item in a slot with its real tooltip |
+| Advancement popup | titles with `show_toast` | the vanilla toast (off when Advancement Plaques is loaded) |
+| Button | labels seen on buttons | sample widths, or the recorded screen (Full Context); long labels scroll as in game |
+| Tooltip | widget tooltips seen on screens | the tooltip over its control on the recorded screen |
+| Chat / Action bar | death messages; messages seen in chat / above the hotbar | the recorded message with the typed text swapped in |
+
+Non-book previews open full-window; Back, the view switch (only places the string is used), Full Context and Refresh sit along the bottom. The list's **From** filter has one option per view.
+
+**Where strings are shown** comes from `assets/dungeontrain/translation_contexts.json`, traced from the code (3,600+ keys), plus recorders that add what is seen in play (`ButtonKeyRecorder`, `ButtonScreenLayouts`, `ChatKeyRecorder`, `ItemTooltipRecorder`, files under `dungeontrain/translations/`). Keys tagged `unused` (76 dead strings) are hidden from the editor; keys that could not be placed with certainty are listed with the reason in `localization/translation-contexts-unsure.json`.
+
 ## [Client Options Screen](Feature-Client-Options-Screen)
 
 **Since:** v0.684.0 ([PR #1137](https://github.com/bh679/dungeon-train-mc/pull/1137))
