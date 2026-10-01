@@ -848,6 +848,14 @@ A localization resource pack can ship a small `assets/dungeontrain/localization_
 
 → [Read more](Feature-Localization-Credits)
 
+## Translation editor — character cards and the Characters filter
+
+**Since:** v0.1082.0 ([PR #1734](https://github.com/bh679/dungeon-train-mc/pull/1734))
+
+Many languages cannot write a sentence about a character without knowing their gender or age, and most stories are first person, so the English never says. `assets/dungeontrain/translation_characters.json` is a hand-written card per character (pronouns, gender, rough age, about, translator notes) for the 15 story narrators, Faulthurst, the Librarian, Nell Ardwick, the Conductor and Brennan/the Creator. In the in-game translation editor, a line tied to a character shows an **About <name>** link beside *View source*, which opens the card. The card's **Show their lines** button jumps to the list filtered to that character.
+
+In the list, **From** has a **Characters** option. Under it, a third cycle picks one character ("All" = every character's lines). A character's lines are their own book, every book whose English names them, and their mapped lang keys (e.g. the Conductor's chat lines, Brennan's death-screen text). Book ownership comes from `books`, lang lines from `keys` / `key_prefixes`, and mentions from a per-character `mentions` list matched as whole, case-sensitive words, so Della's letters show under Pip. State **All** is offered under Characters even before a first approved translation, because in an already-reviewed language every other State would hide a character's lines. Search also matches character names. `TranslationCharactersTest` checks that every referenced book and key still exists, every story narrator has a card, and every character has lines.
+
 ## [Client Options Screen](Feature-Client-Options-Screen)
 
 **Since:** v0.684.0 ([PR #1137](https://github.com/bh679/dungeon-train-mc/pull/1137))
