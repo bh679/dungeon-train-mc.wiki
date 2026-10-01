@@ -9,7 +9,7 @@ Reframes the **singleplayer pause menu** (Esc) around Dungeon Train's roguelike 
 | Default | **Abandon This Run** (red, full width) |
 | Hold **Shift** | **Exit to Title** (grey) \| **Quit Game** (dark grey) — 50 / 50 |
 
-Multiplayer / LAN is untouched — the vanilla **Disconnect** button stays. Every other pause-menu button (Back to Game, Advancements, Options, …) is unchanged.
+On a server the vanilla **Disconnect** button keeps its slot (there is no run to abandon from the client) and holding Shift swaps it for the same Exit to Title | Quit Game pair ([PR #1741](https://github.com/bh679/dungeon-train-mc/pull/1741), v0.1091.0); LAN hosts have an integrated server and get the singleplayer layout. Every other pause-menu button (Back to Game, Advancements, Options, …) is unchanged.
 
 ## What the player sees
 
@@ -50,7 +50,7 @@ If `menu.returnToMenu` can't be found (a third-party mod rewrote the menu), the 
 
 ## Compatibility notes
 
-- **Singleplayer only.** Gated by `Minecraft.hasSingleplayerServer()` + the singleplayer-only `menu.returnToMenu` lookup — on a server/LAN the vanilla **Disconnect** button is left as-is.
+- **Abandon is singleplayer only.** Gated by `Minecraft.hasSingleplayerServer()` + the `menu.returnToMenu` lookup. On a server `layoutMultiplayer` finds `menu.disconnect` instead and lays the Shift pair over it, with Disconnect as the un-Shifted face (the same treatment the Train Editor world gives Save and Quit); `DeathScreenLayoutHandler` only shows "Saving level" on the way out when an integrated server exists.
 - **Sable.** The Exit / Quit teardown is the same drained-shutdown path as the death screen's Board-anew, verified clean against Sable #679. Client-only handler (`@EventBusSubscriber(value = Dist.CLIENT)`).
 - **Networking.** Adds one serverbound packet → `DungeonTrainNet.PROTOCOL_VERSION` 31 → 32.
 - **Robust to other menu mods.** If `menu.returnToMenu` isn't present at `Init.Post`, the handler bails with a `WARN` and the menu is left untouched.
