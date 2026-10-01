@@ -102,6 +102,12 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 → [Read more](Feature-Item-Naming)
 
+## Echo drops credit their player
+
+**Since:** v0.1081.0 ([PR #1733](https://github.com/bh679/dungeon-train-mc/pull/1733))
+
+When an echo lets go of a non-stackable item — gear it had equipped when it died, a piece it dropped while swapping to better gear, or a gift — the item's lore gains a line naming the player the echo came from, in AIN's "Crafted by" colour. Wording follows how the item left: a player kill draws Grim phrases (*"Pried from the hands of …"*), any other death Wistful ones (*"Still warm from …"*), a gift Gift ones (*"A gift from …"*), with Plain and Heroic phrases always possible; the name reads as *the echo of X*, *X's echo*, *X*, *the ghost of X* or *something that looked like X*. Lore never grows past four lines — a new credit replaces the oldest earlier echo credit, else the last line — and each player's echoes credit an item at most once (`CUSTOM_DATA.dungeontrain_echo_credits`). Stackables, backpack loot spilled on death and plain PlayerMobs are untouched. Hooked at `Entity.spawnAtLocation` (`echo/EchoDropCredit`); off-switch `echoDropCredit` in the common config.
+
 ## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
 
 **Since:** [v0.193.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.193.0) ([PR #241](https://github.com/bh679/dungeon-train-mc/pull/241))
