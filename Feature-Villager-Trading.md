@@ -45,6 +45,22 @@ emerald blocks in your inventory to cover the cost; change stays as emeralds.
 
 **Bookshelves** (Trade Everything 0.14.0, DT [PR #1758](https://github.com/bh679/dungeon-train-mc/pull/1758)) trade **four for 1 emerald**. DT values one at 5.5 sixteenths — set in 256ths (88) through `TradeEverythingApi.setItemOverride256ths`, because no whole sixteenth quotes a 4 → 1 row (5 gives 9 → 2, 6 gives 11 → 3; the pricer skips a batch that rounds away more than 10%). A villager that pays in goods pays the same value in those goods — a librarian gives 4 paper per shelf. This raised DT's Trade Everything floor to 0.14.0.
 
+**Hand-set villager stock** (DT [PR #1760](https://github.com/bh679/dungeon-train-mc/pull/1760)). With buy-back now a ceiling, things villagers sell pay their *value* — and most default to next to nothing (a 36-emerald bell sold back for about a twentieth of an emerald). `TradeEverythingBridge.VILLAGER_STOCK_VALUES_256THS` sets nine by hand; prices are emeralds each, after the 75% margin:
+
+| Item | Price | Row at an emerald-paying villager |
+|---|---|---|
+| Bell | 2 | 1 → 2 |
+| Name tag | 1 | 1 → 1 |
+| Globe banner pattern | 1 | 1 → 1 |
+| Iron chestplate | 5 | 1 → 5 |
+| Leather tunic | 3 | 1 → 3 |
+| Ender pearl | 2 | 1 → 2 |
+| Item frame | 0.4 | 5 → 2 |
+| Empty map | 0.5 | 2 → 1 |
+| Blue ice | 0.3 | 7 → 2 |
+
+Gear prices are for an undamaged item; worn gear scales down. Blue ice is valued at 0.30 but 7 → 2 is the first batch inside the pricer's 10% rounding tolerance. Other villager stock (the rest of the iron and leather armour, clocks, saddles, wandering-trader goods…) still pays its default value.
+
 Config: `config/tradeeverything.json` (rarity values, per-item overrides, multiplier, caps,
 recipe derivation, wandering trader). Java API:
 `games.brennan.tradeeverything.api.TradeEverythingApi` (value providers, runtime overrides,
