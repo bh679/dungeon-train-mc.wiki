@@ -29,6 +29,8 @@ Forge does not natively support left-row creative tabs (vanilla only does TOP / 
 
 The first cut of this feature painted a custom panel over vanilla's items grid via overpaint — that fought every render-order edge case in vanilla (Z=0 fill behind Z=100 items, persistent vanilla title bleed-through, stale tooltip overlap). Switching to real `CreativeModeTab` registrations solved every issue at once because vanilla owns the render path end-to-end.
 
+**v0.1104.0** ([PR #1759](https://github.com/bh679/dungeon-train-mc/pull/1759)) adds a third left-side button, under the chest: the written-book icon opens the `Dungeon Train — Narrative` tab. The left-side buttons are now Stage Blocks, Containers / Loot and Narrative, top to bottom; Block Variants stays reachable through the paged tab row.
+
 ## Tab entries are vanilla `BlockItem` stacks
 
 Every entry in the tab is a vanilla `BlockItem` `ItemStack` (oak_planks, chest, barrel, dispenser, anything) with a discriminator NBT tag — `dt_bv_prefab_id` for block-variant prefabs, `dt_loot_prefab_id` for loot. The icon is whatever vanilla normally renders for that block. Tooltip lines are decorated with the prefab id (aqua for variants, gold for loot) via `ItemTooltipEvent`, so two stacks of the same source block (e.g. two `oak_planks` variant prefabs saved under different names) are distinguishable.
