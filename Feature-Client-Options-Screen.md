@@ -16,7 +16,7 @@ The screen is now three tabs, each holding its own scrolling list with Done pinn
 |---|---|
 | **General** | Content, Political Filter *(Chinese-language clients only)*, Book Author Chat, Cinematic Hotkey, Help Translate… *(when a translation target resolves)* |
 | **Train** | Train Engine Volume, Custom Train Content, Snapshot Max Resolution, Snapshot Chat Log, Catch-up Spawning *(hidden on a multiplayer client)* |
-| **Editor** | All Displays / Worldspace / HUD display-scale sliders, plus where each of the four editor menus (X/V/C/Z) draws — see [worldspace vs. screenspace](Feature-Command-Menu) |
+| **Editor** | All Displays / Worldspace / HUD display-scale sliders, plus where each of the four editor menus (X/V/C/Z) draws — see [worldspace vs. screenspace](Feature-Command-Menu), and **Mod Block Tabs** / **Mod Blocks in Search** — whether the biome mods' creative tabs and their search entries are shown (both off by default, v0.1100.0) |
 
 The selected tab persists across closing and reopening the screen. Settings pair two-to-a-row where their caption fits a 150px column; a caption too long for that (e.g. "Snapshot Max Resolution: 2160p") takes a full-width row instead of scrolling its own text. Because that measurement uses the translated caption, the same row can be narrow in English and full-width in a language with longer words.
 

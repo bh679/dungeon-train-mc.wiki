@@ -914,6 +914,10 @@ The X editor screen's icon row has a folder button (between Redo and Reset) that
 
 The folder mapping lives in [`TemplateFileLocator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TemplateFileLocator.java); the button is `EditorScreenActions.openFilesIcon`.
 
+## Creative inventory — mod block tabs hidden (v0.1100.0)
+
+The creative tabs added by the biome mods Dungeon Train depends on — BetterNether (Blocks, Items, Nature), BetterEnd (Blocks, Items, Plants), Biomes O' Plenty and VanillaBackport — are hidden by default, and their entries are left out of the creative search, so the inventory stays on the vanilla and Dungeon Train tabs. Two buttons on **Options → Dungeon Train → Editor** bring each half back independently: **Mod Block Tabs** and **Mod Blocks in Search** (`[creative] modBlockTabs` / `modBlocksInSearch` in `dungeontrain-client.toml`, both off by default). A change applies at once, with no relog. VanillaBackport blocks that the vanilla tabs also list stay in those tabs and in search either way; the disabled gear and ores of those mods stay hidden whatever the settings say ([PR #1756](https://github.com/bh679/dungeon-train-mc/pull/1756)).
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
