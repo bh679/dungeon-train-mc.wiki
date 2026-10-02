@@ -30,9 +30,11 @@ rewrites itself live: `N × your item → M × something the villager buys`.
 - Payouts are 75% of value (merchant margin, `result_multiplier`)
 
 **Exemptions & buy-back:** emeralds/emerald blocks and items the villager *buys* are refused
-(they belong to the real trade rows). The villager's **own stock buys back at 10% under its
-live (discount-adjusted) sell price** — so gossip/hero discounts can never be looped into
-profit, but returns are always possible.
+(they belong to the real trade rows). The villager's **own stock buys back at its value, capped
+at 10% under its live (discount-adjusted) sell price** — so gossip/hero discounts can never be
+looped into profit, but returns are always possible. Since Trade Everything 0.14.0 the villager
+pays whichever of the two is lower; before that it always paid the 90% buy-back, which is how a
+librarian (who sells a bookshelf for 9 emeralds) paid 8 emeralds for one.
 
 **Emerald blocks as currency:** clicking an emerald-priced trade row breaks just enough
 emerald blocks in your inventory to cover the cost; change stays as emeralds.
@@ -40,6 +42,8 @@ emerald blocks in your inventory to cover the cost; change stays as emeralds.
 **Space-bar refill** (Trade Everything 0.4.0, DT [v0.593.0](https://github.com/bh679/dungeon-train-mc/pull/1016)): pressing **space** in the villager screen puts the last item traded through the Trade Anything slot back into it — as many as you are carrying, up to a full stack. It is the repeat-trade shortcut vanilla gives its own trades, which the synthetic slot cannot reuse: vanilla matches the offer's `ItemCost` against the inventory, and an empty synthetic slot advertises a deliberately unmatchable barrier placeholder, so vanilla finds nothing to move. The client instead replays the two clicks a player would make by hand (`PICKUP` source → `PICKUP` onto payment slot 0), so every mutation stays on the ordinary server-validated `ServerboundContainerClickPacket` path — no custom packet, no server-side counterpart. **Client-side only:** on a server it works for players who have the mod installed; vanilla clients keep filling the slot by hand. The handler claims space only when nothing is focused, so a Tab-focused trade button still treats space as "activate".
 
 **Obsidian** (Trade Everything 0.5.0) is pinned at 4 sixteenths — 4 obsidian to one emerald's worth. It previously had no override and no crafting recipe, so it fell through to the `COMMON` default of 1 sixteenth, quoting 22 obsidian per emerald; the new value lines it up with shipped peers like `quartz` and `amethyst_shard`.
+
+**Bookshelves** (Trade Everything 0.14.0, DT [PR #1758](https://github.com/bh679/dungeon-train-mc/pull/1758)) trade **four for 1 emerald**. DT values one at 5.5 sixteenths — set in 256ths (88) through `TradeEverythingApi.setItemOverride256ths`, because no whole sixteenth quotes a 4 → 1 row (5 gives 9 → 2, 6 gives 11 → 3; the pricer skips a batch that rounds away more than 10%). A villager that pays in goods pays the same value in those goods — a librarian gives 4 paper per shelf. This raised DT's Trade Everything floor to 0.14.0.
 
 Config: `config/tradeeverything.json` (rarity values, per-item overrides, multiplier, caps,
 recipe derivation, wandering trader). Java API:
