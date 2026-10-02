@@ -296,6 +296,18 @@ The editor's new **Whole** section, first in the row, holds templates saved as a
 
 → [Read more](Feature-Whole-Carriages)
 
+## Buildings — edit and add the buildings the world places
+
+**Since:** v0.1113.0 — [PR #1769](https://github.com/bh679/dungeon-train-mc/pull/1769), relay [dp-relay #639](https://github.com/bh679/dp-relay/pull/639)
+
+The Train Editor has a **Buildings** tab, last in the nav. It holds DT's own Lost City / WWOO buildings (office tower, civic hall, hotel and the rest) and any you add. Editing a shipped building replaces it on your install; a new one joins the placement roster with a weight of 1–10 and starts appearing in newly generated Lost City chunks. Buildings can be up to **64 × 159 × 64**, the size of the largest Lost City building, so their plots stand lower than the other categories (y = 150). Resize is `/dungeontrain editor buildings size <x|y|z> <inc|dec|n>`; `/dungeontrain editor buildings` lists the rest of the commands.
+
+- **Lost City** is a second type in the same tab: Big Lost City's own buildings, read from that mod at runtime, to look at only. They cannot be edited, saved, copied, uploaded or installed, and breaking or placing blocks in their plots is refused — Big Lost City is All Rights Reserved.
+- **Sharing:** a building save uploads to [My Builds](Feature-Build-Profiles) like any other template, can be submitted for review, and can be downloaded and installed by another player. Lost City pieces never go up.
+- **Free Play:** custom buildings count as custom content, except a building whose blocks match one an operator has **accepted** on the relay (`POST /<cap>/carriages/accepted`). Changing it ends the exemption until the new version is accepted, and offline nothing is exempt.
+
+Both nav menus (title-screen picker and in-editor nav) were redesigned at the same time: Whole and Dimensional Carriages keep their large tiles, the rest are shorter.
+
 ## [Build profiles — your Train Builder creations follow you](Feature-Build-Profiles)
 
 **Status:** in testing — off by default (`builderProfileEnabled`)
