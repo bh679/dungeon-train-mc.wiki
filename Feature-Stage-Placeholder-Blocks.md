@@ -7,7 +7,22 @@ in a carriage part or contents build and, when that carriage spawns, each one be
 real block of the stage it lands in — so one build serves the stone, desert, deep-dark, wood and
 Nether stretches alike, instead of one cloned part set per stage.
 
-They live in the creative tab **Dungeon Train — Stage Blocks** (58 items).
+They live in the creative tab **Dungeon Train — Stage Blocks** (69 items).
+
+The tab is laid out in material rows (since [PR #1766](https://github.com/bh679/dungeon-train-mc/pull/1766)),
+each group starting at the left edge:
+
+| Row | Contents |
+|---|---|
+| 1–2 | Stage Block 1–10, Stairs 1–2, Slab 1–2, Button, Pressure Plate |
+| 3 | Log, Stripped Log, Wood, Stripped Wood, Planks, Leaves, Wood Stairs, Wood Slab |
+| 4 | Fence, Fence Gate, Wood Button, Wood Pressure Plate, Door, Trapdoor |
+| 5–8 | Two stone kinds per row — block, stairs, slab, wall — with a blank slot between them |
+| 9 | Terracotta ×3 and Glazed Terracotta, a blank slot, Concrete ×3 |
+| 10 | Glass ×2, Glass Pane ×2 |
+
+The blank slots are ordinary empty slots. To change the layout, edit
+`block/stage/StageBlocksTabLayout` — `StageBlocksTabLayoutTest` fails if a placeholder is left out.
 
 ## The blocks
 
@@ -102,6 +117,16 @@ walks every live carriage and reports any placeholder that reached the world unr
 `StagePlacementScope` (the swap at every template stamp and variant-sidecar write, scoped to the
 carriage's stage), `client/render/StagePlaceholderItemRenderer` + `StagePlaceholderBakedModel`
 (stage-aware rendering).
+
+**Item icons.** A placeholder's own tile is drawn from its block model with no block state. That
+draws nothing for a `multipart` blockstate (fence, walls, glass panes), so those — plus the buttons
+and the door — use a dedicated icon model listed in `client/render/StagePlaceholderIcons`: the
+`_inventory` model for fences, walls and buttons, a flat sprite for the door and panes. A new
+multipart stage block needs an entry there; `StagePlaceholderIconsTest` fails the build otherwise.
+
+**Tab layout.** A creative tab cannot hold empty stacks, so the tab lists the placeholders in grid
+order and `mixin/client/CreativeStageBlocksLayoutMixin` pads the creative screen's own item list
+with empty slots (in `selectTab` and `refreshCurrentTabContents`), for this tab only.
 
 The scope is entered at every runtime placement entry point — `CarriagePlacer.placeAt` (spawn),
 `applyContentsBlocksAt`, the portal-room stamps, and, since
