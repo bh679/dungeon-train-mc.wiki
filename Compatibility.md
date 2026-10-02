@@ -735,6 +735,19 @@ Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligne
 - **Tunnels:** sulfur, potent sulfur, cinnabar, dripstone block and pointed dripstone count as underground material (`TunnelPalette`).
 - **Performance:** smoke-tested before adopting — no measurable tick or chunk-gen cost; no Sable crash on a moving train (VanillaBackport issue #403 did not reproduce).
 
+## Exposure + Exposure: Polaroid — required photography dependencies (v0.1106.0)
+
+[PR #1762](https://github.com/bh679/dungeon-train-mc/pull/1762) makes **Exposure** (mortuusars, MIT, 1.9.19) and its add-on **Exposure: Polaroid** (1.1.6) required dependencies, on client **and** server. Polaroid needs Exposure itself, so the two travel together (`exposure(required)` / `exposure-polaroid(required)`, same slugs on both platforms).
+
+- **What players get:** only DT's [Disposable Camera](Features#disposable-camera-v011060). Exposure's original camera, films, developed films, lightroom and chromatic sheet, and Polaroid's reloadable instant camera, are disabled — recipes, loot and creative (`compat/DisabledModContent`, `HIDDEN_ITEMS` plus the stack-level instant-camera rule).
+- **Creative menu:** Exposure's tab is hidden with the other bundled mods' tabs and comes back with the Mod Block Tabs / Mod Blocks in Search settings.
+- **Vanilla chests:** Exposure appends its own `exposure:chests/*` tables to five vanilla chest tables through a global loot modifier. `compat/ExposureLootSuppressor` cancels those tables at load, so nothing is appended.
+- **DT compiles against both mods** (`compat/DisposableCamera*`): camera item, frame, photograph and photograph-screen classes. An Exposure update that changes those needs a DT rebuild.
+- **Capture path:** Exposure forces its "direct" capture whenever Veil is installed, and Veil ships with Sable — so every DT photo is taken from the real framebuffer for a frame, not its background render.
+- **Photo storage:** each photo is `<world>/data/exposures/<id>.dat` (one byte per pixel, gzip); the item only carries the id, so a photo does not survive leaving its world. Relay upload is tracked in [#1753](https://github.com/bh679/dungeon-train-mc/issues/1753).
+- **Not yet verified / deferred:** photograph frames and the camera stand on a moving train ([#1750](https://github.com/bh679/dungeon-train-mc/issues/1750)), the Interplanar Projector's URL loading policy ([#1751](https://github.com/bh679/dungeon-train-mc/issues/1751)), an upstream dedicated-server camera report ([#1752](https://github.com/bh679/dungeon-train-mc/issues/1752)).
+- Pins live in `gradle.properties` (`exposure_version` / `exposurepolaroid_version` = Modrinth version ids, plus `_min_version` floors). Deptest case **Q** covers both missing.
+
 ## Effortless Building — editor mirroring (v0.996.0)
 
 Effortless Building writes blocks with raw `setBlock` / `destroyBlock` from its own packet handlers

@@ -932,6 +932,19 @@ The folder mapping lives in [`TemplateFileLocator`](https://github.com/bh679/dun
 
 The creative tabs added by the biome mods Dungeon Train depends on — BetterNether (Blocks, Items, Nature), BetterEnd (Blocks, Items, Plants), Biomes O' Plenty and VanillaBackport — are hidden by default, and their entries are left out of the creative search, so the inventory stays on the vanilla and Dungeon Train tabs. Two buttons on **Options → Dungeon Train → Editor** bring each half back independently: **Mod Block Tabs** and **Mod Blocks in Search** (`[creative] modBlockTabs` / `modBlocksInSearch` in `dungeontrain-client.toml`, both off by default). A change applies at once, with no relog. VanillaBackport blocks that the vanilla tabs also list stay in those tabs and in search either way; the disabled gear and ores of those mods stay hidden whatever the settings say ([PR #1756](https://github.com/bh679/dungeon-train-mc/pull/1756)).
 
+## Disposable Camera (v0.1106.0)
+
+A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https://github.com/bh679/dungeon-train-mc/pull/1762)). It needs no slides and takes 320 × 320 photos.
+
+- Take the photo: the viewfinder closes by itself so the print animation plays in your hand.
+- When the print finishes, the photo takes the camera's inventory slot and the camera drops and burns, like a book.
+- The photo burns after you have looked at it (opened from your hand and closed). Stacked with other photos, only the disposable-camera ones burn.
+- Neither burns from being dropped, stored or lost on death: an unused camera and an unviewed photo are ordinary items.
+- Its slide can't be taken out or topped up.
+- Creative: the Narrative tab. It is not in any loot pool yet.
+
+Code: `compat/DisposableCamera` (the stack and its markers), `compat/DisposableCameraEvents` (shot → close viewfinder → print → burn), `client/DisposablePhotoClientEvents` + `net/PhotographViewClosedPacket` (photo viewed → burn), `event/StartingBookEvents#dropAndBurn` (the shared burn). Known gaps: a flagged photo placed in a photograph frame or album is shown without burning; a disposable camera on a camera stand does not close or burn.
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
