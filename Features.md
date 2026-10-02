@@ -939,7 +939,8 @@ A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https
 - Take the photo: the viewfinder closes by itself so the print animation plays in your hand.
 - When the print finishes, the photo takes the camera's inventory slot and the camera drops and burns, like a book.
 - The photo burns after you have looked at it (opened from your hand and closed). Stacked with other photos, only the disposable-camera ones burn.
-- Neither burns from being dropped, stored or lost on death: an unused camera and an unviewed photo are ordinary items.
+- The photo also burns whenever it is dropped — thrown, dragged out of the inventory, lost on death or spilled from a container — like a DT book ([PR #1765](https://github.com/bh679/dungeon-train-mc/pull/1765), v0.1109.0).
+- An unused camera does not burn when dropped; it is an ordinary item until it has taken its photo.
 - Its slide can't be taken out or topped up.
 - Creative: the Narrative tab. It is not in any loot pool yet.
 
