@@ -322,6 +322,12 @@ Note: in carriage templates the inner floor, wall, roof and door cells are drawn
 
 Walk into the room of a dimensional carriage whose template carries a builder credit (the *Built by* set in the editor, or the download credit of a build pulled from another player's profile) and a quiet gray chat line names them — one of eight phrasings, e.g. *"The train speaks of AntonioMacarely here."* — once per visit, in the same voice as the [drifting carriage](Feature-Shared-Carriages) credit line. Enter one you built yourself and it reads *"You built this one."* Uncredited rooms stay silent. Read from local data, so it needs no network consent, and it is translated into all 20 languages.
 
+## Your own library turns up when you've written something
+
+Some [dimensional carriages](Feature-Dimensional-Carriages) open onto a library stocked from one author, and sometimes that author is you. Since v0.1102.0 ([PR #1757](https://github.com/bh679/dungeon-train-mc/pull/1757)) how often that happens depends on what you have written lately. Ordinarily a library of your own books is about half as likely as the room weights alone would make it. Sign a book and it becomes three times as heavy in the draw, with every other dimension giving up a little in proportion, until you walk into one; then it drops back until you write another. Carriages already rolled keep their rooms. In your own library the lectern's note gains a second page with a short tip saying as much.
+
+Server owners can tune both numbers in `dungeontrain-server.toml`: `ownLibraryChanceScale` (default `0.5`) and `ownLibraryChanceWrittenScale` (default `3.0`). Setting both to `1.0` restores the draw exactly as the room weights state it. Recognising a library as your own needs network access granted, as the library itself does.
+
 ## [Credits page — Translators, Writers, Builders, Funders and Community](Feature-Credits-Page)
 
 **Since:** [v0.841.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.841.0) — [PR #1363](https://github.com/bh679/dungeon-train-mc/pull/1363)
