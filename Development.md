@@ -580,7 +580,7 @@ The editor screen's creator browser (**Find a Builder** → a builder's profile 
 - The Find a Builder panel header carries a small **relay light**: green while it asks the live relay, dark for dev ("Live"/"Dev" on hover). Clicking it flips the same switch as **Settings → Relay**, re-requests the starred builders and re-searches the typed name against the other pool.
 - Dev write-through applies: a test session mirrors `user_builds.group.json`, the weights label and (for rooms) `user_builds.nbt` into `src/main/resources/data/dungeontrain/…` — `git checkout` / delete those before a PR, since the group would reference an `.nbt` that is not in the repo.
 
-## Whole carriages: stores, pools and the `every N` setting
+## Whole carriages: stores, pools and the whole-group rate
 
 **Since:** v0.927.0 — [PR #1477](https://github.com/bh679/dungeon-train-mc/pull/1477)
 
@@ -598,7 +598,7 @@ the resident category answers `plotContaining`). A group plot is `groupSize × l
   `BundledNbtScanner.scanBasenames`. `TemplateStores.reload()` now reloads the group store too
   (it never did). Both stores judge dims per call, not in the cache (`CarriageTemplateStore`'s rule).
 - **Weights** `WholeWeights` keyed by `WholeKind {ROOM, GROUP}` (modelled on `TrackVariantWeights`:
-  one `weights.json` per kind, overlay-diffed, gates/stages/labels/credits). **`every N`** lives in
+  one `weights.json` per kind, overlay-diffed, gates/stages/labels/credits). Since v0.1103.0 the whole-group rate is the weight of the `wholegroup` Group template (`WholeGroupSelection.VARIANT_ID`), and `WholeGroupSettings` keeps only the forced test cadence. Before that, **`every N`** lived in
   `WholeGroupSettings` — bundled `whole/group/settings.json`, whole-file user override
   `carriagegroups/settings.json` — editor content, not world SavedData, so it ships and travels in
   packages. `WholeVariantBlocks` is the Z/C sidecar (`<id>.variants.json` beside the template) and

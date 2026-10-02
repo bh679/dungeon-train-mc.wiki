@@ -13,8 +13,8 @@ Both kinds have plots in the editor world, a weight, a spawn gate and a Stage li
 template, and both can join the train.
 
 > **Since:** v0.927.0 — [PR #1477](https://github.com/bh679/dungeon-train-mc/pull/1477).
-> **Shipped defaults:** neither spawns on the live train yet — the `whole` shell weight is `0` and
-> *Whole group every* is `off`. Only the editor side is live until those are raised.
+> **Shipped defaults:** neither spawns on the live train yet — the `whole` and `wholegroup` weights
+> are `0`. Only the editor side is live until those are raised.
 
 ## Where they appear
 
@@ -23,7 +23,6 @@ template, and both can join the train.
 - **X menu** — a *Whole* tab first after *All* on the Templates page; the Nav tab and the main-menu
   **Train Editor** picker both have a *Whole Carriages* tile (the pickers are now a vertical list
   with a wide preview).
-- **Settings page** — a *Whole group every: N* stepper.
 - **Keyboard command menu** — *Whole* is the first category row.
 
 ## How rooms reach the train
@@ -41,12 +40,18 @@ Dimensional-carriage (portal) slots always win.
 
 ## How groups reach the train
 
-A **one-in-N seeded lottery per carriage group** decides whether a whole run is replaced, exactly as
-dimensional carriages are chosen (hashed, so a re-stamped window gets the same answer; a portal
-group always wins). *N* is **Whole group every** — editable beside the *Group* title on the in-plot
-menu (click +1, shift-click −1, cmd-click to type; `0` = off), on the Settings page, or with
-`/dungeontrain editor whole every <n|off>`. Which group is stamped is a weighted draw over the
-groups whose footprint matches this train's group size; if none fits, the group stays procedural.
+A group is picked in two steps, the same two a room takes (since v0.1103.0,
+[PR #1755](https://github.com/bh679/dungeon-train-mc/pull/1755)):
+
+1. The train fills the group with one **Group carriage** (the layout weights decide how often), and
+   the Group-carriage roll lands on the **`wholegroup`** template in the carriage editor's Groups row
+   — that template's weight is the whole-group *frequency*. It ships at `0`.
+2. The run then draws a group from the pool by the groups' own weights, gated by level, phase and
+   Stage, among those whose footprint matches this train's group size. If none fits, the
+   `wholegroup` template itself is placed as an ordinary Group carriage with contents.
+
+A portal group always wins. The old *Whole group every N* setting, its menu rows and its commands
+are gone; a saved value is ignored.
 
 ## Editing
 
@@ -68,8 +73,8 @@ groups whose footprint matches this train's group size; if none fits, the group 
 
 ## Operator commands
 
-`/dungeontrain whole status | room list | group list`, `/dungeontrain whole group every <n>|off`
-(persisted), `/dungeontrain whole group force <n>|off` (session-only exact cadence, for testing).
+`/dungeontrain whole status | room list | group list`, `/dungeontrain whole group force <n>|off`
+(session-only exact cadence, for testing).
 
 ## Files
 

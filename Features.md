@@ -130,6 +130,14 @@ Per-variant integer weights (0..100) bias the seeded random carriage pick in `RA
 
 → [Read more](Feature-Carriage-Weighting)
 
+## Carriage sizes — Room, Half and Group
+
+**Since:** v0.1103.0 — [PR #1755](https://github.com/bh679/dungeon-train-mc/pull/1755)
+
+A carriage template is one of three lengths: a **Room** (one carriage), a **Half** (half a group, placed two in a row) or a **Group** (the whole run of three). Each group of the train is filled one of three ways — three Rooms, two Halves or one Group carriage — drawn by the **layout weights** on the X menu's *Layout* tab (`/dt editor layout rooms|halves|group <n>`). Inside each layout the templates are picked by their own weights as before.
+
+In the editor each size has its own row of plots, tab and floating menu, alongside rows for **Flatbeds** and **Portals**. A template's data sheet has a *Carriage: Room · Half · Group* switch that resizes it and moves it to the matching row, and a *Carriage blocks win* switch that makes its contents fill only the carriage's empty space instead of replacing its blocks. Flatbed variants are picked by weight per group, and both ends of a group always get the same one.
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
@@ -280,11 +288,11 @@ Certain carriage slots become community-authored spaces that live on the mod's r
 
 ## [Whole carriages — rooms and groups you build as one piece](Feature-Whole-Carriages)
 
-**Status:** editor live; spawning off by default (`whole` shell weight `0`, *Whole group every* off)
+**Status:** editor live; spawning off by default (`whole` and `wholegroup` weights `0`)
 
-The editor's new **Whole** section, first in the row, holds templates saved as a single build: a **Room** is one complete carriage, shell and interior together; a **Group** is a whole run of three. Rooms roll into the train the way [shared carriages](Feature-Shared-Carriages) do — the `whole` entry in the carriage weights sets how often a slot draws from the room pool, and the pool's own weights, gates and Stage links pick which — while groups replace an entire carriage group one in every *N*, the same seeded lottery [dimensional carriages](Feature-Dimensional-Carriages) use (portals win). Both are stamped verbatim and then get their Z-menu variant pools and C-menu container prefabs rolled on top. Other creators' carriage or contents builds can be loaded straight into the room pool from *Find a Builder*, and Firefly_on_ytb's `basiccave1` and `jungletemple` ship as the first two whole rooms.
+The editor's new **Whole** section, first in the row, holds templates saved as a single build: a **Room** is one complete carriage, shell and interior together; a **Group** is a whole run of three. Rooms roll into the train the way [shared carriages](Feature-Shared-Carriages) do — the `whole` entry in the carriage weights sets how often a slot draws from the room pool, and the pool's own weights, gates and Stage links pick which — while groups work the same way one size up: the **Whole Group** template in the carriage editor's Groups row sets how often a Group carriage becomes a whole group (portals win). Both are stamped verbatim and then get their Z-menu variant pools and C-menu container prefabs rolled on top. Other creators' carriage or contents builds can be loaded straight into the room pool from *Find a Builder*, and Firefly_on_ytb's `basiccave1` and `jungletemple` ship as the first two whole rooms.
 
-**Test the Carriage** works on both (v0.996.0): the saved room or group is stood up in the basement test band, rolled the way the train rolls it, with Reseed and Back. *Whole group every* goes up to 1000.
+**Test the Carriage** works on both (v0.996.0): the saved room or group is stood up in the basement test band, rolled the way the train rolls it, with Reseed and Back.
 
 → [Read more](Feature-Whole-Carriages)
 

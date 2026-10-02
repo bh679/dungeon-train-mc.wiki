@@ -103,6 +103,10 @@ The reserved part name `none` means "stamp nothing for this kind."
 | `/dt editor weight <variant> <0-100>` | Set a carriage template's spawn weight. |
 | `/dt editor tracks weight <kind> <name> <0-100>` | Set a track-side template's weight. |
 | `/dt editor contents weight <id> <0-100>` | Set a contents template's weight. |
+| `/dt editor layout rooms\|halves\|group <n\|inc\|dec>` | Set how often a group is filled with three Rooms, two Halves or one Group carriage. Bare `layout` prints all three. |
+| `/dt editor shell-size <variant> room\|half\|full` | Resize a carriage template and move it to that size's row. |
+| `/dt editor shell-wins <variant> on\|off` | Whether the carriage keeps its own blocks where its contents overlap them. |
+| `/dt editor half-join wall\|bridge\|short\|random` | How a pair of Half carriages closes the gap between them. |
 
 Weight `0` retires a template without deleting it. Default is `1`.
 
