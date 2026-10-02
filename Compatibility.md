@@ -1257,6 +1257,42 @@ It is licensed All Rights Reserved, so the modpacks bundle it by reference (plat
 **Pinned** 1.21.1-2.0.5 (CF project `253861`, file `5610975`; Modrinth `TFonUZnY`). This is the only NeoForge
 1.21.1 build, and it is on the beta channel.
 
+## What Are They Up To + CoroUtil (modpack companions, DT v0.1099.0)
+
+Both modpacks ship **What Are They Up To** (modId `watut`) with its required library **CoroUtil**
+(`coroutil`), on by default. It shows what other players are doing — typing, in a menu, idle — on
+their model. Dungeon Train itself does not depend on it and never touches its classes; it is a
+modpack roster entry only, whitelisted for fair play. It only animates real players.
+
+**It has to match on both sides.** WATUT registers its two payloads (`watut:nbt_server`,
+`watut:nbt_client`) as non-optional, so NeoForge refuses the connection when only one side has it.
+Tested on a real NeoForge 21.1.230 server (2026-10-02, WATUT 1.21.0-1.2.7):
+
+| Server | Client | Result |
+|---|---|---|
+| with WATUT | with WATUT | Joins |
+| **without** WATUT | with WATUT (a modpack player) | **Refused** — both channels "missing on the server side, but required on the client" |
+| with WATUT | **without** WATUT | **Refused** — both channels "missing on the client side, but required on the server" |
+| without WATUT | without WATUT | Joins |
+
+So:
+
+- **Running a server for modpack players?** Install WATUT **and** CoroUtil on it. A server set up
+  from the Modrinth pack gets both (they are marked server-required there).
+- **Players who installed Dungeon Train without the modpack** need both jars too before they can
+  join a server that has them.
+- The disconnect message is "Incompatible client! Please use NeoForge …", which does not name the
+  mod. The mod-mismatch screen behind it lists the `watut` channels.
+
+WATUT without CoroUtil fails at mod loading with a clean "`coroutil` … `[1.21.0-1.3.7,)` …
+MISSING" error (deptest Case P). Both are All Rights Reserved, so the packs bundle them by
+reference and never modify them. **Pinned** WATUT 1.21.0-1.2.7 (CF project `945479`, file
+`6418577`; Modrinth `uWr2aTW9`) and CoroUtil 1.21.0-1.3.8 (CF project `237749`, file `5622966`;
+Modrinth `H2YXCYUY`) — 1.3.8 because it is the newest build on both platforms.
+
+Not yet verified: how the indicators look on a moving carriage (needs two players).
+`scripts/deptest/README.md` §"Client-join test" has the reproduction.
+
 ## Effortless Building
 
 **Optional companion** — shipped **off** (opt-in) in the modpack, `optional` in `neoforge.mods.toml`, never a
