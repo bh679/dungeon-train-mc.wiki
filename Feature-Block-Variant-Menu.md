@@ -227,6 +227,8 @@ Since **v0.1132.0** ([PR #1795](https://github.com/bh679/dungeon-train-mc/pull/1
 
 **Sidecar JSON.** Compass entries serialise as `"rotation": {"mode": "options", "compass": ["s", "ne", "se"]}`; facing blocks keep `"dirs"`. Existing templates are untouched — heads captured before this were stored as default Random, which leaves their placed rotation alone.
 
+**Shipped heads aimed (v0.1135.0, [PR #1800](https://github.com/bh679/dungeon-train-mc/pull/1800)).** Every default-facing (`rotation=0`) player head in the shipped sidecars carries an **Options** arc: the compass point facing the template's footprint centre plus every point within 90° of it (5 of 8); a head within half a block of the centre gets all 8. Compass blocks ignore legacy 6-way `"dirs"` (heads often inherited a no-op lock from a neighbouring block), and `ShippedHeadRotationTest` fails the build if a shipped player head is left at rotation 0 without Options or a compass entry doesn't re-save unchanged.
+
 Empty intersection → no-op (returns base unchanged). LOCK with an invalid direction → no-op. Mode set to LOCK or OPTIONS while the previous mask was 0 → server seeds a sensible default (lowest valid bit for LOCK; full valid mask for OPTIONS) so the cycle visibly advances on every click.
 
 ### Lock-group sharing
