@@ -584,6 +584,36 @@ The editor screen's creator browser (**Find a Builder** → a builder's profile 
 - The Find a Builder panel header carries a small **relay light**: green while it asks the live relay, dark for dev ("Live"/"Dev" on hover). Clicking it flips the same switch as **Settings → Relay**, re-requests the starred builders and re-searches the typed name against the other pool.
 - Dev write-through applies: a test session mirrors `user_builds.group.json`, the weights label and (for rooms) `user_builds.nbt` into `src/main/resources/data/dungeontrain/…` — `git checkout` / delete those before a PR, since the group would reference an `.nbt` that is not in the repo.
 
+## Reviewing player builds from a dev build (v0.1133.0)
+
+The operator's verdict on a submitted build (`review` on the relay: `none|submitted|accepted|declined|
+feedback|resubmit`) can be set from inside the game. The gate is `BuilderReviewEdits.canReview`: a dev
+build (`DungeonTrain.isDevBuild()`) that resolves a relay admin URL (`RelayTarget.adminSearchBase()` —
+`DUNGEONTRAIN_RELAY_ADMIN_URL`, `<gamedir>/relay-admin-url.txt`, or `~/.config/dungeontrain/`) and is
+not the build's owner. It is checked on the server; the client only shows the buttons when the hints
+answer says `canReview`.
+
+Flow: X menu → Find a Builder → a player → a build → sheet page 2 (Submitted answers). Four icon
+cells (the My Builds tile badges): accept, feedback, resubmit in version, decline. Each opens
+`BuilderReviewCommentScreen`; **resubmit** adds a version source (Latest release from the title-screen
+check, This build = `VersionInfo.VERSION`, or a typed dotted version) and a qualifier (or above /
+exactly / or below). Save flips the tile at once (`BuilderProfileState.noteReview`) and sends
+`BuilderReviewPacket` → `SharedCarriageClient.adminSetReview` → `POST /<ADMIN_CAP>/carriages/<id>/review
+{review, comment, by, version, versionOp}`. An accept also posts the build, its picture and the comment
+through `BuildReviewReporter` on the same route as a submit announcement (build-submissions on `main`,
+the dev channel on a dev build). The reviewer never sees Edit answers — that button is the owner's.
+
+Relay side (dp-relay ≥ 0.215.1): every `/carriages/publish` carries `dtVersion`; a build in `resubmit`
+is only re-queued when that version satisfies the rule, otherwise the publish answers
+`{ok:false, reason:'needs_version', version, op}` and the player sees the rule in chat. The web admin's
+`#/builds` page has the same four verdicts plus the comment and version inputs; a verdict set there
+does not post to Discord.
+
+Testing locally: run the relay branch with throwaway `DEV_CAP`/`ADMIN_CAP`, seed a build under another
+uuid via `/carriages/submit` + `/publish`, and launch with
+`./gradlew runClient -PrelayBaseUrl=http://127.0.0.1:<port>/<DEV_CAP> -PrelayAdminUrl=http://127.0.0.1:<port>/<ADMIN_CAP>`.
+The server drops builder packets until `run/config/discordpresence-client.toml` has `networkConsent = "GRANTED"`.
+
 ## Whole carriages: stores, pools and the whole-group rate
 
 **Since:** v0.927.0 — [PR #1477](https://github.com/bh679/dungeon-train-mc/pull/1477)

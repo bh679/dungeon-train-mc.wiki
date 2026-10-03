@@ -54,6 +54,29 @@ acceptable". Every kind travels the review axis; only a carriage can cross the p
 line at the end of it. A build waiting on review, or already accepted, is also held back from the
 relay's storage eviction — the queue is not something a busy author's next upload should delete.
 
+## What the reviewer says (v0.1133.0)
+
+A build you submit for review comes back with a verdict, and the verdict comes back with a note. The
+tile in My Builds shows which one by its border and corner icon, and the line under the action buttons
+spells it out with the reviewer's comment quoted after it:
+
+| Verdict | Tile | What it means |
+|---|---|---|
+| Waiting on review | blue, hourglass | Submitted; nobody has looked yet. |
+| Accepted | green, tick | In the game — a carriage can ride the train. |
+| Feedback given | yellow, speech bubble | Looked at and sent back with notes. Edit it and submit again. |
+| Needs resubmit | orange, circular arrow | Sent back for a particular Dungeon Train version — "Resubmit from Dungeon Train 0.1130.0 or above". It stays here until you submit it again from a client on that version; Submit for Review on an older client tells you which version it needs. |
+| Not accepted | red, cross | Turned down. Still saved to your builds. |
+
+The status chip filters on any of these. The same comment and rule show under your own answers on the
+editor's Submitted answers page, and if you have a chat thread with the dev the verdict also arrives in
+your in-game inbox. Accepted builds are announced in Discord's build-submissions channel.
+
+The reviewer decides from inside the game: on a dev build with the relay's admin URL, somebody else's
+build in the editor shows four icon buttons on its Submitted answers page — accept, feedback, resubmit in
+a version, decline — each opening a comment box (see [Development](Development#reviewing-player-builds-from-a-dev-build-v011330)).
+Shipped in [PR #1796](https://github.com/bh679/dungeon-train-mc/pull/1796).
+
 ## Carriage groups
 
 Building from the platform (**Train Outside**) parks a whole run of carriages, and all of them are
