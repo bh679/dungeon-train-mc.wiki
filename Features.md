@@ -170,6 +170,8 @@ A second world-space menu mirroring the [block-variant menu](Feature-Block-Varia
 
 v0.826.0 ([PR #1342](https://github.com/bh679/dungeon-train-mc/pull/1342)) adds three random-potion placeholder entries (`random_potion` / `random_good_potion` / `random_bad_potion`) with per-row **Scale** (tier follows distance, or flat) and **Form** (Any / Potion / Splash / Lingering) toggles, and makes authored potions spawn exactly as placed — see [Potion entries](Feature-Container-Contents-Menu#potion-entries--random-placeholders-and-authored-potions-spawn-as-placed).
 
+v0.1138.0 ([PR #1803](https://github.com/bh679/dungeon-train-mc/pull/1803)) lets the menu open on **suspicious sand and gravel**. An authored pool rolls the single item they dig up, and blocks with no pool keep vanilla archaeology loot. See [Suspicious sand and gravel](Feature-Container-Contents-Menu#suspicious-sand-and-gravel--authored-dig-loot).
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)

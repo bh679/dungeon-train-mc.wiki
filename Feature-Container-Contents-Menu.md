@@ -346,6 +346,10 @@ Per position is **AUTHORED** XOR **LINKED** — the two states are mutually excl
 
 **Forward-compat.** The native-`Container` check runs before the decorated_pot fallback. If the project is ever upgraded to a Minecraft version where `DecoratedPotBlockEntity` natively implements `Container` (1.20.5+ added `ContainerSingleItem`), the standard path picks it up and `dt_pot_loot` becomes dormant — no migration required.
 
+## Suspicious sand and gravel — authored dig loot
+
+v0.1138.0 ([PR #1803](https://github.com/bh679/dungeon-train-mc/pull/1803)). The C menu also opens on **suspicious sand** and **suspicious gravel**, even though their `BrushableBlockEntity` isn't a `Container` (`ContainerContentsRoller.isLootAuthorable`; the menu reports 1 slot). An authored pool or a linked loot prefab rolls **one** item per carriage, using the same single-item roll as vases, so a `min`/`max` of 0–1 gives a chance of finding nothing. The item is written under the block entity's `item` key, and `LootTable`/`LootTableSeed` are removed, because vanilla prefers a stored table over `item`. Brushing the block then drops the authored item. A suspicious block with **no** pool keeps the vanilla archaeology table (`desert_pyramid` for sand, `trail_ruins_common` for gravel) via `stampArchaeologyLoot`. Vases' Luck-potion bonus doesn't apply to brushables.
+
 ## Train interior preserved by the per-tick wipe
 
 **Since:** [v0.78.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.1) — [PR #113](https://github.com/bh679/dungeon-train-mc/pull/113)
