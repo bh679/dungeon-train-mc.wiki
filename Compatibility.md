@@ -726,6 +726,15 @@ Verification harness: fresh dedicated dev server, `forceload add` a chunk-aligne
 - **DT's data depends on it.** The `lost_city` structure set and the 13 trackside structure copies carry `neoforge:conditions` `mod_loaded big_lost_city`, so a forced load without the mod doesn't break datapack loading.
 - Pins live in `gradle.properties` (`biglostcity_version` = Modrinth version id, `biglostcity_min_version`). Run `scripts/deptest/run-all.sh` before the first release that ships it.
 
+### Template cache — pre-load and eviction (PRs #1719, #1773)
+
+The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.5 s). A city can place 42 of its 75 templates (`worldgen/LostCityTemplateIds`); together they hold ~135 MB of heap. `event/LostCityTemplatePreloadEvents` loads them on a background thread (`DungeonTrain-lostcity-preload`) before worldgen asks, and removes them from `StructureTemplateManager`'s cache once nothing needs them.
+
+- **What holds the cache is where chunks are generated, not where a player stands** (`worldgen/LostCityTemplatePreload`, since #1773). Each player — and each absent player's last overworld X — is RUN (the run within 3000 blocks: load all 42), FORETASTE (the WWOO stretch within view distance + 10 chunks + 1024 blocks: load this world's foretaste pick only), HOLD (within those plus 1000 blocks: keep, load nothing) or QUIET. Eviction needs every position QUIET for 30 one-second scans.
+- **Demand signal** (`worldgen/LostCityTemplateDemand`). Every approved Lost City start reports in from whichever thread is generating. With the cache cold it starts an urgent pre-load at once, that structure's templates first; and no eviction happens until starts have stopped for 120 s. This is what covers **Distant Horizons**, whose LOD workers (`DH-World Gen Thread[N]`) generate far beyond any lookahead: the first city a DH worker meets may load a template or two on that DH thread, then the cache stays put while DH keeps generating there. DT reads no DH config for this.
+- **Teleports:** a jump of 128+ blocks in a tick runs the scan immediately. Measured A/B (same seed): a `tp` into a cold run blocked the tick 40.8 s and dropped the client under the old rule, 9.7 s with the client staying under the new one.
+- **Diagnosing:** `/dungeontrain debug lost-city-templates` prints the scope, cached count, pre-loads, evictions, approved starts and *cold lookups by thread kind* (`StructureTemplateManagerLoadMixin` times every `big_lost_city` lookup that misses the cache). Anything outside `PRELOAD` was a stall. `at <x>` shows what a player at X would need; `legacy` / `reach` switch to the pre-#1773 rule and back for an A/B.
+
 ## VanillaBackport — required worldgen dependency (v0.1059.0)
 
 [PR #1701](https://github.com/bh679/dungeon-train-mc/pull/1701) makes **VanillaBackport** (BlackGear, MIT) a required dependency, with its library **Platform** (LGPL-3.0). Both are needed on client **and** server — a client without them is rejected at login ("Incompatible client"), and vice-versa. Pinned ON in both modpacks; deptest **Case M** (VanillaBackport missing) fails with `vanillabackport [1.1.7.10,)`.
