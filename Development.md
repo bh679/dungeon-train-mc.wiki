@@ -599,9 +599,9 @@ cells (the My Builds tile badges): accept, feedback, resubmit in version, declin
 check, This build = `VersionInfo.VERSION`, or a typed dotted version) and a qualifier (or above /
 exactly / or below). Save flips the tile at once (`BuilderProfileState.noteReview`) and sends
 `BuilderReviewPacket` → `SharedCarriageClient.adminSetReview` → `POST /<ADMIN_CAP>/carriages/<id>/review
-{review, comment, by, version, versionOp}`. An accept also posts the build, its picture and the comment
-through `BuildReviewReporter` on the same route as a submit announcement (build-submissions on `main`,
-the dev channel on a dev build). The reviewer never sees Edit answers — that button is the owner's.
+{review, comment, by, version, versionOp}`. Accept, feedback and resubmit post the build, its picture and the comment
+through `BuildReviewReporter` (`announces(review)`) on the same route as a submit announcement
+(build-submissions on `main`, the dev channel on a dev build); the embed's one field reads `#155 · carriage`. The reviewer never sees Edit answers — that button is the owner's.
 
 Relay side (dp-relay ≥ 0.215.1): every `/carriages/publish` carries `dtVersion`; a build in `resubmit`
 is only re-queued when that version satisfies the rule, otherwise the publish answers

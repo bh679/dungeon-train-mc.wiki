@@ -70,7 +70,7 @@ spells it out with the reviewer's comment quoted after it:
 
 The status chip filters on any of these. The same comment and rule show under your own answers on the
 editor's Submitted answers page, and if you have a chat thread with the dev the verdict also arrives in
-your in-game inbox. Accepted builds are announced in Discord's build-submissions channel.
+your in-game inbox. Accepted, feedback and resubmit verdicts are announced in Discord's build-submissions channel (a decline is not).
 
 The reviewer decides from inside the game: on a dev build with the relay's admin URL, somebody else's
 build in the editor shows four icon buttons on its Submitted answers page — accept, feedback, resubmit in
