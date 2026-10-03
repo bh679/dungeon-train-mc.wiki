@@ -586,6 +586,10 @@ If you run mods beyond Dungeon Train and its modpack, the [death screen](Feature
 
 → [Read more](Feature-Death-Screen-Buttons#6--the-recommendations)
 
+## [Photo page — the view from the line](Feature-Death-Screen-Buttons)
+
+Since [PR #1787](https://github.com/bh679/dungeon-train-mc/pull/1787) (v0.1123.0) the [death screen](Feature-Death-Screen-Buttons) has a page just before the final one that shows off the life's photos: the player's own [disposable-camera](#disposable-camera-v011060) shots first, then the run's ride photos, in one horizontally scrolling strip (mouse wheel, or the ‹ › end arrows — each click centres the next photo). Clicking a photo opens it fullscreen with a **save** icon top-right that writes a PNG to `screenshots/`; ‹ › or the arrow keys step through, Esc / right-click / clicking off the photo closes. The page is absent when the life has no photos. Camera frames are recorded server-side per life (`PlayerRunState`, cap 24, in memory) and ride to the client in `DeathStatsPacket`; the client pulls each image through Exposure and caches it as its own texture. The top-bar **photos** chip on the final page still opens the older ride-photo grid. Code: `client/deathphotos/`.
+
 ## [World disintegration — repeating Void & End bands](Feature-World-Disintegration)
 
 **Since:** v0.347.0 ([PR #533](https://github.com/bh679/dungeon-train-mc/pull/533))
