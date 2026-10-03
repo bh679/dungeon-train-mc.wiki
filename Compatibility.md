@@ -754,6 +754,15 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
 - **Creative menu:** Exposure's tab is hidden with the other bundled mods' tabs and comes back with the Mod Block Tabs / Mod Blocks in Search settings.
 - **Vanilla chests:** Exposure appends its own `exposure:chests/*` tables to five vanilla chest tables through a global loot modifier. `compat/ExposureLootSuppressor` cancels those tables at load, so nothing is appended.
 - **DT compiles against both mods** (`compat/DisposableCamera*`): camera item, frame, photograph and photograph-screen classes. An Exposure update that changes those needs a DT rebuild.
+- **Disposable camera prints on its own timer (v0.1121.0, [PR #1782](https://github.com/bh679/dungeon-train-mc/pull/1782)):** two Polaroid behaviours don't fit several cameras in one inventory.
+  - **Item cooldowns are per item, not per stack.** Polaroid's `printing` model predicate and vanilla's hotbar sweep both read the instant camera's cooldown, so one shot animated and locked every disposable camera.
+  - **Polaroid prints from the camera's `exposure:photograph_frame` component on the client as well.** When the server fell behind the client during the print, the client produced a ghost photo, a duplicate.
+
+  How DT now handles a shot (`compat/DisposableCameraEvents`):
+  - The frame moves into the camera's custom data (`dt_pending_frame`, encoded with `Frame.CODEC`), so Polaroid never sees it on either side.
+  - Each camera runs its own timer (`dt_shot_tick` → `dt_print_start`). The item cooldown is lifted when the viewfinder closes; until then it is what blocks a second shutter release.
+  - A spent camera can't be raised again (`RightClickItem` cancelled).
+  - `client/DisposableCameraClient` replaces the `printing` predicate for disposable cameras, and draws vanilla's cooldown sweep as an `IItemDecorator` on the shooting stack only.
 - **Capture path:** Exposure forces its "direct" capture whenever Veil is installed, and Veil ships with Sable — so every DT photo is taken from the real framebuffer for a frame, not its background render.
 - **Photo storage:** each photo is `<world>/data/exposures/<id>.dat` (one byte per pixel, gzip); the item only carries the id, so a photo does not survive leaving its world. Relay upload is tracked in [#1753](https://github.com/bh679/dungeon-train-mc/issues/1753).
 - **Runtime compatibility run (2026-10-02, [PR #1763](https://github.com/bh679/dungeon-train-mc/pull/1763)):** both mods' mixins apply with no injection errors; the only method both touch is `Camera.setup`, where DT's handler runs last. Direct capture gave correct photos in every band, mid shader crossfade and under a shader pack, at the cost of a two-frame flicker (HUD off, then one frame at the photo's zoom/brightness).
