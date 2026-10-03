@@ -9,6 +9,7 @@
 **[v0.67.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.67.0)** — [PR #89](https://github.com/bh679/dungeon-train-mc/pull/89) — per-entry **rotation** with editor preview. Each variant row gains an inline mode pill (L/R/O) and a direction cell; rotation applies at carriage spawn time. The editor world block animates 1 Hz to preview the chosen rotation. See [§ Per-entry rotation](#per-entry-rotation).
 **[v0.104.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.104.0)** — [PR #142](https://github.com/bh679/dungeon-train-mc/pull/142) — every variant row now shows an inventory-style block icon next to its name, so visually similar names (`oak_log` vs `stripped_oak_log`) are disambiguated at a glance. See [§ Block icons next to row names](#block-icons-next-to-row-names).
 **[v0.106.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.106.0)** — [PR #146](https://github.com/bh679/dungeon-train-mc/pull/146) — newly added variants now default to **LOCK at the most recent predecessor's direction** instead of RANDOM, so adding more directional blocks to a cell defaults to matching the existing facing. See [§ Default rotation on Add](#default-rotation-on-add).
+**v0.1132.0** — [PR #1795](https://github.com/bh679/dungeon-train-mc/pull/1795) — floor heads/skulls, standing banners and standing signs (`ROTATION_16`) get rotation over the **8 compass points**, with a 3×3 compass-rose Options popup. See [§ 8-direction (compass) rotation](#8-direction-compass-rotation).
 **v0.799.0** — [PR #1304](https://github.com/bh679/dungeon-train-mc/pull/1304) — the menu works in the **Train Builder**, and both menus now resolve from the block you are *looking at* rather than the plot you are standing in. See [§ Train Builder support](#train-builder-support).
 
 **[v0.66.3](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.66.3)** — [PR #88](https://github.com/bh679/dungeon-train-mc/pull/88) — every menu edit now auto-promotes the sidecar to source in dev mode. Previously `BlockVariantPlot.save()` (called on every `Add`/`Remove`/`Clear`/`BumpWeight`/`CycleLockId` in any of the four plot types) only wrote to `run/config/dungeontrain/.../<id>.variants.json` — gitignored and per-worktree. Authored variants for `vase`, `books`, `enchant`, `2ndlevel`, `barrel`, walls/{`cracked`, `slotwindow`, `smallwindows`}, and roof/`windowed` were silently lost when their authoring worktree was deleted; PR #88 recovers all 9 sidecars and wires `EditorDevMode`-gated source-tree write-through into all 4 plot impls (`CarriagePlot` / `ContentsPlot` / `PartPlot` / `TrackPlot`). Same defect-class as [PR #75](https://github.com/bh679/dungeon-train-mc/pull/75) for part-assignments and [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73) for weights — both already auto-promoted; only block-variants were missing.
@@ -211,6 +212,20 @@ The fallback when no predecessor offers a usable direction is `RotationApplier.l
 2. `BlockStateProperties.HORIZONTAL_FACING` — 4 horizontal (Stairs, Fence Gate, Chest). UP/DOWN bits in the mask are silently dropped.
 3. `BlockStateProperties.AXIS` — X/Y/Z (Logs, Pillars). Direction pairs collapse to axes.
 4. `BlockStateProperties.HORIZONTAL_AXIS` — X/Z (Nether Portal). Vertical bits dropped.
+5. `BlockStateProperties.ROTATION_16` — floor heads/skulls, standing banners, standing signs. Offered as 8 compass slots — see below.
+
+### 8-direction (compass) rotation
+
+Since **v0.1132.0** ([PR #1795](https://github.com/bh679/dungeon-train-mc/pull/1795)), blocks whose rotation is the 16-step `ROTATION_16` property show the same `L | R | O` controls, over **8 compass points** instead of the 6 faces. Wall-mounted heads/banners/signs use `HORIZONTAL_FACING` and are unchanged.
+
+- **L** cycles `S → SW → W → NW → N → NE → E → SE`.
+- **O** shows `n/8`; clicking opens a **3×3 compass rose** (`NW N NE / W · E / SW S SE`, empty centre) instead of the 3×2 grid.
+- **Add** locks a new head to its placed rotation snapped to the nearest of the 8; a predecessor's direction is only carried between blocks of the same kind (compass ↔ compass, face ↔ face).
+- Mirror (**V**) and plot rotate/flip remap compass directions exactly as `BlockState.mirror` / `rotate` turn the block.
+
+**Mask encoding.** `VariantRotation.dirMask` is 8 bits of *slots* whose meaning depends on the block: `Direction.ordinal()` for facing/axis blocks (bits 0–5, unchanged), compass slot *i* = `ROTATION_16 = 2i` for compass blocks (`RotationApplier.isCompass`). The mask still fits the sync-packet / clipboard byte, so there was no protocol change.
+
+**Sidecar JSON.** Compass entries serialise as `"rotation": {"mode": "options", "compass": ["s", "ne", "se"]}`; facing blocks keep `"dirs"`. Existing templates are untouched — heads captured before this were stored as default Random, which leaves their placed rotation alone.
 
 Empty intersection → no-op (returns base unchanged). LOCK with an invalid direction → no-op. Mode set to LOCK or OPTIONS while the previous mask was 0 → server seeds a sensible default (lowest valid bit for LOCK; full valid mask for OPTIONS) so the cycle visibly advances on every click.
 
