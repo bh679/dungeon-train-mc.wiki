@@ -962,6 +962,19 @@ A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https
 
 Code: `compat/DisposableCamera` (the stack and its markers), `compat/DisposableCameraEvents` (shot → close viewfinder → print → burn), `client/DisposablePhotoClientEvents` + `net/PhotographViewClosedPacket` (photo viewed → burn), `event/StartingBookEvents#dropAndBurn` (the shared burn). Known gaps: a flagged photo placed in a photograph frame or album is shown without burning; a disposable camera on a camera stand does not close or burn.
 
+## Shared player photos (v0.1128.0)
+
+A photo printed by the Disposable Camera is sent to the relay (losslessly, 640 × 640) and can turn up for other players as a **found photograph** in train loot. Projected (outside-image) photos are never sent, and nothing is sent without the same network consent shared books use.
+
+- **Life of a photo.** A photo can be opened ten times across all players (the photographer's first look does not count), then it is gone. Paying **Tribute** gives it ten more from wherever it is. The relay keeps 10,000 photos; the least recently added or tributed drop off first.
+- **Viewer.** Under a found photo: your place among its viewers (`3 / 10`), the Tribute button with its cost, and `X`. Space also closes. Closing burns the photo; paying Tribute burns it in green flames.
+- **Tribute** costs emeralds: 1 for a photo's first Tribute, one more each time after. Emerald blocks are broken down to pay, with change returned. Tribute also posts the photo to the passenger log.
+- **Wear.** A found photo's paper gets more torn and stained as its views run out; tears cut into the picture.
+- **No repeats.** A player is not given a photo they have already opened unless someone else has paid Tribute since. A photographer whose photo was tributed finds it first.
+- **For builders.** Put `dungeontrain:random_playerphoto` in a container's contents; it becomes a found photograph when the carriage spawns (the slot is empty if none is available). A `playerphotos` loot prefab (a barrel of photos) is included for testing.
+
+Code: `compat/photo/` (`SharedPhotos`, `PhotoPngCodec`, `TributePayment`, `WornPhotographs`), `client/PhotoTributeButtons`. Relay: `playerphotos.js` in dp-relay.
+
 ## Versioning
 
 `mod_version` lives in `gradle.properties`. Follows [SemVer](https://semver.org):
