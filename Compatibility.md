@@ -1631,3 +1631,15 @@ Two things bite when an End sample runs on a vanilla worldgen worker:
 - **WorldWeaver's `WoverBiomePicker.getBiomeAt` loads live chunks.** BetterEnd's `SpireFeature` → `EndBiome.findUnderMaterial` asks it for the biome under a spire, and it answers with `level.getChunkSource().getChunk(x, z, status, true)` — on a `WorldGenRegion` that is the live End's chunk cache. On the old sampler thread every spire loaded and generated a real End chunk 16 000+ blocks out; from a worker it waited on the pool it occupied (a 10-minute server stall in testing). `WoverBiomePickerSampleMixin` answers from the sample while `OfflineChunkSampler.isSampling()`, and `OfflineChunkSampler.SampleRegion` hands every sample a chunk source that never loads (logs once, the asking feature fails alone).
 
 Also: vanilla's `end_islands` erosion (`EndIslandDensityFunction`) is pure (x, z) but is asked once per quart by every End biome source and per cell corner by the terrain interpolator (625 simplex evaluations each; `RandomState` strips `cache_2d`). `EndIslandDensityFunctionMixin` memoises it by column for every caller, live End included — about 70 % of an End-band sample.
+
+## Low-VRAM GPUs: a failed chunk-section upload no longer crashes (v0.1122.0)
+
+Reported on 0.1093.0 in the Far Lands on a 512 MB AMD iGPU: `Cannot read field "asGLMode" because "this.mode" is null` at `VertexBuffer.draw`, reached through `ShaderWorldCrossfade.render` only because that wraps every `renderLevel` ([PR #1784](https://github.com/bh679/dungeon-train-mc/pull/1784)).
+
+**Vanilla 1.21.1 behaviour.** When a section's `VertexBuffer.upload` throws, `SectionRenderDispatcher$RenderSection$RebuildTask.lambda$doTask$1` calls `Minecraft.delayCrash("Rendering section")` and then *still* `setCompiled`s the section with that layer marked non-empty. The same frame's `renderSectionLayer` draws the never-uploaded buffer (`mode` is set only by a successful upload) and NPEs, so the report hides the real error. Even without the NPE, `Minecraft.run()` raises the delayed crash on its next loop.
+
+**What DT does.**
+- `VertexBufferUnuploadedDrawGuardMixin` skips `draw`/`drawWithShader` on a buffer whose `mode` is null, and records (and logs, rate-limited) any error `upload` throws before rethrowing it.
+- `SectionRebuildUploadFailureMixin` wraps that `delayCrash` call: a recorded upload failure is forgiven (budget `client/gl/SectionUploadFailures`: 5 per 60 s), and the section is marked dirty so it rebuilds. Past the budget, vanilla's crash goes through with the real error.
+
+**Costs, measured with a forced failure.** Vanilla builds the full `CrashReport` (system report + oshi probe, ≈0.5 s) *before* `delayCrash`, so even a forgiven failure is a brief hitch. A failure that keeps recurring freezes the game for one long frame while `uploadAllPendingUploads` drains every queued failure, then crashes. Both are vanilla behaviour.
