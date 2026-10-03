@@ -320,6 +320,14 @@ Three advancements are rare enough that the whole community hears about them: **
 
 Entry point: [`MilestoneAdvancementReporter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/MilestoneAdvancementReporter.java).
 
+### First passenger ever (v0.1120.0, [PR #1781](https://github.com/bh679/dungeon-train-mc/pull/1781))
+
+The same announcement fires for **any** `dungeontrain:*` advancement (the Secrete Menu tab included, `editor/*` excluded) the first time **anyone, ever** earns it on a clean run: the player gets a gold chat line — *"You're the first passenger ever to earn X. The whole train heard."* — and `#passenger-log` gets the post under a "🥇 *player* — first passenger ever to earn *X*" title. A milestone that is also a first posts once (the pending post is retitled).
+
+- **The relay decides.** [`FirstEverAdvancements`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/FirstEverAdvancements.java) asks `POST /advancements/first-claim` (`AdvancementFirstClient`); the relay records the first clean claimant atomically in `adv_firsts` (dp-relay `advancement-firsts.js`). All-time, never per era. Only a *fresh* record is a first — the holder re-earning after a Start Again wipe or in a new world is not celebrated again.
+- **Pre-seeded.** Every advancement anyone had earned before this shipped was recorded with its earliest earner (114 of them at launch, from the relay's retention-proof `adv_alltime` tally), so only never-earned advancements can be claimed; the relay's daily fold keeps the record book current for clients that never claim.
+- **Fail-closed.** Relay unreachable, slow, or unseeded → nothing. Free Play → nothing. Cross-world replays → nothing. The dev cap answers without recording, so dev builds never take a real record.
+
 ## How the carts counter works
 
 [`BoardingProgressEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/BoardingProgressEvents.java) scans every 10 ticks for boarded players, finds the leader's current carriage AABB, and computes `delta = current - data.lastLeaderCarriage()` — naturally signed. The delta is passed to [`AchievementEvents.notifyCartAdvance`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/AchievementEvents.java), which calls `PlayerRunState.recordCartMovement(signedDelta)`:
