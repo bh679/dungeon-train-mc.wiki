@@ -53,6 +53,14 @@ v0.780.0 made Automatic the default and added a migration: an install still on F
 
 The Editor tab's display-scale sliders and the four menu-space rows used to live behind a separate "Editor Settings…" sub-screen; that screen is gone and its content is inlined directly onto the Editor tab, so the same settings are one click away instead of two. The scales are now `OptionInstance` sliders rather than `[-] / [+]` steppers, on the same step granularity as the in-world X-menu's own steppers so the two surfaces can't disagree.
 
+## Performance tab
+
+**Since:** v0.1150.0 ([PR #1817](https://github.com/bh679/dungeon-train-mc/pull/1817))
+
+A fifth tab, **Performance**, lists every lag tip the [death screen's bug-report answer](Features#narrative-death-screen) can give, worded for the player's setup: Distant Horizons, render distance, shader pack, ride-photo resolution, carriages loaded (singleplayer only) and memory allocated. Tips that would help come first under "Tips for a smoother ride"; the rest follow dimmed under "Other performance settings", so every setting can be found even when nothing needs fixing. Each has its button (Video Settings, Shader Packs, DH settings, Dungeon Train Settings, Lower resolution) or a grey hint (Not installed / Set in a singleplayer world / Set this in your launcher). When the player is behind, a last line says by how many releases, with **See changes**.
+
+The tips come from `LagTips.all()`; the death-screen card and the chat answer still use `LagTips.applicable()`, the same list filtered to the tips that apply. `PerformanceTipRow` draws a tip as one full-width row (text left, button right, wrapping to two lines), since `OptionsList`'s 150px pairing is too narrow for a tip.
+
 ## Known limitation
 
 The **Internet Connection** row (master switch for [network consent](Compatibility)) is temporarily removed. It could be switched off but not back on in-game — this screen was the only place in Dungeon Train's source that opens the network-consent card, and the underlying card shows itself only once, at first launch. A player who has already answered has no in-game way to change that answer in either direction until the row returns. The lang keys are retained so restoring it is a code-only change.
@@ -61,6 +69,8 @@ The **Internet Connection** row (master switch for [network consent](Compatibili
 
 - [`DungeonTrainClientOptionsScreen.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DungeonTrainClientOptionsScreen.java) — the screen: tab bar, per-tab scrolling lists, width-aware row packing
 - [`ClientOptionsTab.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/ClientOptionsTab.java) — the tab/row model, Minecraft-free and unit-tested
+- [`PerformanceTipRow.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/PerformanceTipRow.java) — one row of the Performance tab
+- [`LagTips.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/bugresponse/LagTips.java) — the tips, shared with the death-screen card and chat answer
 - [`DisplayScaleOption.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/display/DisplayScaleOption.java) — the three display-scale channels as `OptionInstance` sliders
 
 → [Editor floating panels](Feature-Editor-Floating-Panels) for the worldspace scale this screen also controls · [Command Menu](Feature-Command-Menu) for the X-menu's own Options submenu (a separate worldspace panel, unaffected by this change)
