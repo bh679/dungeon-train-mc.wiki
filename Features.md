@@ -1006,3 +1006,23 @@ Code: `compat/photo/` (`SharedPhotos`, `PhotoPngCodec`, `TributePayment`, `WornP
 | Breaking save format | MAJOR (`0.x.x` → `1.0.0`) |
 
 Every MINOR/MAJOR bump gets a `v<version>` tag on the merge commit.
+
+## Books and photos advancement tab (v0.1164.0)
+
+Books and photos have their own advancement tab ([PR #1839](https://github.com/bh679/dungeon-train-mc/pull/1839)). Like the rest of Dungeon Train's advancements, its entries are hidden until you get close, so this section describes how the tab behaves rather than what is on it.
+
+- **What moved.** The book advancements moved here from the Dungeon Train tab. They kept their ids, so progress you already earned (in a world, or banked across worlds) carries over. Nothing on this tab counts toward the Dungeon Train capstone, and the start-again reset leaves it all earned.
+- **Camera advancements.** These are earned by what a photo shows and where it was taken, by paying Tribute to photos (your own or someone else's), and by catching a photo a passenger took of you. Exposure's and Exposure: Polaroid's own advancement tabs are removed, though their recipe unlocks are kept.
+- **Your photos are kept.** The photo that earns a camera advancement is saved on your computer, on the paper it was printed on, under `dungeontrain/user/advancement-photos/`. Because it is saved locally, it follows the advancement into later worlds.
+  - Hovering the earned advancement shows a small print.
+  - Clicking it opens the full photo over the advancements screen. A click anywhere puts it away.
+- **Collections.** Collections show an album with a slot for everything they ask for. Each slot holds the photo logged for it, or a `???` frame while it is still missing. The album only shows photos that count in the current life: a photo from another world, or from a Free Play run, stays hidden until you take that subject again.
+- **Which tab opens.** The advancements screen opens on this tab when a camera, photo or book is in your hand, or you used one in the last 30 seconds. Otherwise it opens on Dungeon Train. Since v0.1164.0 one click always switches tabs; before, a tab could ignore clicks until another tab had been clicked.
+- **Biome riding advancements.** These now count every biome the train passes through and ask for more. They were re-issued, so everyone earns them again.
+
+Code:
+- `advancement/EnchiridionAdvancements` (tab membership and albums)
+- `compat/photo/PhotoAdvancementEvents` and `PhotoSubjects` (what a photo shows)
+- `compat/photo/AdvancementPhotoCapture` with `net/EarnedPhotoPacket` (which photo earned what)
+- `client/EarnedPhotos`, `EarnedPhotoScreen`, `EarnedPhotoAlbumScreen` and `EarnedPhotoThumbnails`
+- `client/DefaultAdvancementsTab`
