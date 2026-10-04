@@ -1027,8 +1027,17 @@ row underneath.
 ## Localization (translating the mod)
 
 All player-facing GUI text resolves through translation keys in
-`src/main/resources/assets/dungeontrain/lang/en_us.json` (the only bundled
-locale). As of **v0.444.0** the last hard-coded strings on the config,
+`src/main/resources/assets/dungeontrain/lang/en_us.json`. **21 locales ship in
+the jar** — de_de, es_es, es_mx, fil_ph, fr_fr, id_id, it_it, ja_jp, ko_kr, ms_my,
+nl_nl, pl_pl, pt_br, pt_pt, ro_ro, ru_ru, th_th, uk_ua (v0.1159.0, [PR #1833](https://github.com/bh679/dungeon-train-mc/pull/1833)),
+vi_vn, zh_cn, zh_tw — each with a GUI lang file, sibling-mod lang files,
+`data/dungeontrain/narrative_localizations/<loc>/` (all 57 books) and
+`data/dungeontrain/ain_localizations/<loc>/` (item names). Adding a locale is
+content plus one line in `plural_rules.json` and, for a new number system, a
+speller in `LocaleNumberWords` / `LocaleOrdinalWords`; the importer, parity and
+provenance checks discover locales from `lang/*.json`. A locale that is **not**
+bundled cannot receive approved book translations — `NarrativeContentLocale.isSupported`
+needs the narrative tree — which is how Ukrainian came to be added. As of **v0.444.0** the last hard-coded strings on the config,
 world-options, spawn-cinematic, and dev-message screens were moved into keys, so
 the whole in-game **UI** can be translated with a resource pack — add an
 `assets/dungeontrain/lang/<locale>.json` (e.g. `es_es.json`) overriding the keys
