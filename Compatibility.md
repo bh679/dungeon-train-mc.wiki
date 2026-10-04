@@ -589,6 +589,19 @@ with RCON enabled — the train bootstraps and runs with nobody aboard, so `[msp
 
 **Still open:** a mob can stall *inside* a doorway whose next cell is **carpet** (the narrative room, a brown-carpet room) with the door open and the path live — toggling the door does nothing, so this is Sable's sub-level collision/step-up or seam navigation, not door state. Door-only seams clear after one probe. Tracked on the board; the `[DoorStuck]` trace prints the 3×2×3 block neighbourhood for repro.
 
+### A PlayerMob is an Exposure camera holder — the shot is rendered by the gifting player's client (v0.1146.0)
+
+**Since:** DT v0.1146.0 ([PR #1813](https://github.com/bh679/dungeon-train-mc/pull/1813)), requiring [PlayerMob 0.106.0](https://github.com/bh679/playermob-mc/pull/220) (`playermob_min_version` raised: DT calls its new `PlayerMobPickupHooks`, the stack-carrying `GiftObserver.onPlayerGift(giver, mob, stack)` and `PlayerMobEntity.isInCombat()`).
+
+**How a mob can take a photo at all:** Exposure captures on a *client*. `CameraItem.release(holder, stack)` sends `CaptureStartS2CP` to `holder.getServerPlayerExecutingExposure()`, whose client renders the frame from the holder entity's eyes (`CameraCaptureTemplate` → `setCameraEntity(level.getEntity(cameraHolderId))`) — the camera-stand model. [`PlayerMobCameraHolderMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/PlayerMobCameraHolderMixin.java) makes `PlayerMobEntity` a `CameraHolder` whose executing player is the photo's subject (session-only `PlayerMobPhotoSubject`, within 64 blocks); with no subject set, Exposure refuses to capture, so an idle mob can never be made to shoot. It is also a `CameraOperator`, so Exposure's `HumanoidModel` mixin poses its arms around the viewfinder on every client once the server sends `CameraInHand#createSyncPacket()` (and `ActiveCameraRemoveS2CP` when the camera comes down).
+
+**Traps hit on the way:**
+- `CameraHolder` and `CameraOperator` are injected interfaces whose non-trivial **defaults throw** — override all of them, including `getExposureCameraOperator()` (called from `onShutterOpen`; crashed the server mid-shot) and the three operator methods.
+- Nothing ticks a mob's held item: DT calls `cameraItem.tick(holder, stack)` itself until the shutter closes. `release()` puts the frame on the stack **synchronously**, and Polaroid's `InstantCameraItem.tick` prints any frame it finds as a dropped `ItemEntity` — which DT's burn-on-drop rule ignites — so the frame is taken off `photograph_frame` right after `release()` and before every tick, into the same pending data `DisposableCameraEvents` uses for players.
+- `Photographer(holder)` names a non-player by entity type (`playermob:player_mob`); the frame is re-credited to the mob's display name through `Photographer.CODEC` before it is stored (also what the burn read-out and the Discord title show).
+- `getPlayerAwardedForExposure()` is empty: the subject would otherwise receive Exposure's "frame exposed" stat and advancement for a photo it did not take.
+- `EntityJoinLevelEvent` fires *inside* `spawnAtLocation`, so a mark on the returned entity is too late; `EchoDropCreditMixin` opens a `PlayerMobDrops` scope around a PlayerMob's `spawnAtLocation` instead, and the photo goal's own toss carries an entity flag. Either (or a PlayerMob thrower) exempts the drop from ignition.
+
 ### A PlayerMob's friend-pair companion skips `finalizeSpawn` — DT names it through the spawn seam
 
 **Since:** DT ([PR #1639](https://github.com/bh679/dungeon-train-mc/pull/1639)), built against [PlayerMob 0.100.0](https://github.com/bh679/playermob-mc/pull/205). `playermob_min_version` was deliberately **not** raised.

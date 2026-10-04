@@ -964,6 +964,18 @@ A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https
 
 Code: `compat/DisposableCamera` (the stack and its markers), `compat/DisposableCameraEvents` (shot → close viewfinder → print → burn), `client/DisposablePhotoClientEvents` + `net/PhotographViewClosedPacket` (photo viewed → burn), `event/StartingBookEvents#dropAndBurn` (the shared burn). Known gaps: a flagged photo placed in a photograph frame or album is shown without burning; a disposable camera on a camera stand does not close or burn.
 
+## PlayerMobs and cameras (v0.1146.0)
+
+PlayerMobs treat a dropped Disposable Camera as something worth picking up, and a camera **gifted** to one — thrown to it as a player, not in Creative — asks it for a photo of you ([PR #1813](https://github.com/bh679/dungeon-train-mc/pull/1813), requires [PlayerMob 0.106.0](https://github.com/bh679/playermob-mc/pull/220)).
+
+- **Who takes the picture.** A PlayerMob that feels neutral or better toward you (its feeling is read as it stood when you gave the camera, before the gift itself warms it) and is not fighting, fleeing, climbing back onto the train or on fire. A mob that dislikes you keeps the camera and takes no photo.
+- **What you see.** It puts the camera straight into its hand, raises it to its face (Exposure's own camera pose, viewfinder-open click), turns to you, fires the shutter, lowers the camera, and a few seconds later tosses you the print; the spent camera drops and burns as yours does. A pending photo outranks greeting and gift-giving, so it happens at once.
+- **The photo.** Rendered by *your* client from the mob's eyes (so you must be within 64 blocks), credited to the mob by name, 640 × 640. It is a disposable-camera print like any other: it burns after you have looked at it and whenever **you** drop it. A PlayerMob's own drop never ignites a photo — its hand-over, a gift, a backpack spill or its death loot land intact. A **found photo** also burns when a player drops it.
+- **Discord.** Each PlayerMob photo is posted top-level to the passenger log ("📸 *mob* took a photo of *player*") once your client has delivered the pixels, under the same network consent as shared books. It is never added to the found-photo pool.
+- A second gifted camera means a second photo. Nobody is awarded Exposure's frame stats or advancements for a mob's shot.
+
+Code: `mixin/PlayerMobCameraHolderMixin` (the mob as Exposure `CameraHolder` + `CameraOperator`), `compat/PlayerMobCameraBridge` (pickup predicate, gift reaction, equip-on-credit), `compat/PlayerMobPhotoGoal` (viewfinder → shot → print → hand-over → burn; priority 0), `compat/PhotoRequestPolicy`, `discord/PlayerMobPhotoReporter` + `SharedPhotos#queueMobPhotoPost`, `compat/PlayerMobDrops` + `event/StartingBookEvents` (the burn-on-drop exemption).
+
 ## Shared player photos (v0.1128.0)
 
 A photo printed by the Disposable Camera is sent to the relay (losslessly, 640 × 640) and can turn up for other players as a **found photograph** in train loot. Projected (outside-image) photos are never sent, and nothing is sent without the same network consent shared books use.
