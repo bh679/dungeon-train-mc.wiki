@@ -45,7 +45,7 @@ The whole survey lives in **[Discord Presence](Compatibility#discord-presence)**
 ### The tag on each answer
 
 ```
-🟠 DT 0.1093.0 · Russian · Mods: 87 · Games 12 → <link to the threaded original>
+🟠 DT 0.1093.0 · Russian · Mods: 87 · Games 12 · (3) → <link to the threaded original>
 ```
 
 | Part | Meaning |
@@ -55,8 +55,9 @@ The whole survey lives in **[Discord Presence](Compatibility#discord-presence)**
 | `Russian` | The player's game language, by its English name. Left out when unknown |
 | `Mods: 87` | How many mods are loaded (on a dedicated server, the server's count) |
 | `Games 12` | How many times the player has died, Free Play runs included — counted since v0.1111.0; earlier Free Play deaths were never recorded |
+| `(3)` | How many times this player has answered **this question**, counting the one just posted — since v0.1146.0 ([PR #1811](https://github.com/bh679/dungeon-train-mc/pull/1811)). Answers before that update count as one, so a long-time player's next answer reads `(1)`. Only survey answers carry it |
 
-The newest release is read from the relay at most every 30 minutes; when it cannot be reached the dot falls back to the build's age alone and is never green. Built by [`SurveyTag`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/SurveyTag.java) and [`VersionFreshness`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/VersionFreshness.java), handed to Discord Presence (≥ 0.63.0) through its `surveyEmbedFooter(playerId, clientLanguage)` seam. Mod recommendations and hack reports from the death screen carry the same tag.
+The newest release is read from the relay at most every 30 minutes; when it cannot be reached the dot falls back to the build's age alone and is never green. Built by [`SurveyTag`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/SurveyTag.java) and [`VersionFreshness`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/discord/VersionFreshness.java), handed to Discord Presence (≥ 0.65.0) through its `surveyEmbedFooter(playerId, clientLanguage, timesAnswered)` seam; Discord Presence keeps the per-question answer counts in its `discordpresence-surveys.json`. Mod recommendations and hack reports from the death screen carry the same tag.
 
 Responses go out through the same relay/webhook the rest of the [Discord Presence](Compatibility#discord-presence) integration uses, so on a default Dungeon Train install they land in the community feed. The survey only runs when Discord is configured (and, in singleplayer, after the one-time network-consent prompt).
 
