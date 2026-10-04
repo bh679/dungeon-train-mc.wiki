@@ -1696,3 +1696,15 @@ Reported on 0.1093.0 in the Far Lands on a 512 MB AMD iGPU: `Cannot read field "
 - `SectionRebuildUploadFailureMixin` wraps that `delayCrash` call: a recorded upload failure is forgiven (budget `client/gl/SectionUploadFailures`: 5 per 60 s), and the section is marked dirty so it rebuilds. Past the budget, vanilla's crash goes through with the real error.
 
 **Costs, measured with a forced failure.** Vanilla builds the full `CrashReport` (system report + oshi probe, ≈0.5 s) *before* `delayCrash`, so even a forgiven failure is a brief hitch. A failure that keeps recurring freezes the game for one long frame while `uploadAllPendingUploads` drains every queued failure, then crashes. Both are vanilla behaviour.
+
+## System locale: Turkish / Azerbaijani (v0.1168.0)
+
+**Symptom:** on a PC set to Turkish (or Azerbaijani), "New Game" shows *Loading the World* and drops straight back to the title screen. There's no crash. The log shows `Unknown element name:spikes_down` / `Unknown element name:nether_ceil` while parsing BetterNether's `patch_bone_stalagmite_on_ground` and `ghast_hive`, then "Failed to load datapacks". A dedicated server refuses to start the same way.
+
+**Cause:** WorldWeaver (21.0.25) builds codec names with a bare `name().toLowerCase()`. Java lowercases `I` to a dotless `ı` in those locales, so `SPIKES_DOWN` becomes `spıkes_down`. Other mods have the same habit (Exposure fetched `…/ıron.json`).
+
+**Fix (#1842):** `CoreMixinPlugin` (the plugin on `dungeontrain.mixins.json`) runs `locale/CaseLocaleGuard` in `onLoad`, before any mod class initialises. For `tr`/`az` it sets the JVM's base default locale to `Locale.ROOT` and keeps the player's FORMAT/DISPLAY locales. In-game language, translations, notes and Death Notes are unaffected. The one visible side effect is that log4j timestamps in log files read `Oct` instead of `Eki`. The startup log line `System locale tr-TR lowercases 'I' to a dotless 'ı'…` confirms the guard ran.
+
+**Reproduce:** `JAVA_TOOL_OPTIONS="-Duser.language=tr -Duser.country=TR" ./gradlew --no-daemon runServer -PserverDir=<fresh dir>`. Removing the `"plugin"` line from `dungeontrain.mixins.json` brings the failure back.
+
+**Older builds:** the workaround is the launcher JVM arguments `-Duser.language=en -Duser.country=US`.
