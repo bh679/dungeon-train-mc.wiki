@@ -61,6 +61,41 @@ bare shelves, so `/books/authors` itself is now language-scoped.
   whatever language you wrote it in.
 - The locale used is the world **host's**, since one room's shelves serve everybody standing in it.
 
+### Author rooms are rolled together, then fitted to the writer
+
+Since **v0.1139.0** ([PR #1804](https://github.com/bh679/dungeon-train-mc/pull/1804)) every author room is a
+sub-variant of one parent, **`author_rooms`**. The parent has an empty template that is never stamped, and it holds:
+- its top-level lottery weight (2, minLevel 5);
+- the **split**, as its Books setting: `mix:1:2:0:2:0:0` = Self 1 : Player 2 : Signature 0 : Stats 2.
+
+When a pair lands on an author room:
+
+1. **The split is rolled first**, seeded from the pair key. If the own-books boost chose the pair, the split is pinned to Self.
+2. **A room that fits is chosen.** "Fits" means the room's own book range (`min` exclusive, `max` inclusive, `0` = no ceiling)
+   holds the relevant count:
+   - **Player:** an author is drawn from the relay directory first (one page over the union of the rooms' ranges). The room
+     must hold their count, and that author is pre-locked to it.
+   - **Self:** the reader's own count, from their self page. The nearest room wins when none fits exactly, because your own
+     shelf is exempt from the floor. If the page isn't cached yet, the room stays Self and is drawn by weight. The page is
+     prefetched when network consent arrives and dropped after a signing.
+   - **Stats:** the room must hold the full tally (every stat + leaderboard book).
+3. **Among the rooms that fit, each room's own Books weight for the rolled share decides.** A room with Player 20 stands a
+   Player library ten times as often as one with Player 2, and a room with weight 0 for a share never stands it. The group's
+   member weights are not used for this draw.
+
+The chosen share is pinned on the room's settings, and the room plus share is remembered per pair in world data
+(`authorRoomPicks`), so a restart re-plans the same room. Use `/dungeontrain debug author-rooms [count] [player]` to tally
+the split and fitted rooms for this world's seed; run it twice with a player, because the first call warms the relay pages.
+
+| Room | Self | Player | Sig | Stats | Range |
+|---|---|---|---|---|---|
+| `author_new` | 4 | 4 | 0 | 1 | >5 |
+| `smalllibrary` | 1 | 2 | 1 | 1 | >10 |
+| `midlibrary` | 1 | 2 | 1 | 1 | >24, ≤120 |
+| `author_fancy` | 20 | 20 | 0 | 0 | >1, ≤12 |
+| `author_fancy24` | 20 | 20 | 0 | 1 | >10, ≤24 |
+| `author_fancy_126` | 20 | 20 | 0 | 1 | >24, ≤126 |
+
 ## Configuration
 
 `config/dungeontrain-server.toml`:
