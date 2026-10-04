@@ -11,8 +11,8 @@ about the game on YouTube, Bilibili, Twitch and Instagram.
 
 | Element | Behaviour |
 |---|---|
-| Platform toggles | One icon tile per platform present (play / TV / speech-bubble / camera marks). Lit = shown, dimmed = hidden; all lit to start. Tooltip says which. The Twitch tile governs VODs and clips only. |
-| Twitch streamers toggle | A purple tile with a dot-and-arcs "live" mark, after the platform icons (v0.847.0). Shows/hides the **streamer rows** — see below. |
+| Platform toggles | One icon tile per platform present (play / TV / speech-bubble / camera marks). Lit = shown, dimmed = hidden; all lit to start. The Twitch tile governs VODs and clips only. **Click** shows only that platform (streamers too are hidden); click it again to show everything. **Shift-click** shows or hides just that one (v0.1160.0). Tooltip says what a click will do. |
+| Twitch streamers toggle | A purple tile with a dot-and-arcs "live" mark, after the platform icons (v0.847.0). Shows/hides the **streamer rows** — see below. Same click / Shift-click rule as the platform icons. |
 | ★ toggle | Only the developer's picks. |
 | Uploader box | Type to narrow (case-insensitive substring). A suggestion panel drops under it: every uploader when empty, narrowing as you type, prefix matches first. Click a name to pick it. |
 | Sort | Cycles **Default** (the opening order, v0.878.0: live streamers first, then rows *take turns* — odd rows the newest video not yet shown, even rows the top ★ dev pick, falling through to most-viewed once the picks run out; each video once) → **Views** → **Recent** (live streams first, then newest) → **Dev picks** (starred first, then by views). |
@@ -80,6 +80,15 @@ clients fetch the kid list (`?mode=kid`).
 
 The title screen no longer shows a separate Bilibili icon; the Videos icon wears the **Bilibili
 mark** for them instead, and the channel link lives on the page's bottom row.
+
+## On the website
+
+The same list is at **[brennan.games/dungeontrain/videos/](https://brennan.games/dungeontrain/videos/)**
+(dp-relay #663, relay 0.220.10): the same toolbar, sorts and click / Shift-click rule (its list logic is a
+port of `VideoQuery` / `TwitchStreamers` / `VideoAge`), plus Submit and ⚑ Flag. It reads the relay's
+cap-less `/videos/*`, which runs the same handlers as the mod's routes (`videos-player-routes.js`) but
+never as the developer: a web video submission always waits for review, and web flags count by IP.
+Linked from the landing page footer.
 
 ## Relay routes (anonymous, live cap)
 
