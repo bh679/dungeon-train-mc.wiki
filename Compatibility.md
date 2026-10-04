@@ -454,6 +454,16 @@ Sable-internal names (`remap=false`) and was bytecode-verified against `sable-2.
 re-verify on any Sable bump. This is not a general cure for the push-vs-overlap difference; any
 other geometry that leaves a box inside a standing entity would still push.
 
+### A moving carriage's ladder hauls a rider up by itself — a ship push is not climb input (v0.1143.0)
+
+**Since:** v0.1143.0 ([PR #1809](https://github.com/bh679/dungeon-train-mc/pull/1809))
+
+**Symptom:** step onto a ladder while the train is moving and release every key — you rise to the top anyway. Standing on the deck is fine; only a rider on the ladder (feet off the floor) is affected, and only on a ladder whose wall faces along the direction of travel.
+
+**Root cause:** vanilla climbs when `horizontalCollision && onClimbable()` (`LivingEntity.handleRelativeFrictionAndCalculateMovement`) — the collision flag is its proxy for "the player is walking into the ladder". Sable's `entity_sublevel_collision/EntityMixin` ORs its own `subLevelHorizontalCollision` into that flag, and that one is set whenever a sub-level block's SAT push resolves a horizontal overlap. A rider standing on the deck is *tracking* the sub-level, so Sable moves their bounds with the carriage before testing — no push. A rider on a ladder is off the ground, so they are not tracking; the wall catches up with them every tick, the flag is true every tick, and vanilla climbs every tick with no input. Sable's `climbing_sub_levels` mixin only lets `onClimbable()` see ship ladders; it does nothing about the flag. Mobs on a train ladder got the same free ride, server-side.
+
+**Fix:** `ship/sable/SableClimbPush` + `mixin/LivingEntityClimbPushMixin` (`@ModifyExpressionValue` on the method's single `horizontalCollision` read, `require = 1`, common side). Sable's `CollisionInfo` keeps the pieces apart — `horizontalCollision` (own motion clipped by world blocks), `subLevelHorizontalCollision` (the push), `preDeltaMovement` (own motion before the collide) and `firstCollisions` (push direction per sub-level, the normalised MTV) — so a ship push counts as climb input only when the entity's own horizontal motion was into the pushing block. World clips and the no-Sable case pass through unchanged; jumping still climbs. `ServerPlayer` is short-circuited by Sable's `collide`, so the server-side player stays on the vanilla path (player movement is client-simulated anyway). Verified against Sable `2.0.5+mc1.21.1` and MC 1.21.1 — re-verify the target method on any MC/NeoForge/Sable bump.
+
 ### Sable's `LevelAccelerator` sync-loads chunks on the server thread — three DT seams keep it non-loading (v0.940.0)
 
 **Symptom:** the server thread freezes for 5 s to several minutes and the stall watchdog stack ends in
