@@ -886,6 +886,12 @@ A localization resource pack can ship a small `assets/dungeontrain/localization_
 
 → [Read more](Feature-Localization-Credits)
 
+## Human translations only
+
+**Since:** v0.1161.0 ([PR #1837](https://github.com/bh679/dungeon-train-mc/pull/1837))
+
+A person icon at the right end of the Language screen's header row (next to the search box) switches **Human translations only** on or off. It's off by default. When it's on, every Dungeon Train line that is still machine-translated and not reviewed by a person shows in **English**. Lines a person wrote or reviewed stay in your language, and so do relay-approved translations and your own translation-editor edits. It applies straight away with no restart, and is saved as `translations.humanOnly` in `dungeontrain-client.toml`. What counts as unreviewed comes from the shipped `localization_provenance/<locale>.json` manifests (`HumanOnlyTranslations` builds the English layer under `TranslationOverrides`). In single-player and as LAN host, unreviewed books, stories and death lore fall back to English too (`narrative/HumanOnlyProse`), as do AIN item names when that language's item names are entirely AI. On a dedicated server only the UI text follows the switch, because prose belongs to the server.
+
 ## Translation editor — character cards and the Characters filter
 
 **Since:** v0.1082.0 ([PR #1734](https://github.com/bh679/dungeon-train-mc/pull/1734))
