@@ -1480,6 +1480,35 @@ Measuring it: DH FEATURES generation never runs SPAWN and never fires `ChunkEven
 `chunksFulled` does not count LOD chunks; read the `deco=` bucket totals and count the decorated-chunk
 lines instead. Under DH the largest DT bucket is biome forcing (`biome=`), not decoration.
 
+### DH's LOD generation is held while singleplayer is paused (v0.1154.0)
+
+**Since:** DT 0.1154.0 ([PR #1822](https://github.com/bh679/dungeon-train-mc/pull/1822)).
+
+Pausing does not stop DH. Its `DH-World Gen` workers keep requesting chunks, and the paused integrated
+server keeps servicing them from `waitUntilNextTick` (`ServerStallWatchdog`: "main thread is servicing
+off-thread chunk loads requested by … DH-World Gen Thread[0]"). One player log showed 2 h 16 min on the ESC
+menu spent generating ~20 LOD chunks/s. On resume, tick time climbed 25 → 200 ms (Sable 5 → 125 ms) and
+there was a 15.9 s stall.
+
+`client/DistantHorizonsPauseHold` sets DH's API override `enableDistantWorldGeneration = false` once the
+game has been paused (`hasSingleplayerServer() && isPaused()`, so `pauseOnLostFocus` counts too) for 10 s.
+It clears the override on resume or `LoggingOut`. API values live in memory only, so DH's config file is
+never written and a crash mid-hold leaves DH's setting as the player had it. DT only clears an override it
+set itself. It does nothing when another mod already holds the override, or when the player has distant
+generation switched off. DH drains and restarts its own queue on the change, so it caches no
+half-decorated LOD chunks.
+
+LAN-opened worlds never pause and dedicated servers have no client, so the hold is inert there. State lives
+in the DH-free common class `worldgen/LodGenerationHold`. `/dungeontrain debug lod-lite status` appends
+`DH pause-hold: HOLDING for Ns | idle | unavailable`.
+
+Log lines: `Game paused for 10s — holding Distant Horizons LOD generation until it resumes` and
+`Game resumed — released Distant Horizons LOD generation after Ns held`. If DH refuses the override, DT
+logs `Could not hold Distant Horizons LOD generation while paused` and DH generates as before.
+
+Gate 2 (DH 2.4.3-b, dev client) measured DH world-gen thread CPU per 10 s: 13–33 s unpaused, then 0 ms
+while held, then back to 6–24 s after resume.
+
 ### DH stops drawing in the upside-down band
 
 **Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).
