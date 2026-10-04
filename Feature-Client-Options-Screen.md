@@ -61,6 +61,8 @@ A fifth tab, **Performance**, lists every lag tip the [death screen's bug-report
 
 The tips come from `LagTips.all()`; the death-screen card and the chat answer still use `LagTips.applicable()`, the same list filtered to the tips that apply. `PerformanceTipRow` draws a tip as one full-width row (text left, button right, wrapping to two lines), since `OptionsList`'s 150px pairing is too narrow for a tip.
 
+Since v0.1154.0 ([PR #1829](https://github.com/bh679/dungeon-train-mc/pull/1829)) the Train tab's **Snapshot Max Resolution** (and the X menu's) offers **720p**, the value **Lower resolution** sets, so it no longer reads AUTO afterwards; a hand-edited value off the ladder is shown as itself.
+
 ## Known limitation
 
 The **Internet Connection** row (master switch for [network consent](Compatibility)) is temporarily removed. It could be switched off but not back on in-game — this screen was the only place in Dungeon Train's source that opens the network-consent card, and the underlying card shows itself only once, at first launch. A player who has already answered has no in-game way to change that answer in either direction until the row returns. The lang keys are retained so restoring it is a code-only change.
