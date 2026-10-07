@@ -982,6 +982,17 @@ A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https
 
 Code: `compat/DisposableCamera` (the stack and its markers), `compat/DisposableCameraEvents` (shot → close viewfinder → print → burn), `client/DisposablePhotoClientEvents` + `net/PhotographViewClosedPacket` (photo viewed → burn), `event/StartingBookEvents#dropAndBurn` (the shared burn). Known gaps: a flagged photo placed in a photograph frame or album is shown without burning; a disposable camera on a camera stand does not close or burn.
 
+## Photo frames on the train (v0.1182.0)
+
+Exposure's photo frames hung on a wall now stay visible on a moving carriage ([PR #1864](https://github.com/bh679/dungeon-train-mc/pull/1864)). Hanging one places DT's `photograph_frame` block, sized like Exposure's: the largest of 1×1, 2×2 or 3×3 that fits. It works just like the entity:
+- Use a photo on it to put the photo in.
+- Use glow ink to make it glow.
+- Right-click to turn the picture.
+- Left-click to take the photo out.
+- Breaking it drops the frame and the photo.
+
+Frames saved in a build come back on the right wall when the carriage spawns mirrored. Floor and ceiling frames are still Exposure's entity. Details: [Compatibility](Compatibility#exposure--exposure-polaroid--required-photography-dependencies-v011060).
+
 ## PlayerMobs and cameras (v0.1146.0)
 
 PlayerMobs treat a dropped Disposable Camera as something worth picking up, and a camera **gifted** to one — thrown to it as a player, not in Creative — asks it for a photo of you ([PR #1813](https://github.com/bh679/dungeon-train-mc/pull/1813), requires [PlayerMob 0.106.0](https://github.com/bh679/playermob-mc/pull/220)).
