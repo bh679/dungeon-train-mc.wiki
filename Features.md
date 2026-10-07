@@ -1000,12 +1000,13 @@ A photo printed by the Disposable Camera is sent to the relay (losslessly, 640 Ã
 
 - **Life of a photo.** A photo can be opened ten times across all players (the photographer's first look does not count), then it is gone. Paying **Tribute** gives it ten more from wherever it is. The relay keeps 10,000 photos; the least recently added or tributed drop off first.
 - **Viewer.** Under a found photo: your place among its viewers (`3 / 10`), the Tribute button with its cost, and `X`. Space also closes. Closing burns the photo; paying Tribute burns it in green flames.
+- **Your own photo.** Under a photo you just took: Tribute (when offered), `X` and a trash icon. Hovering shows Tribute, Close and Trash. **Trash** burns the photo and takes it back from the pool so no other passenger finds it ([PR #1859](https://github.com/bh679/dungeon-train-mc/pull/1859), v0.1180.0). If it hasn't been sent yet it never is; if it has, the relay retires it (`POST /photos/withdraw`, flag `withdrawn`, [dp-relay #697](https://github.com/bh679/dp-relay/pull/697)), even when the withdraw arrives before the upload. A Free Play photo was never shared, so Trash just burns it.
 - **Tribute** costs emeralds: 1 for a photo's first Tribute, one more each time after. Emerald blocks are broken down to pay, with change returned. A Tribute that is the most the player has ever paid (across every world, clean runs only â€” `stats/<uuid>-tribute.json`) also posts the photo to the passenger log, drawn on the worn paper it had when tributed (tears transparent) with a line saying how many passengers have held it and how close it came to fading ([PR #1798](https://github.com/bh679/dungeon-train-mc/pull/1798)).
 - **Wear.** A found photo's paper gets more torn and stained as its views run out; tears cut into the picture.
 - **No repeats.** A player is not given a photo they have already opened unless someone else has paid Tribute since. A photographer whose photo was tributed finds it first.
 - **For builders.** Put `dungeontrain:random_playerphoto` in a container's contents; it becomes a found photograph when the carriage spawns (the slot is empty if none is available). A `playerphotos` loot prefab (a barrel of photos) is included for testing.
 
-Code: `compat/photo/` (`SharedPhotos`, `PhotoPngCodec`, `TributePayment`, `WornPhotographs`, `PhotoPaperTextures`), `client/PhotoTributeButtons`, `discord/TributePhotoReporter` + `PhotoPaperComposite`, `advancement/GlobalTributeStats`. Relay: `playerphotos.js` in dp-relay.
+Code: `compat/photo/` (`SharedPhotos`, `OwnPhotoTribute`, `OwnPhotoTrash`, `PhotoPngCodec`, `TributePayment`, `WornPhotographs`, `PhotoPaperTextures`), `client/PhotoTributeButtons`, `net/OwnPhotoTrashPacket`, `discord/TributePhotoReporter` + `PhotoPaperComposite`, `advancement/GlobalTributeStats`. Relay: `playerphotos.js` in dp-relay.
 
 ## Versioning
 
