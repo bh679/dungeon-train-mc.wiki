@@ -149,6 +149,29 @@ train drifts keeps its blocks but not its authored mobs. Relay side, the lease n
 and only ever serves play captures of rooms — a room submitted from the Train Builder stays in its
 author's profile.
 
+## Group carriages drift too (v0.1186.0)
+
+A **Group carriage** (one carriage spanning the whole group, drawn by the layout weights) has a
+**1 in 50** chance (`sharedGroupChance`) of being a *drifting* group. It is rolled deterministically
+per group, apart from the room and slot rolls. A drifting group then rolls the same pool / yours / fresh
+split as a shared slot, on its first carriage:
+
+- **Leased:** another world's group-long build is stamped verbatim across every carriage of the run,
+  under the group's stage. It is only ever handed a build with exactly the same box (group length ×
+  height × width) in the same stage, so a world with a different group size never sees it.
+- **Fresh:** the ordinary Group carriage, contents and all. It is registered once, over the whole box,
+  so the first block a player places or breaks anywhere in it uploads the whole group as one
+  `carriage_group` build, and later edits stream as deltas.
+
+Entities in a leased group are put back into the carriage they stand in, so decor in the third carriage
+stays with the third carriage as the train moves. The on-enter lines, death log, report command and
+advancements all resolve by footprint and work anywhere in the group. On the relay side, `carriage_group`
+is a lease kind (relay ≥ 0.239.0) and is **play captures only**: a Whole Group built in the Train Builder
+stays in its author's profile, whatever `LEASE_BUILDER_BUILDS` says. Against an older relay the mod hands
+back any non-group answer, so drifting groups simply stay fresh. Implementation: `SharedGroupDrift` (roll +
+pick), `SharedGroupPool` (lease buffer keyed by stage + box, which prefetches only once a group has drifted
+here).
+
 ## Configuration
 
 `config/dungeontrain-server.toml`:
@@ -160,6 +183,7 @@ author's profile.
 | `sharedCarriageOwnChance` | `0.30` | Per shared slot, chance to lease back a build by a player in this world. Whatever pool + own leave over is the fresh-template share; if the two are set past 1.0 together, the own share is trimmed to fit |
 | `sharedCarriageMaxEntities` | `64` | How many entities a shared carriage may carry into and out of the pool. `0` disables entity capture entirely — builds then travel as bare blocks |
 | `sharedRoomChance` | `0.0667` | Per Bedrock dimensional carriage, chance that it drifts at all (1 in 15). A drifting room then uses the pool / own chances above |
+| `sharedGroupChance` | `0.02` | Per Group carriage, chance that it drifts as one group-long build (1 in 50). A drifting group then uses the pool / own chances above |
 
 Contributing (uploading your edits) needs network consent, like signing a book; leasing and placing a
 pooled build need only the server master switch.
@@ -176,6 +200,7 @@ pooled build need only the server master switch.
 | `PendingRelayEntitySpawn` | a leased build's entities, spawned once the group settles (never at placement) |
 | `CarriageTextScan` | scrapes sign / book / named-item / entity text for moderation |
 | `SharedCarriagePool` | async prefetch buffer of leases for the spawn path |
+| `SharedGroupDrift` / `SharedGroupPool` | drifting Group carriages: the per-group roll + lease pick, and their own lease buffer |
 | `SharedCarriageEvents` | the throttled tick: prefetch, submit-fresh, save-leased, heartbeat, return |
 | `SharedCarriageClient` | HTTP client for the relay `/carriages/*` endpoints |
 | `ReportCarriageCommand` | `/reportcarriage` + `/dungeontrain reportcarriage` |
