@@ -36,6 +36,28 @@ Any row that is **yours** — a translator name you submitted under, the writer 
 - **Remove my name** (behind a confirm) — your lines stay with their counts, listed as **Anonymous (you)**; nothing is deleted.
 - **Restore my name** — offered instead of the name box while you are anonymous; puts the name back everywhere.
 - **Hide my amount / Show my amount** (Funders card only, v0.872.0) — the figure beside your name, not the name; the one edit that stays on that card alone.
+- **Show my skin on the website** (every card, v0.1182.0) — a checkbox: unticked, the website's Credits page still names you but never draws you in your own skin (`hide_skin` / `show_skin` on the relay, dp-relay ≥ 0.232.6).
 
 The change is on the relay's next fetch for everyone else and shows for you at once (`dungeontrain/credits/self.json` overlays it until the relay's boards catch up — they rebuild every five minutes). The jar's baked translator credits stop naming an opted-out translator at the next translation import — see [Development › Credited-name changes](Development#credited-name-changes-and-opt-outs). Relay side: `POST /<CAP>/credits/edit` (dp-relay ≥ 0.185.0).
 
+
+## The team's own rows (v0.1182.0)
+
+The shipped game's own content is credited too:
+
+- **Builders:** Brennan Hatton for every bundled template no player is credited with.
+- **Writers:** Brennan Hatton and Wilson Taylor for the built-in books. A book counts as one per story letter, one per random-book variant and one per starting-book variant. Wilson wrote the six stories ported from the original game (`narratives/originals/`) and the original Musings of Faulthurst variants. Everything else, starting books included, is Brennan's.
+- **Funders:** Brennan Hatton, with `A$N spent, not covered`. N is everything the project has cost to date less everything raised, and the line goes once support covers it.
+
+How the rows are produced:
+
+- **Builders and Writers counts** are generated from the jar's own sources by `scripts/credits/house-credits.py` into `assets/dungeontrain/credits/house_credits.json`. Who wrote what is in `scripts/credits/writer_credits.json`. CI runs `--check`, which also fails if a variant credited to Wilson stops matching his original.
+- The mod reads the file via `client/credits/HouseCredits`, and the website reads the same committed file.
+- **The Funders row** is added by the relay (`backers.developerFunderRow`, `house: true`), so it reaches older jars too.
+
+On the [website's Credits page](https://brennan.games/dungeontrain/credits/):
+
+- **Cycling:** each band's player cycles through the skins of the people its list is showing (collapsed rows, or everyone after See more). The list's first person gets twice the time. The name on stage is coloured in the list.
+- **Hover and click:** hover a name to show them; the cycle waits until the mouse leaves. Click to lock them (underlined) and stop the cycle.
+- **The team:** the team's rows are hoverable and clickable but never a band's default or part of its cycle. The developer's skin otherwise appears only in the Made-by portrait, which reacts to the mouse, holds its photo↔skin swap while hovered, and swaps on click.
+- **Scrolling:** when the band under a still mouse starts scrolling away, the mouse animation moves on to the next band.
