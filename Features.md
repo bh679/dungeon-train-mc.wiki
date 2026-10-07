@@ -993,6 +993,38 @@ Exposure's photo frames hung on a wall now stay visible on a moving carriage ([P
 
 Frames saved in a build come back on the right wall when the carriage spawns mirrored. Floor and ceiling frames are still Exposure's entity. Details: [Compatibility](Compatibility#exposure--exposure-polaroid--required-photography-dependencies-v011060).
 
+## Photo albums (v0.1185.0)
+
+Exposure's photo albums circulate on the train ([PR #1868](https://github.com/bh679/dungeon-train-mc/pull/1868), relay [dp-relay#713](https://github.com/bh679/dp-relay/pull/713)). There are two loot items:
+
+- **`dungeontrain:your_photoalbum`** becomes the holder's own album when it is taken in hand. A crafted `exposure:album` becomes its crafter's album too.
+- **`dungeontrain:random_playerphotoalbum`** becomes another player's album, read-only. With none available, the slot rolls as a `random_playerphoto`.
+
+**Your album** is one album per player. Every copy of it is a window onto the same album: its pages are filled from the store when it opens, so editing one edits them all.
+- Opening it to look costs nothing.
+- **Putting a photo in it burns it at once.** It drifts off down the train, to be found again with that photo in it.
+- Taking a photo out or changing a note is saved when it closes.
+- It can't be signed, and it always carries its owner's name.
+
+A player has **two** albums, chosen by the run:
+- the **Live** album, kept on the relay, which follows the player between computers and can be found by others;
+- the **Free Play** album, which never leaves the player's computer.
+
+Both are stored in the game folder (`dungeontrain/albums/<uuid>/live.json` and `free_play.json`, plus `images/`), so they follow the player into every world.
+
+**Someone else's album** is an Exposure signed album. It burns as soon as its view closes and never expires on the relay; each opening is only counted. It can't be put on a lectern.
+
+**The album owns its pictures.** Each page is stored by picture hash: sha256 of the unfiltered PNG scanlines, the same hash the relay's community photos use. The picture itself is copied into the album's store, so a loose [community photo](#disposable-camera-v011060) expiring never empties an album page. On the relay the pictures are reference-counted, and a file is deleted only when no album names it. Rejecting a community photo blanks the same picture in every album.
+
+**Privacy:**
+- Only pictures others may see reach the relay: the owner's own photos, community photos, and pictures that already came from albums.
+- Anyone else's picture stays a private page.
+- The Live album uploads only with the player's sharing consent.
+
+**Performance:** pictures are decoded in the background and lent to a world's Exposure store (`dt_album_<hash>`) once per world. Album work is logged as `[DT-Album] … took N ms` when it reaches 20 ms.
+
+Code: `compat/photo/album/`, the mixins `AlbumMenuMixin`, `AlbumItemOpenMixin` and `AlbumSignC2SPMixin`, `client/FoundAlbumClientEvents`, and `net/AlbumViewClosedPacket` (Exposure shows signed albums on a client-only screen, so the client reports the close).
+
 ## PlayerMobs and cameras (v0.1146.0)
 
 PlayerMobs treat a dropped Disposable Camera as something worth picking up, and a camera **gifted** to one — thrown to it as a player, not in Creative — asks it for a photo of you ([PR #1813](https://github.com/bh679/dungeon-train-mc/pull/1813), requires [PlayerMob 0.106.0](https://github.com/bh679/playermob-mc/pull/220)).
