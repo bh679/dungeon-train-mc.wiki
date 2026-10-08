@@ -998,7 +998,9 @@ Frames saved in a build come back on the right wall when the carriage spawns mir
 Exposure's photo albums circulate on the train ([PR #1868](https://github.com/bh679/dungeon-train-mc/pull/1868), relay [dp-relay#713](https://github.com/bh679/dp-relay/pull/713)). There are two loot items:
 
 - **`dungeontrain:your_photoalbum`** becomes the holder's own album when it is taken in hand. A crafted `exposure:album` becomes its crafter's album too.
-- **`dungeontrain:random_playerphotoalbum`** becomes another player's album, read-only. With none available, the slot rolls as a `random_playerphoto`.
+- **`dungeontrain:random_playerphotoalbum`** becomes another player's album, read-only. With none available, it becomes the finder's own album instead.
+
+They are placed in the `writing` barrel (random 2, yours 1, against the other items ×5), `pot` (1 each), and `bookshelf` and `starter` (random only, 1).
 
 **Your album** is one album per player. Every copy of it is a window onto the same album: its pages are filled from the store when it opens, so editing one edits them all.
 - Opening it to look costs nothing.
