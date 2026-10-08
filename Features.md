@@ -358,6 +358,14 @@ The title-screen **Credits** page thanks the people whose work rides every train
 
 → [Read more](Feature-Credits-Page)
 
+## Discord linking and pings — `/discord` and the Account tab
+
+Since v0.1193.0 ([PR #1881](https://github.com/bh679/dungeon-train-mc/pull/1881)) a player can link their Discord account without leaving the game. **`/discord`** (a client command, so it never reaches the server or affects run integrity) gives a one-time code with **Copy code** and **Open Discord**. In the Dungeon Train Discord they type `/dtlink`, pick it from the list and paste the code — Discord won't run a pasted `/dtlink CODE`, so only the code is copied. Chat confirms once the link lands. The Credits page's **Link your Discord** button uses the same code flow.
+
+Once linked, the relay @-mentions them on their own posts: the death report (public manifest), Tributing their own photo, someone Tributing a photo they took, a PlayerMob photographing them, and milestone advancement posts. **Options → Dungeon Train… → Account** shows the Minecraft and Discord accounts side by side and has **All Discord pings** (same as `/discord pings on|off`) plus one toggle per kind. Pings default on, including for players who linked earlier through Credits.
+
+How it works: each post's hook URL carries a hint (`ping=<uuid>&ping_type=<kind>`, or `ping_photo=<id>&photo_cap=<cap>` for a found photo). The relay ([dp-relay #716](https://github.com/bh679/dp-relay/pull/716), [#717](https://github.com/bh679/dp-relay/pull/717), [#718](https://github.com/bh679/dp-relay/pull/718)) strips the hint, resolves it to linked Discord ids it keeps to itself, and adds the mention — **Discord ids never reach the mod**. Pings are capped at 30 per member per hour. Code: `client/credits/DiscordLinkCommand`, `client/credits/DiscordAccountState`, `discord/DiscordPings`, `discord/PingType`.
+
 ## [Starting books — welcome lightning strike + read-and-burn](Feature-Starting-Books)
 
 **Since:** [v0.185.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.185.0) ([PR #231](https://github.com/bh679/dungeon-train-mc/pull/231))
