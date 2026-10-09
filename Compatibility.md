@@ -1743,3 +1743,28 @@ Reported on 0.1093.0 in the Far Lands on a 512 MB AMD iGPU: `Cannot read field "
 **Reproduce:** `JAVA_TOOL_OPTIONS="-Duser.language=tr -Duser.country=TR" ./gradlew --no-daemon runServer -PserverDir=<fresh dir>`. Removing the `"plugin"` line from `dungeontrain.mixins.json` brings the failure back.
 
 **Older builds:** the workaround is the launcher JVM arguments `-Duser.language=en -Duser.country=US`.
+
+## Replay Mod (ReForgedPlay)
+
+[ReForgedPlay](https://www.curseforge.com/minecraft/mc-mods/reforgedplay-mod) (Replay Mod for NeoForge, modIds `reforgedplaymod` + `replaymod`) is an **optional, player-installed, client-only** mod for filming — not bundled, not in the modpack. DT carries a small compat layer for it (added in **v0.1197.0**, [#1887](https://github.com/bh679/dungeon-train-mc/pull/1887)).
+
+### Recordings had a frozen train and a rider drifting backwards — RESOLVED (v0.1197.0)
+
+**Symptom (videographer report):** play a recording back and the train stands still at the pose it had when the recording started, while the recorded player walks away from it.
+
+**Root cause:** Replay Mod records only what passes through the vanilla `Connection`. Sable sends its per-tick sub-level pose snapshots **outside** it — `SubLevelTrackingSystem.sendMovementUpdates` asks `SableUDPServer.isConnectedTo(player)` and, when true, hands the snapshot to its UDP pipeline (singleplayer: a direct in-memory drop onto the client's `NETWORK_EVENT_LOOP`; multiplayer: a real UDP socket). The `.mcpr` therefore held the StartTracking/full-sync bundles (carriage geometry at its first pose) and no movement. The player's recorded positions are world-space, hence the drift.
+
+**Fix:**
+- [`compat/ReplayModRecordingProbe`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/ReplayModRecordingProbe.java) — reads ReForgedPlay's recording / playback state by **reflection only** (`ReplayModRecording.instance.getConnectionEventHandler().getPacketListener() != null`, `ReplayModReplay.instance.getReplayHandler() != null`). No compile dependency; idle without the mod; any reflective failure logs once and latches to `false`, so nothing can throw inside Sable's tracking tick.
+- `mixin/SubLevelTrackingOrderedSnapshotMixin` (the same `isConnectedTo` wrap that already keeps snapshots ordered for 10 ticks after a full sync) also answers "not connected" while the player is recording → Sable takes its ordered-connection fallback, which Replay Mod records and replays through Sable's normal client handler.
+- Dedicated servers can't probe a client-only mod, so `client/ReplayRecordingStateClient` sends [`net/ReplayRecordingStatePacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/ReplayRecordingStatePacket.java) (C2S, one boolean) on change and on join; `ship/sable/ReplayRecordingPlayers` keeps the set (cleared on logout / server stop). `PROTOCOL_VERSION` 118 → 119. Server log: `<name> is recording a replay — Sable snapshots now take the ordered connection`.
+- **Quick Mode** rebuilds the world without NeoForge's modded handshake, and a NeoForge client then hung forever on "Reconfiguring". `mixin/client/NetworkRegistryReplayPlaybackMixin` wraps the three vanilla-server checks in `NetworkRegistry.initializeOtherConnection(ClientConfigurationPacketListener)` (`NegotiationResult.success`, `CheckExtensibleEnums` / `CheckFeatureFlags.handleVanillaServerConnection`) to pass **only while a replay is playing**. Bytecode-verified against NeoForge 21.1.230 — re-verify on a NeoForge bump.
+- `reforgedplaymod` and `replaymod` are on the curated fair-play whitelist — the jar declares **both** `[[mods]]` entries and the Free Play check reports the second one.
+
+**Prior art:** the GPL-3 [Sable Replay Compat](https://modrinth.com/mod/sable-reforgedplay-compat) addon does the singleplayer half the same way (an `isConnectedTo` HEAD inject). Nothing was copied; the two coexist because both only ever force the same answers.
+
+**Caveats:** only replays **recorded** on this version move — older `.mcpr` files hold no pose data and cannot be repaired. A recording player's snapshots take TCP instead of UDP (Sable's own documented Replay-Mod trade-off); other players are unaffected.
+
+**Testing without a GUI:** unzip the `.mcpr` and count `grep -a -o "sable:snapshot[a-z_]*" recording.tmcpr | sort | uniq -c` — a moving train gave 2,434 `sable:snapshot_packet` in 62 s, the broken path (or a parked train) ~3. Sable only sends a snapshot when the pose leaves tolerance, so a dead-player dev save (train never moves) legitimately records none.
+
+**Open follow-up:** the replay camera does not follow the recorded player into a dimensional carriage (board item: *Replay Mod: camera follows the recorded player into dimensional carriages*).
