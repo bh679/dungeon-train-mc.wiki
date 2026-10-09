@@ -248,6 +248,51 @@ A small hidden two-node chain off **The Great Beyond**, breaking the fourth wall
 
 Both are `"hidden": true`, so — like the rest of this tree — neither shows as a locked node until its parent is earned.
 
+## Advancement tabs (v0.1195.0, [PR #1883](https://github.com/bh679/dungeon-train-mc/pull/1883))
+
+Dungeon Train's advancements are spread across themed tabs. Like the rest of Dungeon Train's advancements, most entries stay hidden until you get close, so this section describes how the tabs behave rather than what is on them.
+
+**The tabs**
+- The player tabs are **Dungeon Train**, **Train Explorer**, **Challenges**, **Others**, **The Enchiridion** and **The Darkroom**, plus one more you find late in the game.
+- **Editor** holds the content-authoring advancements.
+- They always appear in that order, in vanilla and in Better Advancements. This is done by `mixin/AdvancementTreeOrderMixin` and `advancement/TabOrder`.
+
+**Unlocking and copies**
+- A tab opens when you earn its gateway advancement.
+- Some advancements show up in two tabs. The second one is a mirror ("copy") that is granted along with the original.
+
+**Earned progress**
+- Every advancement kept its id when the tabs were split, so progress you already earned carries over.
+- `ids_before_tab_split.txt` in the tests pins this.
+
+**Finishing a tab**
+- Every player tab has a final advancement. It is earned once everything else on that tab is earned.
+- The Dungeon Train tab's capstone counts the Dungeon Train tab and the other tabs' final advancements.
+
+**Click to pin**
+- Clicking a final advancement pins it. Every advancement it still needs is ringed in aqua, and so is each tab that holds one.
+- The pin stays while you change tabs. Clicking any other advancement clears it.
+
+**Gold tabs**
+- A finished tab is drawn gold.
+- While that tab is selected, the window's border is gold too.
+
+**Other mods' tabs**
+- Minecraft's and other mods' advancement tabs are hidden by default. Turn them back on with **Options → Dungeon Train… → General → Other Advancement Tabs**.
+- Their advancements are still earned either way.
+
+**Layout data**
+- All of this comes from `data/dungeontrain/advancement_tabs.json`: tab names and order, gateways, copies, each tab's final advancement, and which advancements count toward the capstone and the reset.
+- The in-repo editor at `scripts/advancements/editor` edits that file and the advancement JSON. Its README covers how to use it.
+
+**Code**
+- `advancement/TabGateways`
+- `TabCompleteAdvancements`
+- `CompletionistAdvancement`
+- `client/CapstoneNeeds` (the pin)
+- `client/TabCompletion` (gold)
+- the `client/Advancement*Mixin` tab and window hooks, plus their `betteradvancements/` twins
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.

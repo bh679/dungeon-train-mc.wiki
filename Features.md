@@ -1092,3 +1092,9 @@ Code:
 - `compat/photo/AdvancementPhotoCapture` with `net/EarnedPhotoPacket` (which photo earned what)
 - `client/EarnedPhotos`, `EarnedPhotoScreen`, `EarnedPhotoAlbumScreen` and `EarnedPhotoThumbnails`
 - `client/DefaultAdvancementsTab`
+
+## Advancement tabs (v0.1195.0)
+
+Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Explorer, Challenges, Others, The Enchiridion and The Darkroom. They are always in that order, and each has a final advancement. Clicking a final advancement rings in aqua everything it still needs. A finished tab turns gold, and so does the window border while it is selected. Other mods' tabs are hidden by default ([PR #1883](https://github.com/bh679/dungeon-train-mc/pull/1883)).
+
+→ [Read more](Feature-Advancements#advancement-tabs-v011950-pr-1883)
