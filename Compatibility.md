@@ -1539,6 +1539,35 @@ An earlier attempt went the other way — mirroring DH's LOD chunks and asking D
 into LOD-rebuild storms that flashed the sky at band altitude. That work is parked on the unmerged
 `dev/distant-horizons-upside-down` branch and is not what shipped.
 
+### DH stops drawing inside dimensional carriages — and under a shader pack its frame textures are cleared too (v0.1194.0)
+
+**Since:** DT 0.792.0 for the cancel ([PR #1310](https://github.com/bh679/dungeon-train-mc/pull/1310));
+the texture clear since 0.1194.0 ([PR #1884](https://github.com/bh679/dungeon-train-mc/pull/1884)).
+
+A portal room is stamped into twin space at the coordinates of the carriage it stands in for, and DH draws
+the overworld's LODs at exactly those coordinates, so the room's sky arrived with the surface horizon behind
+it. `client/DistantHorizonsSuppression` cancels `DhApiBeforeRenderEvent` while the camera is inside the
+structure box the server names (`ClientPortalRoomDepth`), same per-frame contract as the band above;
+client config `distantHorizons.hideInPortalRooms` (default true).
+
+**Cancelling alone is not enough under Iris.** DH clears its colour and depth textures only inside the
+render the cancel skips, and Iris's own DH hooks (`LodRendererEvents` — re-attach the depth texture, clear
+it, copy it into its no-translucent twin) sit on that same setup step. Iris still samples those textures
+every frame as `dhDepthTex0` / `dhDepthTex1`, so the pack's sky-and-fog composite read the **last-drawn**
+horizon and painted it as dark, frozen terrain silhouettes across the room's fog. Without a pack nothing
+reads them, which is why the cancel looked complete for a year. `client/DistantHorizonsFrameClear` now
+clears DH's two textures through the public render proxy (`getDhDepthTextureId` / `getDhColorTextureId`)
+and Iris's private copy by cached reflection (best effort, logged at DEBUG if a future Iris renames it),
+via `client/gl/DhFrameTextureClear`, which saves and restores every piece of GL state it touches. The log
+carries one `Cleared Distant Horizons' frame textures on a suppressed frame` line per session when the
+path first runs. The deferred transparent pass (`DhApiBeforeDeferredRenderEvent`, a subclass DH dispatches
+by its own class) is bound separately, so water and glass LODs obey the room rule as well.
+
+Dev A/B seam: `./gradlew runClient -PdhFrameClear=false` reproduces the pre-fix behaviour on the same
+build. Known dev-client traps: Complementary Unbound r5.6.1 + DH exceeds this Mac's texture-unit count
+(`shadowcolor1`) and silently disables shaders — BSL loads; and the shader sweep's `backrooms` room is
+fully enclosed, so the ghost cannot appear in sites 05–07 — it needs an open Void-mode room.
+
 ### A handle to a culled carriage kept all of its chunks (v0.813.0)
 
 **Symptom:** Server memory climbs for the whole session on a long ride — roughly 400 MB an hour — and after five or six hours the server thread stalls for seconds at a time and logs `Can't keep up! … N ticks behind`. Restarting clears it; nothing in the world looks wrong.
