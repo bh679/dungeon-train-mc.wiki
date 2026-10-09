@@ -987,6 +987,7 @@ A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https
 - An unused camera does not burn when dropped; it is an ordinary item until it has taken its photo.
 - Its slide can't be taken out or topped up.
 - Creative: the Narrative tab. It is not in any loot pool yet.
+- **Selfie hint** ([PR #1886](https://github.com/bh679/dungeon-train-mc/pull/1886), v0.1196.0): a dark key cap under the viewfinder reads **[F5] Selfie**, or **[F5] Front** in selfie mode. It shows the player's Toggle Perspective binding, moves with the viewfinder, and hides with F1, with the camera controls open, or when the key is unbound. Drawn from `ViewfinderOverlaySelfieHintMixin` → `client/ViewfinderSelfieHint`, inside Exposure's own overlay pose, because Exposure hides the rest of the HUD in the viewfinder.
 
 Code: `compat/DisposableCamera` (the stack and its markers), `compat/DisposableCameraEvents` (shot → close viewfinder → print → burn), `client/DisposablePhotoClientEvents` + `net/PhotographViewClosedPacket` (photo viewed → burn), `event/StartingBookEvents#dropAndBurn` (the shared burn). Known gaps: a flagged photo placed in a photograph frame or album is shown without burning; a disposable camera on a camera stand does not close or burn.
 
