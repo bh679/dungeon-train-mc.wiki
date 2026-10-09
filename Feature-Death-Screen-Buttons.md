@@ -280,6 +280,16 @@ existential ("What is…", "Why are you…", "What are you meant to…"); *all y
   moving between pages plays a slow fade: the UI fades out over the held photo (fully revealing
   it), the bare photo holds for a beat, then the next page's UI fades in while the photo dips to
   black and the next one rises from black beneath it over a long ~10 s reveal.
+- **The death moment** — since [v0.1198.0](https://github.com/bh679/dungeon-train-mc/pull/1888)
+  the recap no longer opens on the frame you die. For ~0.75 s the live world keeps rendering —
+  vanilla's death-camera tilt, a red wash, the train still rolling with you carried along on your
+  carriage (`DeadRiderCarry`; Sable only carries living riders) — and the recap's photos are decoded,
+  uploaded and JPEG-encoded off the render thread meanwhile (`DeathMomentScreen`,
+  `DeathPhotoUploads`). Before this, all of that ran synchronously on the death frame and read as a
+  lag spike that "killed you". The moment is hard-capped at death tick 19: vanilla removes the dead
+  player at tick 20, which drops the train's Sable tracking, so the recap must be up before then.
+  Click / Space / Enter skips it after half a second. The recap then **opens fully black** and its
+  first photo rises from black over the same slow reveal a page turn uses.
 - **Train engine** — the engine sound is full on the first page (as if still aboard) and fades
   evenly to silence by the last, rising again if you step back. The screen **does not pause** the
   world (it keeps ticking behind the fade), and `Esc` does nothing.
@@ -292,9 +302,9 @@ existential ("What is…", "Why are you…", "What are you meant to…"); *all y
 
 [`DeathScreenLayoutHandler`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DeathScreenLayoutHandler.java)
 listens for `ScreenEvent.Opening`. When the screen being opened is a vanilla `DeathScreen` **and**
-an integrated (singleplayer) server is present, it swaps in a fresh `NarrativeDeathScreen`. The
-replacement isn't a `DeathScreen`, so the re-fired `Opening` event for it is a no-op — no
-recursion. **LAN / dedicated-server** deaths are left on the vanilla screen: the singleplayer
+an integrated (singleplayer) server is present, it swaps in a `DeathMomentScreen`, which opens a
+fresh `NarrativeDeathScreen` itself once the death moment has played (see above). Neither
+replacement is a `DeathScreen`, so the re-fired `Opening` event for it is a no-op — no recursion. **LAN / dedicated-server** deaths are left on the vanilla screen: the singleplayer
 guard (`getSingleplayerServer() == null`) bails, because the mod can't tear down and recreate a
 world it doesn't own.
 
