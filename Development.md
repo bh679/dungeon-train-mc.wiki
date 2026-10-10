@@ -941,6 +941,19 @@ jar and never appears in a page URL.
   day, a per-build table (the "did the fix help" view) and the reasons with a gloss each. Backed by
   `GET admin/stats/portals?from&to&vfrom&vto` (`portal-rollup.js`), bucketed by each event's own
   `modVersion`.
+- **Flagged leaderboard runs** (dp-relay [#725](https://github.com/bh679/dp-relay/pull/725),
+  0.244.0 · DT [#1889](https://github.com/bh679/dungeon-train-mc/pull/1889), 0.1199.0): the relay
+  runs plausibility checks on every one-life run summary (impossible band for the position, a
+  version never released, an identical run under another player, displacement beyond what the
+  life's clock allows, a missing or disagreeing death record). **Nothing is excluded automatically**
+  — `LEADERBOARD_PLAUSIBILITY_MODE=report`, enforce list empty. The Games page lists every flagged
+  run with reason-code chips and `cheat` / `legit` verbs; each call is recorded and
+  `GET /<ADMIN_CAP>/leaderboard/plausibility/accuracy` reports the checks' precision per code and
+  per board, which is what decides whether a code is ever enforced. Free Play and status-less runs
+  are now stored as non-eligible evidence too, so they show in the session's Runs card. The mod
+  sends `lifeSec` (vanilla time-since-death) with each run summary because `runSec` is active time
+  only. Retro report: `scripts/leaderboard-plausibility-report.js`. Design:
+  `docs/leaderboard-threat-model.md` §7 in dp-relay.
 - **`#/books` — bundled books** (dp-relay [#581](https://github.com/bh679/dp-relay/pull/581),
   0.190.0): the random loot books, narrative stories and starting/welcome books that ship in the
   mod list here **whether or not anyone has read them**, with the Viewer text served by the relay.
