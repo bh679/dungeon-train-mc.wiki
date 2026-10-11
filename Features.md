@@ -991,6 +991,12 @@ What the Livestreaming switch does: with it off (or the master consent denied), 
 
 Same PR: the Dungeon Train Options tab bar no longer stacks a copy on every reopen — a cached relay answer had been rebuilding the screen from inside its own `init()`; `rebuildIfShown` now defers a tick.
 
+## Live Feed and Free Play (v0.1212.0)
+
+**Free Play can't go live.** On a release build, putting the Live Eye on in a Free Play run (`RunIntegrity.isCheated`) burns it with "Free Play runs can't go live.", and a running stream ends — and burns — within a second of the run turning Free Play (`event/LiveFeedEvents#streamBlocked`, `Exit.FREE_PLAY`, `LiveStreamPacket.Action.STOP_FREE_PLAY`). Dev builds are exempt so streaming can be tested in creative ([PR #1914](https://github.com/bh679/dungeon-train-mc/pull/1914)).
+
+**Which feed a TV shows.** Everyone watches the public feed. A Free Play run's TVs switch to the **dev channel** only while a dev is streaming: each poll asks the dev cap uncounted whether it is live, then polls (and is counted on) the channel it shows (`client/live/LiveStatusPoller`, `LiveFeedClient#viewerChannel`, `DungeonTrain#devRelayBaseUrl`). Free Play is read from the client's Free Play badge; when it flips the status is dropped and re-polled at once. Dev builds stream to the dev channel, so a dev stream never reaches the public feed. The dev channel is also on the web at the unlisted [brennan.games/dungeontrain/livedev](https://brennan.games/dungeontrain/livedev/) (`/live/public-status?channel=dev`, dp-relay #737, v0.244.13).
+
 ## Live Feed headpiece — camera helmet with a target-sensing aerial (v0.1197.0)
 
 The headpiece that broadcasts the Live Feed (`dungeontrain:live_headpiece`, worn in the head slot) is a full-face camera helmet: Exposure Polaroid's instant camera scaled to the head, dark base as the jaw, cream block as face and crown, a square lens on the eye line, the eject wedge at the nape, and a short aerial on the back right of the crown ([PR #1893](https://github.com/bh679/dungeon-train-mc/pull/1893)). The aerial tip shows what the wearer is looking at, to everyone nearby: **red** for a hostile mob, **green** for any other living thing (players, villagers, animals, neutral mobs), **blue** for a block, unlit for nothing within 32 blocks. In a hand, on the ground or in a slot it stays unlit.
