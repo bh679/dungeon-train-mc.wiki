@@ -265,6 +265,25 @@ When the OPTIONS popup is open, **all clicks inside the menu panel** are absorbe
 - [`VariantEditorPreviewTicker.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewTicker.java) — 1 Hz `LevelTickEvent` handler; iterates OP players' plots and updates the world block.
 - [`VariantEditorPreviewState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewState.java) — per-cell pin storage.
 
+## Paintings — size and picture
+
+**Since:** v0.1219.0 ([PR #1924](https://github.com/bh679/dungeon-train-mc/pull/1924))
+
+Fast Paintings paintings are blocks, one per square, so a variant on a painting used to vary a single square. Painting rows now vary the **whole painting**:
+
+- **Add a painting.** Hold a painting item and Z + right-click (or press **Add** in the menu). A pick-blocked painting keeps its picture.
+- **Any square is the same cell.** Z-clicking, opening the menu or copying on any square of a hung painting targets one cell: the block vanilla would have hung it from (centred, even sides shifted half a block along the painting / up). The seeded first row records the template painting's picture and size.
+- **Painting pill + popup.** A painting row shows a **Painting** pill in the Grow slot. Its popup has **On/Off**, a **Size** stepper (Any, then every placeable size) and a **Picture** stepper (Random, then the pictures of that size). Picking a picture under Any adopts its size; changing the size drops a picture that no longer fits. Off places the captured block as before.
+- **At spawn** (`PaintingPass`, riding `GrowthPass`'s scope so every placer gets it):
+  - The template painting the cell was captured from is cleared first (`hung` size, untouched by the popup), so the pick replaces it whole.
+  - A painting pick is hung centred on the cell, in world space, so mirrored carriages still face their wall.
+  - It needs free blocks inside the piece and a solid wall behind. Any size takes the largest pictures that fit, as vanilla does.
+  - If nothing fits (e.g. a window where the wall would be), the cell is left empty rather than half a painting.
+
+Sidecar keys (omitted at their defaults): `"painting": "2x1 minecraft:kebab"` / `"any random"`, and `"hung": "2x1"` on the captured row. In the editor itself a non-base pick previews only on the anchor square; the whole painting shows on spawned trains.
+
+Files: `editor/VariantPainting`, `editor/HungPainting`, `editor/PaintingPass`, `compat/PaintingCatalog`, `client/menu/blockvariant/PaintingPopupLayout`.
+
 ## Block icons next to row names
 
 Since **v0.104.0**, every variant row in the menu's entries grid shows a small inventory-style block icon to the left of the name. Authors can disambiguate visually similar names (`oak_log` vs `stripped_oak_log`, `mossy_cobblestone` vs `cobblestone`) at a glance instead of reading the path-segment text. The same renderer is used by the dormant Add-search list (see [§ Known limitations](#known-limitations)) — if that path is rewired in a future release, candidates already render with icons.
