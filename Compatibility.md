@@ -1768,3 +1768,21 @@ Reported on 0.1093.0 in the Far Lands on a 512 MB AMD iGPU: `Cannot read field "
 **Testing without a GUI:** unzip the `.mcpr` and count `grep -a -o "sable:snapshot[a-z_]*" recording.tmcpr | sort | uniq -c` — a moving train gave 2,434 `sable:snapshot_packet` in 62 s, the broken path (or a parked train) ~3. Sable only sends a snapshot when the pose leaves tolerance, so a dead-player dev save (train never moves) legitimately records none.
 
 **Open follow-up:** the replay camera does not follow the recorded player into a dimensional carriage (board item: *Replay Mod: camera follows the recorded player into dimensional carriages*).
+
+### Dungeon Train Mod Verification (`dtmodverify`) — the Free Play file check
+
+Since 0.1222.0 the Free Play whitelist judges each installed mod **file**, not only its mod id: a jar is
+*verified* when its SHA-1 is a published build of an approved mod (Modrinth / CurseForge, baked into
+`approved_mods.json` by `scripts/modpack/pull-approved-hashes.py`, refreshed live by the relay's
+`POST /approved-mods/verify`), *plausible* when the hash is unknown but the code packages inside are the
+claimed mod's, *unknown* when DT has no package knowledge for one of its ids (reported, never Free Play),
+and *suspect* when the code is not the mod it claims to be — only *suspect* puts the session in Free Play,
+and only while the relay's `enforceHashes` switch is on (ships off).
+
+The engine — jar scanning, hashing, the CurseForge fingerprint, the package fingerprint and the verify
+client — lives in the sibling mod [Dungeon Train Mod Verification](https://github.com/bh679/dtmodverify-mc)
+(`dtmodverify`), jarJar'd inside the DT jar and declared **optional**: DT reaches it only through
+`compat/DtModVerifyBridge` (Stream Detect pattern), and without it DT is the id-only whitelist it was before.
+Bumped by hand via `dtmodverify_version` / `dtmodverify_min_version` in `gradle.properties`. Once its
+CurseForge listing exists it also gets a `curseforge_only` modpack entry and a `release.yml` dependency, like
+the other hybrid siblings.
