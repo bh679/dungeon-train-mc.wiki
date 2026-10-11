@@ -355,6 +355,8 @@ Some [dimensional carriages](Feature-Dimensional-Carriages) open onto a library 
 
 Server owners can tune both numbers in `dungeontrain-server.toml`: `ownLibraryChanceScale` (default `0.5`) and `ownLibraryChanceWrittenScale` (default `3.0`). Setting both to `1.0` restores the draw exactly as the room weights state it. Recognising a library as your own needs network access granted, as the library itself does.
 
+Since v0.1206.0 ([PR #1909](https://github.com/bh679/dungeon-train-mc/pull/1909)) any player head in a library wears its author's face, and drops as *"<Name>'s Head"*. The skin comes from the relay's skin cache (dp-relay 0.244.12+); heads a template already gives a face keep it. In your own library your current skin is used until the relay has one.
+
 ## [Credits page — Translators, Writers, Builders, Funders and Community](Feature-Credits-Page)
 
 **Since:** [v0.841.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.841.0) — [PR #1363](https://github.com/bh679/dungeon-train-mc/pull/1363)
