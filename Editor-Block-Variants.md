@@ -122,7 +122,10 @@ matches, etc.
 1. Open the variant menu on the first block. Click **Lock** — the lock cycles
    to a new number (e.g. `1`).
 2. Click **Copy** — a *variant clipboard* item appears in your hotbar. It
-   looks like the ghost-cube placeholder block.
+   looks like the ghost-cube placeholder block, with its lock number in the
+   top-left corner and its blocks as tiny icons along the bottom — 8 per row,
+   filling upward, up to 32 (since v0.1223.0,
+   [PR #1927](https://github.com/bh679/dungeon-train-mc/pull/1927)).
 3. Place the clipboard at another position in the plot. That position joins
    the same lock group — same pool, same number.
 4. At spawn, every block in the group rolls the same variant, every time.
