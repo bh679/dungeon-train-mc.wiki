@@ -354,6 +354,14 @@ The mixin now also returns `true` in twin space (overworld only). Server and cli
 
 `SubLevelData.getOriginLoadedChunk()` is *not* set by the holding code; `SubLevelData.pose()` (the cull-time pose) is. `SableShipyard.reloadFromHolding` therefore locates the filed chunk by probing the last-save pointer's chunk and then ±4 chunks in X / ±1 in Z around the pose through a reflective handle to the private `getOrLoadHoldingChunk(ChunkPos, boolean)` (which loads from disk when needed), and snatches with a pointer built from that chunk (only `chunkPos()` is read by the snatch). If the reflective handle is unavailable it logs a WARN and falls back to the pointer. **Re-verify the private method on every Sable bump.**
 
+### Sable wakes a held group as soon as its chunks load — a pinned neighbour did that every 16 blocks (v0.1244.0)
+
+*DT v0.1244.0 ([PR #1946](https://github.com/bh679/dungeon-train-mc/pull/1946)), verified with `javap -c` on `sable-2.0.5+mc1.21.1`.*
+
+`SubLevelHoldingChunk.collectReadySubLevels` (Sable's automatic wake, run from `processChanges` every container tick) loads a held sub-level the moment `canLoadSubLevel` — every chunk under its stored bounds `isChunkLoadedEnough` — says yes. A force-loaded carriage group's physics chunk tickets travel forward with the train, so a group held **directly ahead** of a pinned one had its holding chunk loaded every 16 blocks: Sable woke it, its driver re-anchored it 16 blocks on (`[reanchor] gapTicks=160 deltaBlocks=16.000`), past the loaded chunks, and Sable culled and re-filed it on the next tick — forever, with no DT reload log at all. Groups behind the lowest pin never wake (the pins move away from them).
+
+DT now (a) never takes trailing force-load pins from below the players' needed window, (b) keeps one group of slack above the window's front edge, and (c) vetoes the automatic wake: `SubLevelHoldingChunkAutoLoadVetoMixin` makes the private static `canLoadSubLevel` (its only caller is `collectReadySubLevels`) answer false for a train group wholly outside the window the appender holds this tick (`train/HeldGroupWakeVeto`). DT's own reloads use `snatchAndLoad`, which never calls it. The veto applies only while a player is near (a window fresh within 20 ticks); at world load, with nobody near, or during a resume hold, Sable decides as before — its own wake is how a train reappears for a player arriving from the side. **Re-verify the target and its single caller on every Sable bump.**
+
 ### A kinematic carriage is not immovable — Rapier contacts and centre-of-mass recomputes both move it
 
 *DT v0.810.0 ([PR #1319](https://github.com/bh679/dungeon-train-mc/pull/1319)), verified with `javap -c` on `sable-2.0.5+mc1.21.1`.*
