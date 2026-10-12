@@ -666,6 +666,20 @@ Every band that rewrites terrain after generation (End erosion, chuncks slices, 
 
 **Not exercised:** a real dimension change, single-player leave, and the Sodium render path. Both mixins can be removed once Sable tears its render data down upstream.
 
+### A block changed inside Rapier's step re-enters Rapier and freezes the server — DT defers it (v0.1242.0)
+
+**Since:** v0.1242.0 ([PR #1945](https://github.com/bh679/dungeon-train-mc/pull/1945)). Affects Sable 2.0.5 and 2.0.6.
+
+**Symptom:** the server thread stops for good, at 0% CPU. `[DT-StallWatchdog]` reports the same tick forever, the game freezes, and only `kill -9` stops a dedicated server because shutdown waits on the server thread. A frozen game cannot upload logs, so players never report it. It hit 2 of 4 fresh boots of one test world.
+
+**Root cause:** `Rapier3D.step` (native) holds Rapier's world `RwLock` while it calls back into Java. When a carriage hits a block with Sable's FRAGILE property (glass, ice, non-persistent leaves) at 4 m/s or more, Sable's `FragileBlockCallback.onHit` breaks it from inside that callback. The resulting `setBlockState` reaches `RapierPhysicsPipeline.handleBlockChange`. If that state, or a neighbour's new shape, needs a voxel collider Rapier has not built yet, `Rapier3D.newVoxelCollider` takes the same lock on the same thread and waits forever. `jstack` only shows the thread RUNNABLE in the native method; `sample <pid>` shows `std::sys::sync::rwlock::queue::RwLock::lock_contended` → `semaphore_wait_trap`.
+
+**Fix:** `mixin/SubLevelPhysicsStepColliderDeferMixin` wraps the one `PhysicsPipeline.physicsTick(D)V` call per substep in `SubLevelPhysicsSystem.tickPipelinePhysics` in a forced `ColliderBatch` scope (`ColliderBatch.callForced`). Inside the scope, `SubLevelPhysicsBlockChangeBatchMixin` records the changed section instead of pushing it to Rapier. The scope's exit re-uploads the section after the step has returned and released the lock. This covers every callback that sets a block mid-step, not only the fragile one. The scope is forced, so the `colliderbatch off` A/B kill switch cannot re-open the deadlock. A deferred collider is stale for the rest of one substep.
+
+**Observing it:** `[mspt] … stepDeferred=` (the last field) counts in-step block changes deferred per window. A non-zero value means the path fired and was handled. Every patched test run showed it, and none froze.
+
+**Re-verify on a Sable bump:** `tickPipelinePhysics` must still contain exactly one `physicsTick` call. Report the re-entry upstream; the mixin can go once Sable stops changing blocks inside the step.
+
 ## BetterNether: New Dawn — required worldgen dependency (v0.936.0)
 
 [PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501) makes **BetterNether: New Dawn** (Reijin2312's MIT NeoForge continuation of BetterNether; the official build is Fabric-only on 1.21.1) a required dependency, with its libraries **BCLib**, **WorldWeaver** and **WunderLib** (same `*-neoforge` slugs on Modrinth and CurseForge). All four are pinned ON in both modpacks. Things learned wiring it in:
