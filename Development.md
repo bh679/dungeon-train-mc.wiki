@@ -367,6 +367,29 @@ To get the per-event lines from a **player's** install, have them add `-Ddungeon
 launcher's JVM arguments. Adding a new probe: per-event → the jitter logger (guard any `String.format` with
 `isDebugEnabled()`); once-per-window summary a Lag report needs → `DtLogging.PERF`.
 
+## Live Eye performance line (`[live]`, v0.1239.1)
+
+While a client streams with the Live Eye or decodes the Live Feed (a TV, a worn TV, the pinned viewer), it writes
+one `[live]` line a minute to `debug.log` on the perf logger, and nothing while Live Eye is idle
+([#1943](https://github.com/bh679/dungeon-train-mc/pull/1943), `client/live/LivePerfStats` + `LivePerfWindow`):
+
+```
+[live] role=stream+view size=1280x720@20 grabs=1198 skipped=0 grabMs avg=0.67 max=4.11 encFrames=1184 dup=14 encCpu=24% | view sessions=1 width=480 decoded=1195 stalls=0 runs=0 uploadMs avg=0.10 max=1.69 decCpu=6% | fps=110 worstFrameMs=34.82
+```
+
+- `role`: `stream`, `view`, `stream+view`, or `ended` for the one trailing line in the minute activity stopped.
+- Streamer: `grabs` should be about 1,200 a minute at 20 fps; `skipped` counts grabs dropped because every
+  read-back buffer was still waiting on the GPU (a GPU-bound machine); `grabMs` is render-thread time per grab;
+  `dup` counts frames the encoder repeated because no new one arrived.
+- Viewer: `decoded` should be about 1,200 a minute; `decoded=0` with rising `runs` means the decoder cannot
+  reach the stream; `stalls` counts the 20 s no-frame watchdog firing; `width` is the decode width.
+- `encCpu` / `decCpu` are percent of one core from `ProcessHandle.Info.totalCpuDuration()` (no process spawned).
+  Java reports them on Windows and Linux; **on macOS they always read `n/a`**.
+- `fps` and `worstFrameMs` are the client's frame rate and slowest frame in the window.
+
+Reference numbers from a 12-core Apple Silicon Mac (2026-10-12): streaming adds about 0.7 ms to the average
+frame, grabs take 0.6–0.7 ms, the encoder uses 17–30 % of a core and a 480-wide decode about 7 %.
+
 ## Editor tick-cost profiling (`[editor.timing]`, v0.827.0)
 
 The Train Editor's per-tick server work lives in [`VariantOverlayRenderer.onLevelTick`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantOverlayRenderer.java) — labels, type menus, hover, outlines, stray sweep — and the `[stuck.timing] overlay=` bucket never reaches the log there because the editor world has no train (the tick handler returns early). Since [#1344](https://github.com/bh679/dungeon-train-mc/pull/1344) dev builds log a 1 Hz DEBUG line while anyone is at plot height:
