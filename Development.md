@@ -516,6 +516,8 @@ The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceA
 
 ## Community item trade values
 
+**Live chat relay env (v0.1257.0):** the Discord live chat bridge needs `LIVE_CHAT_CHANNEL_ID` and `LIVE_CHAT_WEBHOOK_URL` on the relay (plus `LIVE_CHAT_DEV_CHANNEL_ID` / `LIVE_CHAT_DEV_WEBHOOK_URL` for the dev cap), and the relay bot must be able to read that channel. Unset, the routes answer 503 and the mod stays quiet. For a local test, a throwaway bot needs the Message Content **and** Presence intents or the gateway closes with 4014.
+
 The [item values page](Feature-Item-Values) runs on the relay; the mod only consumes it. Three tools keep the two in step.
 
 | Task | Command | Output |
