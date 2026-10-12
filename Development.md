@@ -91,6 +91,9 @@ loaded in-game.
   `@EventBusSubscriber(value = Dist.CLIENT)`, so it is not loaded on
   dedicated servers.
 - Respects F1 (hide HUD). F3 debug draws over the top, as intended.
+- Can be switched off on its own: **Options → Dungeon Train → General → Dev HUD** (config
+  `dungeontrain-client.toml` → `[dev] devHud`, default on). The row is listed on dev builds only
+  (v0.1245.0, [PR #1949](https://github.com/bh679/dungeon-train-mc/pull/1949)).
 - Values come from a resource file `dungeontrain_version.properties` inside
   the jar, populated at build time — see next section.
 
