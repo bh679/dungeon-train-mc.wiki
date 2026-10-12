@@ -960,6 +960,8 @@ Non-book previews open full-window; Back, the view switch (only places the strin
 
 The "Dungeon Train…" screen off vanilla's Options menu is rebuilt on Minecraft's own `OptionsSubScreen`, replacing a single hand-laid-out column that ran off the bottom of the window (and the Done button with it) at small window sizes or high GUI Scale. Settings are now split across three tabs — **General**, **Train**, **Editor** — each with its own scrolling list and Done pinned in the footer. Rows pair two-to-a-row where their caption fits, full width where it doesn't. The Editor tab absorbs the former "Editor Settings…" sub-screen's display-scale steppers (now sliders) plus the four per-menu worldspace/screenspace choices. The Internet Connection row is temporarily removed — it could be turned off but not back on. Since v0.1150.0 ([PR #1817](https://github.com/bh679/dungeon-train-mc/pull/1817)) a **Performance** tab lists every lag tip from the death screen's bug-report answer, checked against the player's setup, each with a button to its setting.
 
+Since v0.1235.0 ([PR #1938](https://github.com/bh679/dungeon-train-mc/pull/1938)) every row is a settings-list line — icon, name, grey hint, value-only control — with the explanation on hover over the name. See [Settings list](Feature-Client-Options-Screen#settings-list-v012350).
+
 → [Read more](Feature-Client-Options-Screen#performance-tab)
 
 ## Double-tap forward to sprint while flying

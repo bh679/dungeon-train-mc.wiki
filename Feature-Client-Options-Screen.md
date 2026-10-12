@@ -53,6 +53,12 @@ v0.780.0 made Automatic the default and added a migration: an install still on F
 
 The Editor tab's display-scale sliders and the four menu-space rows used to live behind a separate "Editor Settings…" sub-screen; that screen is gone and its content is inlined directly onto the Editor tab, so the same settings are one click away instead of two. The scales are now `OptionInstance` sliders rather than `[-] / [+]` steppers, on the same step granularity as the in-world X-menu's own steppers so the two surfaces can't disagree.
 
+## Settings list (v0.1235.0)
+
+Since [PR #1938](https://github.com/bh679/dungeon-train-mc/pull/1938) every row is one line of a settings list rather than a 150px button carrying its whole meaning in its label: a 16px **icon** (vanilla items and sprites the mod already ships, Edible Backpacks' own backpack for its button), the setting's **name**, a one-line grey **hint**, and a **control** on the right that shows only its value — `ON`, `Adult`, `80%`, `720p`, `Open`, `Clear`. Sliders show just their number. Hovering the name or hint shows the full explanation; the controls carry no tooltip of their own. Hints that outgrow their room in a locale end in "…".
+
+The two-across packer and its label-width measuring are gone: `SettingsRowList` (a `ContainerObjectSelectionList`) replaces vanilla `OptionsList` in every tab, the control is the entry's only child (clicks, focus, Ctrl+Tab and narration stay vanilla), and `ClientOptionsIcons` maps each `ClientOptionsTab.Row` to its icon. Each row names itself through `Row.captionKey()`; its hint is `<captionKey>.hint` and its tooltip `<captionKey>.tip`, all translated in the 21 locales. The Backups tab's three Dungeon Backup settings are value-only controls over `BackupSettings` (`On` / `5` / `Clear`, with the archive size in the Clear row's hint); Keep backups shows the current mode's own explanation on its label. **Low Memory Warning** moved from General to the top of the Performance tab. Four captions were trimmed: Photo resolution, Photo chat line, Engine volume, Other advancement tabs.
+
 ## Performance tab
 
 **Since:** v0.1150.0 ([PR #1817](https://github.com/bh679/dungeon-train-mc/pull/1817))
