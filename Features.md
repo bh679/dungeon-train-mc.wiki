@@ -1028,6 +1028,8 @@ No networking is involved: vanilla's `CustomHeadLayer` resolves a head item's mo
 
 **Streamer's own pinned feed (v0.1232.0).** While you stream, the pinned box showing your own broadcast decodes at the box's real pixel size (box GUI width × GUI scale, even, at least 160, never above `viewerWidth`) instead of the 640 px viewer width — unless a TV block has shown the feed in the last 15 s, which keeps the shared decode at full width. A size change swaps decoders behind the current picture, so the box never blanks ([PR #1935](https://github.com/bh679/dungeon-train-mc/pull/1935); `client/live/LiveDecodeWidth`, `LiveStatusPoller#tvWanted`).
 
+**Stream settings cog (v0.1236.0).** While you stream, the inventory (survival or creative — the E menu, not chat) shows a 20×20 cog button directly under the pinned box, flush with its right edge; it follows the box when you click the box to change its size. Hovering shows "Stream settings"; clicking opens **Options → Dungeon Train → Stream**, and Done returns to the inventory ([PR #1939](https://github.com/bh679/dungeon-train-mc/pull/1939); `client/live/LiveStreamSettingsButton`). Like the streamer's box it is drawn in the post-frame pass after the frame grab, so it never appears in the broadcast; the click is caught in `LiveHeadViewer#onMousePressed`. The icon is a hand-drawn 16×16 sprite, `textures/gui/sprites/icon/stream_settings.png`.
+
 ## Disposable Camera (v0.1106.0)
 
 A one-shot camera built on Exposure: Polaroid's instant camera ([PR #1762](https://github.com/bh679/dungeon-train-mc/pull/1762)). It needs no slides and takes 320 × 320 photos.
