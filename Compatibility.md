@@ -1421,17 +1421,22 @@ compile dependency. DT ships two compat mixins for it (`dungeontrain.effortlessb
 compile-time dependency (`maven.modrinth:distanthorizonsapi`), and DH ships those classes inside its own
 jar, so nothing extra is downloaded or added to any run classpath.
 
-**Use DH 2.x, not 3.0.x.** DH 3.0.3-b crashes the JVM on DT world entry under **both** G1 and generational
-ZGC — it dies during the allocation spike of DH's LOD init landing on top of DT track generation and Sable
-sub-levels, so it is not a GC-flag problem. DH 2.4.3-b is the version the modpack pins and the one DT is
-tested against.
+**The modpack pins DH 3.3.3** (since DT 0.1255.0, [PR #1961](https://github.com/bh679/dungeon-train-mc/pull/1961)).
+**Vista** (the TVs) declares `distanthorizons` `[3.3.1,)`, so any older DH stops the game at NeoForge's
+"Mod vista only supports distanthorizons 3.3.1 or above" screen. The pack pinned 2.4.3-b until then, so
+every pack player who switched DH on hit that screen once the Live Feed TVs shipped (#1900). Never pin DH
+below Vista's floor: check Vista's `neoforge.mods.toml` whenever either is bumped.
+
+History: DH 3.0.3-b crashed the JVM on DT world entry under both G1 and generational ZGC, which is why the
+pack stayed on 2.4.3-b. 3.3.x enters a DT world cleanly.
 
 ### macOS native crashes: DH's GL_POLYGON_MODE read overflowed the heap (v0.970.0)
 
 **Since:** DT 0.970.0 ([PR #1571](https://github.com/bh679/dungeon-train-mc/pull/1571)).
 
 DH's `GLState.saveState()` (2.x `core.render.glObject.GLState`, 3.x `common.render.openGl.glObject.GLState`)
-reads `GL_POLYGON_MODE` with LWJGL's one-int `glGetInteger`. Apple's GL-over-Metal driver writes **two**
+reads `GL_POLYGON_MODE` with a one-int `glGetInteger` (LWJGL's `GL32`/`GL33` before 3.3, DH's own
+`com.seibel.distanthorizons.lwjgl.ILWJGLService` from 3.3 on). Apple's GL-over-Metal driver writes **two**
 ints, so the second one landed 4 bytes past the end of the render thread's 64 KB `MemoryStack` buffer,
 every frame, overwriting the low half of the next malloc block's first word. On macOS with DH that
 surfaced as random JVM crashes with no DT frames: C2 `Chunk::chop()` SIGBUS or Metal `objc_msgSend`
@@ -1444,13 +1449,22 @@ driver a 4-slot buffer. Log line when it applies: `Distant Horizons GL_POLYGON_M
 to …GLState`. **If a DH update moves `GLState` or renames `saveState`, that line disappears and the guard
 silently stops applying**, so check it after re-pinning DH.
 
+**DH 3.3 changed the call, not the class.** In 3.3.x `saveState` reads through `ILWJGLService.glGetInteger`,
+so the GL32/GL33 redirects matched nothing (`require = 0`) and the crash came back: a dev client on DH 3.3.3
+died with the `Chunk::chop()` SIGBUS two seconds after joining. A third redirect targets the interface call;
+its receiver is `@Coerce Object` because DH's internal types aren't on DT's compile classpath. The plugin's
+log line still appears when no redirect matches, so verify a re-pin in the bytecode: run the client with
+`JAVA_TOOL_OPTIONS="-Dmixin.debug.export=true"` and `javap -c` the exported
+`run/.mixin.out/class/.../GLState.class`. Every `glGetInteger` in `saveState` should call
+`dungeontrain$safeGetInteger…`. Note that `sipush 2880` (not `ldc`) loads the constant, so grep for that.
+
 ### DH's own "update available" screen is silenced on the pinned build (v0.858.0)
 
 **Since:** DT 0.858.0 ([PR #1381](https://github.com/bh679/dungeon-train-mc/pull/1381)).
 
 DH's `MixinMinecraft` opens `UpdateModScreen` at startup whenever its self-updater finds a newer build on
-Modrinth — and since the pack pins 2.4.3-b while Modrinth lists 3.x, every pack player saw it at every
-launch, inviting them to install the DH that crashes on DT (above). `client/DistantHorizonsUpdatePromptSuppression`
+Modrinth — and since the pack pins one build while Modrinth lists newer ones, every pack player saw it at every
+launch. `client/DistantHorizonsUpdatePromptSuppression`
 watches NeoForge's `ScreenEvent.Opening`, matches that screen **by class name** (no DH import, so the
 class loads with or without DH), and — only when the loaded DH version starts with the pack's pin
 (`distant_horizons_version` from `gradle.properties`, now baked into `dungeontrain_version.properties` as
