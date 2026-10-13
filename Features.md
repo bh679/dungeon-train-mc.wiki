@@ -1051,6 +1051,21 @@ Live Eye streams carry **in-game sounds**: everything the streamer hears from Mi
 
 Perf line fields: `audio renderMs / calls / twins / twinMB / decodes / stalls / blocked`.
 
+## Livestream leaderboards — Longest Stream and Longest Viewer (v0.1274.0)
+
+Four Tallyman boards rank time on the Live Feed, each as **All Lives** and **One Life** ([PR #1986](https://github.com/bh679/dungeon-train-mc/pull/1986), relay [dp-relay #769](https://github.com/bh679/dp-relay/pull/769)):
+
+| Board | Cover | Heading |
+|---|---|---|
+| `live_stream_time` / `live_stream_run` | Longest Stream | Who's worn the Live Eye longest? |
+| `live_view_time` / `live_view_run` | Longest Viewer | The longest TV stream viewer? |
+
+**The relay measures both from traffic it already sees** (`livetime.js`). Stream time is the gaps between a claimed session's presign heartbeats (one per ~10 s segment), counted once the first playlist is up. Watch time is the gaps between a viewer's `/live/status` polls (every 15 s while a TV block, a held TV or a worn TV shows the feed). It counts only while the channel is on air, never for the streamer watching themselves, and only when the poll carries `lb=1`. The mod sends that only behind the master internet consent. A gap over 30 s is a break and earns nothing. Beats live in memory and flush every 60 s into `live_time` / `live_life_time`, then onto the boards.
+
+**One life.** The server sends each client its life id at login and every respawn (`net/LiveLifePacket`, the same `PHOTO_LIFE_ID` the photo boards use, via `player/LifeKey`). Stream claims carry `lifeId`/`freePlay`, and ranked polls carry `life`/`fp`/`v`. A life scores one-life only when it is not Free Play and states its version; it lands in that version's and year's eras. Free Play still counts all-lives. Mods older than v0.1274.0 earn all-lives stream time only.
+
+**Faulthurst stat book.** Two subjects match the one-life boards: "You've worn the Live Eye for %s." and "You've watched TV streams for %s." Stream seconds are counted server-side while the player is the server's streamer. Watch seconds come from the client (`net/LiveWatchedPacket`) after each ranked live poll, credited no faster than real time (`player/LiveWatchTally`, 30 s cap).
+
 ## Livestream ended pop-up (v0.1254.0)
 
 Every end of a stream that went live raises a **top-right pop-up** on the streamer's screen: red "Livestream ended" with the reason under it — *You died*, *You left the world* (save & quit, disconnect), *Live Eye taken off*, *Someone else went live* (takeover or relay cut-off), *Free Play run*, *The recording stopped* ([PR #1960](https://github.com/bh679/dungeon-train-mc/pull/1960), `client/live/LiveStreamEndedToast`). It replaces the old "You are no longer live" and death chat lines; the Live Eye's burn lines stay in chat. A start that never went live (no ffmpeg, relay unreachable, Livestreaming off) still explains itself in chat only. The pop-up is raised once the stream is idle, so it never appears in the broadcast. On save & quit it is held until the world is gone (`LiveStreamController#endedAfterLeave`) — vanilla's `Gui.onDisconnected` clears every toast after `LoggingOut` fires — so it shows over the title/server-list screen.
