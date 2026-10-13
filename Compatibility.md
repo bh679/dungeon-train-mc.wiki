@@ -945,6 +945,12 @@ On deviation the session runs in [Free Play](Features#ais-data-integrity--sessio
 
 PlayerMob's combat/scavenging settings and Edible Backpacks' `resetOnDeath`/`maxSlots` are held to their defaults by the DT config check. Edible Backpacks' settings are a NeoForge config that in-game editors (Configured) can change live; PlayerMob's apply from the next launch. See [DT config integrity](Features#dt-config-integrity--free-play-on-changed-balance-settings).
 
+## Edible Backpacks — ground pickups
+
+**Since:** DT 0.1275.0 ([PR #1988](https://github.com/bh679/dungeon-train-mc/pull/1988), Edible Backpacks 0.20.0 / [EB #14](https://github.com/bh679/ediblebackpacks-mc/pull/14))
+
+Items picked up off the ground use the backpack panels. Backpack stacks of the same item are topped up first, even while the inventory has room. Next comes the vanilla inventory, and whatever is left fills empty unlocked backpack slots. Nothing is collected while the panels are closed. EB wraps only the `Inventory.add` call inside `ItemEntity.playerTouch` (`mixin/ItemEntityMixin`), so pickup events, the take animation, stats and the pickup delay are all vanilla. Another pickup mod wrapping the same call chains with it. EB's SERVER config `autoCollect` (default on) switches it off. It is a convenience, not balance, so the DT config check does **not** hold it to its default.
+
 ## Trade Everything
 
 DT requires the sibling mod [Trade Everything](https://github.com/bh679/tradeeverything-mc) as an external download (`tradeeverything_min_version` floor in `gradle.properties`; un-bundled from jarJar in PR #1029 once its Modrinth/CurseForge listings went live) — the villager **Trade Anything** slot ([feature page](Feature-Villager-Trading)). Fully mixin-driven on vanilla merchant classes (`MerchantContainer.updateSellItem`, `AbstractVillager.setTradingPlayer`/save path, `MerchantMenu.tryMoveItems`); all injects are exception-guarded so third-party trade hooks degrade to vanilla trading instead of wedging villagers. Third-party mods listening to `TradeWithVillagerEvent` will observe synthetic trades.
