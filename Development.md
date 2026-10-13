@@ -518,6 +518,8 @@ The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceA
 
 **Live chat relay env (v0.1257.0):** the Discord live chat bridge needs `LIVE_CHAT_CHANNEL_ID` and `LIVE_CHAT_WEBHOOK_URL` on the relay (plus `LIVE_CHAT_DEV_CHANNEL_ID` / `LIVE_CHAT_DEV_WEBHOOK_URL` for the dev cap), and the relay bot must be able to read that channel. Unset, the routes answer 503 and the mod stays quiet. For a local test, a throwaway bot needs the Message Content **and** Presence intents or the gateway closes with 4014.
 
+**Twitch chat relay env (v0.1259.0):** `LIVE_CHAT_TWITCH_CHANNEL` (defaults to `TWITCH_CHANNEL_LOGIN`), `LIVE_CHAT_TWITCH_BOT_LOGIN` and `LIVE_CHAT_TWITCH_REFRESH_TOKEN` (the bot account's refresh token, scopes `chat:read chat:edit user:write:chat user:bot`), refreshed with the existing `TWITCH_CLIENT_ID`/`TWITCH_CLIENT_SECRET`; a rotated token is kept in `<ANALYTICS_DIR>/twitch-chat-token.json`. Mint the token once with `node scripts/twitch-chat-auth.js` in the relay repo (needs `http://localhost:3177/callback` registered on the Twitch app), logged into the browser as the bot. The bot must be a moderator of the channel. Which cap's ring Twitch joins follows `TWITCH_SOURCE_CAP_LABEL`, so a Gate 2 run on the dev cap works with `dev`. Local test without Twitch: wrap `server.js` and replace `live-twitch-chat`'s `start` with a `createBridge({fetchImpl, wsFactory})` built on an in-process socket and a fake fetch for `id.twitch.tv` / `api.twitch.tv`.
+
 The [item values page](Feature-Item-Values) runs on the relay; the mod only consumes it. Three tools keep the two in step.
 
 | Task | Command | Output |
