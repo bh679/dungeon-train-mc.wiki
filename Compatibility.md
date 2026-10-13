@@ -1011,6 +1011,14 @@ DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/los
 
 **Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1704](https://github.com/bh679/dungeon-train-mc/pull/1704).** jarJar'd inside the DT jar for Modrinth and manual installs, *and* declared `lost-city-terrain-fit-wwoo-and-vanilla(required)` on CurseForge (listing 1717775, approved 2026-09-29) with a `curseforge_only: true` modpack entry (file 9009664) so the CurseForge app installs it as its own mod — NeoForge's JarSelector drops the nested copy when a top-level one is present. No Modrinth listing yet. `_version` is pinned to the exact CurseForge upload so the nested and top-level jars are byte-identical; `_min_version` is the API floor DT calls and is what `neoforge.mods.toml` renders. Deptest key `lctf` rides Case A (CurseForge layout — nested copy skipped) and is absent from Case G (Modrinth layout — nested copy loads); both boot cleanly. No physics or collision surface.
 
+## Discord Presence + Mod Verification (hybrid since DT v0.1280.0)
+
+**Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1994](https://github.com/bh679/dungeon-train-mc/pull/1994).** Both stay jarJar'd inside the DT jar for Modrinth and manual installs, *and* are declared `<slug>(required)` on CurseForge with `curseforge_only: true` modpack entries, so the CurseForge app installs each as its own mod and NeoForge's JarSelector drops the nested copy:
+- **Dungeon Train Mod Verification** (`dtmodverify`, the Free Play file-verification engine): CurseForge 1738856, file 9128034 (0.1.1, approved 2026-10-13). `dungeon-train-mod-verification(required)` since PR #1940; still `optional` in `neoforge.mods.toml` (DT falls back to the id-only whitelist without it).
+- **Discord Presence** (`discordpresence`): CurseForge 1573749, file 9146819 (0.68.0). Its Modrinth listing (KRNiOrqL) isn't public and the `discordpresence` Modrinth slug belongs to an unrelated mod, so it can't go fully external yet. `neoforge.mods.toml` now renders the floor `discordpresence_min_version` (0.68.0), not the pin, so routine DP bumps don't raise the bar for players or stale the modpack pin.
+
+Deptest keys `dp`/`dmv` ride Case A (CurseForge layout: the top-level copy wins) and are absent from Case G (Modrinth layout: the nested copy loads); both boot cleanly. joml-primitives is the only other nested jar and stays nested (third-party library, no CurseForge listing).
+
 ## Fast Paintings + Moonlight (required, DT v0.892.0)
 
 **Third-party hard dependencies** since [PR #1425](https://github.com/bh679/dungeon-train-mc/pull/1425):
