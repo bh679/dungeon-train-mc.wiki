@@ -1205,3 +1205,9 @@ Code:
 Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Explorer, Challenges, Others, The Enchiridion and The Darkroom. They are always in that order, and each has a final advancement. Clicking a final advancement rings in aqua everything it still needs. A finished tab turns gold, and so does the window border while it is selected. Other mods' tabs are hidden by default ([PR #1883](https://github.com/bh679/dungeon-train-mc/pull/1883)).
 
 → [Read more](Feature-Advancements#advancement-tabs-v011950-pr-1883)
+
+## All at Once / The Challenge (v0.1270.0)
+
+Two Challenges-tab advancements for keeping every "do without" challenge at once for a whole life: no apples, melon only, no armor, no broken blocks, no chests, no damage dealt, no ender chest. All at Once is at 100 carriages and The Challenge at 1,000. Breaking any one rule loses both for that life; the individual challenges are unchanged. Clicking either one highlights its rules, in game and in the advancement editor ([PR #1982](https://github.com/bh679/dungeon-train-mc/pull/1982)).
+
+→ [Read more](Feature-Advancements#all-at-once--the-challenge-v012700-pr-1982)
