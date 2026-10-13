@@ -1822,3 +1822,18 @@ client — lives in the sibling mod [Dungeon Train Mod Verification](https://git
 Bumped by hand via `dtmodverify_version` / `dtmodverify_min_version` in `gradle.properties`. Once its
 CurseForge listing exists it also gets a `curseforge_only` modpack entry and a `release.yml` dependency, like
 the other hybrid siblings.
+
+## Live Eye stream sound and other audio (v0.1269.0)
+
+**OpenAL.** Stream sound needs OpenAL Soft's `ALC_SOFT_loopback` and `ALC_EXT_thread_local_context`. Minecraft's bundled LWJGL 3.3.3 OpenAL Soft has both on macOS, Windows and Linux. If either is missing, the stream goes out silent and the log explains why.
+
+**What never reaches the stream:**
+- Voice-chat mods. They use their own OpenAL device, so they are never mirrored.
+- Resource packs or server packs that replace a sound file. That sound stays off the stream; the player still hears it.
+- Mods that play their own audio streams (e.g. Vista TVs).
+- Everything, when an unapproved mod is loaded on the client.
+
+**Vista's ffmpeg** needs its native `aac` encoder. This is probed once per launch with `ffmpeg -encoders`.
+
+**Sound source pool.** While streaming with sound, sounds whose slider is at 0 still occupy (silent) OpenAL sources.
+

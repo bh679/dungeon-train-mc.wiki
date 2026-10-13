@@ -1020,6 +1020,35 @@ The Live page at https://brennan.games/dungeontrain/live/ (and the unlisted dev 
 ## Twitch chat in the live chat (v0.1259.0)
 
 The same live chat now carries the Twitch channel's chat too ([PR #1968](https://github.com/bh679/dungeon-train-mc/pull/1968), relay [dp-relay #756](https://github.com/bh679/dp-relay/pull/756)). While a stream is on air, Twitch viewers' lines appear in the streamer's and TV wearers' chat as `[Live] Name: text` and are mirrored into #👁️-live-eye as `Name (Twitch)`; every non-command line typed in game is posted into Twitch chat by the **dungeontrainbot** account (a moderator of twitch.tv/brennanhattongames) as `Name: text`. Discord lines are not forwarded to Twitch. Names are coloured by room — Discord aqua, Twitch light purple, another world green — and the connected line and the Options → Stream → Live chat hint now say "Discord and Twitch". Relay side: `live-twitch-chat.js` keeps one IRC socket open only while the cap `TWITCH_SOURCE_CAP_LABEL` is on air (closed 30 s after it goes dark), posts through Helix "Send Chat Message" with a per-30 s send window, and skips the bot's own lines; `twitch-user-token.js` refreshes the bot's user token. `/health.liveChat.twitch` shows the socket, counts and token freshness.
+## Live Eye stream sound (v0.1269.0)
+
+Live Eye streams carry **in-game sounds**: everything the streamer hears from Minecraft and Dungeon Train, music included. They **never** carry the microphone, voice chat or other apps ([PR #1981](https://github.com/bh679/dungeon-train-mc/pull/1981), relay [dp-relay #764](https://github.com/bh679/dp-relay/pull/764)). It's on by default. Turn it off under Options → Dungeon Train → Stream → **Stream game sound** (`liveFeed.streamAudio`); the change takes effect from the next stream.
+
+**How it works: the mirror mixer** (`client/live/audio/`)
+- While a stream with sound is live, every OpenAL call the sound engine makes on a `Channel`, `SoundBuffer` or `Listener` is replayed onto a twin in a second, speaker-less **OpenAL Soft loopback** context.
+- That context is made current per thread, so the streamer's own sound path is never touched: no rerouting and no added latency.
+- `LiveAudioPump` renders the mix at 48 kHz stereo, paced by the encoder's written-frame count, with 60 ms of leading silence for sync (measured offset: +13 ms average).
+- ffmpeg reads the mix from a loopback-only TCP port and muxes it as AAC into the same HLS segments.
+- Sounds decoded before go-live are re-decoded in the background (`MirrorPredecoder`).
+- If ffmpeg dies before the first upload with sound on, the stream carries on without sound.
+
+**Full volume**
+- The stream is a full-volume mix whatever the streamer's sliders: the listener gain stays at 1 and each source's category slider is undone (`StreamVolume`).
+- DT's own music fades are kept.
+- While streaming with sound, a sound whose slider is at 0 still plays: silent on the speakers, heard on the stream.
+
+**Only allowed sounds** (`StreamSoundPolicy`)
+- Only files served from `vanilla` or an approved mod's `mod/<id>` pack reach the stream.
+- Resource-pack and server-pack overrides are refused, and so is anything that never came through the sound cache (e.g. Vista TVs).
+- With an unapproved mod loaded on the client (which covers client-only mods on multiplayer servers), the stream goes out silent and the streamer gets a chat line. In single-player, Free Play already stops the stream.
+
+**Where viewers hear it**
+- **Twitch:** the push copies the AAC track; streams without sound still get a silent track.
+- **Live page:** each rendition carries the sound. The page starts muted and shows a **Sound on / Mute** pill.
+- **Homepage background and in-game TVs:** stay silent.
+
+Perf line fields: `audio renderMs / calls / twins / twinMB / decodes / stalls / blocked`.
+
 ## Livestream ended pop-up (v0.1254.0)
 
 Every end of a stream that went live raises a **top-right pop-up** on the streamer's screen: red "Livestream ended" with the reason under it — *You died*, *You left the world* (save & quit, disconnect), *Live Eye taken off*, *Someone else went live* (takeover or relay cut-off), *Free Play run*, *The recording stopped* ([PR #1960](https://github.com/bh679/dungeon-train-mc/pull/1960), `client/live/LiveStreamEndedToast`). It replaces the old "You are no longer live" and death chat lines; the Live Eye's burn lines stay in chat. A start that never went live (no ffmpeg, relay unreachable, Livestreaming off) still explains itself in chat only. The pop-up is raised once the stream is idle, so it never appears in the broadcast. On save & quit it is held until the world is gone (`LiveStreamController#endedAfterLeave`) — vanilla's `Gui.onDisconnected` clears every toast after `LoggingOut` fires — so it shows over the title/server-list screen.
