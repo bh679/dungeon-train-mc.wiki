@@ -1851,3 +1851,13 @@ the other hybrid siblings.
 
 **Sound source pool.** While streaming with sound, sounds whose slider is at 0 still occupy (silent) OpenAL sources.
 
+
+### Skybox Blocks under Iris: reopen and restore hang off Iris' own pipeline call (v0.1283.0)
+
+[PR #1996](https://github.com/bh679/dungeon-train-mc/pull/1996). Three shader-pack-only faults in the Skybox Block depth punch, all invisible on the 2026-09 sweep because its site uses END blocks (whose stencil path clears every frame) with nothing in front of or behind the wall:
+
+- **Stale marks.** The reopen's `0x80` stencil bit was only cleared when a variant with its own sky was on screen; a view of plain `skybox_block` accumulated marks across frames, so nearer blocks were pushed to the far plane wherever a cube had once been visible. `SkyboxStencil.clearBit` now zeroes it at the top of every mark pass — nothing in vanilla or Iris ever clears stencil.
+- **Mobs drew through the block.** Iris swaps in a fully buffered entity source and flushes *every* entity from its own `renderLevel` callback at the `"translucent"` profiler constant — after `AFTER_BLOCK_ENTITIES`, and the same instruction its deferred pass starts from. No NeoForge stage and no vanilla instruction sits between the two (the next vanilla `endBatch()` differs between Fancy and Fabulous). The reopen now runs from the Iris-gated `IrisPipelineSkyboxReopenMixin` at the **head** of `IrisRenderingPipeline#beginTranslucents`.
+- **The depth restore had never landed.** It drew the cube meshes under vanilla's frustum stack without the identity model-view they need, so translucent terrain and translucent entity layers behind a block showed through. It now runs at the **tail** of the same Iris call, under the identity, before Iris' translucent entity flush — closing the "translucents show through" limit in `docs/shaders/compat-matrix.md`.
+
+The F3+5 panel gained a `Restore:` line (centre-pixel depth before/after, bound framebuffer at reopen and restore); read it with the crosshair on a hole pixel. Verified on Complementary Unbound r5.8.1 + Iris 1.8.14-beta.1 + Sodium 0.8.12 with a live-sky wall, pillars in front, a cow, a floating villager and stained glass behind. Not yet ridden with a Skybox Block inside a moving carriage under a pack.
