@@ -310,6 +310,17 @@ The editor's new **Whole** section, first in the row, holds templates saved as a
 
 → [Read more](Feature-Whole-Carriages)
 
+## The Workbench — stage relay builds, then commit them as any kind
+
+**Since:** v0.1291.0 — [PR #2009](https://github.com/bh679/dungeon-train-mc/pull/2009), relay [dp-relay #792](https://github.com/bh679/dp-relay/pull/792)
+
+The editor's **Workbench** is a staging category that holds templates of every kind at once. Builds are loaded into it from the relay (`/dungeontrain editor workbench`, or the **Workbench** tab in the templates menu), laid out in free space and never re-laid out, so you can walk through them, edit them and only then decide what each becomes: **Commit** (the Move icon on a staged build) installs it as a chosen kind, sub-kind and parent, and clears it off the bench. Nothing uploads from the Workbench.
+
+- **Workbench tab:** every builder's builds **awaiting review** (submitted or resubmitted), filtered to the category you stand in by default and searchable by player. **Autoload** pulls them all onto the bench in one press, entering the Workbench first if needed. The tab reads the live relay while open; the relay answers with the review queue only (`review=pending`), since the whole pool is far too large to download.
+- **Whole Half:** the Whole section gains a **Half** row — a corridor-length whole carriage beside rooms and groups. Editor-only for now; the train does not draw from it yet.
+- **Pool moves:** a template can move between the **Carriage**, **Whole** and **Contents** pools at its own size (room, half or group) from the data sheet's **Pool** cells, the Move icon on shells and whole tiles, or `/dungeontrain editor pool-move <carriage|whole|contents> <id> <to> [name]`. A move never reshapes: carriage ↔ whole is the same box; a full box becomes contents by taking its interior; contents are baked onto that size's default shell. Variants, container links, weight, gate, Stage link, label and credit travel; a shell's parts and contents list stay behind and chat says so. Shipped templates, flatbeds and dimensional carriages are refused — save your own copy first.
+- **Dev checkouts** lead with the Workbench in the title-screen Train Editor picker, the Nav tab, the editor menu and the category list; releases never list it.
+
 ## Buildings — edit and add the buildings the world places
 
 **Since:** v0.1113.0 — [PR #1769](https://github.com/bh679/dungeon-train-mc/pull/1769), relay [dp-relay #639](https://github.com/bh679/dp-relay/pull/639)

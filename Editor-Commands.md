@@ -105,6 +105,9 @@ The reserved part name `none` means "stamp nothing for this kind."
 | `/dt editor contents weight <id> <0-100>` | Set a contents template's weight. |
 | `/dt editor layout rooms\|halves\|group <n\|inc\|dec>` | Set how often a group is filled with three Rooms, two Halves or one Group carriage. Bare `layout` prints all three. |
 | `/dt editor shell-size <variant> room\|half\|full` | Resize a carriage template and move it to that size's row. |
+| `/dt editor pool-move <carriage\|whole\|contents> <id> <to> [name]` | Move a template to another pool at its own size (never reshaped); the original is removed. (v0.1291.0) |
+| `/dt editor workbench {list\|goto\|save\|remove\|commit [replace] <id> <kind> [<sub\|-> [<name> [<parent>]]]}` | The Workbench staging category: list, visit, save, drop or commit a staged relay build. (v0.1291.0) |
+| `/dt editor whole half new <name> [source]` | A new whole half (corridor-length whole carriage); editor-only for now. (v0.1291.0) |
 | `/dt editor shell-wins <variant> on\|off` | Whether the carriage keeps its own blocks where its contents overlap them. |
 | `/dt editor half-join wall\|bridge\|short\|random` | How a pair of Half carriages closes the gap between them. |
 

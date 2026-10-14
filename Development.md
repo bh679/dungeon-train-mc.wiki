@@ -117,6 +117,10 @@ The resolver runs at gradle configuration time, so `./gradlew build` on a
 fresh branch stamps the correct branch into the jar without any extra
 steps.
 
+## Workbench placements in dev checkouts (v0.1291.0)
+
+`BuilderMode.WORKBENCH` is listed only when `DungeonTrain.isDevBuild()` (the jar was built from a branch other than `main`): first tile in the title-screen Train Editor picker and the X menu's Nav tab, first row of the editor menu's Nav tab and of the Train Editor category list (`BuilderMode.navOrder()`). `NAV_ORDER` stays the six public modes, so a release has no path that lists it. The Workbench tab itself exists on every build but reads the operator's admin listing, which a shipped jar has no URL for.
+
 ## Dev TitleScreen shortcut
 
 **Since:** [v0.98.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.98.0) — [PR #137](https://github.com/bh679/dungeon-train-mc/pull/137)
