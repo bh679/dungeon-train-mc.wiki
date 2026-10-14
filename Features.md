@@ -1084,6 +1084,8 @@ The Live Feed is mirrored to Brennan's Twitch channel, so player-written text on
 
 **Dev:** `/dungeontrain debug live-moderation force on|off` makes the filter act as if someone were live; `… strike` walks the ladder. New packet + two appended enum constants ⇒ `PROTOCOL_VERSION` 129. No config switch — enforcement is relay-side.
 
+**Links and phone numbers (v0.1288.0).** A second, pattern-based pass (`moderation/PatternCensor`, [PR #2005](https://github.com/bh679/dungeon-train-mc/pull/2005), relay [dp-relay #790](https://github.com/bh679/dp-relay/pull/790)) runs after the word pass on every surface: URLs (scheme or `www.`), bare domains with a known TLD, Discord invites, IPv4 addresses and phone numbers (7–15 digits in up to five groups; two-group numbers need a `+`, a `(` or a 7-digit run) become `****`. **Never a strike** — a grey "Links and phone numbers are hidden while the Live Feed is on air." at most once per 10 s per player (`LiveModeration.warnLinkHidden`). Same scope as the word filter, so off-stream chat keeps its invites. Version strings, coordinates, dates, times and scores are left alone (pinned in `PatternCensorTest`). The relay masks the same patterns in on-air chat before Twitch/Discord (`livemoderation-words.censorPatterns`).
+
 ## Livestream leaderboards — Longest Stream and Longest Viewer (v0.1274.0)
 
 Four Tallyman boards rank time on the Live Feed, each as **All Lives** and **One Life** ([PR #1986](https://github.com/bh679/dungeon-train-mc/pull/1986), relay [dp-relay #769](https://github.com/bh679/dp-relay/pull/769)):
