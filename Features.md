@@ -1035,9 +1035,17 @@ Brennan can ask a player for their game logs without waiting for a death-screen 
 
 How: `logrequest/LogRequestManager` (server: one pending request per player, server-issued id, expiry, block reasons, the ping), `LogRequestClient` (prompt, the `/dtlogs send|decline <id>` client command the buttons run, upload), `DeliveryFailureReport`. Packets `LogRequestPrompt` / `LogRequestAnswer` / `LogRequestFromLive`; `ConsentSyncPacket` now carries the Developer chat switch (protocol 128). The thread path hooks `DiscordCommandHooks` in `compat/DiscordInboundBridge`. On the relay, `live-admin-commands.js` turns an admin `/bug` into a `source: 'admin'` ring line with `cmd: 'log_request'`, `target` and `reqId`, which `LiveChatBridge` acts on. It is never mirrored to Discord or Twitch.
 
-## Developer `/version` ping — private, no prompt (v0.1290.0)
+## Developer `/version` lookup — private, from the relay's records (relay 0.244.89)
 
-`/version` asks a player's running game which Dungeon Train version it has; `/version full` adds the client's system spec (the same redacted one as a lag report) and every installed mod as `id@version`. Unlike `/bug` there is no consent prompt and nothing appears in game. Only version and mod facts are read, never logs. Kid-mode players are never asked; you get "Kid mode is on" instead ([PR #2007](https://github.com/bh679/dungeon-train-mc/pull/2007), [dp-relay #793](https://github.com/bh679/dp-relay/pull/793), relay 0.244.87).
+`/version` shows which Dungeon Train version a player runs. `/version full` adds their launcher, language, single or multiplayer, and every installed mod as `id@version`. The game is **never asked**. The relay answers from what it already records on every world join ([dp-relay #794](https://github.com/bh679/dp-relay/pull/794)):
+
+1. the newest world-info row;
+2. else the newest join event;
+3. the streamer's live claim when that is fresher.
+
+So it's instant, works whether or not the player is in a world, and shows nothing in game.
+
+Example: `**Steve** — Dungeon Train 0.1288.0 · joined 3h ago`. The streamer's line ends `· live now` instead. The `full` answer is labelled *as of their last world join*. On a dedicated server the mod list is the server's.
 
 **Only you see the answer:**
 
@@ -1047,25 +1055,11 @@ How: `logrequest/LogRequestManager` (server: one pending request per player, ser
 | #👁️-live-eye | `/version [full] [player]` slash command (default: the streamer) | ephemeral, in place |
 | Explorer Chat page | type `/version [full]` in the compose box | panel under the box (not posted or put in the inbox) |
 | Live website chat | type `/version [full] [name]` | an "Only you" line in your browser |
-| Twitch | type `/version [full] [name]` | Discord DM (Twitch has no whisper scope; your line stays in Twitch chat) |
+| Twitch | type `/version [full] [name]` | Discord DM to the first `LIVE_ADMIN_DISCORD_IDS` id (your line stays in Twitch chat) |
 
-- **Who can use it:** the slash command is registered admin-only (`default_member_permissions: 0`) on the relay's command guild, and the relay checks `LIVE_ADMIN_DISCORD_IDS`. To hide it from other server admins, use Server Settings → Integrations.
-- **Typed messages:** a typed "/version" in Discord is ordinary chat, because Discord can only show a reply to one person through a slash command. DT ignores a `/version` that has no relay request id.
-
-**No answer, or too old:**
-- If nobody answers within 12 s, the reply is "didn't answer — not in a world?" plus the last known version.
-- Players below `VERSION_CMD_MIN_VERSION` (default 0.1290.0) are never asked; the relay answers from what it knows.
-
-**How it works:**
-1. The relay (`version-command.js`) fans a Developer-authored `/version [full] #<reqId>` into the player's thread channel.
-2. `compat/DiscordInboundBridge` routes it to `logrequest/VersionRequestManager`.
-3. The server sends `VersionQueryPacket` to the client, and `VersionRequestClient` answers with `VersionReportPacket`. Protocol 130.
-4. The server POSTs the answer to `<relay>/dev/version-reply` (`net/relay/VersionReplyClient`). A reply only lands for a live, unguessable reqId with a matching cap and player.
-
-Details:
-- **Multiple servers on one cap:** only the server the player is on answers; the others stay silent.
-- **Dedicated servers:** the reply adds a `Server:` line.
-- **Slow client:** a client that doesn't answer within 10 s gets the server's own version reported.
+- **Who can use it:** the slash command is admin-only (`default_member_permissions: 0`) and checks `LIVE_ADMIN_DISCORD_IDS`. To hide it from other server admins, use Server Settings → Integrations.
+- **Typed messages:** a typed "/version" in Discord is ordinary chat, because Discord can only show a reply to one person through a slash command. The mod swallows it (`LogRequestManager.isVersionCommand` in `compat/DiscordInboundBridge`), so a player never sees it.
+- **History:** a first version that asked the game over two new packets ([PR #2007](https://github.com/bh679/dungeon-train-mc/pull/2007)) was reverted before release ([PR #2008](https://github.com/bh679/dungeon-train-mc/pull/2008)), so the protocol stays at 129.
 
 ## Live Eye streams only while worn; typed text never broadcast (v0.1284.0, menus v0.1289.0)
 
