@@ -841,6 +841,10 @@ player stands in, else the one they aim at, else the last one) and a mixin on EB
 nothing while EB's build mode is `DISABLED`. The mixins are `required: false` and gated on EB being
 loaded; a renamed EB seam degrades to "no mirroring", never a crash.
 
+## Discord Presence and secure chat — the Live Eye text filter (v0.1286.0)
+
+The Live Eye text filter's server pass (`event/LiveChatCensorEvents`) rewrites chat with `ServerChatEvent.setMessage` at **LOWEST** priority: the bundled Discord Presence listener (NORMAL) rebuilds `@dev` lines from the raw text, so the censor must run last. Discord Presence's own copy of a line to Discord still carries the raw text (Discord never reaches Twitch). A server-rewritten line shows vanilla's "Modified" marker on secure-chat clients — the streamer's own lines never do, because their client censors before signing. See Features → Live Eye text filter.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
