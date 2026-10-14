@@ -1035,11 +1035,25 @@ Brennan can ask a player for their game logs without waiting for a death-screen 
 
 How: `logrequest/LogRequestManager` (server: one pending request per player, server-issued id, expiry, block reasons, the ping), `LogRequestClient` (prompt, the `/dtlogs send|decline <id>` client command the buttons run, upload), `DeliveryFailureReport`. Packets `LogRequestPrompt` / `LogRequestAnswer` / `LogRequestFromLive`; `ConsentSyncPacket` now carries the Developer chat switch (protocol 128). The thread path hooks `DiscordCommandHooks` in `compat/DiscordInboundBridge`. On the relay, `live-admin-commands.js` turns an admin `/bug` into a `source: 'admin'` ring line with `cmd: 'log_request'`, `target` and `reqId`, which `LiveChatBridge` acts on. It is never mirrored to Discord or Twitch.
 
-## Live Eye streams only while worn; menus never broadcast (v0.1284.0)
+## Live Eye streams only while worn; typed text never broadcast (v0.1284.0, menus v0.1289.0)
 
 The streamer's client no longer trusts the server's START on its own ([PR #1998](https://github.com/bh679/dungeon-train-mc/pull/1998), Live Eye review P0-5). **No frame is read and no relay claim is made unless `dungeontrain:live_headpiece` is in the client's own head slot.** A stream without it ends after a 20-tick grace (`client/live/LiveHeadpieceGuard`). The grace exists because at login the server sends START before the inventory sync may land. A start that never saw the Live Eye is refused silently with a log line; one that loses it ends with the *Live Eye taken off* pop-up. Either way the client reports `LiveStreamEndedPacket.Reason.FAILED`, the no-burn exit. A real take-off has already been burned and cleared by the server, so that report is a no-op; a desync only hands the Live Eye back.
 
 **Open screens are never broadcast.** With any screen open (the chat box, a sign or book being written, an inventory, another mod's menu), the frame is read before the screen draws, under the same rule as the Options preview (`StreamCapture.point` → `previewPoint`). It is read after the GUI with Show chat on, and before the chat layer with it off. **Show chat to viewers** therefore only governs the chat lines on the HUD, which include whispers; what is being typed never goes out. The consent card's Livestreaming line and the Livestreaming / Show chat tooltips say so.
+
+**Since v0.1289.0 ([PR #2006](https://github.com/bh679/dungeon-train-mc/pull/2006)) listed menus stream again while Show GUI to viewers is on.** The blanket rule above meant Show GUI covered only the HUD, and players reported that their inventory, Esc menu and advancements never reached viewers. `client/live/StreamableScreens` now allowlists screens by class lineage:
+- every `AbstractContainerScreen` except `AnvilScreen` (inventories, chests, furnaces, villagers, modded containers);
+- `PauseScreen`;
+- `AdvancementsScreen`, plus Better Advancements' screen, matched by name.
+
+A listed screen is still withheld while the player is typing into it: a focused `EditBox`, a creative tab with a search bar, or an open recipe book whose search box is focused or holds text (read by reflection, failing closed). The chat box, signs, books, command blocks and unknown mod screens keep the pre-screen read.
+
+`StreamCapture.point` gains a `screenShown` input:
+- A listed screen with chat on sends the finished frame.
+- With chat off it sends `FRAME_END_HIDE_CHAT`, which cancels the chat layer for that frame. Container screens dim the HUD rather than cover it, so chat lines would otherwise show through.
+- Show GUI off is unchanged: world and hand only.
+
+Known gap: JEI's search overlay is not a screen child, so terms typed into it can show on an inventory.
 
 ## Live Eye stream sound (v0.1269.0)
 
