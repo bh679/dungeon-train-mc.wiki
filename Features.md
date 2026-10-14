@@ -1035,6 +1035,38 @@ Brennan can ask a player for their game logs without waiting for a death-screen 
 
 How: `logrequest/LogRequestManager` (server: one pending request per player, server-issued id, expiry, block reasons, the ping), `LogRequestClient` (prompt, the `/dtlogs send|decline <id>` client command the buttons run, upload), `DeliveryFailureReport`. Packets `LogRequestPrompt` / `LogRequestAnswer` / `LogRequestFromLive`; `ConsentSyncPacket` now carries the Developer chat switch (protocol 128). The thread path hooks `DiscordCommandHooks` in `compat/DiscordInboundBridge`. On the relay, `live-admin-commands.js` turns an admin `/bug` into a `source: 'admin'` ring line with `cmd: 'log_request'`, `target` and `reqId`, which `LiveChatBridge` acts on. It is never mirrored to Discord or Twitch.
 
+## Developer `/version` ping — private, no prompt (v0.1290.0)
+
+`/version` asks a player's running game which Dungeon Train version it has; `/version full` adds the client's system spec (the same redacted one as a lag report) and every installed mod as `id@version`. Unlike `/bug` there is no consent prompt and nothing appears in game. Only version and mod facts are read, never logs. Kid-mode players are never asked; you get "Kid mode is on" instead ([PR #2007](https://github.com/bh679/dungeon-train-mc/pull/2007), [dp-relay #793](https://github.com/bh679/dp-relay/pull/793), relay 0.244.87).
+
+**Only you see the answer:**
+
+| Where | How | Answer |
+|---|---|---|
+| A player's Discord thread | `/version [full]` slash command | ephemeral, in place |
+| #👁️-live-eye | `/version [full] [player]` slash command (default: the streamer) | ephemeral, in place |
+| Explorer Chat page | type `/version [full]` in the compose box | panel under the box (not posted or put in the inbox) |
+| Live website chat | type `/version [full] [name]` | an "Only you" line in your browser |
+| Twitch | type `/version [full] [name]` | Discord DM (Twitch has no whisper scope; your line stays in Twitch chat) |
+
+- **Who can use it:** the slash command is registered admin-only (`default_member_permissions: 0`) on the relay's command guild, and the relay checks `LIVE_ADMIN_DISCORD_IDS`. To hide it from other server admins, use Server Settings → Integrations.
+- **Typed messages:** a typed "/version" in Discord is ordinary chat, because Discord can only show a reply to one person through a slash command. DT ignores a `/version` that has no relay request id.
+
+**No answer, or too old:**
+- If nobody answers within 12 s, the reply is "didn't answer — not in a world?" plus the last known version.
+- Players below `VERSION_CMD_MIN_VERSION` (default 0.1290.0) are never asked; the relay answers from what it knows.
+
+**How it works:**
+1. The relay (`version-command.js`) fans a Developer-authored `/version [full] #<reqId>` into the player's thread channel.
+2. `compat/DiscordInboundBridge` routes it to `logrequest/VersionRequestManager`.
+3. The server sends `VersionQueryPacket` to the client, and `VersionRequestClient` answers with `VersionReportPacket`. Protocol 130.
+4. The server POSTs the answer to `<relay>/dev/version-reply` (`net/relay/VersionReplyClient`). A reply only lands for a live, unguessable reqId with a matching cap and player.
+
+Details:
+- **Multiple servers on one cap:** only the server the player is on answers; the others stay silent.
+- **Dedicated servers:** the reply adds a `Server:` line.
+- **Slow client:** a client that doesn't answer within 10 s gets the server's own version reported.
+
 ## Live Eye streams only while worn; typed text never broadcast (v0.1284.0, menus v0.1289.0)
 
 The streamer's client no longer trusts the server's START on its own ([PR #1998](https://github.com/bh679/dungeon-train-mc/pull/1998), Live Eye review P0-5). **No frame is read and no relay claim is made unless `dungeontrain:live_headpiece` is in the client's own head slot.** A stream without it ends after a 20-tick grace (`client/live/LiveHeadpieceGuard`). The grace exists because at login the server sends START before the inventory sync may land. A start that never saw the Live Eye is refused silently with a log line; one that loses it ends with the *Live Eye taken off* pop-up. Either way the client reports `LiveStreamEndedPacket.Reason.FAILED`, the no-burn exit. A real take-off has already been burned and cleared by the server, so that report is a no-op; a desync only hands the Live Eye back.
