@@ -1851,6 +1851,15 @@ the other hybrid siblings.
 
 **Sound source pool.** While streaming with sound, sounds whose slider is at 0 still occupy (silent) OpenAL sources.
 
+### Live Feed viewer decoder: ffmpeg version and what it will fetch (v0.1285.0)
+
+[PR #2000](https://github.com/bh679/dungeon-train-mc/pull/2000). How a TV's ffmpeg reads the stream:
+
+- **Pacing.** It uses `-readrate 1 -readrate_catchup 2`, which plays at real speed and catches up after a stall. That needs **ffmpeg 7.1 or later**, probed once per launch with `ffmpeg -h long`. Vista's downloaded builds are recent, but Vista prefers a system ffmpeg on PATH, which can be older. An older one gets `-re` instead (no catch-up). The HLS demuxer cannot pace on its own: without either flag it bursts a whole segment, then freezes.
+- **What it will fetch.** It may use only `-protocol_whitelist https,tls,tcp`, with plain `http` only for a loopback test relay. Every read times out after 15 s (`-rw_timeout`). Before each run the mod fetches the playlist itself and refuses any playlist listing anything but relative `segNNNNN.ts` entries (or with a `URI=` tag): the TV shows static and the log says why once.
+- **Relay URLs.** The status `playlistUrl` and `replayUrl`, and presigned upload targets, must be https (or loopback http). Anything else reads as off air or is dropped.
+- **Watchdog.** The stall (20 s without a frame) and idle (30 s unwatched) kills run from the client tick, so they work with no TV in view.
+
 
 ### Skybox Blocks under Iris: reopen and restore hang off Iris' own pipeline call (v0.1283.0)
 
