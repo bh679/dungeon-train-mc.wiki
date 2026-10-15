@@ -1156,6 +1156,27 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - The normal equip path starts the stream, and the claim carries the ticket past tenure. The dead streamer's next upload is refused, which cuts them off (toast *Someone else went live*).
 - Later clickers hear "Someone else took over first."
 
+## Live Eye takeover request — vote, prompt and Eye-to-TV (v0.1305.0)
+
+Putting on a Live Eye while someone else is live no longer takes the stream straight away ([PR #2029](https://github.com/bh679/dungeon-train-mc/pull/2029), relay [dp-relay #803](https://github.com/bh679/dp-relay/pull/803)).
+
+**Tenure.** A streamer's on-air time is protected for **10 minutes** (`LIVE_TAKEOVER_MIN_MS`, was 60 s). It carries across re-wears and relogs when nobody else streamed in between and they are back within **30 minutes** (`LIVE_TENURE_GAP_MS`; relay `live.js` `tenureMs` / `carriedTenure`).
+
+**The prompt.** The new mod claims with `confirmFlow:true`. Against an on-air holder the relay answers 409 with `holder`, `tenureMs`, `takeoverMinMs`, `streamCount` (`livestats.streamRuns`) and, while another vote runs, `pollEndsTs`. The Live Eye then works as a TV (`LiveStreamController` state `BLOCKED`) and `client/live/TakeoverRequestScreen` shows *"X has been streaming for Y, this is their Nth time streaming."*
+- Inside X's protected minutes: **Request takeover** opens a vote.
+- After them: **Take over** — the wearer's own call; it claims with `takeover:true`.
+- **Stay a viewer**, or Esc: the Live Eye becomes a switched-on TV.
+- Taking the Live Eye off while undecided still burns it. One request per Live Eye.
+- While another player's vote is running no prompt is shown; the Live Eye waits for it to close and claims again (`LiveTakeoverFlow#blocked`).
+
+**The vote** (relay `live-takeover.js`, 20 s, one per cap). The request closes the prompt; a countdown strip — "The viewers are voting… N s" — draws over the live box for the requester, the streamer and TV viewers (`LiveHeadViewer#voteBanner`, after the frame grab so it never goes on air).
+- A poll line goes into the Live chat ring (`source:'poll'`), Discord and Twitch. In game it has clickable **[Yes] [No]** (`/dungeontrain-live-vote`); the requester gets the line without buttons, and the streamer is told their vote's weight.
+- Votes are chat lines — `yes`, `no`, `!yes`, `!no` — on every surface. `live-chat.js` `setVoteHook` counts them and keeps them out of the room; the mod also keeps a typed vote out of vanilla chat, and the bot deletes a Discord vote post (needs Manage Messages).
+- One vote each, last one counts; the streamer's weighs `ceil(20% × viewers)`; the requester can't vote. More Yes wins; more No loses; a tie goes the streamer's way (rejected if they didn't vote). Void if the streamer left the air.
+- The result prints as the verdict and the tally: "Takeover approved. Bob takes the Live Eye." / "5 - Yes | 2 - No". Approved → the requester gets a one-use ticket their next claim carries past tenure (`ticket`; a dead streamer's `takeoverTicket` from the death takeover above works the same way).
+
+**Server.** A wearer is *pending* (`LiveStreamers.addPending`) until their client reports the relay's answer with `net/LiveClaimResultPacket` (`LIVE`, `REJECTED`, `STAYED_VIEWER`; PROTOCOL 135). `LIVE` makes them the streamer; the previous one on the same server is told `STOP_REPLACED`. **Losing the stream to someone else — on the same server or by a cut-off from another world (`Exit.REPLACED` / `CUT_OFF`) — now turns the Live Eye into a switched-on TV** (`LiveFeedEvents#toTv`, "The Live Eye moves on and leaves you a TV") instead of burning it; taking it off, death, Free Play and moderation still burn it.
+
 ## Live Eye stream sound (v0.1269.0)
 
 Live Eye streams carry **in-game sounds**: everything the streamer hears from Minecraft and Dungeon Train, music included. They **never** carry the microphone, voice chat or other apps ([PR #1981](https://github.com/bh679/dungeon-train-mc/pull/1981), relay [dp-relay #764](https://github.com/bh679/dp-relay/pull/764)). It's on by default. Turn it off under Options → Dungeon Train → Stream → **Stream game sound** (`liveFeed.streamAudio`); the change takes effect from the next stream.
