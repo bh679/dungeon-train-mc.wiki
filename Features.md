@@ -1129,6 +1129,11 @@ A listed screen is still withheld while the player is typing into it: a focused 
 
 Known gap: JEI's search overlay is not a screen child, so terms typed into it can show on an inventory.
 
+**Since v0.1301.0 ([PR #2024](https://github.com/bh679/dungeon-train-mc/pull/2024)) books, photos and albums stream too.** The list adds `BookViewScreen` (and `LecternScreen`), `BookEditScreen`, Exposure's `PhotographScreen` (and `ChildPhotographScreen`) and `AlbumViewScreen` (and `LecternAlbumScreen`); the album itself (`AlbumScreen`) is a container, so it was already listed. Writing streams only where the Live Eye word filter masks it as it is typed:
+- a `BookEditScreen` is withheld when `LiveTextCensorClient.bookFiltered()` is false (an editor plot, where prop books are authored content and go unfiltered);
+- an album note being edited (an Exposure `TextBox` focused on the screen — its own widget, not an `EditBox`) is withheld, since album notes are not filtered;
+- `AlbumSigningScreen` stays off the list for the same reason.
+
 ## Live Eye stream sound (v0.1269.0)
 
 Live Eye streams carry **in-game sounds**: everything the streamer hears from Minecraft and Dungeon Train, music included. They **never** carry the microphone, voice chat or other apps ([PR #1981](https://github.com/bh679/dungeon-train-mc/pull/1981), relay [dp-relay #764](https://github.com/bh679/dp-relay/pull/764)). It's on by default. Turn it off under Options → Dungeon Train → Stream → **Stream game sound** (`liveFeed.streamAudio`); the change takes effect from the next stream.
