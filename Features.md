@@ -391,6 +391,33 @@ The title-screen **Credits** page thanks the people whose work rides every train
 
 → [Read more](Feature-Credits-Page)
 
+## Discord reactions and emoji in chat
+
+Since v0.1296.0 ([PR #2018](https://github.com/bh679/dungeon-train-mc/pull/2018)), reactions added in Discord show on the in-game chat line they belong to, as small chips after the text: `[🔥 2]`. Hover a chip to see who reacted. This works for:
+- a player's own chat line, which Discord Presence posts to their thread
+- Discord replies in that thread
+- Developer messages
+- Live stream chat lines
+
+If a reaction lands on your own line after it has faded from the closed chat, a short grey note says who reacted and with what.
+
+Emoji draw in colour from a bundled Twemoji font (CC-BY 4.0). That covers ZWJ families, skin tones, flags and keycaps.
+- **Text symbols:** ©, ❤, → and similar stay plain unless the text carries the emoji selector (U+FE0F). This matches Discord.
+- **Custom server emoji** (`<:name:id>`) are downloaded once from Discord's CDN (only with network consent) and drawn inline. A grey `:name:` stands in until the image arrives.
+- **Shortcodes:** `:fire:`, `:+1:` and the like in your outgoing chat become the emoji, in-game and on Discord.
+- **Menu chat:** the title-screen menu chat shows colour emoji too.
+
+How it works:
+- **Relay:** [dp-relay #797](https://github.com/bh679/dp-relay/pull/797) (0.244.94) forwards reaction snapshots over the game gateway as `{"type":"reactions"}` frames, and adds a `reactions` list to `/live/chat`.
+- **Discord Presence 0.69.0** ([#72](https://github.com/bh679/discordpresence-mc/pull/72)) provides the seams: `DiscordChatHooks` (the Discord id of each posted chat line, and delivery of replies) and `DiscordReactionHooks`.
+- **Server side:** `compat/DiscordChatSeams` and `discord/chat/DiscordChatLines` remember which Discord message each line is. They send three S2C packets: line bind, Discord line, and reactions.
+- **Client side:** `client/chat/ChatReactionTracker` re-draws the line in place through `ChatLineEditor` (`ChatComponentAccessor`). `client/chat/emoji/EmojiText` does the emoji conversion. Custom emoji use the `dungeontrain:discord_emoji` font provider, a NeoForge enum extension of `GlyphProviderType`.
+- **Regenerating the font:** `scripts/emoji/build-emoji-font.py`.
+- **Limits:**
+  - Reaction counts only include reactions the relay has seen since it last restarted.
+  - Animated custom emoji show their first frame.
+  - With a Discord Presence older than 0.69.0, chat still works but carries no reactions.
+
 ## Discord linking and pings — `/discord` and the Account tab
 
 Since v0.1193.0 ([PR #1881](https://github.com/bh679/dungeon-train-mc/pull/1881)) a player can link their Discord account without leaving the game. **`/discord`** (a client command, so it never reaches the server or affects run integrity) gives a one-time code with **Copy code** and **Open Discord**. In the Dungeon Train Discord they type `/dtlink`, pick it from the list and paste the code — Discord won't run a pasted `/dtlink CODE`, so only the code is copied. Chat confirms once the link lands. The Credits page's **Link your Discord** button uses the same code flow.
