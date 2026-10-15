@@ -1134,6 +1134,28 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - an album note being edited (an Exposure `TextBox` focused on the screen — its own widget, not an `EditBox`) is withheld, since album notes are not filtered;
 - `AlbumSigningScreen` stays off the list for the same reason.
 
+## Live Eye streams on through death; viewers can take the Live Eye (v0.1304.0)
+
+**Dying live no longer ends the stream** ([PR #2028](https://github.com/bh679/dungeon-train-mc/pull/2028), relay [dp-relay #802](https://github.com/bh679/dp-relay/pull/802)).
+- The server still burns the Live Eye and sends `STOP_DIED`. A client already on air keeps its relay claim and streams the death moment and the recap pages (`client/live/LivePostMortem`).
+- Those screens go out even with *Show GUI to viewers* off; they are listed in `StreamableScreens`.
+- **End Stream**, right of LIVE in the viewfinder (`LiveRecOverlay`), ends it. It is drawn after the frame grab, so only the streamer sees it.
+- The stream also ends on leaving the world, a server respawn, a takeover, or when no DT death screen appears within 2 s (Train Builder, other servers).
+
+**The moment of death loops behind the first death page** (`client/live/LiveDeathClip`, `DeathClipBackground`):
+- At death the client notes stream time (frames written ÷ fps). It waits for the segment holding the death to finish, copies the segments out, and cuts the last 5 s plus 0.5 s after.
+- The cut is 640×360, silent, with the top 22% cropped to drop the broadcast's own name pill. It is saved to `dungeontrain/live-clips/death.mp4`.
+- It loops in colour behind the opening page, under its dip-to-black and vignette (`LiveHlsSession.localLoop`, file-only ffmpeg). Until it is ready, the page shows the ride photo.
+- The clip is uploaded as the session's `death.mp4`. The relay turns it into the GIF on the #live-eye "has gone offline — died" post, ahead of the death photo.
+
+**Death takeover:**
+- The dying client calls `POST /live/died`, which opens a 90 s offer (`LIVE_DEATH_TAKEOVER_MS`).
+- Viewers wearing a TV on their head are offered it, through the status poll (every 3 s while an offer is open). They get a chat line, "<name> died live. Their stream is up for grabs: [Take the Live Eye]", plus a button under the TV box (`LiveTakeoverOffer`, `LiveTakeoverButton`).
+- Not offered to Free Play runs on release builds, nor without internet consent, ffmpeg or Livestreaming.
+- The first to accept gets a one-use relay ticket. `LiveTakeoverPacket` (PROTOCOL 134) sends it to their server, which checks `GET /live/takeover/verify` and swaps the worn TV for a Live Eye.
+- The normal equip path starts the stream, and the claim carries the ticket past tenure. The dead streamer's next upload is refused, which cuts them off (toast *Someone else went live*).
+- Later clickers hear "Someone else took over first."
+
 ## Live Eye stream sound (v0.1269.0)
 
 Live Eye streams carry **in-game sounds**: everything the streamer hears from Minecraft and Dungeon Train, music included. They **never** carry the microphone, voice chat or other apps ([PR #1981](https://github.com/bh679/dungeon-train-mc/pull/1981), relay [dp-relay #764](https://github.com/bh679/dp-relay/pull/764)). It's on by default. Turn it off under Options → Dungeon Train → Stream → **Stream game sound** (`liveFeed.streamAudio`); the change takes effect from the next stream.
