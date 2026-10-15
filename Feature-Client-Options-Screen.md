@@ -69,6 +69,8 @@ The tips come from `LagTips.all()`; the death-screen card and the chat answer st
 
 Since v0.1154.0 ([PR #1829](https://github.com/bh679/dungeon-train-mc/pull/1829)) the Train tab's **Snapshot Max Resolution** (and the X menu's) offers **720p**, the value **Lower resolution** sets, so it no longer reads AUTO afterwards; a hand-edited value off the ladder is shown as itself.
 
+Since v0.1300.0 ([PR #2022](https://github.com/bh679/dungeon-train-mc/pull/2022)) the Performance tab also shows the Live Feed switches that cost frame rate, between the low-memory notice and the tips: **Watch live feeds** (`viewingEnabled`; off = TVs and the pinned viewer show static and no decoder runs), **Livestreaming** and **Video size** (broadcast width). They are the same rows as on the Stream tab, which also gained Watch live feeds. `ClientOptionsTabTest` allows exactly these three rows to appear in two tabs.
+
 ## Known limitation
 
 The **Internet Connection** row (master switch for [network consent](Compatibility)) is temporarily removed. It could be switched off but not back on in-game — this screen was the only place in Dungeon Train's source that opens the network-consent card, and the underlying card shows itself only once, at first launch. A player who has already answered has no in-game way to change that answer in either direction until the row returns. The lang keys are retained so restoring it is a code-only change.

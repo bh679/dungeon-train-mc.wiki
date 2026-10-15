@@ -374,6 +374,22 @@ To get the per-event lines from a **player's** install, have them add `-Ddungeon
 launcher's JVM arguments. Adding a new probe: per-event → the jitter logger (guard any `String.format` with
 `isDebugEnabled()`); once-per-window summary a Lag report needs → `DtLogging.PERF`.
 
+## Client frame line (`[frame]`, v0.1300.0)
+
+Every 10 s while a world is loaded, the client writes one `[frame]` line to `debug.log` on the perf logger
+([#2022](https://github.com/bh679/dungeon-train-mc/pull/2022), `client/perf/ClientFramePerf` + `FrameTimeWindow`).
+Nothing is logged at the title screen.
+
+```
+[frame] fps=58.7 cap=60 vsync=off frames=587 ms avg=17.0 p50=16.6 p95=18.9 p99=41.2 max=122.0 over33=4 over50=2 over100=1 paused=0 focused=yes screen=none
+```
+
+- `fps` is measured over the window (frames / wall time), not `Minecraft.getFps()`. `cap` is the video setting's limit (`max` = Unlimited).
+- Percentiles come from a 1 ms histogram (0–250 ms + overflow) and are reported as the bucket's upper edge, never above `max`.
+- `over33/50/100` count hitches, so stutter shows even when the average looks fine.
+- `paused` (frames drawn while paused) and `focused=no` mark windows where DT's idle throttle caps the client at about 30 fps. Read those as the throttle, not lag.
+- Cost: one `nanoTime()` call and one array increment per frame, no allocation, and one log line per 10 s.
+
 ## Live Eye performance line (`[live]`, v0.1239.1)
 
 While a client streams with the Live Eye or decodes the Live Feed (a TV, a worn TV, the pinned viewer), it writes
