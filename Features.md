@@ -1356,3 +1356,36 @@ Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Ex
 Two Challenges-tab advancements for keeping every "do without" challenge at once for a whole life: no apples, melon only, no armor, no broken blocks, no chests, no damage dealt, no ender chest. All at Once is at 100 carriages and The Challenge at 1,000. Breaking any one rule loses both for that life; the individual challenges are unchanged. Clicking either one highlights its rules, in game and in the advancement editor ([PR #1982](https://github.com/bh679/dungeon-train-mc/pull/1982)).
 
 → [Read more](Feature-Advancements#all-at-once--the-challenge-v012700-pr-1982)
+
+## Gift your Live Eye to a first-time TV viewer (v0.1303.0)
+
+[PR #2026](https://github.com/bh679/dungeon-train-mc/pull/2026), relay [dp-relay #801](https://github.com/bh679/dp-relay/pull/801).
+
+### The streamer's prompt
+When a viewer joins the stream's chat by wearing a TV, their client posts `POST /live/chat/join {uuid, name, eligible}`.
+- **`eligible`** means not in Kid mode, Livestreaming on, and no Live Eye carried or worn (`LiveGiftClient#canReceive`).
+- **The relay passes a game-only `joins[]` notice to the streamer** only when all of these hold:
+  - the viewer is eligible;
+  - the viewer isn't banned;
+  - the viewer has never streamed (`live_sessions`);
+  - the viewer hasn't joined in the last 12 minutes.
+- **The streamer sees** "X joins via a TV, they have never had the Live Eye. **[Gift it to them]**". This shows at most once every 12 minutes (`LiveGiftClient.PROMPT_GAP_MS`).
+
+### The offer
+Clicking **[Gift it to them]** offers the streamer's own Live Eye (`POST /live/gift`, proved by the stream token).
+- The viewer sees "X offers you the livestream. Take the Live Eye? **[Accept] [No]**".
+- The offer is silently skipped if the viewer is no longer eligible.
+
+### Accepting
+**[Accept]** sends `LiveGiftAcceptPacket` (protocol 133). The viewer's own server then:
+- redeems the gift with the relay (`POST /live/gift/claim`, which works once and only for that uuid);
+- puts the Live Eye on their head, which starts their stream;
+- moves the TV to their inventory.
+
+### A donation, not a copy
+- **Redeeming ends the giver's stream.** The stop reason is `gifted`, so the giver's next upload is refused and their Live Eye burns ("The Live Eye moves onto the next streamer").
+- **The recipient takes the channel at once.** The minimum time a streamer must hold the channel before anyone can take it over doesn't apply.
+- **A void gift expires.** If the giver has already stopped or been replaced, the gift expires.
+
+### Server-side checks
+The server repeats the eligibility checks only as a logged anti-cheat backstop; they never show a chat line. Joins and gifts are seq steps beside the chat ring's lines (`ring.events`), so Discord, Twitch and the website never see them.
