@@ -1195,6 +1195,28 @@ Putting on a Live Eye while someone else is live no longer takes the stream stra
 
 **Server.** A wearer is *pending* (`LiveStreamers.addPending`) until their client reports the relay's answer with `net/LiveClaimResultPacket` (`LIVE`, `REJECTED`, `STAYED_VIEWER`; PROTOCOL 135). `LIVE` makes them the streamer; the previous one on the same server is told `STOP_REPLACED`. **Losing the stream to someone else — on the same server or by a cut-off from another world (`Exit.REPLACED` / `CUT_OFF`) — now turns the Live Eye into a switched-on TV** (`LiveFeedEvents#toTv`, "The Live Eye moves on and leaves you a TV") instead of burning it; taking it off, death, Free Play and moderation still burn it.
 
+## Live Eye moments in Live chat: advancements, photos and books (v0.1312.0)
+
+While a player streams with the Live Eye, three kinds of moment are shared into the stream's Live chat: the Discord channel, Twitch chat and the website Live page ([PR #2053](https://github.com/bh679/dungeon-train-mc/pull/2053), relay [dp-relay #812](https://github.com/bh679/dp-relay/pull/812) + [#813](https://github.com/bh679/dp-relay/pull/813)).
+
+| Moment | Discord (as the player) | Website / Twitch |
+|---|---|---|
+| Advancement earned | `🏆 earned **[Title]**` | `👁️ Name 🏆 earned [Title]` |
+| Photo taken | `📷 took a photo` + the photo on its paper | the line, with the photo under it on the website |
+| Book signed | `📖 wrote **"Title"**` + the first lines quoted | `📖 wrote "Title": first lines…` |
+
+- **What counts.**
+  - Advancements: only ones vanilla announces in chat (`DisplayInfo#shouldAnnounceChat`), never `dungeontrain:editor/*`, never a login replay.
+  - Photos: any Exposure frame except projected ones. The shot is encoded on regular photograph paper (`PhotoPaperTextures`), the same framing the tribute-photos channel uses.
+  - Books: every signed book outside editor plots, after the Live Eye word filter. The excerpt is the first written page, cut at a word near 200 characters, ending in `…` whenever the book holds more.
+- **In game nothing new renders.** Players see only the original vanilla message. The relay keeps moment lines out of the game's chat read, and `LiveChatRules.shouldShow` drops them too.
+- **Settings.** Options → Dungeon Train → Stream has **Share advancements / Share photos / Share books**, after Live chat. They are on by default, and Kid mode keeps them off and greyed. They are stored client-side in `dungeontrain-live-client.toml` (`liveMomentAdvancements`, `liveMomentPhotos`, `liveMomentBooks`).
+- **How it flows.**
+  - The server (`event/LiveMomentEvents`, `compat/photo/LiveMomentPhotos`) spots a moment for the player in `LiveStreamers` and sends `LiveMomentPacket` (PROTOCOL 139) to that player only.
+  - The client (`client/live/LiveMoments`) checks the toggle, then posts `POST /<CAP>/live/chat/moment {token, kind, title?, excerpt?, image?}` with the stream token.
+  - The relay (`live-chat.js#sendMoment`) names the poster from the live claim. It masks the text like typed lines, gives moments their own rate bucket (burst 6, then one per 10 s), and posts a photo to Discord as an attachment. The website shows only Discord CDN images.
+  - An older relay answers 404; the client logs it once and drops the moment.
+
 ## Live Eye stream sound (v0.1269.0)
 
 Live Eye streams carry **in-game sounds**: everything the streamer hears from Minecraft and Dungeon Train, music included. They **never** carry the microphone, voice chat or other apps ([PR #1981](https://github.com/bh679/dungeon-train-mc/pull/1981), relay [dp-relay #764](https://github.com/bh679/dp-relay/pull/764)). It's on by default. Turn it off under Options → Dungeon Train → Stream → **Stream game sound** (`liveFeed.streamAudio`); the change takes effect from the next stream.
