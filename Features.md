@@ -1496,3 +1496,26 @@ Anyone in the Live chat can type `/streamer` (or `!streamer`) to ask who is on a
 - **Fields:** MC name and on-air time (`live.tenureMs`, so a relog doesn't reset it); Twitch from the claim or the linked account; Discord only if linked with `/dtlink`; past streams from `livestats.streamRuns` (a relog is not a new stream); language from the claim's locale. Missing fields are left out. Nobody live → "Nobody is live right now".
 - **Throttle (relay, in memory, per channel):** one answer per 2 min for the room, one per 15 min per person per streamer (website + Discord share the Discord id; Twitch keys on user id; game on uuid). A different streamer clears both; a relog does not. Developers (`LIVE_ADMIN_DISCORD_IDS`, `LIVE_ADMIN_TWITCH_LOGINS`, `LIVE_ADMIN_GAME_UUIDS`) are exempt and start no timer. A throttled ask stays ordinary chat; only the website sender gets a private "Try /streamer again in …".
 - **Plumbing:** relay `streamer-command.js` via `live-chat.js` `setCommandHook` (runs after the line joins the ring), answering with an `info` ring line (game read, website, Twitch) plus the Discord webhook. In game it is a client command (`client/live/StreamerCommand`) that sends `/streamer` through `LiveChatBridge.sendCommand`; out of Live chat it does nothing. Old clients render the `info` line as `[Live] Dungeon Train: …`.
+
+## Test controls in the editor
+
+**Since:** v0.1318.0 ([PR #2063](https://github.com/bh679/dungeon-train-mc/pull/2063))
+
+While a test is running (the bottom button reads **Exit Test Mode**), the X editor screen's template pane gets controls for the test itself. None of them change the template.
+
+**Test toolbar.** A second icon row sits under the editing one, above the preview:
+
+| Button | What it does | Command |
+|---|---|---|
+| Reload | Stands the test up again on the same rolls, re-reading the saved templates, so an edit saved elsewhere shows in place | `/dungeontrain portal test reload` |
+| Re-roll the rest | Keeps the template under test as it is and rolls everything around it again (the carriage around contents, the contents in a carriage, the line around a track piece, the frame and ground around a room) | `/dungeontrain portal test reroll others` |
+| Re-roll this template | Rolls only the template under test (the old Shift+Reseed) | `/dungeontrain portal test reseed focus` |
+| Re-roll everything | Rolls the whole test again (Reseed) | `/dungeontrain portal test reseed` |
+
+**Test settings.** While testing, the data sheet gives way to three rows. Changing one stands the test up again on the same rolls, so the setting is the only thing that differs:
+
+- **Stage**: Auto, or any stage. Auto keeps the old behaviour (the editor's focused stage, or the default palette for a dimensional carriage) until the level or band is moved, then uses the stage play would pick there.
+- **Diff level**: Auto (the level a test has always used) or any level. It drives template level gates, contents, loot and mob gear in the test copy. Click +1, Shift/right-click -1, Cmd/Ctrl-click to type, and a blank value means Auto.
+- **Band**: Auto or any band of the route, for template phase gates and stage choice.
+
+Each player's settings are kept in memory between tests until the server stops: `/dungeontrain portal test set stage|level|band <value|auto>`. The carriage test commands take `reload` and `reroll others` too (`/dungeontrain editor test reload`). Overrides only apply inside a test stamp (`template/TestGate`), so a live train never sees them.
