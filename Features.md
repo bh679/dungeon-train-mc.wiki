@@ -1478,3 +1478,13 @@ Clicking **[Gift it to them]** offers the streamer's own Live Eye (`POST /live/g
 
 ### Server-side checks
 The server repeats the eligibility checks only as a logged anti-cheat backstop; they never show a chat line. Joins and gifts are seq steps beside the chat ring's lines (`ring.events`), so Discord, Twitch and the website never see them.
+
+## `/streamer` in Live chat (v0.1315.0)
+
+Anyone in the Live chat can type `/streamer` (or `!streamer`) to ask who is on air: on the website Live page, in #👁️-live-eye, on Twitch, or in game while connected (streaming, or wearing a TV while someone is live) ([PR #2059](https://github.com/bh679/dungeon-train-mc/pull/2059), relay [dp-relay #815](https://github.com/bh679/dp-relay/pull/815)). The relay answers once, for the whole room, from records it already holds:
+
+> Streamer: Steve · Twitch: steve_plays · Discord: SteveTheBuilder · Live for 1h 23m · Streamed 4 times before · Language: Deutsch (German)
+
+- **Fields:** MC name and on-air time (`live.tenureMs`, so a relog doesn't reset it); Twitch from the claim or the linked account; Discord only if linked with `/dtlink`; past streams from `livestats.streamRuns` (a relog is not a new stream); language from the claim's locale. Missing fields are left out. Nobody live → "Nobody is live right now".
+- **Throttle (relay, in memory, per channel):** one answer per 2 min for the room, one per 15 min per person per streamer (website + Discord share the Discord id; Twitch keys on user id; game on uuid). A different streamer clears both; a relog does not. Developers (`LIVE_ADMIN_DISCORD_IDS`, `LIVE_ADMIN_TWITCH_LOGINS`, `LIVE_ADMIN_GAME_UUIDS`) are exempt and start no timer. A throttled ask stays ordinary chat; only the website sender gets a private "Try /streamer again in …".
+- **Plumbing:** relay `streamer-command.js` via `live-chat.js` `setCommandHook` (runs after the line joins the ring), answering with an `info` ring line (game read, website, Twitch) plus the Discord webhook. In game it is a client command (`client/live/StreamerCommand`) that sends `/streamer` through `LiveChatBridge.sendCommand`; out of Live chat it does nothing. Old clients render the `info` line as `[Live] Dungeon Train: …`.
