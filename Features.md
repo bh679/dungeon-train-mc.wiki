@@ -928,6 +928,12 @@ A dimensional carriage whose pocket room is one chunk of genuine world generatio
 
 → [Read more](Feature-Chunk-Dimensions)
 
+## Dimensional carriage chests roll their own loot
+
+**Since:** v0.1311.0 ([PR #2050](https://github.com/bh679/dungeon-train-mc/pull/2050))
+
+A container built into a dimensional carriage's own room template, rather than placed as a block-variant cell, now fills from the loot pool its author set up in the editor's C menu. Before, nothing rolled those cells, so they kept the items saved into the room's `.nbt`: the same chest in every copy of the room and every pair on the train, and the same loot on every **Test the Carriage → Reseed** (Cmd/Ctrl+R). [`PortalRoomPools`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalRoomPools.java) rolls them on the same frames as the room's variant cells: seeded by the copy's identity (salted by a test's reseed, so Reseed shows a fresh roll), with the difficulty taken from the entry corridor's carriage index. A live copy re-stamped by the tiling window still shows the chest the player left. A variant cell still has the last word over its own chest. Containers an author filled by hand with **no** loot pool are unchanged, because there is nothing to roll them from.
+
 ## Dimensional carriages match their stage, and doors come whole
 
 **Since:** v0.954.0 ([PR #1537](https://github.com/bh679/dungeon-train-mc/pull/1537))
