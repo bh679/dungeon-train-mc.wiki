@@ -1259,6 +1259,10 @@ A Vista TV in the hand is a portable set ([PR #1926](https://github.com/bh679/du
 
 Dev tooling: `./gradlew runClient -PquickWorld="<save>" -PtvPoseShots` opens the save and `client/live/HeldTvPosePuppet` photographs the held set in its candidate poses to `run/screenshots/tvpose-NN.png`; `-PtvPoseSwap` instead presses F and logs both hands per tick. Both are property-gated and inert in production.
 
+## Switching a placed TV (v0.1310.0)
+
+A placed Vista TV is a latch (`compat/vista/TvPowerToggle`): a redstone pulse or a **right-click flips it on or off, whatever is in hand** ([PR #2046](https://github.com/bh679/dungeon-train-mc/pull/2046); before it only an empty hand did). The held item is not used or placed — a clock no longer shows Vista's time overlay and a TV no longer extends the wall on a plain click. **Sneak + item** uses the item as normal (vanilla skips the block), which is how a block or another TV is placed against one; **sneak + empty hand** keeps Vista's pause/eject, and a Live Feed Cassette never ejects. A TV that comes on with an empty slot tunes itself to the Live Feed. Code: `mixin/vista/TVBlockMixin#dungeontrain$clickToggles`.
+
 ## Live Feed headpiece — camera helmet with a target-sensing aerial (v0.1197.0)
 
 The headpiece that broadcasts the Live Feed (`dungeontrain:live_headpiece`, worn in the head slot) is a full-face camera helmet: Exposure Polaroid's instant camera scaled to the head, dark base as the jaw, cream block as face and crown, a square lens on the eye line, the eject wedge at the nape, and a short aerial on the back right of the crown ([PR #1893](https://github.com/bh679/dungeon-train-mc/pull/1893)). The aerial tip shows what the wearer is looking at, to everyone nearby: **red** for a hostile mob, **green** for any other living thing (players, villagers, animals, neutral mobs), **blue** for a block, unlit for nothing within 32 blocks. In a hand, on the ground or in a slot it stays unlit.
