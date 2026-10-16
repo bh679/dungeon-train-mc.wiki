@@ -368,6 +368,14 @@ The mixin now also returns `true` in twin space (overworld only). Server and cli
 
 DT now (a) never takes trailing force-load pins from below the players' needed window, (b) keeps one group of slack above the window's front edge, and (c) vetoes the automatic wake: `SubLevelHoldingChunkAutoLoadVetoMixin` makes the private static `canLoadSubLevel` (its only caller is `collectReadySubLevels`) answer false for a train group wholly outside the window the appender holds this tick (`train/HeldGroupWakeVeto`). DT's own reloads use `snatchAndLoad`, which never calls it. The veto applies only while a player is near (a window fresh within 20 ticks); at world load, with nobody near, or during a resume hold, Sable decides as before — its own wake is how a train reappears for a player arriving from the side. **Re-verify the target and its single caller on every Sable bump.**
 
+### A force-load ticket costs chunks, synchronously — pinning the whole train after a save froze the server (v0.1322.0)
+
+*DT v0.1322.0 ([PR #2068](https://github.com/bh679/dungeon-train-mc/pull/2068)), from a player log on v0.1286.0.*
+
+A sub-level holding a force-load ticket has Sable's `PhysicsChunkTicketManager.inhabitChunk` load the chunks around it, through `Level.getChunk` **on the server thread** — generating them if they are new. The #547/#622 resume/save hold (`MinecraftServerSaveMixin` → `holdAllLoadedTrains`) used to pin every visible group, and while its grace ran the trailing window targeted every visible group each tick. Because the wake veto above stands aside during a resume hold, Sable woke more held groups as those chunks loaded; they became visible and were pinned the next tick. After an autosave the player's train went from 16 to 151 pinned groups, 3.9k to 13.1k chunks, with 10 s of chunk waits. `ResumeWatchdog` then read that stall as a pause and re-armed the hold.
+
+DT now pins on a save or resume only groups within 128 blocks of a player or not yet serialized (`TrainCarriageAppender#shouldHoldForResume`). While held, the window keeps what is already held rather than adding newly visible groups. `ResumeWatchdog` measures the **idle** gap between ticks (`ServerTickEvent.Post` → next `Pre`), so a stall inside a tick no longer counts as a resume. Repro: ride the tail to ~90 groups, pause once, then watch the next natural autosave. A `/save-all` alone shows nothing, because the groups are still held from settling.
+
 ### A kinematic carriage is not immovable — Rapier contacts and centre-of-mass recomputes both move it
 
 *DT v0.810.0 ([PR #1319](https://github.com/bh679/dungeon-train-mc/pull/1319)), verified with `javap -c` on `sable-2.0.5+mc1.21.1`.*
