@@ -1420,6 +1420,8 @@ Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Ex
 
 Two Challenges-tab advancements for keeping every "do without" challenge at once for a whole life: no apples, melon only, no armor, no broken blocks, no chests, no damage dealt, no ender chest. All at Once is at 100 carriages and The Challenge at 1,000. Breaking any one rule loses both for that life; the individual challenges are unchanged. Clicking either one highlights its rules, in game and in the advancement editor ([PR #1982](https://github.com/bh679/dungeon-train-mc/pull/1982)).
 
+From v0.1311.0, a player still holding every rule gets one melon slice on every 5th flatbed once they are 10 carriages into the life. It drops as they reach the room next to that flatbed, on that flatbed's near half only, once per flatbed per life ([PR #2052](https://github.com/bh679/dungeon-train-mc/pull/2052)).
+
 → [Read more](Feature-Advancements#all-at-once--the-challenge-v012700-pr-1982)
 
 ## Gift your Live Eye to a first-time TV viewer (v0.1303.0)
