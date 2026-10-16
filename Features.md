@@ -1167,7 +1167,7 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - The clip is uploaded as the session's `death.mp4`. The relay turns it into the GIF on the #live-eye "has gone offline — died" post, ahead of the death photo.
 
 **Death takeover:**
-- The dying client calls `POST /live/died`, which opens a 90 s offer (`LIVE_DEATH_TAKEOVER_MS`).
+- The dying client calls `POST /live/died`, which opens a 90 s offer (`LIVE_DEATH_TAKEOVER_MS`). It waits until viewers have seen the death (v0.1316.0, `LiveDeathHandover`): the call goes out once the uploader has published segment floor((deathS + 2 s) / S) + 2. Viewers join at the newest listed segment and trail it by up to one segment, so by then every TV has shown the death. At the default 10 s segments that is about 20–30 s after death. If uploads stall it goes out 60 s after death anyway.
 - Viewers wearing a TV on their head are offered it, through the status poll (every 3 s while an offer is open). They get a chat line, "<name> died live. Their stream is up for grabs: [Take the Live Eye]", plus a button under the TV box (`LiveTakeoverOffer`, `LiveTakeoverButton`).
 - Not offered to Free Play runs on release builds, nor without internet consent, ffmpeg or Livestreaming.
 - The first to accept gets a one-use relay ticket. `LiveTakeoverPacket` (PROTOCOL 134) sends it to their server, which checks `GET /live/takeover/verify` and swaps the worn TV for a Live Eye.
