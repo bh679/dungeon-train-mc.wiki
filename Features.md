@@ -1046,6 +1046,14 @@ The X editor screen's icon row has a folder button (between Redo and Reset) that
 
 The folder mapping lives in [`TemplateFileLocator`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TemplateFileLocator.java); the button is `EditorScreenActions.openFilesIcon`.
 
+## Reroll the carriage around a contents template
+
+**Since:** v0.1317.0 ([PR #2061](https://github.com/bh679/dungeon-train-mc/pull/2061))
+
+With a contents template selected, the X editor screen's icon row has a dice button (between Open template files and Reset). It stands the contents' plot in another carriage that would carry them on the train: one of their size, with a weight above 0 and the contents switched on in its Contents list, drawn by weight and never the one already shown. Only the carriage is swapped; the inside is copied and put back, so unsaved edits stay. It works from anywhere: if the plot isn't standing right now, the choice is used the next time it is. Chat names the new carriage, or says no other carriage carries the contents. The choice lasts for the session; reloading the world goes back to the usual carriage. Portal corridor contents always stand in their corridor. Test the Carriage still rolls its own carriage.
+
+Command: `/dungeontrain editor contents reshell <id>`. The draw is `ContentsShellPicker.pickOther`, the swap is `CarriageContentsEditor.rerollShell`, and the session choice lives in `ContentsShellOverrides`.
+
 ## Creative inventory — mod block tabs hidden (v0.1100.0)
 
 The creative tabs added by the biome mods Dungeon Train depends on — BetterNether (Blocks, Items, Nature), BetterEnd (Blocks, Items, Plants), Biomes O' Plenty and VanillaBackport — are hidden by default, and their entries are left out of the creative search, so the inventory stays on the vanilla and Dungeon Train tabs. Two buttons on **Options → Dungeon Train → Editor** bring each half back independently: **Mod Block Tabs** and **Mod Blocks in Search** (`[creative] modBlockTabs` / `modBlocksInSearch` in `dungeontrain-client.toml`, both off by default). A change applies at once, with no relog. VanillaBackport blocks that the vanilla tabs also list stay in those tabs and in search either way; the disabled gear and ores of those mods stay hidden whatever the settings say ([PR #1756](https://github.com/bh679/dungeon-train-mc/pull/1756)).
