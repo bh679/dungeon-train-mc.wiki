@@ -2,6 +2,9 @@
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0)
 
+<a id="test-mobs-setting-v013120"></a>
+**v0.1312.0 — Mobs come alive in Test the Carriage** — [PR #2055](https://github.com/bh679/dungeon-train-mc/pull/2055) — the Settings tab gains a **Test Mobs | Frozen | Live** row under Mobs (default Frozen). Under Live, mobs placed frozen with the Mobs setting come alive inside a Test the Carriage copy, for every template type a test can stand up. See [Test Mobs setting](#test-mobs-setting-v013120-section).
+
 <a id="mobs-setting-v09030"></a>
 **v0.903.0 — Place mobs like blocks** — [PR #1442](https://github.com/bh679/dungeon-train-mc/pull/1442) — the Settings tab gains a **Mobs | Blocks | Live** row (default Blocks). Under Blocks a spawn egg used in an editor plot stands the mob frozen on the cell you clicked, facing you, and one left-click removes it; variant cells whose pool can roll a mob show that mob standing on the cell, taking its turn in the preview cycle. Live is the vanilla egg. See [Mobs setting](#mobs-setting-v09030-section).
 
@@ -609,6 +612,19 @@ Settings tab, after Observers: **Mobs | Blocks | Live**. Same row shape as Obser
 A frozen mob is the real entity, so it is captured into the template by the same entity capture that carries item frames and paintings and stamps back frozen into an editor plot. When the template is stamped onto a **real train** the freeze is stripped and the mob comes alive as normal — at every template → entity restore path, including shared-carriage leases authored in the builder world. The choice is world state (`DungeonTrainWorldData`), shown to everyone online and restored on login.
 
 Known quirks: vanilla non-AI ticking still runs on a frozen mob (a frozen chicken lays eggs); a template saved under Blocks stamps back frozen in the editor whichever mode is active.
+
+## Test Mobs setting (v0.1312.0)
+
+<a id="test-mobs-setting-v013120-section"></a>
+
+Settings tab, under Mobs: **Test Mobs | Frozen | Live**. Each cell runs `/dt editor testmobs frozen|live`. Default **Frozen**.
+
+Test the Carriage stamps its copies into the Train Editor world's basement. That whole world counts as editor space, so before this setting a frozen mob (see [Mobs setting](#mobs-setting-v09030-section)) stood in the test copy as the same statue it is in the plot.
+
+- **Frozen**: test copies keep frozen mobs still, as in the plot. This is the behaviour before v0.1312.0.
+- **Live**: a frozen mob whose spawn lands inside a running test copy is thawed, the same way a real train thaws it. It moves, makes sounds and can be hurt. This works for carriages, contents, whole rooms and groups, track pieces and dimensional carriages. You stay in Creative, so hostiles wander but don't target you.
+
+The check is by position: the copy's box for carriage tests, and the whole tiled window for dimensional carriages ([`TestCopyMobs`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/TestCopyMobs.java), called from `FrozenMobs.prepareForSpawn`). Editor plots stay frozen even while a test is open. The setting is read when mobs spawn, so a change applies from the next test or **Reseed**. It is world state, shown to everyone online and restored on login.
 
 ## Paged room settings (v0.840.0)
 
