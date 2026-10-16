@@ -127,7 +127,7 @@ and **Level** titles that sort (click again to flip). Click a tile or row to sho
    deselect; since v0.880.0, it was *Apply* before — linking a template to a stage now lives on the
    template's own sheet), Delete asks first, Re-bake re-derives the placeholder palette
    (overrides kept). Under the model, the same sheet a template has: `Built by` (a picker in dev
-   mode), `Spawns Lv a — b` (click +1, shift-click −1, cmd-click to type) and `Bands O N V E U C`
+   mode), `Spawns Lv a — b` (click +1, shift- or right-click −1, cmd-click to type; an empty max is "all") and `Bands O N V E U C`
    (every band a button), then Parts / Templates / Blocks counts.
 2. **Palette** — the Solid, Shapes and Wood [placeholder blocks](Feature-Stage-Placeholder-Blocks) with
    what each resolves to for this stage; a gold dot marks an override. Click a cell holding a

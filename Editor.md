@@ -105,6 +105,24 @@ Three keys, layered on the same plot:
 
 Every menu action also has a `/dt …` slash equivalent — see [Commands](Editor-Commands).
 
+### Editing numbers (since v0.1310.0)
+
+Every number in the editor — weights, min / max levels (a mob variant's too), container fill,
+stack count and drop chances, room length / width / height, exit spacing, floor depth, book
+shares, menu distance, and the builder's tiles-per-row and room-size chips — is one cell that
+answers to the same three gestures
+([PR #2041](https://github.com/bh679/dungeon-train-mc/pull/2041)):
+
+| Gesture | Effect |
+|---|---|
+| click | **+1** (chance cells step by 5) |
+| shift-click **or right-click** | **−1** |
+| Cmd-click (Ctrl on Windows / Linux) | **type** the value — a number pad, or a field over the cell on the editor screen's sheet |
+
+On a max (level, fill), leaving the typed value **empty** sets it back to **all**. The rows that
+used to be `[-] value [+]` are a single number now; right-click on anything that isn't a number
+does nothing.
+
 ## Sharing what you build
 
 Open `X` → **Package** → **Save** to bundle everything you've made into one

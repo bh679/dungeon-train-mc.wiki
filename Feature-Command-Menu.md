@@ -526,7 +526,7 @@ One row, full width above both columns, shared by Templates and Layout:
 A spawn table of every roster type. Rows are `fold · name · weight · items inside`:
 
 - **Everything starts folded** — type sections and each group's sub-variant list — and what you open is remembered across reopening. A search opens whatever it matched.
-- The **weight** cell works like the world-space menus: click **+1**, shift-click **−1**, cmd-click to **type** a value. A group parent's last cell counts its sub-variants; an opened group shows its `(self)` share row and members one step in. Parts have no weight; track members are read-only for now.
+- The **weight** cell works like every editor number (see [Editing numbers](Editor#editing-numbers-since-v013100)): click **+1**, shift- or right-click **−1**, cmd-click to **type** a value. A group parent's last cell counts its sub-variants; an opened group shows its `(self)` share row and members one step in. Parts have no weight; track members are read-only for now.
 - Clicking a name selects it in the right pane (double-click enters it), where Stage and Move stay available.
 - The same search and filters narrow the table; a filter that leaves nothing says *Nothing matches these filters* rather than *Loading*. The roster is fetched as soon as you enter the editor world or a plot, so the tab opens on its rows.
 
