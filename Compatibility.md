@@ -634,6 +634,16 @@ with RCON enabled — the train bootstraps and runs with nobody aboard, so `[msp
 
 **Also skipped:** anything else DT does only in `PlayerMobGroupSpawner#spawnPlayerMob` (difficulty gear, the `dungeontrain_contents_pidx_*` tag, persistence) never reaches the companion either. This seam is the place to add it.
 
+### PlayerMob spawns pick a clear floor cell in Sable shipyard coords (v0.1323.0)
+
+**Since:** DT v0.1323.0 ([PR #2069](https://github.com/bh679/dungeon-train-mc/pull/2069)).
+
+**Symptom:** DT's group, behind-the-player and Death/Love Note echo spawns dropped the PlayerMob on the carriage's interior floor centre without checking it. A contents template with a log, table or pillar there spawned the mob inside the block, where it suffocated.
+
+**Fix:** [`CarriageSpawnSpot`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/CarriageSpawnSpot.java) walks the interior floor outward from the centre in square rings and takes the first cell where the PlayerMob's bounding box passes `level.noCollision`. When the floor cell itself has collision (a carpet or slab), it tries one block up. The check runs against the carriage's **shipyard** position. Sable plot blocks are real level blocks there, so the vanilla collision query sees them (verified in-game: `spruce_log` and carpet centres were all detected). If the floor is full, the group spawn tries the group's other enclosed carriages and otherwise logs `no room`. The behind spawn skips. The echo defers, so the note stays pooled and retries, and `/dtechotest` names the reason. Off-centre picks log at DEBUG (`Spawn spot: centre … blocked (<block>)`).
+
+**Not covered:** the friend-pair companion PlayerMob places beside its leader (see above). It lands at the leader's now-clear spot.
+
 ### `worldAABB()` lags `logicalPose()` by one tick — mirror through the pose
 
 **Since:** v0.875.0 ([PR #1402](https://github.com/bh679/dungeon-train-mc/pull/1402))
