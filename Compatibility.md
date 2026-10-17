@@ -140,6 +140,18 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Placement** is the inverse and runs at **spawn time, before Sable assembly lifts the blocks into a sub-level** — so `CarriageBlockSnapshot.place` writes at plain **world coordinates**, exactly like the normal template stamp, and hands the placed positions to Sable's `assemble`. Placing after assembly would hit the same host-reads-air trap.
 
+### A Nether portal built on a carriage has a plot-space position: never pair it
+
+**Fixed in v0.1329.0** ([PR #2080](https://github.com/bh679/dungeon-train-mc/pull/2080)).
+
+**Symptom:** a player built a Nether portal on a carriage, went through to the Nether band, came straight back, and fell forever at x≈20,483,097 / z≈20,585,480 (also earning the Caves of Chaos advancement, because that X reads as the band past the Far Lands). The client log filled with Sable's `Cannot add chunk at … in nonexistent sub-level plot`.
+
+**Root cause:** a block on a carriage lives in its sub-level's **plot** coordinates, millions of blocks out. `NetherPortalBlock#getPortalDestination` hands `NetherPortalBandJump` that plot position, and `NetherPortalLinks` stored it as the Nether-side frame's partner. The outbound leg was fine (it routes on the player's world X), but the return followed the link and `getExitPortal` placed the player at the raw plot coordinate in the overworld.
+
+**Fix:** `Shipyards.isInPlotGrid(level, pos)` wraps Sable's `SubLevelContainer.inBounds(BlockPos)`, a pure coordinate test of the whole plot grid that holds even when the carriage's sub-level is gone. A frame on a carriage is never paired (both legs band-jump, so the return lands beside the track); a stored link with either end in the plot grid is dropped on use (worlds that already hold one repair themselves); and an exit inside the plot grid is refused. The trip's log line carries `onCarriage=true`.
+
+**General rule:** any position a block event, block entity, or `getBlockState` hands you for a carriage block is a plot coordinate. Never persist it as a destination, or teleport anyone to it, without converting it to world space.
+
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
 **Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
