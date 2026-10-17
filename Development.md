@@ -223,6 +223,27 @@ Details:
   exactly the condition under which the screen would have appeared. Turn the volume back up and it
   sticks across relaunches; `rm run/options.txt` to get the fresh-profile behaviour back.
 
+### Muted CLI / headless launches (every launch)
+
+**Since:** [PR #2086](https://github.com/bh679/dungeon-train-mc/pull/2086)
+
+A client launched from the command line by an agent, or through a headless seam, starts at **0% master
+volume on every launch**, even with an established `run/options.txt`. `build.gradle` passes
+`-Ddungeontrain.muteSound=true` when:
+
+- Gradle was started from an agent shell (`CLAUDECODE` or `AI_AGENT` set in the environment), or
+- any headless seam is used: `-PquickWorld`, `-PquickJoin`, `-PperfTest`, `-PtradeValueIcons`,
+  `-PshaderSweep`, `-PtvPoseShots`.
+
+```bash
+./gradlew runClient -PmuteSound         # force muted
+./gradlew runClient -PmuteSound=false   # keep the saved volume, even from an agent shell
+```
+
+The decision is made in the build script rather than the game, because the forked run inherits the Gradle
+daemon's environment, not the invoking shell's. The mute is saved to `options.txt`, so a later manual
+launch from the same `run/` also starts muted until you raise the volume once.
+
 ## Custom-content prompt: "I'm a dev — ignore" (dev builds)
 
 **Since:** v0.896.0 — [PR #1433](https://github.com/bh679/dungeon-train-mc/pull/1433)
