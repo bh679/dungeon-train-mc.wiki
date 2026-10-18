@@ -1633,6 +1633,42 @@ logs `Could not hold Distant Horizons LOD generation while paused` and DH genera
 Gate 2 (DH 2.4.3-b, dev client) measured DH world-gen thread CPU per 10 s: 13–33 s unpaused, then 0 ms
 while held, then back to 6–24 s after resume.
 
+### DH's chunk-update queue thread no longer busy-spins (v0.1354.0)
+
+**Since:** DT 0.1354.0 ([PR #2114](https://github.com/bh679/dungeon-train-mc/pull/2114)).
+
+DH 3.3.3's `ChunkUpdateQueueManager.runQueueingLoop` (thread `DH-Chunk Update Queue [<dimension>]`) only
+sleeps when both of its queues are empty. Every queued chunk waits a 250 ms debounce, and while it waits
+`tryDispatchReadyChunkUpdate` pops it, finds it too young (or finds no LOD executor to take it), re-adds it
+and goes straight round. On the ~17 chunk updates a second a train ride produces, that loop ran about
+3 million times a second: roughly a third of a core, and `ChunkPosQueue.addItem` plus
+`MinecraftClientWrapper.getPlayerChunkPos` at 16 to 26% of all allocation in JFR. It is DH's own behaviour,
+on every DH setting; the train does not cause it.
+
+`mixin/client/distanthorizons/DhChunkUpdateQueueSpinMixin` (`@Pseudo`, same config and plugin as the GL
+guard) flags any re-queue in `tryDispatchReadyChunkUpdate` and, after `processQueue` returns in
+`runQueueingLoop`, pauses the queue thread 1 ms (`client/DistantHorizonsQueuePause`). The pause sits in
+`runQueueingLoop` because only DH's own queue thread runs it, so no game thread can be made to wait. An
+interrupt ends the pause and is passed back, so `shutdownNow()` still stops the loop. Both injectors are
+`require = 0`: if DH renames either site, DH just runs as shipped. Log line when it applies:
+`Distant Horizons chunk-update queue spin pause applied to …ChunkUpdateQueueManager`.
+
+Dev seam: `./gradlew runClient -PdhQueuePause=false` (system property `dungeontrain.dh_queue_pause`)
+keeps DH's stock loop for an A/B on one build.
+
+Gate 2 (DH 3.3.3, 150 s train ride, JFR): with the pause the queue thread dropped off the top-CPU list and
+its two allocation sites below the report cutoff; DH's queue depth stayed at 0 and LODs kept filling in.
+An earlier same-world A/B showed no reliable change in total allocation or GC, so the win is CPU.
+The mixin sits in the config's `client` list, so dedicated servers running DH still spin; moving it to
+the common list needs a dedicated-server test first.
+
+**Not the cause: Sable plot chunks.** Measured during the investigation: plot chunks reach DH's queue only
+in the spawn burst, then never, while the train changes hundreds of blocks per perf window. Sable
+sub-level chunks are not saved through `ChunkMap.save` (they live in `sublevels/*.slvls`), and in
+singleplayer DH learns about chunks only from `ChunkEvent.Load` and its own `ChunkMap.save` mixin. World
+chunks along the track do get re-saved repeatedly, because vanilla light updates
+(`ChunkHolder.sectionLightChanged`) mark them unsaved again; no DT code writes to them.
+
 ### DH stops drawing in the upside-down band
 
 **Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).
