@@ -1108,6 +1108,35 @@ row underneath.
   doesn't know, so **the relay ships first**. `donate_cn` goes quiet wherever tiers are available,
   since the price points replace the WeChat button on the same route.
 
+## Payment confirm screen
+
+**Since:** DT [v0.1345.0](https://github.com/bh679/dungeon-train-mc/pull/2100) · dp-relay [v0.247.0](https://github.com/bh679/dp-relay/pull/825)
+
+Every payment link on both donation surfaces (the three price points, Custom Amount / Revolut,
+Recurring / Patreon, WeChat Pay) and the title-screen Patreon icon opens through
+`client/support/PaymentConfirmScreen` instead of vanilla's `ConfirmLinkScreen`. The funnel showed
+most players backing out on the vanilla screen, which prints the raw checkout URL (query string,
+player name and all) above Open / Copy / Cancel.
+
+- **What it says.** A provider-named question ("Open Stripe checkout for $30 AUD?", "Open Patreon
+  in your browser?"), one line on where the browser goes and why the name is attached ("In your
+  browser, at brennan.games. Your Minecraft name is filled in for the board."), Open and Cancel. No
+  URL on the panel; a small gold chain-link glyph in the corner (`client/menu/CopyLinkIconButton`)
+  copies it to the clipboard.
+- **Which copy.** `client/support/PaymentConfirmCopy.forTarget(target, url)` resolves the lang keys
+  from the analytics target, so there is no second list of money buttons to drift from
+  `SupportTier` / `UiAnalytics`. Non-payment targets (Discord, affiliate, inline links) resolve to
+  null and the callers fall through to the vanilla screen. A Stripe link whose host is not
+  `brennan.games` (the raw Payment Link fallback) gets the `body.stripe_direct` line instead of the
+  relay wording. The amounts come from `SupportTier.amountKey()` (`gui.dungeontrain.support.tier.*.amount`),
+  in the lang file like the labels.
+- **Analytics are unchanged.** The caller still records the `click`; the screen records
+  `UiAnalytics.confirm(surface, target, yes)` once on Open, Cancel or ESC and returns to the calling
+  screen either way. On the relay, `revenue-report.js` `FUNNEL_ORDER` now lists the three tier
+  targets and the `death_screen` payment targets, so the explorer's Finances funnel shows them.
+- **Keys:** `gui.dungeontrain.support.confirm.*` (titles per provider, bodies, open, cancel,
+  copy_link, copied), all 21 locales.
+
 ## Localization (translating the mod)
 
 All player-facing GUI text resolves through translation keys in
