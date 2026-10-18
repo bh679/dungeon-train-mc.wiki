@@ -293,6 +293,15 @@ Dungeon Train's advancements are spread across themed tabs. Like the rest of Dun
 - `client/TabCompletion` (gold)
 - the `client/Advancement*Mixin` tab and window hooks, plus their `betteradvancements/` twins
 
+## Dots for skipped hidden advancements (v0.1343.0, [PR #2097](https://github.com/bh679/dungeon-train-mc/pull/2097))
+
+On the Dungeon Train, Secrete Menu and Enchiridion tabs, an earned advancement whose parents are still hidden is drawn linked to the nearest one you can see. When **two or more** hidden advancements sit between them, the link gets an empty column with three dots across it, so you can tell something is missing there. With only one hidden, the line stays plain.
+
+- Works on vanilla's advancements screen and on Better Advancements'. BA's "direct lines" option draws slanted lines and shows no dots.
+- The server counts the skipped advancements while re-homing the link (`mixin/PlayerAdvancementsRehomeMixin`) and sends them in `net/AdvancementGapsPacket`, just before the vanilla advancements packet. Protocol 146.
+- The client keeps the counts in `client/AdvancementGapsClient`. `mixin/client/AdvancementsCompactLayoutMixin` moves a marked link's subtree one column right, and `client/HiddenGapConnector` cuts the line and draws the dots for `mixin/client/AdvancementWidgetGapMixin` and its `betteradvancements/` twin.
+- The threshold, column shift and line split live in `advancement/HiddenGap`, tested by `HiddenGapTest`.
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
