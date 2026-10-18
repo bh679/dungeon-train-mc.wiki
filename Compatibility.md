@@ -1693,6 +1693,28 @@ An earlier attempt went the other way — mirroring DH's LOD chunks and asking D
 into LOD-rebuild storms that flashed the sky at band altitude. That work is parked on the unmerged
 `dev/distant-horizons-upside-down` branch and is not what shipped.
 
+### DH stops drawing in the void bands: chuncks, spheres, stacks (v0.1358.0)
+
+**Since:** DT 0.1358.0 ([PR #2119](https://github.com/bh679/dungeon-train-mc/pull/2119)).
+
+The chuncks, spheres and stacks bands are carved out of normal overworld chunks into void, and DH's
+horizon there did not match the world around the train. `client/DistantHorizonsSuppression` now also
+cancels DH's frame while the camera is within a margin of any of them, using the same per-frame contract
+and frame-texture clear as the upside-down band and portal rooms. Each band's window comes from
+`client/ClientVoidBand`, which runs one shared 64-block sampler over a pure ramp:
+
+| Band | Hidden where | Covers |
+|---|---|---|
+| chuncks | `chuncksKeepDensityAt(x) < 1` | entry fade, core, chuncks→stacks crossfade, stacks exit fade |
+| spheres | `spheresVoidRamp(x) > 0` | entry fade, core |
+| stacks | `stacksVoidRampAt(x) > 0` | entry fade, core, exit fade |
+
+Client config: `distantHorizons.hideInChuncks`, `hideInSpheres`, `hideInStacks` (each default true), plus a
+shared `distantHorizons.strangeBandsHideMarginBlocks` (default 1024, range 0 to 16384). The bands follow one another in
+the cycle, so with the defaults DH is off for one continuous stretch, from about 1 km before the chuncks
+fade to about 1 km past the stacks core. Client-side the base cycle is used, so a mix-zone patch of
+these bands is not detected. The spheres End sky behaves the same way there.
+
 ### DH stops drawing inside dimensional carriages — and under a shader pack its frame textures are cleared too (v0.1194.0)
 
 **Since:** DT 0.792.0 for the cancel ([PR #1310](https://github.com/bh679/dungeon-train-mc/pull/1310));
