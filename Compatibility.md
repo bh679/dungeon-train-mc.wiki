@@ -309,6 +309,20 @@ The matching load funnel is `loadHoldingSubLevel` — both `snatchAndLoad` and `
 
 **The index only claims what it can deliver.** If the reflective `getOrLoadHoldingChunk` handle cannot be resolved, `SableShipyard`'s static initialiser disables the index outright and logs an ERROR — claiming a group is recoverable without the means to recover it would park the lanes on a promise DT cannot keep. Both mixins are `required`, so a Sable rename fails loudly at class-transform time rather than silently restoring the bug. **Re-verify both targets on any `sable_version` bump.**
 
+### Singleplayer pause-save is throttled to once a minute
+
+**Since:** v0.1349.0 ([PR #2106](https://github.com/bh679/dungeon-train-mc/pull/2106)).
+
+**Symptom:** reading books one after another in singleplayer stuttered on every book. A player browsing a Stat Room logged 23 world saves in 3 minutes, each 50-400 ms, plus Sable's `saveAll` every time.
+
+**Cause:** every book screen is a pause screen (`BookViewScreen` inherits `Screen.isPauseScreen() == true`), and vanilla `IntegratedServer.tickServer` calls `saveEverything(false, false, false)` on every not-paused to paused edge. The same applies to the Esc menu and focus loss.
+
+**Fix:** [`IntegratedServerPauseSaveThrottleMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/IntegratedServerPauseSaveThrottleMixin.java) wraps that one call and skips it when any save ran in the last 60 s ([`PauseSaveThrottle`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PauseSaveThrottle.java)). The game still pauses. `MinecraftServerSaveMixin` restarts the clock on every save (autosave, `/save-all`, a pause-save that runs), and it resets on server stop. A skip logs `[DT-PauseSave] skipped pause save (last save Ns ago)`. Worst case, a hard kill while paused loses 60 s of play, less than the normal 5-minute autosave window. Quit, death and window close still save through `stopServer`.
+
+**Resume hold:** `ResumeWatchdog` now skips its whole-train hold when no player is within 128 blocks (`NEAR_RADIUS`) of a loaded carriage, for example while reading in a portal room. It logs `no player near a train, hold skipped`.
+
+**Measured** (10 books, dev client): 10 saves (769 ms) before, 1 save (162 ms) and 9 skips after. Resume holds on the train were unchanged.
+
 ### Blocks that check their own surroundings die during a carriage stamp
 
 **Since:** always. Surfaced by template-saved wheat; fixed for crops in **v0.584.0** ([PR #1004](https://github.com/bh679/dungeon-train-mc/pull/1004)).
