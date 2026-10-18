@@ -265,6 +265,27 @@ When the OPTIONS popup is open, **all clicks inside the menu panel** are absorbe
 - [`VariantEditorPreviewTicker.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewTicker.java) — 1 Hz `LevelTickEvent` handler; iterates OP players' plots and updates the world block.
 - [`VariantEditorPreviewState.java`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantEditorPreviewState.java) — per-cell pin storage.
 
+## Per-entry conditions (If)
+
+Each row's **If** pill opens a popup that gates the entry: it only joins the roll when its target holds
+a matching block. A failed condition drops the entry from that cell's roll
+([`VariantConditions#eligible`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/VariantConditions.java)).
+The top row picks the mode:
+
+| Mode | Target | Values (OR'd) |
+|---|---|---|
+| **Touch** | any of the selected sides `N S E W U D` (shift-click toggles all but that side) | specific blocks added with **+ Held** (empty hand = air); click an icon to drop it |
+| **Group** | the roll of another lock group (`◂ G3 ▸`) | the group's own blocks, each toggled on or off |
+| **Kind** | the selected sides, as Touch | **Solid** (`BlockState#isSolid`), **Empty** (air or the variant placeholder), **Any block** (anything not empty, liquids included) |
+
+Kind (v0.1349.0, [#2108](https://github.com/bh679/dungeon-train-mc/pull/2108)) stores its boxes as
+pseudo-ids in the same value list — `dungeontrain:solid`, `dungeontrain:empty`,
+`dungeontrain:any_block` — so the sidecar token is unchanged (`"if": "down=dungeontrain:solid"`). A
+touching condition holding any of them *is* Kind mode (`VariantCondition#isKindMode`). Entering Kind
+keeps the sides and starts on Solid; leaving it drops the kind values; the last box cannot be
+unticked (use **Clear**). An empty-hand air value in Touch stays a Touch value. An older DT reading a
+kind id skips it as unknown, which only loosens that condition.
+
 ## Paintings — size and picture
 
 **Since:** v0.1219.0 ([PR #1924](https://github.com/bh679/dungeon-train-mc/pull/1924))
