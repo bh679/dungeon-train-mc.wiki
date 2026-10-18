@@ -302,6 +302,17 @@ On the Dungeon Train, Secrete Menu and Enchiridion tabs, an earned advancement w
 - The client keeps the counts in `client/AdvancementGapsClient`. `mixin/client/AdvancementsCompactLayoutMixin` moves a marked link's subtree one column right, and `client/HiddenGapConnector` cuts the line and draws the dots for `mixin/client/AdvancementWidgetGapMixin` and its `betteradvancements/` twin.
 - The threshold, column shift and line split live in `advancement/HiddenGap`, tested by `HiddenGapTest`.
 
+## No advancements while AFK, and its exemptions (v0.1339.0 / v0.1344.0, [PR #2087](https://github.com/bh679/dungeon-train-mc/pull/2087), [PR #2098](https://github.com/bh679/dungeon-train-mc/pull/2098))
+
+A displayed advancement is refused while the player counts as AFK: a pause screen is open, the mouse has been still for 30 seconds, or there has been no input for 5 minutes (`event/PlayerActivityTracker#isAfk`). `mixin/PlayerAdvancementsAfkGateMixin` asks `advancement/AfkAdvancementGate` at the head of `PlayerAdvancements.award`. Scan and threshold advancements just grant later, once the player is back.
+
+Three kinds of grant always pass: the login replay of advancements already earned, advancements with no display (recipes), and the ids in `AfkAdvancementGate.EXEMPT`. That list holds one-shots the rule would otherwise lose for good:
+
+- **Earned on a pause screen.** Every pause screen counts as AFK, and the client reports the screen closing a tick after the packet that earns these, so before the list they could never be earned.
+- **Arriving on their own.** Relay replies, poll results and passive pickups land whenever they land, often while the player is idle.
+
+Each entry carries a one-line reason. `AfkAdvancementGateTest` checks every id is a shipped advancement, so a rename can't silently drop one. Only add one-shots: anything that re-fires recovers by itself.
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
