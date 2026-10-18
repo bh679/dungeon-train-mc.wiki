@@ -300,6 +300,16 @@ Every player-written [community book](Feature-Community-Books) ends with a **vir
 
 → [Read more](Feature-Book-Voting)
 
+## Priority Books — the thank-you a donation carries
+
+v0.1361.0 ([PR #2122](https://github.com/bh679/dungeon-train-mc/pull/2122), relay [PR #835](https://github.com/bh679/dp-relay/pull/835)). The Stripe tier gifts ($10 / $30 / $70 AUD) were always sold as the "Dungeon Train Priority Book" unit, and the relay granted `book_credit_grants` per payment — now the mod spends them. A Priority Book makes one of the giver's own community books turn up **far more often** in other players' trains (relay `books.withPriority`, a bounded 10× boost **within** the book's weight tier — never a jump ahead of the free corpus or operator curation).
+
+- **Seeing them:** the Contribute page shows "N Priority Books waiting" (`DonationSummaryClient` → relay `you.bookCredits`, and `BookCredits` → `/books/credits`). Both send the player's uuid + name **only with network consent**; without it every surface hides.
+- **At signing:** a yellow star sits beside *Sign and Close* (`PriorityBookSignToggle`). Pressed, it fills, the corner badge counts down to what will be left, rounded gold glows behind the book (`BookEditScreenPriorityGlowMixin` — vanilla's `renderBackground` skips `super`, so `BackgroundRendered` never fires there) and a thank-you note appears under the sign warning. The choice travels as `PriorityBookIntentPacket` ahead of vanilla's sign packet (consume-once `PriorityBookPending`); the upload carries `priority:true` and the relay spends at submit — even while the book is pending review — and **refunds the credit if review rejects it** (`book_credit_spends.released_ts`).
+- **On a book already shared:** the vote page of the author's own *approved* copy (author library or loot) offers "Make this a Priority Book (N left)", two taps → `BookPriorityPacket` → relay `/books/credits/spend`. `BookPriorityTag` marks the copy, stamped from `/books/stats`, the own shelf and a confirmed spend.
+- **Claim rules:** credits are keyed by the name the Stripe checkout carried (prefilled with the Minecraft name) and bind to the uuid on the first spend, so a later rename keeps them; a rename or typo before then is fixed by the operator's `reassign` (`#/books/credits`). Community Rewards gifts (`metadata.kind=community_reward`) earn none; Revolut and Patreon gifts are not book units.
+- PROTOCOL 150 (two C2S packets). Chat lines report spent / held for review / not used (`PriorityBookResponses`).
+
 ## [Shared carriages — community-built carriages that travel between worlds](Feature-Shared-Carriages)
 
 **Status:** in testing — off by default (`sharedCarriagesEnabled`)
