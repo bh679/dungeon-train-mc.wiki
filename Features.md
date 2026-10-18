@@ -1282,6 +1282,10 @@ Live Eye streams carry **in-game sounds**: everything the streamer hears from Mi
 
 Perf line fields: `audio renderMs / calls / twins / twinMB / decodes / stalls / blocked`.
 
+## Save upload bandwidth (v0.1362.0)
+
+Options → Dungeon Train → Stream → **Save upload bandwidth** (`liveFeed.saveBandwidth`, off by default; also on the Performance tab) trades the streamer's CPU for upload ([PR #2124](https://github.com/bh679/dungeon-train-mc/pull/2124)). The Live Eye already encodes on the player's own machine; with this on, `client/live/LiveEncoder` runs x264 `medium` instead of `veryfast`, drops `-tune zerolatency` (B-frames and lookahead do most of the saving), uses 4 threads instead of 2 and sends 55% of `bitrateKbps` (never under 500). Keyframe cadence, HLS segments, codec and audio are unchanged, so the relay's Twitch `-c:v copy` restream and TV decoding take it as before. Read when a stream starts; a restart without sound keeps the mode, and the start log line ends `saving bandwidth`. Measured on 30 s of 720p20 game footage: 55% of the upload (9.69 to 5.36 MB), SSIM 0.9907 to 0.9874, about 2.7x the encoder CPU.
+
 ## Live Eye text filter — masked chat and books while live, strikes, bans and appeals (v0.1286.0)
 
 The Live Feed is mirrored to Brennan's Twitch channel, so player-written text on a stream is a ban risk for the channel. **While anyone is live, listed words in chat and book & quill text become `****` and the writer is warned** ([PR #2003](https://github.com/bh679/dungeon-train-mc/pull/2003), relay [dp-relay #789](https://github.com/bh679/dp-relay/pull/789)).
