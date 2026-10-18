@@ -1507,6 +1507,20 @@ Anyone in the Live chat can type `/streamer` (or `!streamer`) to ask who is on a
 - **Throttle (relay, in memory, per channel):** one answer per 2 min for the room, one per 15 min per person per streamer (website + Discord share the Discord id; Twitch keys on user id; game on uuid). A different streamer clears both; a relog does not. Developers (`LIVE_ADMIN_DISCORD_IDS`, `LIVE_ADMIN_TWITCH_LOGINS`, `LIVE_ADMIN_GAME_UUIDS`) are exempt and start no timer. A throttled ask stays ordinary chat; only the website sender gets a private "Try /streamer again in …".
 - **Plumbing:** relay `streamer-command.js` via `live-chat.js` `setCommandHook` (runs after the line joins the ring), answering with an `info` ring line (game read, website, Twitch) plus the Discord webhook. In game it is a client command (`client/live/StreamerCommand`) that sends `/streamer` through `LiveChatBridge.sendCommand`; out of Live chat it does nothing. Old clients render the `info` line as `[Live] Dungeon Train: …`.
 
+## Everything Burrito time and the Fastest Everything Burrito board (v0.1353.0)
+
+Earning **Everything Burrito** records how much play it took, and a Tallyman board ranks the quickest ([PR #2113](https://github.com/bh679/dungeon-train-mc/pull/2113), relay [dp-relay #834](https://github.com/bh679/dp-relay/pull/834)).
+
+| Board | Cover | Heading |
+|---|---|---|
+| `burrito_fastest` | Fastest Everything Burrito | Who earned Everything Burrito in the least time aboard? |
+
+**The clock is time aboard** (`GlobalPlayerStats.trainTicks`, the "Longest Aboard" counter, already frozen in Free Play, while dead and while AFK). A burrito's time is that counter at the earn minus its value at the last reset. With no reset the baseline is 0, so it counts from the first ride, and players who were already playing get their full history without a backfill. `advancement/BurritoClock` keeps one clock per advancement profile (each difficulty earns its own burrito) and every completion (`ticks`, `earnedAt`, `attempt`, `difficulty`, `modVersion`) in `dungeontrain/stats/<uuid>-burrito.json`.
+
+**Resets.** The "It's Not That Simple" wipe (`/advancement revoke @s everything`) starts a new attempt on the current profile. The Video Tools advancements reset restarts every profile, and the stats reset deletes the file. Known limit: `trainTicks` is not split by difficulty, so a profile that has never been reset also counts time aboard on other difficulties; a reset makes it exact.
+
+**Relay.** A clean burrito earn sends `burritoTicks` and `burritoAttempt` on the existing `/advancements/first-claim`. `burrito-times.js` keeps every completion in `burrito_times`, and the resident board ranks each player's best time, **lowest first** (the one board where lower wins, which is why it is resident rather than a MAX-folded score). Both the in-game book and the website render rows in the order served. The board adds one book to the Stat Room's full set.
+
 ## Test controls in the editor
 
 **Since:** v0.1318.0 ([PR #2063](https://github.com/bh679/dungeon-train-mc/pull/2063))
