@@ -292,6 +292,12 @@ Since v0.1231.0 ([PR #1934](https://github.com/bh679/dungeon-train-mc/pull/1934)
 
 → [Read more](Feature-Community-Books)
 
+## Copy Book button (supporter perk)
+
+**Since:** v0.1363.0 ([PR #2126](https://github.com/bh679/dungeon-train-mc/pull/2126))
+
+A thank-you for supporters: a **Copy** button on the book-reading screen (`BookCopyButton`, every `BookViewScreen`, lecterns included) that puts the book on the clipboard as plain text: title, `by <author>`, then every page separated by blank lines (`BookCopyText`; formatting stripped, trailing empty pages such as the vote page dropped). It sits right of the rightmost bottom button (Done, or a lectern's Take Book), re-measured each frame, and reads *Copied* for 2 s after a click. Shown only when **both** the client config `[books] copyButton` (Options → Dungeon Train → General → *Copy Book Button*, **off by default**) is on **and** `SupporterStatus` says the player has given **$10 AUD or more** in total: the relay's `/donations/summary?name=&uuid=` `you.totalUsd` (a legacy key name; the relay fills it in AUD). The check needs network consent and re-asks at most every 10 minutes. For everyone else the Options row is greyed out with *"For supporters ($10 AUD or more)"*. Client-only: no packet, no protocol bump. Dev builds can force either side with `-Ddungeontrain.supporter=true|false`.
+
 ## [Book voting — 👍/👎 on community books, vote-tinted burns, vote-weighted loot](Feature-Book-Voting)
 
 **Since:** [v0.489.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.489.0) ([PR #816](https://github.com/bh679/dungeon-train-mc/pull/816))
