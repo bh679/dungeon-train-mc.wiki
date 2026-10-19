@@ -650,6 +650,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Dots for skipped hidden advancements**: added in v0.1343.0 ([PR #2097](https://github.com/bh679/dungeon-train-mc/pull/2097)). When two or more hidden advancements sit between two you can see, the link between them gets three dots in an empty column.
 
+**Revealed advancements in chat**: added in v0.1377.0 ([PR #2149](https://github.com/bh679/dungeon-train-mc/pull/2149)). Three seconds after an earn, chat lists the advancements it revealed, and a bold aqua line announces any tab that just opened. Only tabs your advancements screen shows count, so by default that means Dungeon Train's.
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings

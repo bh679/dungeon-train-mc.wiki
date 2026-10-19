@@ -304,6 +304,16 @@ On the Dungeon Train, Secrete Menu and Enchiridion tabs, an earned advancement w
 
 **Revealed advancements slot into their chain** (v0.1351.0, [PR #2110](https://github.com/bh679/dungeon-train-mc/pull/2110)). A link is written when its advancement is sent, so a parent revealed later used to hang off as a side branch until relog. The server now remembers the parent each frontier advancement was sent with and, when a reveal changes the nearest visible ancestor, sends a re-link in the same `AdvancementGapsPacket` (protocol 147). The client moves the advancement under the revealed parent in place (`mixin/client/AdvancementNodeAccessor`), so its progress is untouched and no toast replays, then reruns the layout and rebuilds an open advancements screen. Logic in `HiddenGap#changedLinks` and `HiddenGap#moveUnder`.
 
+## Revealed advancements in chat (v0.1377.0, [PR #2149](https://github.com/bh679/dungeon-train-mc/pull/2149))
+
+Three seconds after you earn an advancement, chat lists what that earn just made visible on your advancements screen: `Revealed: [A], [B]`, with each name hoverable for its description. After six names the rest are shown as `+N more`. Advancements you have already earned are left out.
+
+If a whole tab appears for the first time, a bold aqua line comes first: **New advancement tab unlocked: <Tab>! Press L to explore it**. The tab name is white and the key is your own advancements binding.
+
+Only tabs the advancements screen would show count ([`AdvancementTabGate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/AdvancementTabGate.java)), so by default that means Dungeon Train's tabs only. Minecraft's and other mods' tabs stay quiet unless **Options → Dungeon Train** shows them. Logging in or reconnecting never prints a line.
+
+The check runs on the client, because that tab setting lives there. [`ClientAdvancementsRevealMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/ClientAdvancementsRevealMixin.java) hands each applied advancement update to [`AdvancementRevealClient`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/AdvancementRevealClient.java). An update counts as an earn when it carries a completed advancement. Selection and wording live in [`AdvancementReveal`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/AdvancementReveal.java).
+
 ## No advancements while AFK, and its exemptions (v0.1339.0 / v0.1344.0, [PR #2087](https://github.com/bh679/dungeon-train-mc/pull/2087), [PR #2098](https://github.com/bh679/dungeon-train-mc/pull/2098))
 
 A displayed advancement is refused while the player counts as AFK: a pause screen is open, the mouse has been still for 30 seconds, or there has been no input for 5 minutes (`event/PlayerActivityTracker#isAfk`). `mixin/PlayerAdvancementsAfkGateMixin` asks `advancement/AfkAdvancementGate` at the head of `PlayerAdvancements.award`. Scan and threshold advancements just grant later, once the player is back.
