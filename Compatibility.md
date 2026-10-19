@@ -141,6 +141,24 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Fix:** [`RunwayZone`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/RunwayZone.java) clears only entities whose centre is ahead of the leading face and within the train's lateral span (height by box overlap, so a mob on the track bed ahead still goes). The sweep also requires [`ContentsDespawnController.isAboard`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsDespawnController.java): Sable carrying the mob on that carriage, or its centre in the box with feet at deck level. Anything on the ground beside or under the train is now left alone; only the runway ahead is cleared.
 
+### Mobs in a moving carriage slid to the back: Sable's pose read-back is single precision (v0.1398.0)
+
+**Symptom:** mobs and armor stands standing inside a moving carriage slowly drifted toward the back of the train. The drift grew with distance from X=0: about 1e-4 blocks a tick near spawn, and 0.11 to 0.17 blocks a second at X≈494,000 (speed 2). Players were never affected, because their carry is worked out client-side from the exact poses the server sends.
+
+**Cause:** every tick, three things happen in this order:
+
+1. At the head of the tick, Sable steps physics. `SubLevelPhysicsSystem.updatePose` copies Rapier's body pose into the carriage's `logicalPose()`. Rapier stores that pose in **f32**.
+2. The tick's entities run. Sable carries each mob standing in the carriage by that float pose.
+3. On `LevelTickEvent.Post`, DT's per-tick teleport (`SableManagedShip.applyTickOutput`) writes the **exact double** pose. `RapierPhysicsPipeline.teleport` sets `logicalPose()` directly.
+
+So the carriage's blocks jumped forward past its mobs by the float rounding error every tick, and the mobs never got it back. A headless probe on Sable's `collide` showed the float value (`308.424407959`) where the pose after the teleport read `308.424506` ([PR #2175](https://github.com/bh679/dungeon-train-mc/pull/2175)).
+
+**Fix:** carriages are kinematic, so DT already knows the exact pose. `applyTickOutput` records the teleport position and velocity in a per-sub-level [`KinematicPoseTarget`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/KinematicPoseTarget.java). Then [`SubLevelPhysicsSystemKinematicPoseMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/SubLevelPhysicsSystemKinematicPoseMixin.java), at the same `updatePose` RETURN site as the rotation lock, overwrites each substep's read-back with `position + velocity × elapsed time`. A record from any tick but the previous one is ignored, so a frozen or handle-less carriage keeps Sable's own value. After the fix, an idle armor stand held its exact carriage spot on every tick except its spawn tick and a speed change.
+
+**Known leftover:** when `/dungeontrain speed` changes, every mob still jumps by one tick's travel. That comes from how the driver handles a speed change, not from this.
+
+**Re-audit on any Sable bump:** the mixin depends on `updatePose`, `getPartialPhysicsTick` and `teleport` still writing `logicalPose()`.
+
 ### Shared-carriage capture reads the sub-level plot; placement runs pre-assembly at world coords
 
 **Context:** [Shared Carriages](Feature-Shared-Carriages) round-trips a carriage's blocks to the relay — capture the live blocks, place them back verbatim in another world.
