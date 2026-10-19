@@ -315,6 +315,12 @@ Three kinds of grant always pass: the login replay of advancements already earne
 
 Each entry carries a one-line reason. `AfkAdvancementGateTest` checks every id is a shipped advancement, so a rename can't silently drop one. Only add one-shots: anything that re-fires recovers by itself.
 
+### Auto-pause, long reads and AFK telemetry (v0.1367.0, [PR #2131](https://github.com/bh679/dungeon-train-mc/pull/2131))
+
+- **Auto-pause has its own, slower clock** (`client/AfkAutoPause`): the pause menu opens after 2 minutes with no key, click, scroll or mouse movement in the world, or 5 minutes with a screen open. The server's 30-second mouse rule still stops the train clock and advancements; "not getting anywhere" no longer opens the menu on its own.
+- **New book pages renew presence** (`client/ClientActivityReporter`). Screen clicks prove presence only 5 minutes into a pause (`PlayerActivityTracker#countsAsMenuPresence`). On a `BookViewScreen` (lecterns too), a page not yet seen in this opening restarts that measure, up to 60 minutes per opening. The progress rule still applies: a reader who has not crossed 3 carriages in 10 minutes is AFK however many pages they turn.
+- **Per-life AFK record** (`player/AfkLifeStats`, attachment `dungeontrain:afk_life_stats`, persisted, cleared on respawn): seconds the clock stood stopped per reason, how much of that had a container open, stop counts, auto-pauses (world / over a screen, from the `cause` byte on `PlayerPausedPacket`, protocol 151) and refused advancements. Sent as `afk` on the run summary (`discord/RunSummaryReporter`); the relay keeps it from dp-relay 0.253.1.
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
