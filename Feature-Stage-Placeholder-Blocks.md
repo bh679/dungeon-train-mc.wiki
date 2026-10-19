@@ -30,7 +30,7 @@ The blank slots are ordinary empty slots. To change the layout, edit
 |---|---|---|
 | Solid slots | `Stage Block 1` … `Stage Block 10` | the stage's most-used full solid blocks, most-used first. A stage with fewer than 10 loops back to slot 1 (those *repeat* slots show dimmed in the inventory). |
 | Fittings | `Stage Stairs 1/2`, `Stage Slab 1/2`, `Stage Button`, `Stage Pressure Plate` | the stairs / slab of solid slots 1 and 2; the stage's button and plate. |
-| Wood set | log, stripped log, wood, stripped wood, planks, stairs, slab, fence, fence gate, button, pressure plate, door, trapdoor, leaves | the stage's **wood family** (oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, bamboo mosaic, crimson, warped). Stages with no wood use spruce. **Stage Leaves** becomes that tree's leaves; crimson and warped use their nether wart / warped wart block, and bamboo (which has no leaves) uses jungle leaves. |
+| Wood set | log, stripped log, wood, stripped wood, planks, stairs, slab, fence, fence gate, button, pressure plate, door, trapdoor, leaves | the stage's **wood family**: the vanilla woods (oak, spruce, birch, jungle, acacia, dark oak, mangrove, cherry, bamboo, bamboo mosaic, crimson, warped, pale oak) plus every complete Biomes O' Plenty, BetterNether and BetterEnd wood (ids like `biomesoplenty:fir`, see [Editor-Stages](Editor-Stages#the-wood-stretch-v08600)). Stages with no wood use spruce. **Stage Leaves** becomes that tree's leaves; crimson and warped use their nether wart / warped wart block, and bamboo (which has no leaves) uses jungle leaves. |
 | Stone set | cobbled, stone, bricks, polished, cracked, mossy, feature — each as block, stairs, slab and wall | the stage's **stone family** (stone, deepslate, blackstone, tuff, sandstone, red sandstone, nether brick, quartz, prismarine, end stone, mud, andesite, diorite, granite, purpur). A kind the family lacks falls back: cracked → cobbled, mossy → cracked, feature (chiseled) → polished, polished → stone; a missing stairs/slab/wall walks the same chain. |
 
 Orientation carries over: a placeholder stair placed facing east resolves to the real stair facing
@@ -99,6 +99,16 @@ parts no longer contain real wood, so a re-bake would otherwise re-detect spruce
 wood stage is now a stage with a `wood` family in its palette plus the manifest links; no part
 cloning (`scripts/parts/clone-wood-stage.py` is retired; `share-wood-stage.py` did the fold and
 documents the equivalence check).
+
+**Modded wood families (v0.1371.0, [PR #2140](https://github.com/bh679/dungeon-train-mc/pull/2140)).**
+`StageWoodFamily` also covers the dependency mods' woods. Biomes O' Plenty and pale oak follow vanilla
+naming; the BetterX woods use BCLib's (`<w>_stripped_log`, `<w>_bark` for wood, `<w>_gate`,
+`<w>_plate`). Kinds a mod doesn't ship are filled so every kind always has a block: a stem-only wood
+(nether reed, nether mushroom) uses its stem for all four pillar kinds, and a tree without leaves
+gets its own cap or foliage block (maple → red maple leaves, jellyshroom → purple cap, umbrella
+tree → membrane, …) or a fitting vanilla block (wart → nether wart block). At server start
+`StageWoodFamilyCheck` logs one WARN listing any family block that isn't registered, so a mod
+renaming a block shows up there instead of silently falling back to spruce.
 
 ## Checking a live train
 
