@@ -127,6 +127,17 @@ The cell above
 the icon column toggles a list view (`≡`): `[most-used block] name · min → max`, with **Name**
 and **Level** titles that sort (click again to flip). Click a tile or row to show that stage.
 
+**Stage groups (v0.1374.0, [PR #2143](https://github.com/bh679/dungeon-train-mc/pull/2143)).**
+Stages that share a `group` in `stages.json` fold into one tile/row, `Wood: <stage> ▾`, whose
+level column spans the whole family. Every wood stage (vanilla and modded, i.e. every stage on
+plain stone except `stone` itself) is in the `wood` group; themed stages (copper, desert, quartz…)
+stand alone. Clicking the group shows the stage it currently stands for and opens a list of its
+members beside it, as tall as the screen (wheel to scroll). Pick one to show it; the group keeps
+showing your last pick. Esc or a click elsewhere closes the list. Wood stages show their planks as
+their icon (their most-used block is the same window glass). `group` is display only, generation
+ignores it; `scripts/parts/add-wood-stages.py` puts new wood stages in the group, and a duplicated
+stage keeps its source's group.
+
 **Preview (right)**, paged with `< n / N >` (wheel or arrows):
 
 1. **Overview** — the icon row `Refresh · Select · Rename | Duplicate · Delete | Prev · Next |
