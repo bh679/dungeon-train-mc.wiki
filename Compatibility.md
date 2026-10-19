@@ -130,6 +130,17 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Diagnostics:** opt-in via `/dungeontrain debug contents-entities on` — emits per-entity JOIN/LEAVE log lines with stack trace at LEAVE, plus per-entity spawn lines with UUID. See [`ContentsEntityDiagnostics`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/ContentsEntityDiagnostics.java).
 
+### Walked-off mobs vanished: kill-ahead and the contents sweep reached the ground (v0.1397.0)
+
+**Symptom:** mobs that *walked* off a moving carriage onto the ground or track bed beside it disappeared. Mobs that were knocked or shot off were fine. Sable was not involved: every walked-off mob had no tracking sub-level and normal world coordinates.
+
+**Cause:** two DT removers, proven with a headless probe that logged each removal's stack trace ([PR #2174](https://github.com/bh679/dungeon-train-mc/pull/2174)):
+
+1. `killEntitiesAhead` picked victims by **bounding-box overlap** with the whole-train box (+8 blocks ahead) but spared them by **centre point** inside it. A mob whose feet sat under the carriage floor overlapped the box with its centre outside, so it was discarded anywhere along the train's length, not only ahead. A knocked-off mob flies clear of the box, which is why it survived.
+2. The contents despawn sweep (`ContentsEntitySnapshot#sweepableMobsAboard`) took tagged mobs inside the carriage box grown by a block each way. That reaches the ground beside and under the carriage, so a walked-off contents mob was frozen into a snapshot that is only restored if the player returns.
+
+**Fix:** [`RunwayZone`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/RunwayZone.java) clears only entities whose centre is ahead of the leading face and within the train's lateral span (height by box overlap, so a mob on the track bed ahead still goes). The sweep also requires [`ContentsDespawnController.isAboard`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsDespawnController.java): Sable carrying the mob on that carriage, or its centre in the box with feet at deck level. Anything on the ground beside or under the train is now left alone; only the runway ahead is cleared.
+
 ### Shared-carriage capture reads the sub-level plot; placement runs pre-assembly at world coords
 
 **Context:** [Shared Carriages](Feature-Shared-Carriages) round-trips a carriage's blocks to the relay — capture the live blocks, place them back verbatim in another world.
