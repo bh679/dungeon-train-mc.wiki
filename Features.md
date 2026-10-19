@@ -316,6 +316,16 @@ v0.1361.0 ([PR #2122](https://github.com/bh679/dungeon-train-mc/pull/2122), rela
 - **Claim rules:** credits are keyed by the name the Stripe checkout carried (prefilled with the Minecraft name) and bind to the uuid on the first spend, so a later rename keeps them; a rename or typo before then is fixed by the operator's `reassign` (`#/books/credits`). Community Rewards gifts (`metadata.kind=community_reward`) earn none; Revolut and Patreon gifts are not book units.
 - PROTOCOL 150 (two C2S packets). Chat lines report spent / held for review / not used (`PriorityBookResponses`).
 
+## Contribute: amounts in your own currency
+
+[PR #2134](https://github.com/bh679/dungeon-train-mc/pull/2134) (merged into the Contribute redesign branch), relay [PR #843](https://github.com/bh679/dp-relay/pull/843). A small **[flag] AUD ▾** button at the top right of Contribute, the death screen's Contribute window and Community Rewards (`client/support/currency/CurrencyPicker`) opens a flag + code list: AUD, USD, EUR, GBP, CAD, NZD, CNY, JPY, KRW, BRL, MXN, PLN, INR (only those the relay sent a rate for; hidden while AUD is the only one).
+
+- **Display only.** Gifts are always charged in AUD. A non-AUD choice shows each amount as `~` + whole units (`CurrencyFormat`) and the footer "<Currency>, approximate. Gifts are made in Australian dollars."; AUD shows the original lang strings. Tooltips and the payment confirm stay in AUD.
+- **Default** from the game language (`CurrencyDefaults`; en_us USD, en_au AUD, en_gb GBP, de/fr/es_es/it/nl/pt_pt EUR, zh_cn CNY, pt_br BRL, pl_pl PLN, ja_jp JPY, ko_kr KRW, es_mx MXN, else USD).
+- **Saved** in `config/dungeontrain-support-client.toml` (`currency`, empty = follow language) and, with network consent, per account on the relay (`donation/prefs` `currency`); a fresh install with nothing local adopts the relay value once per launch.
+- **Rates:** relay `/donations/summary` `fxRates` (what one AUD buys; ECB via Frankfurter, refreshed daily, sanity-checked, never invented), cached in `config/dungeontrain/fx-rates.json` for offline.
+- **Flags** are 12x8 PNG sprites (`textures/gui/sprites/flag/`) drawn by `scripts/currency/make-flags.py`, which also writes the website's copies; the support page at brennan.games/dungeontrain/support/ has the same selector (browser language default, localStorage).
+
 ## [Shared carriages — community-built carriages that travel between worlds](Feature-Shared-Carriages)
 
 **Status:** in testing — off by default (`sharedCarriagesEnabled`)
