@@ -27,7 +27,16 @@ export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
 ./gradlew --stop          # stop the gradle daemon if the dev client hangs
 ```
 
-`./gradlew build` produces `build/libs/dungeontrain-<mod_version>.jar`.
+`./gradlew build` produces two jars:
+
+- `build/libs/dungeontrain-<mod_version>.jar`: the main jar, for GitHub Releases and Modrinth.
+- `build/libs/dungeontrain-<mod_version>-curseforge.jar`: the CurseForge jar. It is the main jar without the
+  jarJar'd Stream Detect and DPI Bypass Detect (`gradle/curseforge-jar.gradle`, since
+  [PR #2129](https://github.com/bh679/dungeon-train-mc/pull/2129)). CurseForge's scanner flagged DT and whitelists
+  flagged classes by hash, and on CurseForge both add-ons are required siblings that the app installs anyway.
+  `checkCurseforgeJar` (part of `check`) fails the build unless it drops exactly those two. `release.yml` uploads it
+  to CurseForge only (`curseforge-files`) and attaches it to the GitHub Release so `reupload-curseforge.yml` can
+  recover a rejected file with it. Deptest Cases S/T boot it with and without the two add-ons.
 
 ## Sibling mod dependencies (AIN/AIS/PMOB/DiscordPresence/ECP)
 
@@ -934,7 +943,7 @@ Steps:
    **Since v0.904.0 ([PR #1445](https://github.com/bh679/dungeon-train-mc/pull/1445)) the rule lives in one script, `scripts/release/release-type.sh`**, called by `release.yml`, `reupload-curseforge.yml` and both modpack publish scripts. It was previously copy-pasted per publisher and the CurseForge re-upload path had drifted to a hardcoded `release` — which is how `dungeontrain-0.692.0.jar` became the only full-release file on CurseForge (its GitHub/Modrinth copies are beta). Any new upload path must call the script rather than name a channel.
 4. Create the GitHub Release (pre-release flag set automatically)
 5. Run `scripts/publish-wiki.sh` to update `Downloads.md` and `Downloads-Archive.md` ([PR #96](https://github.com/bh679/dungeon-train-mc/pull/96))
-6. Publish to Modrinth + CurseForge via `Kir-Antipov/mc-publish@v3.3` ([PR #97](https://github.com/bh679/dungeon-train-mc/pull/97))
+6. Publish to Modrinth + CurseForge via `Kir-Antipov/mc-publish@v3.3` ([PR #97](https://github.com/bh679/dungeon-train-mc/pull/97)). Modrinth gets the main jar and CurseForge the `-curseforge` jar ([PR #2129](https://github.com/bh679/dungeon-train-mc/pull/2129))
 7. **Push shipped-template fingerprints to the relay** — `./gradlew bundledFingerprints` writes
    `build/bundled-fingerprints.json` (the relay-side SHA-256 of every shipped template, computed by
    `tools/BundledFingerprints` through the same `fromTemplateTag` + `encode` path a reconcile upload
