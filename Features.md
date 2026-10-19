@@ -662,6 +662,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Revealed advancements in chat**: added in v0.1377.0 ([PR #2149](https://github.com/bh679/dungeon-train-mc/pull/2149)). Three seconds after an earn, chat lists the advancements it revealed, and a bold aqua line announces any tab that just opened. Only tabs your advancements screen shows count, so by default that means Dungeon Train's.
 
+**Hidden chains are earned in order**: since v0.1384.0 ([PR #2159](https://github.com/bh679/dungeon-train-mc/pull/2159)). A hidden advancement chain that is earned by position along the line can only be earned one step at a time, after the step before it. It is checked only once the world has caught up with where you stand. Flying or teleporting there in creative on a server never earns it.
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings
