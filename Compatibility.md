@@ -404,6 +404,14 @@ A sub-level holding a force-load ticket has Sable's `PhysicsChunkTicketManager.i
 
 DT now pins on a save or resume only groups within 128 blocks of a player or not yet serialized (`TrainCarriageAppender#shouldHoldForResume`). While held, the window keeps what is already held rather than adding newly visible groups. `ResumeWatchdog` measures the **idle** gap between ticks (`ServerTickEvent.Post` → next `Pre`), so a stall inside a tick no longer counts as a resume. Repro: ride the tail to ~90 groups, pause once, then watch the next natural autosave. A `/save-all` alone shows nothing, because the groups are still held from settling.
 
+### Sable's carriage-impact damage reads as "experienced kinetic energy" (v0.1370.0)
+
+*DT v0.1370.0 ([PR #2139](https://github.com/bh679/dungeon-train-mc/pull/2139)), from a player log where a PlayerMob died this way.*
+
+Vanilla deals `fly_into_wall` only to an entity gliding with an elytra. Sable reuses it: `LivingEntityMixin#sable$computeCollisionEffects` (`sable-2.0.5+mc1.21.1`) hurts any living entity whose **first sideways contact** with a sub-level it is not riding closes faster than 0.15 blocks/tick, for `magnitude * 12 - 8`. At DT's ~5 b/s train speed that deals nothing. A one-hit kill needs ~47 b/s, so the deaths come from a carriage whose pose jumps in a single tick (a spawn, unpark or re-anchor teleport).
+
+[`SableImpactDamageGuard`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/SableImpactDamageGuard.java) treats `fly_into_wall` on an entity that is **not** fall-flying as a Sable impact. It cancels the damage for every non-player (elytra crashes stay vanilla) and logs each hit, players included, as `[DungeonTrain] [sable-impact]`. The log lists every sub-level within 2 blocks with its pose `step` (b/s; a teleport shows as a huge value), `pointVel`, or `parkedTicks`/`lag` if it is parked. Read those lines to find the spike before deciding whether players should be protected too.
+
 ### A kinematic carriage is not immovable — Rapier contacts and centre-of-mass recomputes both move it
 
 *DT v0.810.0 ([PR #1319](https://github.com/bh679/dungeon-train-mc/pull/1319)), verified with `javap -c` on `sable-2.0.5+mc1.21.1`.*
