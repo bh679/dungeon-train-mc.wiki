@@ -1160,6 +1160,20 @@ Players connect their Twitch account to Dungeon Train so that wearing the Live E
 
 **Drop your Twitch in chat.** Going live with no Twitch saved prints "Drop your Twitch in chat for a shout-out." (grey, with a [Turn this reminder off] click → `/twitch hint off`; Options → Stream → **Twitch shout-out reminder**; never in Kid mode) and opens a ten-minute window in which a `twitch.tv/x` URL, `@x`, or a lone name typed in chat yields "Connect twitch.tv/x to your account? [Yes] [No]". Yes runs `/twitch save x`: the relay checks the channel exists on Twitch (5 saves per hour, never overwriting a verified link) and stores an **unverified** handle that gets every mention surface but no restream or title until the player verifies with `/twitch` — the Account tab says "(shout-out only)" and keeps the switches disabled. Relay side: `twitch-links.js`, `twitch-oauth.js`, `twitch-link-web.js` (server-side nonce store so a lost state cookie does not block the callback), `twitch-channel.js` (owner-token title sweep), `live-twitch-chat.js` shout-out, `twitch-push.js` restream pair under the `dt-twitch` worker; `/health` rows `twitchLinks`, `twitchChannel`, `twitch.restream`.
 
+## Relay restart warnings in the live chat (v0.1385.0)
+
+When the relay (brennan.games) restarts for a deploy, everyone in the live chat is told first and the stream comes back with the same streamer ([PR #2161](https://github.com/bh679/dungeon-train-mc/pull/2161), relay [dp-relay #864](https://github.com/bh679/dp-relay/pull/864)). `scripts/deploy-relay.sh` calls the admin route `POST /<ADMIN_CAP>/live/restart/announce {minutes}` just before `pm2 restart` (`--restart-minutes=N`, default 5; `--no-notice` skips it). The relay posts, a second apart, as `info` lines that reach the game, the website chatroom, #👁️-live-eye and Twitch:
+
+1. "The server is restarting. The chat and stream will resume in roughly N min"
+2. "Your game will be largely unaffected. Data will be saved locally."
+3. "Restarting in 3", "2", "1"
+
+and after the reboot, "The chat and stream are back." Each line carries a `restart` tag (`resumeBy`, `local`, `countdown`, `resumed`), so the mod shows it in the player's language (`chat.dungeontrain.live_chat.restart.*`); an older mod shows the relay's English.
+
+**The stream is held for its streamer.** The announce sets `live_channels.holdUntil` (the estimate plus 5 min) on each on-air channel (`live.js#holdForRestart`). Until then the channel counts as on air even though the streamer's heartbeat lapses during the outage, and anyone else's claim is refused with `too_soon`; the streamer's first presign after the restart, a reclaim or a stop clears it. The streamer's client needs no change: its presign retry resumes with the same token. A `restart-notice` marker next to relay.db is read at boot, before the relay serves anything, and drives the "back" line.
+
+**Client side** (`client/live/LiveRelayRestart`). From the notice until the estimate plus 5 min, a failed relay request is the restart, not the stream ending: `LiveStatusPoller` keeps the last status (same streamer and playlist) instead of reading offline, so TVs and the pinned viewer stay on that streamer and TV wearers stay in the chat without a second "Live chat connected" line. After the reboot the chat reads the relay's new ring from the start (so "back" shows) and a TV wearer re-joins the room. Chat polls every second through the countdown, and a batch of restart lines from one 3 s poll is printed at the relay's own gaps, so the lines still arrive a second apart. The first deploy of relay v0.260.0 itself can't announce (the route isn't live until it restarts); the deploy logs a warning and carries on.
+
 ## Developer log requests — `/bug` from Discord or the live chat (v0.1276.0)
 
 Brennan can ask a player for their game logs without waiting for a death-screen bug report ([PR #1987](https://github.com/bh679/dungeon-train-mc/pull/1987), relay [dp-relay #771](https://github.com/bh679/dp-relay/pull/771)).
