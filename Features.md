@@ -1426,6 +1426,16 @@ Exposure's photo frames hung on a wall now stay visible on a moving carriage ([P
 
 Frames saved in a build come back on the right wall when the carriage spawns mirrored. Floor and ceiling frames are still Exposure's entity. Details: [Compatibility](Compatibility#exposure--exposure-polaroid--required-photography-dependencies-v011060).
 
+### Random community photos in frames (v0.1390.0)
+
+Hang `dungeontrain:random_playerphoto` in a photo frame in a contents template, and every time the template is stamped on the train that frame shows a community photo ([PR #2166](https://github.com/bh679/dungeon-train-mc/pull/2166)). It draws from the same relay pool as chests (`SharedPhotos.rollFound`), seeded per carriage and authored cell, so neighbouring frames and carriages differ. A frame stamped before the pool has a photo (the first seconds of a server, or the relay off) waits empty and fills in once one arrives (`pendingRandomPhoto`, server ticker). Code: `compat/photo/RandomFramePhotos`.
+
+- **In the editor** the placeholder frame shows a drawn test picture (`compat/photo/TestFramePhoto`), so authors can see which frames take a photo. Editor plots always keep the placeholder.
+- **Test the Carriage** shows a dev-relay pool photo without using it up (`SharedPhotos.previewFound`), or the test picture when the pool is empty.
+- Works in contents templates and portal-room furnishings, including frames placed as block variants. Carriage parts templates and shared carriages are not covered.
+- Same release: variant frames re-face on a flipped stamp (`PaintingPass.mirror`); a frame cell that stops being a master drops the old block entity and only masters draw (no stale photos after a restamp); and the plot erasers hold `CarriageStampGuard`, so frames no longer break and drop items when editor plots reload.
+- Bundled contents using it: `pictureframe`, `pictureframe2`, `picturelarge` (books group).
+
 ## Photo albums (v0.1185.0)
 
 Exposure's photo albums circulate on the train ([PR #1868](https://github.com/bh679/dungeon-train-mc/pull/1868), relay [dp-relay#713](https://github.com/bh679/dp-relay/pull/713)). There are two loot items:
