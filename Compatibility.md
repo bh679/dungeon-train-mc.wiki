@@ -1773,6 +1773,31 @@ DT kept several, and the most surprising one was a cache that looked safe:
 
 **If memory climbs again,** the first check is that histogram: if `ServerSubLevel` tracks the *resident* carriage count, the leak is elsewhere (Sable's own physics-body maps are the next suspects, and belong upstream). If it tracks the number of carriages ever *spawned*, something in DT is holding a handle strongly again.
 
+## Bobby (ReNeoForged): approved for fair play (DT v0.1376.0)
+
+[Bobby](https://modrinth.com/mod/bobby) keeps chunks the client has already received on screen past the server's
+view distance. johni0702's Bobby is Fabric only; on NeoForge 1.21.1 the build is the unofficial
+**[Bobby ReNeoForged](https://modrinth.com/mod/bobby-reneoforged)** port (modId `bobby`, Cloth Config optional).
+DT does not ship or require it.
+
+- **Fair play** ([PR #2147](https://github.com/bh679/dungeon-train-mc/pull/2147)): `bobby` sits in the `visual`
+  group of `src/main/whitelist/approved_mods.curated.json`, with a borderline-call note. The player saw that
+  terrain legitimately, and Distant Horizons (approved via the modpack) shows more. All four published port files
+  are baked into `approved_hashes.json` (slug hint `bobby -> bobby-reneoforged`, since the official project has no
+  NeoForge build). Before this, a Bobby install made every session Free Play ("Not approved: bobby").
+  Revoke it from the relay if that call changes.
+- **What it does on DT:** only helps in multiplayer, and only for land already ridden past (looking back, or
+  revisiting). The train always moves into new land, so Bobby has nothing cached ahead. It is inert in
+  singleplayer. Benchmark 2026-10-19 on a dedicated server: about free (441 vs 362 FPS, server MSPT 27 vs 40),
+  roughly 15 MB of cache per km.
+- **Compatibility test** (dedicated server at view distance 6, client 32, 7 bands/cases plus a block-by-block diff of
+  Bobby's cache against the saved world): 106 of 7,747 cached chunks differed, mostly ordinary world changes
+  (fluids, fire, leaves) any Bobby user sees. **No** ghost portal rooms, **no** Sable plot-chunk conflicts (Bobby
+  caches no plot-space regions; no "Cannot drop chunks in plot"), and no Bobby errors.
+- **Known cosmetic quirks** ([#2148](https://github.com/bh679/dungeon-train-mc/issues/2148)): chunks cached
+  before a late DT write stay stale until revisited. An upside-down band edge chunk cached before the delayed mirror
+  ran shows right-way-up terrain; a foreign-dimension sphere filled in after caching shows missing or partial.
+
 ## Farmer's Delight + Cutting Delight (DT v0.988.0)
 
 Not officially supported, but both are on the approved-mod whitelist (`farmersdelight`, `cuttingdelight`),
