@@ -151,6 +151,16 @@ A carriage template is one of three lengths: a **Room** (one carriage), a **Half
 
 In the editor each size has its own row of plots, tab and floating menu, alongside rows for **Flatbeds** and **Portals**. A template's data sheet has a *Carriage: Room · Half · Group* switch that resizes it and moves it to the matching row, and a *Carriage blocks win* switch that makes its contents fill only the carriage's empty space instead of replacing its blocks. Flatbed variants are picked by weight per group, and both ends of a group always get the same one.
 
+## Transition flatbeds
+
+**Since:** v0.1376.0 · [PR #2150](https://github.com/bh679/dungeon-train-mc/pull/2150)
+
+At every dimension or band transition the train lays a whole **flatbed group** (the group-sized `flatbedgroup` shell), so the player is out in the open as the world changes. The landmarks come from the live `CycleLayout`, per doubling run ([`TransitionLandmarks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/TransitionLandmarks.java)): the Nether mountain rise (lap 1) and core, the End void and islands core, the upside-down core, the middle of the Reassembly, the spheres structure-boost peak, the sunk approach to Amplified, the Far Lands (three into the core, mid-core, core end), the Infdev 227 onset, the Superflat core and the starts of Chuncks and Stacks.
+
+Every landmark is **timed** to the carriage the lead rider will be standing in when they cross the line. The prediction uses train speed plus that player's pace ([`PlayerCarriagePace`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/PlayerCarriagePace.java)): average forward carriages per second over at most the last 4 Diff-Levels travelled this life, pauses included, backward steps counted as standing still, a 20 s seed prior, reset on respawn. Players who have outrun the generated train still count. A claim is made when the group holding the predicted carriage spawns and is saved per train (`dungeontrain_transition_flatbeds` SavedData), so respawned or backward-generated groups come back the same. Portal groups take no claim; a target inside one slides to the next group. A world that cannot build `flatbedgroup` falls back to a single flatbed carriage.
+
+Config (`common/train`): `transitionFlatbeds` (default true), `transitionFlatbedPace` (seed pace, default 0.25 carriages/s). Debug: `/dungeontrain debug transition-flatbeds` lists each landmark's X and its claim or predicted carriage; claims and portal deferrals log as `[transition-flatbed]`.
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
