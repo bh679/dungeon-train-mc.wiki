@@ -249,6 +249,18 @@ volume on every launch**, even with an established `run/options.txt`. `build.gra
 ./gradlew runClient -PmuteSound=false   # keep the saved volume, even from an agent shell
 ```
 
+### `-PquickWorld` refuses a save that does not exist
+
+**Since:** [PR #2199](https://github.com/bh679/dungeon-train-mc/pull/2199)
+
+`./gradlew runClient -PquickWorld="<name>"` fails at Gradle configuration time, before any JVM
+starts, when `run/saves/<name>/level.dat` is missing; the error lists the saves that do exist.
+Without the guard vanilla's quick-play path created the empty folder, the BetterX library's
+Guardian prompt appeared over it, and the load failed back to the title screen (a deleted
+auto-generated "Dev World <timestamp>" is the usual cause). `BclibFixPromptMixin` also skips that
+prompt for any save folder with no `level.dat` / `level.dat_old`, since there is nothing to fix.
+The same check runs on the `server` run's copy of the flag, honouring `-PserverDir`.
+
 The decision is made in the build script rather than the game, because the forked run inherits the Gradle
 daemon's environment, not the invoking shell's. The mute is saved to `options.txt`, so a later manual
 launch from the same `run/` also starts muted until you raise the volume once.
