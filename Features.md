@@ -179,6 +179,8 @@ v0.1407.0 ([PR #2173](https://github.com/bh679/dungeon-train-mc/pull/2173)). Dee
 - **Close snowflakes:** `WindSnowflakes` spawns a few real snowflake particles near the camera, mostly upwind and already moving with the wind, so looking into the wind the snow comes at you. At most 4 per tick, scaled by wind and rain level, halved on Decreased particles, off on Minimal, only where it is snowing in the open.
 - No wind (off, Nether, End, a dimensional carriage) means vanilla behaviour. Known cost: on Fast graphics the widened radius draws up to about 9x the weather columns while the rain leans (about 2x on Fancy).
 
+**The wind follows you off the train** (v0.1411.0, [PR #2191](https://github.com/bh679/dungeon-train-mc/pull/2191)). Client-only. When no carriage is under the player, `wind/GroundExposure` classifies them against the world instead of returning not-on-train: solid terrain within 12 overhead is a tunnel, and a solid block within 8 upwind at foot or eye height is a lee. Carriage blocks upwind count too (read from the Sable plot), so standing beside the train with it upwind is sheltered. Players in water are skipped. The server push loop is unchanged: mobs, items and projectiles are still only pushed on the train. The F3+8 wind HUD shows `(train)` or `(ground)` on the exposure line.
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
