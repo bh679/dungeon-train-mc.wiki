@@ -777,6 +777,10 @@ Every band that rewrites terrain after generation (End erosion, chuncks slices, 
 
 **Re-verify on a Sable bump:** `tickPipelinePhysics` must still contain exactly one `physicsTick` call. Report the re-entry upstream; the mixin can go once Sable stops changing blocks inside the step.
 
+### Train wind shelter and weather render under Sable and Iris (v0.1407.0, v0.1408.0)
+
+The wind's shelter test (`client/wind/WindVisualShelter`, cached per block per tick by `AmbientWind`) is what keeps streaks, drifting particles and the close snowflakes out of carriage interiors; particles are checked at their own world position, so a campfire inside a moving carriage smokes straight up while one beside the track blows downwind. The rain slant is a per-vertex shear inside `LevelRenderer.renderSnowAndRain`, not a matrix push, so the Nether/End band mixins that cancel that method cannot leave a pose unbalanced, and Iris's weather pass (verified with Complementary, which reads `gl_Vertex`) draws the same leaned sheets. The snow scroll captures vanilla's `d0`/`d1` half-axis locals with `@Local`; if another mod reshapes the method so they are no longer a unit axis, the snow is drawn as vanilla draws it.
+
 ## BetterNether: New Dawn — required worldgen dependency (v0.936.0)
 
 [PR #1501](https://github.com/bh679/dungeon-train-mc/pull/1501) makes **BetterNether: New Dawn** (Reijin2312's MIT NeoForge continuation of BetterNether; the official build is Fabric-only on 1.21.1) a required dependency, with its libraries **BCLib**, **WorldWeaver** and **WunderLib** (same `*-neoforge` slugs on Modrinth and CurseForge). All four are pinned ON in both modpacks. Things learned wiring it in:

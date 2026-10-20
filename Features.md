@@ -161,6 +161,17 @@ Every landmark is **timed** to the carriage the lead rider will be standing in w
 
 Config (`common/train`): `transitionFlatbeds` (default true), `transitionFlatbedPace` (seed pace, default 0.25 carriages/s). Debug: `/dungeontrain debug transition-flatbeds` lists each landmark's X and its claim or predicted carriage; claims and portal deferrals log as `[transition-flatbed]`.
 
+## Train wind
+
+v0.1407.0 ([PR #2173](https://github.com/bh679/dungeon-train-mc/pull/2173)). Deep down the line the roof of the train and anywhere the walls do not protect you face gusts of wind that grow stronger forever. Streaks in the air show the wind just before it hits; arrows, dropped items and lighter creatures go first. A **Wind** volume slider lives in the sound options. Shelter is decided by `WindVisualShelter`: inside a carriage, under terrain or in a tunnel the air is still.
+
+**The wind blows the weather** (v0.1408.0, [PR #2186](https://github.com/bh679/dungeon-train-mc/pull/2186)). Client-only; no packets, config or lang keys. `client/wind/AmbientWind` is fed once per client tick from `WindClientEvents` with the same visual wind the streaks use, and holds the drift velocity, an eased rain slant, the snow scroll and a per-tick per-block shelter cache.
+- **Ambient particles drift downwind** in the ground frame (no carriage velocity, so a campfire beside the track smokes downwind and stays behind as the train passes): smoke, snowflakes, ash, spores, cherry petals, drips, rain splashes and dust plumes, plus modded particle ids containing leaf/petal/ash/spore/snow/smoke/pollen (`WindParticleTypes`; Windy's own particles, clouds and `dripping_*` are excluded). `ParticleEngineWindDriftMixin` tags a weight at creation and `ParticleWindDriftMixin` nudges the position after `Particle.tick`, easing into the wind and re-checking shelter every 8 ticks.
+- **Rain slants** downwind: `LevelRendererWeatherSlantMixin` shears each sheet vertex by its height in `renderSnowAndRain` (top upwind, bottom downwind) and swings with gusts. While leaning, the weather radius is widened (up to 15 columns) so the shifted curtain still covers the sky on every side. Vertex-level rather than a matrix push, so the band injectors that cancel the method cannot unbalance it, and Iris draws the same sheared geometry.
+- **Snow does not slant.** Its sheets stay upright and the snow texture's U scrolls along each column quad's own axis at snowflake drift speed, freezing in place when the wind stops. If the captured axis is not unit length the snow falls back to vanilla.
+- **Close snowflakes:** `WindSnowflakes` spawns a few real snowflake particles near the camera, mostly upwind and already moving with the wind, so looking into the wind the snow comes at you. At most 4 per tick, scaled by wind and rain level, halved on Decreased particles, off on Minimal, only where it is snowing in the open.
+- No wind (off, Nether, End, a dimensional carriage) means vanilla behaviour. Known cost: on Fast graphics the widened radius draws up to about 9x the weather columns while the rain leans (about 2x on Fancy).
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
