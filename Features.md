@@ -136,6 +136,12 @@ Naturally-spawned armor now rolls two independent cosmetic effects alongside the
 
 → [Read more](Feature-Armor-Appearance)
 
+## Armor and toughness keep paying off past 80%
+
+**Since:** v0.1418.0 ([PR #2195](https://github.com/bh679/dungeon-train-mc/pull/2195))
+
+Vanilla stops armor helping at 80% of a hit blocked: `CombatRules.getDamageAfterAbsorb` clamps effective armor at 20 points, so with AIS raising the armor and toughness attributes to 1024, anything past roughly 100 armor did nothing. Dungeon Train lifts that clamp for **every living entity** (players and mobs). Wherever vanilla blocks less than 80% nothing changes, including how toughness stops big hits piercing armor. Past 80%, armor climbs **very slowly** toward 90% and never reaches it: `90% - 10% x 3000 / (3000 + x - 20)`, where `x` is vanilla's unclamped armor points plus any **spare toughness** (toughness beyond what vanilla needed to reach the 20-point cap, counted one for one). Examples: 120 gives about 80.3%, 520 about 81.4%, 1044 about 82.5%, and 2048 (armor and toughness both maxed) about 84%. Protection enchantments and Breach are applied by vanilla before and after this, unchanged. Curve: `combat/ArmorReductionCurve`; hook: `mixin/CombatRulesArmorCurveMixin` (`@WrapOperation` on the first `Mth.clamp`).
+
 ## Repairing armor keeps its trim (Keep Trim)
 
 **Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
