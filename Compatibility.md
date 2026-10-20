@@ -255,6 +255,12 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **Status:** **Resolved in v0.517.0** — see the banner at the top of this section. The modpack now bundles Jade Sable Compat and ships Jade enabled by default; on-train tooltips render correctly. (Previously: known limitation, documented-not-fixed, Jade recommended for off-train use only.)
 
+### Jade hides infested blocks behind their host block in survival (v0.1425.0)
+
+**Since:** [PR #2204](https://github.com/bh679/dungeon-train-mc/pull/2204).
+
+Wall-miner carts and the abandoned room stamp `minecraft:infested_*` blocks into ordinary-looking stone. Jade's tooltip would name them "Infested Stone Bricks", spoiling the trap. DT's optional Jade plugin ([`compat/jade/InfestedBlockJadeClient`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/jade/InfestedBlockJadeClient.java)) registers a `JadeRayTraceCallback` that swaps an `InfestedBlock` hit for its host block's default state (no block entity) unless the viewer is creative or spectator, so name, icon and registry id all read as the host block. Client-only, nothing loads without Jade. The swap acts on Jade's finished accessor, so it holds on Sable decks via the Jade Sable Compat retrace path above.
+
 ### World-load log burst: a movement snapshot races the sub-level full-sync at join
 
 **Since:** Sable `2.0.2+mc1.21.1`. Fixed (DT-side mitigation) in **v0.383.0** ([PR #630](https://github.com/bh679/dungeon-train-mc/pull/630)).
