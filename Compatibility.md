@@ -607,11 +607,31 @@ holding are all unchanged; the on-disk format is byte-identical.
 the OS cache until the next save's flush. A game or JVM crash loses nothing; a power cut or OS crash
 in that window could. Vanilla singleplayer chunk saves work the same way.
 
+**Second step, v0.1419.0 ([#2200](https://github.com/bh679/dungeon-train-mc/pull/2200)): no sync on
+autosave at all.** A 2026-10-20 sweep of 92 player logs still showed 1.7 s median (p90 2.5 s, max
+6 s) per autosave for only 11-20 synced files: roughly 100 ms per `force()` on a typical drive, on
+the server thread. Vanilla never syncs region files on an autosave: `ServerLevel.save(progress,
+flush, skipSave)` only reaches `RegionFile.force` when `flush` is true (shutdown, Save & Quit,
+`/save-all flush`); the periodic autosave, the singleplayer pause save and plain `/save-all` pass
+`false`. Sable's `ServerLevelMixin` runs `saveAll` inside that same method but ignores the flag.
+`ServerLevelSaveFlushFlagMixin` relays it (`SableStorageSync.shouldForce()`), and
+`SubLevelStorageFileNoDsyncMixin` now leaves a changed file dirty in the OS cache on a non-flush save;
+the next flush save or `close()` syncs it. DT's own in-game catch-up save
+(`SableShipyard.saveSubLevelsNow`, every ~30 s on a moving train) marks itself non-flush too, since it
+bypasses `ServerLevel.save`. Measured on one world: autosave 101-121 ms before, 20-38 ms after (the
+sync was 55-72 ms of it); flush saves unchanged. A hard `kill -9` after autosaves reloaded the train
+identically to a graceful quit. Same durability contract as vanilla chunks: only a power cut between
+an autosave and the next flush save can lose train state. `-Ddungeontrain.sable.forceOnAutosave=true`
+restores the sync on every save.
+
 **Diagnosing:** `SubLevelHoldingChunkMapSaveTimingMixin` logs every holding save as
-`[DT-SableSave] saveAll <dim> took N ms (F files synced, S unchanged skipped)`: WARN above 1 s,
-DEBUG otherwise, so a bug report's `debug.log` shows every save. If saves still run long, the next
-step is moving `saveAll` off the server thread ([#1508](https://github.com/bh679/dungeon-train-mc/issues/1508)).
-Both mixins target Sable's own classes and must be re-verified on every `sable_version` bump.
+`[DT-SableSave] saveAll <dim> took N ms (flush=…; F files synced, D deferred, S unchanged skipped;
+serialise a ms, write b ms, sync c ms)`: WARN above 1 s, DEBUG otherwise, so a bug report's
+`debug.log` shows every save and where its time went (serialising live sub-levels, gzip + file
+writes, or `force()`). `SubLevelSerializerTimingMixin` supplies the serialise figure. If saves still
+run long with `sync 0 ms`, the remaining cost is serialising never-saved groups and gzip; the next
+step would be moving the writes off the server thread ([#1508](https://github.com/bh679/dungeon-train-mc/issues/1508)).
+All three Sable mixins target Sable's own classes and must be re-verified on every `sable_version` bump.
 
 
 ### `handleBlockChange` also reads each neighbour straight through the `ServerLevel` — a second non-loading seam (v0.1004.0)
