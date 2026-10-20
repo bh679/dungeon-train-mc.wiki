@@ -68,6 +68,8 @@ Eligible mobs ([`Enemy`](https://github.com/bh679/dungeon-train-mc/blob/main/src
 
 - **Per-slot chances** ramp linearly: armor slot `min(1, tier/12.5)`, weapon `min(1, tier/10)`, enchant `min(1, tier/37.5)` with table-level `min(50, tier)`. Golden gear sprinkles in at a constant low weight at every tier as a flavour "rare drop".
 - **Effects** layer in at the tiers above and gain `+1` amplifier every 25 tiers, so progression stays meaningful well past netherite gear.
+- **Buff level is a cap, not a fixed level** (v0.1399.0, [PR #2178](https://github.com/bh679/dungeon-train-mc/pull/2178)): the `+1 every 25 tiers` amplifier is the **highest** level a mob can get. Each mob rolls uniformly from level I up to it (`DifficultyApplier.rollAmplifier`), so later stretches vary more without ever getting stronger.
+- **Late mobs start their buffs later** (same PR): the effect curve is read at `tier − offset`, where the offset is the level at which that mob first spawns on the train ([`MobEffectOffsets`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/MobEffectOffsets.java), hand-tuned from the bundled room data). Examples: warden 60, ravager 40, elder guardian 30, shulker 20, guardian 11; a dozen mobs sit at 1 to 7, and everything else is 0. Baby mobs add 5. Chance and cap shift together; gear is unaffected.
 - Armor is skipped for blob/boss shapes (slimes, magma cubes, ghasts, phantoms, dragon, wither) — effects still apply.
 
 ## Post-cap gear scaling (v0.416.0)
