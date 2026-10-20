@@ -431,6 +431,26 @@ To get the per-event lines from a **player's** install, have them add `-Ddungeon
 launcher's JVM arguments. Adding a new probe: per-event → the jitter logger (guard any `String.format` with
 `isDebugEnabled()`); once-per-window summary a Lag report needs → `DtLogging.PERF`.
 
+### Perf lines are written off the calling thread, and the stall watchdog needs tick work (v0.1423.0)
+
+Since [#2201](https://github.com/bh679/dungeon-train-mc/pull/2201) the perf logger's lines never touch the
+appender on the server (or render) thread. Call `AsyncPerfLog.debug(PERF_LOGGER, format, args...)`
+(`util/AsyncPerfLog`) instead of `PERF_LOGGER.debug(...)`: the call queues the already-evaluated arguments
+(256 entries, oldest dropped on overflow, the next drained line preceded by `[perf.log] dropped N`) and a
+daemon thread `DT-Perf-Log` calls the logger. Nothing else changes about the line, except that its
+`[thread]` column reads `DT-Perf-Log`, so a `grep 'Server thread.*dungeontrain.perf' debug.log` returning
+anything means a new call site bypassed the helper. Why: the 2026-10 sweep of 92 player logs found
+`debug.log`'s synchronous flush under `PERF_LOGGER.debug` blocking the server thread 5 s+ twenty times.
+Pass values, not live game objects, as arguments; the line is formatted later.
+
+`event/ServerStallWatchdog` now has a positive test as well as the idle one: a stack is dumped only when it
+carries `MinecraftServer.tickServer`/`tickChildren`, `BlockableEventLoop.doRunTask` or the off-thread
+chunk-load marshal `lambda$getChunk$0` (`isInsideTick`). A paused singleplayer server spins through
+`runServer` bookkeeping (`Util.getNanos`, `logFullTickTime`, ModernFix `preventTicks`, `isPaused`) that the
+idle test never matched, so a pause used to dump a stack every 10 s. Checked against the 172 dumps in that
+corpus: all 84 real stalls carry one of those frames, none of the 88 pause dumps does. If a future stall
+shape is missed, add its frame to `isInsideTick` with a captured fixture in `ServerStallWatchdogTest`.
+
 ## Client frame line (`[frame]`, v0.1300.0)
 
 Every 10 s while a world is loaded, the client writes one `[frame]` line to `debug.log` on the perf logger
