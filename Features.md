@@ -1654,6 +1654,18 @@ Earning **Everything Burrito** records how much play it took, and a Tallyman boa
 
 **Relay.** A clean burrito earn sends `burritoTicks` and `burritoAttempt` on the existing `/advancements/first-claim`. `burrito-times.js` keeps every completion in `burrito_times`, and the resident board ranks each player's best time, **lowest first** (the one board where lower wins, which is why it is resident rather than a MAX-folded score). Both the in-game book and the website render rows in the order served. The board adds one book to the Stat Room's full set.
 
+## The Fastest Challenge board (v0.1442.0)
+
+A Tallyman board ranks how quickly players earned **The Challenge** ([PR #2223](https://github.com/bh679/dungeon-train-mc/pull/2223), relay [dp-relay #903](https://github.com/bh679/dp-relay/pull/903)).
+
+| Board | Cover | Heading |
+|---|---|---|
+| `challenge_fastest` | Fastest Challenge | Who earned The Challenge fastest? |
+
+**The clock is that life's time aboard.** The Challenge is a one-life feat, so its time is `PlayerRunState.trainTimeTicks` at the earn: time boarded since the last spawn, frozen while AFK, dead or in Free Play. Unlike the burrito there is no clock file and no attempt number, because the life is the attempt.
+
+**Relay.** A clean earn of The Challenge sends `challengeTicks` on the existing `/advancements/first-claim`. Free Play earns send no claim, and the dev cap is never recorded. `challenge-times.js` keeps every earn in `challenge_times`, and the resident board ranks each player's best time, **lowest first**, like the burrito board. A player earns it once per advancement profile, so a time can only improve on another difficulty or after a profile reset. The board adds one book to the Stat Room's full set (78).
+
 ## Test controls in the editor
 
 **Since:** v0.1318.0 ([PR #2063](https://github.com/bh679/dungeon-train-mc/pull/2063))
