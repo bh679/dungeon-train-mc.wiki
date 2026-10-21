@@ -700,6 +700,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Hidden chains are earned in order**: since v0.1384.0 ([PR #2159](https://github.com/bh679/dungeon-train-mc/pull/2159)). A hidden advancement chain that is earned by position along the line can only be earned one step at a time, after the step before it. It is checked only once the world has caught up with where you stand. Flying or teleporting there in creative on a server never earns it.
 
+**Half-finished advancements carry over**: since v0.1439.0 ([PR #2220](https://github.com/bh679/dungeon-train-mc/pull/2220)). Partial progress on multi-criteria advancements (photo collections, Adventuring Time) and the photo tier counts and biome album are banked across worlds and restored on login, so a new world no longer starts them from zero.
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings

@@ -355,6 +355,17 @@ That includes advancements Dungeon Train grants from code rather than from a cri
 
 The relay's Advancements page ([dt.brennan.games](https://dt.brennan.games/#/advancements)) counts Discord announcement posts, not profile records, so a command grant in Free Play still shows there — that page is a *what was announced* feed, not a *what was earned* ledger.
 
+### Half-finished advancements carry over too (v0.1439.0, [PR #2220](https://github.com/bh679/dungeon-train-mc/pull/2220))
+
+The store above holds only *finished* advancements. Until v0.1439.0 a half-done multi-criteria advancement (a camera-tab photo collection, vanilla Adventuring Time) kept its progress only in the world it was earned in, so every new world (a new run, a fresh world after a pack update, a difficulty swap) started it from zero.
+
+- **[`GlobalCriteriaProgress`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalCriteriaProgress.java)** banks the criteria held for every unfinished, GUI-visible advancement with more than one criterion, per difficulty profile: `<gameDir>/dungeontrain/achievements/<uuid>[.<difficulty>].criteria.json` (`{"progress": {"<advancement>": ["<criterion>", …]}}`). Same cache + single background writer as `GlobalAchievementStore`.
+- **Live:** `AdvancementProfiles.recordProgress` listens to NeoForge's `AdvancementProgressEvent`. A grant banks the world's held criteria, a revoke strikes the criterion, and a finished advancement drops its entry (the finished store has it). Quiet during replay and during the difficulty swap's `clearProfile`. Free Play banks nothing, but its revokes still count.
+- **Login / swap:** `absorbCriteria` banks the world's partial progress (this is also what recovered progress made before v0.1439.0), then `replayCriteria` re-awards the profile's criteria silently after the full replay. Criteria earned across two worlds that now add up to a finished advancement are banked as earned.
+- **Cleanup:** relay revocations strike the advancement from every partition, and the Video Tools *Advancements* reset deletes the files.
+
+The photo tallies behind the camera tab's tiers (animal / hostile / passenger shot counts) and the photographed-biome album were per-world player data with the same problem. [`GlobalPhotoProgress`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/photo/GlobalPhotoProgress.java) mirrors them to `<gameDir>/dungeontrain/stats/<uuid>.photos.json`. The world copy stays the working copy, login merges the two (larger count, union of biomes), and every change is pushed back unless the run is Free Play. The Video Tools *Stats* reset deletes it.
+
 Time-on-train (`Settling In` / `Enjoying the Ride` / `I Live Here Now`) and the player-encounter total (`So Many Potential Friends!`) are similarly cross-world via [`GlobalPlayerStats`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/GlobalPlayerStats.java), flushed on logout + server stop.
 
 ## Requirement values: one home, relay-editable (v0.848.0, [PR #1366](https://github.com/bh679/dungeon-train-mc/pull/1366))
