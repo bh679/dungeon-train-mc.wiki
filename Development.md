@@ -128,7 +128,7 @@ steps.
 
 ## Workbench placements in dev checkouts (v0.1291.0)
 
-`BuilderMode.WORKBENCH` is listed only when `DungeonTrain.isDevBuild()` (the jar was built from a branch other than `main`): first tile in the title-screen Train Editor picker and the X menu's Nav tab, first row of the editor menu's Nav tab and of the Train Editor category list (`BuilderMode.navOrder()`). `NAV_ORDER` stays the six public modes, so a release has no path that lists it. The Workbench tab itself exists on every build but reads the operator's admin listing, which a shipped jar has no URL for.
+`BuilderMode.WORKBENCH` is listed only when `DungeonTrain.isDevBuild()` (the jar was built from a branch other than `main`): first tile in the title-screen Train Editor picker and the X menu's Nav tab, first row of the editor menu's Nav tab and of the Train Editor category list (`BuilderMode.navOrder()`). `NAV_ORDER` stays the six public modes, so a release has no path that lists it. Since v0.1430.0 ([PR #2210](https://github.com/bh679/dungeon-train-mc/pull/2210)) every other Workbench surface follows the same `isDevBuild()` signal: the editor GUI's Workbench tab (`EditorTabBar.layout(..., showDevOnly)`, `EditorScreenPage.devOnly()`), the category strip's cell (`EditorCategoryFilter.cells(dev)`), the "To Workbench" button beside Load in creator mode, the `/dungeontrain editor workbench` node (`requires`), the roster's Workbench group, and the stage/autoload packet handlers, which a release server ignores with a log warning. Tests pass the flag explicitly rather than reading the build (PR CI is a dev build, main is not).
 
 ## Dev TitleScreen shortcut
 
