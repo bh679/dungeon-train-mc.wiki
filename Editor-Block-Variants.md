@@ -31,7 +31,7 @@ Toolbar buttons:
 | Button | What it does |
 |---|---|
 | **Add** | Append the block in your hand to the pool. Empty hand adds an empty-space entry. |
-| **Copy** | Drop a *variant clipboard* item into your hotbar — see [Lock groups](#lock-groups). |
+| **Copy** | Put a *variant clipboard* item in your hotbar (over the held item if the hotbar is full). **Middle-click** a variant cell does the same without opening the menu, in every template type, including group carriages and Train Builder worlds, and with the overlay off. See [Lock groups](#lock-groups). |
 | **Lock** | Mark this block as part of a lock group. Click cycles through lock numbers. |
 | **Remove** | Toggle remove-mode — each entry shows a red `×` you can click to delete it. |
 | **Clear** | Drop the whole pool. The block in the world stays as-is. |
