@@ -1324,6 +1324,22 @@ Putting on a Live Eye while someone else is live no longer takes the stream stra
 
 **Server.** A wearer is *pending* (`LiveStreamers.addPending`) until their client reports the relay's answer with `net/LiveClaimResultPacket` (`LIVE`, `REJECTED`, `STAYED_VIEWER`; PROTOCOL 135). `LIVE` makes them the streamer; the previous one on the same server is told `STOP_REPLACED`. **Losing the stream to someone else — on the same server or by a cut-off from another world (`Exit.REPLACED` / `CUT_OFF`) — now turns the Live Eye into a switched-on TV** (`LiveFeedEvents#toTv`, "The Live Eye moves on and leaves you a TV") instead of burning it; taking it off, death, Free Play and moderation still burn it.
 
+## Live Eye hand-offs to a player near a rare challenge (v0.1451.0)
+
+[PR #2233](https://github.com/bh679/dungeon-train-mc/pull/2233), relay [dp-relay #904](https://github.com/bh679/dp-relay/pull/904) (0.273.3). When someone is on air with the Live Eye and another player is estimated to be close to **The Challenge**, **Nearing Infinity** or **The Long Run**, the streamer sees "Steve is approaching a rare challenge. **[Hand them the Live Eye]**". The advancement is never named in game, since all three are hidden. Clicking it is the ordinary Live Eye gift: the player sees "Alex offers you their Live Eye, take it?" with [Accept] / [No thanks], and accepting puts the Live Eye on their head. Their claim then takes the channel inside the streamer's tenure, with no vote.
+
+- **Estimate** (`advancement/CloseCallPace`, server side, per player). While riding, one reading a minute of carriages and metres travelled this life, keeping 10 minutes. The ETA is the remaining distance divided by the rate across that window. There is no estimate under 5 minutes of readings, with no forward progress, or after a death or teleport-sized jump, which restarts the window.
+- **Alerts** (`advancement/CloseCallRules`). Twice per advancement per life: at an ETA of **20 minutes or less** and again at **5 or less**. Reaching 5 first skips the 20-minute alert. When several are close at once, one alert goes out (rarest first: The Challenge, Nearing Infinity, The Long Run) and all of them are marked. Marks live in the per-life attachment `close_calls_sent_this_life` (`id@early` / `id@final`), cleared on respawn.
+- **Gates** (`event/LiveCloseCallEvents`, hooked from `AchievementEvents#notifyRunDistance`):
+  - someone else is on air (`ServerLiveStatus#isSomeoneElseLive`);
+  - the player isn't AFK (`PlayerActivityTracker#isAfk`);
+  - the player could take a Live Eye (`LiveGiftServer#refusalFor`: not Kid mode, Livestreaming on, consent given, not banned, not Free Play, none held);
+  - the advancement isn't earned;
+  - for The Challenge, every rule is still held (`AllAtOnceAdvancement#anyRuleBroken`).
+
+  Thresholds follow relay requirement overrides.
+- **Delivery.** The server posts `POST /live/closecall {uuid, name, etaMinutes}`. The relay appends a `join` with `reason: "close_call"` (game read only, never a chat line). Its cooldown is 30 minutes per player **per stage** (an ETA of 5 or less is the final stage). The relay always answers 200 `{notified}`. When notified, the server sends `LiveCloseCallPacket`, and the player's client (`client/live/LiveCloseCallWatch`) polls `/live/chat` for 10 minutes for a gift made out to it, so the offer arrives even without a TV on. Network protocol 160.
+
 ## Live Eye moments in Live chat: advancements, photos and books (v0.1312.0)
 
 While a player streams with the Live Eye, three kinds of moment are shared into the stream's Live chat: the Discord channel, Twitch chat and the website Live page ([PR #2053](https://github.com/bh679/dungeon-train-mc/pull/2053), relay [dp-relay #812](https://github.com/bh679/dp-relay/pull/812) + [#813](https://github.com/bh679/dp-relay/pull/813)).
