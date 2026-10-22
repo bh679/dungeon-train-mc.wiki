@@ -629,6 +629,16 @@ The [item values page](Feature-Item-Values) runs on the relay; the mod only cons
 - **Re-dump the catalog after a Trade Everything bump.** The catalog records each item's real villager quote; dp-relay's `item-values-trade-quote.test.js` fails if the page's pricing port no longer matches it.
 - **Re-render icons after adding mods with new items.** Items with no icon simply show none on the page.
 
+## Mob photo collections are generated (v0.1446.0)
+
+Most Wanted (every hostile mob) and Nature Documentary (every animal) hold one `photo_subject` criterion per mob the train can spawn. Nobody edits their criteria by hand: `scripts/advancements/generate-mob-photo-collections.py` reads the mob candidates in the bundled `contents/`, `portals/room/` and `prefabs/block_variants/` sidecars, the entities saved in `contents/` and `portals/room/` template NBTs, and the spawns decided in Java (`extra_spawns` in `scripts/advancements/mob-photos/categories.json`), then adds whatever is missing to the two JSONs.
+
+- **Runs on every build.** `processResources` depends on `generateMobPhotoCollections`, so add a mob to a sidecar, build, and commit the updated JSON along with it. CI's `modpack-checks` job runs the script with `--check`.
+- **A new mob type needs one line.** An id with no entry in `categories.json` stops the build, naming the mob and the file it came from. Set it to `hostile`, `animal` or `skip` using the same rule as the in-game photo tally: a monster is hostile, any other creature is an animal, and passengers and non-living entities are skipped. `MobPhotoCategoriesTest` checks the vanilla lines against the game.
+- **Nothing is ever dropped.** Existing criteria keep their keys and order, so banked progress and album slots stay put. New ones are appended, vanilla first. Setting an id to `skip` is the only way to take one out.
+- **A mob spawned from code** has to be listed under `extra_spawns`. `MobPhotoExtraSpawnsTest` pins that list to `NetherMobSpawner` and `GloomslatePotMobEvents`; extend the test when a new Java spawner arrives.
+- Player sidecars in `config/dungeontrain/user/` are runtime-only and do not feed the collections.
+
 ## Authoring weight tweaks that ship with the mod
 
 **Since:** [v0.58.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.58.0) — [PR #73](https://github.com/bh679/dungeon-train-mc/pull/73)
