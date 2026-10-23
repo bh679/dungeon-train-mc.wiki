@@ -1602,7 +1602,7 @@ Code:
 
 ## Advancement tabs (v0.1195.0)
 
-Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Explorer, Challenges, Others, The Enchiridion and The Darkroom. They are always in that order, and each has a final advancement. Clicking a final advancement rings in aqua everything it still needs. A finished tab turns gold, and so does the window border while it is selected. Other mods' tabs are hidden by default ([PR #1883](https://github.com/bh679/dungeon-train-mc/pull/1883)).
+Dungeon Train's advancements are split into themed tabs: Dungeon Train, Train Explorer, Challenges, Others, The Enchiridion and The Darkroom. They are always in that order, and each has a final advancement. Clicking a final advancement rings in aqua everything it still needs. A finished tab turns gold, and so does the window border while it is selected. Other mods' tabs are hidden by default ([PR #1883](https://github.com/bh679/dungeon-train-mc/pull/1883)). Since v0.1468.0 only Dungeon Train's advancements pop up a card when earned; others still show in chat, and **Other advancement cards** in Options brings their cards back ([PR #2254](https://github.com/bh679/dungeon-train-mc/pull/2254)).
 
 → [Read more](Feature-Advancements#advancement-tabs-v011950-pr-1883)
 

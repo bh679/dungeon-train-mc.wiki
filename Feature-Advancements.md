@@ -281,6 +281,11 @@ Dungeon Train's advancements are spread across themed tabs. Like the rest of Dun
 - Minecraft's and other mods' advancement tabs are hidden by default. Turn them back on with **Options → Dungeon Train… → General → Other Advancement Tabs**.
 - Their advancements are still earned either way.
 
+**Other mods' cards** (v0.1468.0, [PR #2254](https://github.com/bh679/dungeon-train-mc/pull/2254))
+- Only advancements in Dungeon Train's tabs pop up a card (and its sound) when earned. Minecraft's and other mods' are still earned and still announced in chat, just without the card.
+- Turn their cards back on with **Options → Dungeon Train… → General → Other advancement cards** (config `advancements.hideOtherCards`).
+- The card is never created: `mixin/client/ClientAdvancementsCardGateMixin` skips the `addToast` call in `ClientAdvancements.update` for advancements whose root is outside the `dungeontrain` namespace (`AdvancementTabGate#shouldSuppressCard`). So Advancement Plaques has no plaque to draw for them either.
+
 **Layout data**
 - All of this comes from `data/dungeontrain/advancement_tabs.json`: tab names and order, gateways, copies, each tab's final advancement, and which advancements count toward the capstone and the reset.
 - The in-repo editor at `scripts/advancements/editor` edits that file and the advancement JSON. Its README covers how to use it.
