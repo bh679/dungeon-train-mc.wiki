@@ -336,6 +336,18 @@ Field naming reflects the user's mental model: a group's members are themselves 
 
 The store is three-tier (config → bundled → empty), mirroring the allow-list. Dev-mode `runClient` mirrors saves to the source tree, so authoring a group via `+ New` ships in the next build.
 
+### Styled-band members — `bands` (v0.1465.0)
+
+A member's `phases` can't tell a BetterNether Nether pass from a vanilla one, a BetterEnd End from a BoP End, or the BoP overworld stretch from plain overworld. An optional `bands` list narrows it further: the member only rolls where the carriage group's world-X sits in one of the named bands, on top of its phase / Stage gate.
+
+```jsonc
+{ "id": "veined_sand", "weight": 7, "phases": ["NETHER"], "bands": ["better_nether"] }
+```
+
+Tokens are the `/dtp` band targets, shared through [`worldgen/BandFlavor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/BandFlavor.java): `better_nether`, `better_end`, `bop_nether`, `bop_end`, `wwoo`, `bop`. An unknown token never matches (fails closed, unlike `phases`), and `BandDirtContentsTest` checks every shipped token is known. The field is written only when set, so older group files round-trip unchanged. There's no editor UI for it yet; edit the JSON. Editor gate and Stage edits keep it.
+
+First users ([PR #2250](https://github.com/bh679/dungeon-train-mc/pull/2250)): four `dirt` sub-variants cloned from `dirt4` (same air pockets and loot odds, loot spots moved to the walls/roof): `veined_sand` (BetterNether), `dense_snow` (BetterEnd), `echo_soil` (Deeper Dark, gated by the `DEEPER_DARK` phase alone) and `glowing_moss` (BoP overworld).
+
 ### Bundled demo — `cows` + `chickens`
 
 PR #172 also ships the first bundled group: `cows` is now a group parent with `chickens` as its first sub-variant. The legacy `pigs.nbt` and `sheep.nbt` standalone contents were removed in the same change — they were redundant once cows could host an arbitrary list of farm-animal interiors, and the user can re-author them as sub-variants if they want. `customs.json` was updated to add `chickens` and remove `pigs`/`sheep`.
