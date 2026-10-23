@@ -743,6 +743,23 @@ Free Play's mod check works from an **approved list** (whitelist) instead of a l
 
 **Public list and votes** — [brennan.games/dungeontrain/mods](https://brennan.games/dungeontrain/mods/): Discord members vote any mod **Whitelist / Modpack / Rejected** (with a comment; Rejected picks *helps cheat / unrelated / other*). Undecided mods with votes sit on the **Voting** tab; the operator's Approve / Reject / Modpack suggestion in the explorer's Mod requests queue moves them to the list, Rejected or Modpack suggestions.
 
+## Free Play confirm on world settings (cheats, world game mode, difficulty)
+
+**Since:** v0.1479.0 ([PR #2265](https://github.com/bh679/dungeon-train-mc/pull/2265))
+
+Screens that write world settings straight to the server never went through DT's command or packet prompts: [Essential](https://essential.gg)'s world panel (Cheats, Game Mode, Difficulty, Host) and vanilla **Open to LAN**. A player hosting through Essential with cheats on was dropped into Free Play with no prompt, because the operator sweep only noticed afterwards. [`WorldSettingGate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/WorldSettingGate.java) now gates the setters themselves, so nothing changes until the host answers:
+
+| Setting | Hook | Prompt |
+|---|---|---|
+| Cheats on | `PlayerList#setAllowCommandsForAllPlayers` (`PlayerListCheatsMixin`) | Free Play confirm, "Turning on cheats" |
+| World game mode → Creative/Spectator | `MinecraftServer#setDefaultGameType` (`MinecraftServerWorldSettingsMixin`) and the mode passed to `IntegratedServer#publishServer` (`IntegratedServerPublishGameModeMixin`) | Free Play confirm, "Changing the world's game mode" |
+| Difficulty | `MinecraftServer#setDifficulty` (`MinecraftServerWorldSettingsMixin`) | DT's [difficulty confirm](Feature-Difficulty-Scaling) |
+
+- **Cancel** leaves the setting and the run untouched. **Continue** marks Free Play, locks the Ender Chest, then applies the held change (`CheatDetectionEvents#requestFreePlayConfirm` with a replay).
+- Client-thread callers are re-queued to the server thread before deciding. Opening to LAN still opens the world straight away, with cheats off and its current mode; cheats + Creative/Spectator in the same publish fold into **one** prompt. Anything held is dropped on logout.
+- Only an integrated server's host is ever asked. On a dedicated server every hook passes through (its players reach these only via already-gated commands).
+- Still caught after the fact, with nothing to hold: a world created with *Allow Cheats*, `/op` from the console, `ops.json`, and a mod switching a player's own game mode directly.
+
 ## Free Play Ender Chest — Expand to 114 slots
 
 **Since:** v0.883.0 ([PR #1412](https://github.com/bh679/dungeon-train-mc/pull/1412))
