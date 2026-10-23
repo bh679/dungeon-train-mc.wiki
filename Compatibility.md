@@ -1550,7 +1550,16 @@ compile dependency. DT ships two compat mixins for it (`dungeontrain.effortlessb
 `targets` string + reflection, so a renamed seam degrades to "no effect", never a crash — the seams are those of
 `effortlessbuilding-4.2+1.21.1`, whose classes sit under a relocated `neoforge.` package prefix):
 
-- **Free Play gate (server).** `EffortlessBuildingPacketHandlerMixin` hooks its server packet handlers — a
+- **Creative only (v0.1467.0).** Outside Creative (Survival, Adventure, Spectator) none of EB works.
+  Server: `EffortlessBuildingPacketHandlerMixin` drops every place/break build-mode, undo/redo and
+  modifier packet from a non-Creative player (`EffortlessBuildingGate#blockedOutsideCreative`) before the
+  Free Play gate, so there is no prompt. Client: `EffortlessBuildingClientTickMixin` skips EB's
+  `GameEvents.onClientTick` (Alt radial menu, modifier screen, undo/redo keys) plus `onRenderGui` /
+  `onRenderLevel` (previews), and `EffortlessBuildingClientInterceptMixin` makes
+  `BuildPipelineClient.shouldInterceptPlacing/Breaking` return false so clicks are vanilla
+  (`client/EffortlessBuildingClientGate` drains queued key presses, closes an open EB screen and cancels a
+  half-drawn shape). The editor is unaffected: it puts players in Creative.
+- **Free Play gate (server, Creative).** `EffortlessBuildingPacketHandlerMixin` hooks its server packet handlers — a
   multi-block place/break, undo/redo, or switching a mirror / array / radial modifier **on** — and puts the run
   into Free Play behind the same confirmation as `/gamemode`. Merely installing it, or ordinary single-block
   placement, changes nothing. The same hooks wrap each build in an editor undo capture, since EB writes with raw
