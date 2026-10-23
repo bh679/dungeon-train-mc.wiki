@@ -1501,3 +1501,23 @@ deterministic in *content* but timing-dependent in *coverage*.
 ## Live Feed renditions (v0.1239.0)
 
 Relay [PR #748](https://github.com/bh679/dp-relay/pull/748) + mod [PR #1942](https://github.com/bh679/dungeon-train-mc/pull/1942). The streamer still uploads one 1280x720 / 2.5 Mbit/s HLS stream, but viewers no longer pull or decode it. A pm2 worker on the relay box, **`dt-renditions`** (`live-renditions.js`, `scripts/live-renditions-worker.js`), follows the live channel like `dt-twitch` does (both are `live-follower.js` subclasses) and, while someone is live, runs one ffmpeg that pulls the source playlist, decodes it once and encodes **640x360 at 700 kbit/s** and **320x180 at 220 kbit/s** (libx264 veryfast/zerolatency, keyframe every 2 s, 10 s segments). An upload loop PUTs each complete segment and then the playlist beside the source — `main/<session>/r640/…`, `r320/…` — through the same presigned PUTs and cache headers the streamer uses. `GET /<cap>/live/status` lists the ready ones as `variants` (width ascending); the mod ([`LiveFeedClient.Status#mediaUrlFor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/relay/LiveFeedClient.java)) feeds ffmpeg the smallest variant at least as wide as its decode width, else the source. A `LiveHlsSession` keeps the source playlist as its identity and reads a separate media URL, so a variant appearing (the worker needs ~25 s to warm up) or vanishing (worker down or stale — the relay stops listing after three missed polls) switches through the normal pending-session handoff. The streamer's own pinned box therefore decodes the 180p copy; a TV at the default 640 viewer width the 360p one. A rendition sits one segment (~10 s) further behind the streamer than the source. A finished session stays listed while the relay drains its tail. The worker is started once by hand (`pm2 start scripts/live-renditions-worker.js --name dt-renditions --cwd /home/bitnami/server/dp-relay --kill-timeout 8000 && pm2 save`); `deploy-relay.sh` restarts it afterwards; `/health.renditions` shows its state; `.env` knobs are `LIVE_RENDITIONS` (`<width>:<kbps>,…`), `LIVE_RENDITIONS_SOURCE_CAP_LABEL` (live|dev), `LIVE_RENDITIONS_ENABLED`. Costs ~0.5 core and ~150 MB on the box only while someone streams. The decoder logs `live decoder: <media> at WxH (a rendition of <source>)`, which is how a client's pick is verified. Local test: fake R2 + `scripts/dev-home-page.js --env` + the worker with `LIVE_RENDITIONS_SOURCE_CAP_LABEL=dev DEV_CAP=localdevcap00000 PORT=3998`; plain-http variants are accepted only when the source playlist is plain http too.
+
+## Admin inventory restore (support only, v0.1481.0 + relay 0.277.5)
+
+This is for returning a player's gear after a bug on our side cost them their items. It's admin-only and never advertised. The first case was AshSeven, whose run flipped to Free Play with no confirmation on 2026-10-23.
+
+1. **Get the save.** Ask the player for `.minecraft/saves/<world>/level.dat`. On a server, use `<world>/playerdata/<uuid>.dat` instead. `level.dat_old` is the save before that one. Their Ender Chest is not part of this: Ender Chest Persistence keeps the survival chest at `%USERPROFILE%\AppData\Roaming\enderchestpersistence\<uuid>.dat`, and any clean run shows it again.
+2. **Decode it.**
+   ```bash
+   python3 -I scripts/restore/decode-player-items.py --uuid <uuid> --name <name> --level level.dat --note "why" --out snapshot.json
+   ```
+   This prints a readable list and writes the snapshot, keeping every stack's full NBT: enchantments, names, lore, AIS stats and container contents.
+3. **Queue it.** In the Data Explorer, go to the player page → **🎒 Inventory restore**. Paste or choose the snapshot, check the preview, and click **Queue one-time restore** twice. Use the live pool for players and the dev pool for testing. A player can have only one restore pending at a time.
+
+What the game does (`player/InventoryRestoreEvents`, `player/InventoryRestore`):
+- It asks the relay once per login and applies the restore 30 s after login.
+- **It never applies in a Free Play run.** The restore waits and the player sees "Some of your items are waiting to be restored…". `RUN_CHEATED` is never touched, and applying a restore doesn't flag the run.
+- Each stack goes back into its own slot. Anything the player was holding in those slots goes into a **Before restore** chest item.
+- It applies once (`dungeontrain/outbox/restores-applied.txt` plus the relay ack). The panel's history shows the placed, displaced and skipped counts.
+
+Test locally against a local relay by running `runServer` and `runClient` with `-PrelayBaseUrl=http://127.0.0.1:<port>/<CAP>`.
