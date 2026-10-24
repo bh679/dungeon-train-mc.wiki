@@ -187,6 +187,14 @@ v0.1407.0 ([PR #2173](https://github.com/bh679/dungeon-train-mc/pull/2173)). Dee
 
 **The wind follows you off the train** (v0.1411.0, [PR #2191](https://github.com/bh679/dungeon-train-mc/pull/2191)). Client-only. When no carriage is under the player, `wind/GroundExposure` classifies them against the world instead of returning not-on-train: solid terrain within 12 overhead is a tunnel, and a solid block within 8 upwind at foot or eye height is a lee. Carriage blocks upwind count too (read from the Sable plot), so standing beside the train with it upwind is sheltered. Players in water are skipped. The server push loop is unchanged: mobs, items and projectiles are still only pushed on the train. The F3+8 wind HUD shows `(train)` or `(ground)` on the exposure line.
 
+**Feel the wind** (v0.1506.0, [PR #2296](https://github.com/bh679/dungeon-train-mc/pull/2296)). Client-only. Early on players could not tell they were being blown: the sound followed wind strength (about 22% volume when the push starts) and read the wind 40 ticks ahead, so short early gusts had faded before the shove landed. `client/wind/WindFeel` now tracks the **wind on you**: the wind's strength at the player while exposed and pushable, with the sneak and air factors but before grip, so it is felt even standing firm (`WindFeelMath.feltTarget`, zero below push 0.0002, a square-root rise to full at 0.005).
+- **Louder when it is on you** (`WindSound`): the breeze holds 20% to 80% volume by that level and rises faster; the gust layer also follows the wind now, so it lasts through the shove.
+- **Ear buffet**: a third loop (the elytra sound at half pitch with a 4 Hz flutter) that only plays while the wind is on you.
+- **Edge streaks** (`WindFeelOverlay`, a GUI layer under the crosshair): a few wisps within the outer third of each screen edge. Each edge has its own flow (`WindFeelMath.edgeFlow`): a side wind blows in from the upwind edge, wind in your face sends them out past both edges, wind behind brings them in from both. An edge fades out just before its flow turns around (`edgeWeight`), so it never has streaks both ways, and the more the wind runs along the view the more they follow perspective (bigger and faster near the edge).
+- **Wind effects setting**: Options → Dungeon Train... → Train → Wind effects, OFF / 1 to 6 (client config `wind.screenEffects`, default 3), scaling the streaks' count, brightness and thickness.
+- **Nothing in a calm**: Windy's streak density, DT's fallback streaks and the blown snowflakes are multiplied by `WindFeelMath.calmFade`, zero at push 0.0002 (Windy 0.01) and unchanged from 0.002.
+- The F3+8 wind HUD adds a `Felt:` line (wind on you and the felt level).
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
