@@ -1326,6 +1326,17 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - an album note being edited (an Exposure `TextBox` focused on the screen — its own widget, not an `EditBox`) is withheld, since album notes are not filtered;
 - `AlbumSigningScreen` stays off the list for the same reason.
 
+## Passing the Live Eye on: `/offereye` (v0.1500.0)
+
+[PR #2286](https://github.com/bh679/dungeon-train-mc/pull/2286), relay [dp-relay #929](https://github.com/bh679/dp-relay/pull/929). While live with the Live Eye, the streamer can offer it to **any** viewer watching through a TV. The 12-minute auto-prompt ("X joins via a TV, they have never had the Live Eye") only offers never-streamed viewers.
+
+- **`/offereye`** lists the eligible TV viewers (relay `POST /live/gift/viewers {token}`, newest first, max 20, names only), each with **[Offer]**. When two or more are listed, a final **All [Offer]** row follows.
+- **`/offereye <viewer>`** offers it to one viewer (`POST /live/gift/offer {token, name}`; 404 `not_watching`, 409 `already_offered`). `<viewer>` tab-completes from the last list.
+- **`/offereye all`** (or the All row) offers it to everyone at once (`{token, all: true}`, 200 `{count}`). Each viewer sees "X offers the Live Eye to everyone watching. Accept first to get it."
+- **First to accept wins, for every gift.** Once one gift from a stream is redeemed, every other open gift from that stream answers 409 `taken` ("Someone else accepted the Live Eye first."), and new offers answer 409 `already_given`. This also stops a prompted gift and a second offer from both minting a Live Eye.
+- **Eligible** means: joined through a TV in the last 60 min, not Kid mode, Livestreaming on, no Live Eye held, not Free Play, and not banned from the Live Eye. Hand-over, Pass It On and the Most Live Eyes Gifted credit reuse the existing gift path (`client/live/LiveGiftClient`, `event/LiveGiftServer`).
+- The command is client side (`client/live/OfferEyeCommand`), because the stream token lives there. It is always in tab completion: NeoForge judges a client command's `requires` once at login, so it can't follow the worn Live Eye. Off air it says "Go live with the Live Eye first." `offereye` is in `CommandAllowlist.CLIENT_ONLY_ROOTS`, so an incomplete form never prompts Free Play.
+
 ## Live Eye streams on through death; viewers can take the Live Eye (v0.1304.0)
 
 **Dying live no longer ends the stream** ([PR #2028](https://github.com/bh679/dungeon-train-mc/pull/2028), relay [dp-relay #802](https://github.com/bh679/dp-relay/pull/802)).
