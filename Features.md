@@ -760,6 +760,21 @@ Screens that write world settings straight to the server never went through DT's
 - Only an integrated server's host is ever asked. On a dedicated server every hook passes through (its players reach these only via already-gated commands).
 - Still caught after the fact, with nothing to hold: a world created with *Allow Cheats*, `/op` from the console, `ops.json`, and a mod switching a player's own game mode directly.
 
+## Free Play is world-wide (one player in Free Play puts the whole world in Free Play)
+
+*Since v0.1484.0, [PR #2272](https://github.com/bh679/dungeon-train-mc/pull/2272).*
+
+Items move between players, so a per-player taint leaked: whoever confirmed `/give` could hand the loot to a friend whose run still counted. Now the first permanent Free Play taint on **any** player (`RunIntegrity.markCheated`, which every route goes through: commands, creative mods, world settings, game mode, the operator stamp, DT config) also marks the **world**.
+
+- **Stored on the world, one-way.** `DungeonTrainWorldData` gains `playerFreePlay` plus who and why (`playerFreePlayName`, `playerFreePlayCause` as component JSON). It holds after that player logs off, through restarts, and for anyone who joins later. A new run is a new world, so it starts clean. [`PlayerFreePlayIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/PlayerFreePlayIntegrity.java) mirrors the flag into a static for the hot-path `isCheated` gates, the same shape as the keepInventory and portal-rate taints.
+- **Everyone is told.** At the moment it trips, every other online player gets the Free Play effect, the Ender Chest lock and a chat line naming who and what ("Alice used /give, so everyone on this world is in Free Play too."). Later joiners get the same line on login, and the effect tooltip lists it. Other players are told, not asked.
+- **Prompt wording.** The confirm screen (shared by the command, creative-mod and world-setting prompts) opens with "This changes the run for everyone on this world, including anyone who joins later."
+- **No second prompt.** Once the world is Free Play, another player's cheat records quietly and runs: there is nothing left to confirm.
+- **Operators spread too.** An operator's permanent stamp marks the world, so a world where an operator was ever online stays Free Play for everyone.
+- **Old saves.** On the first load after the update, `SaveFreePlayProbe.anyPlayerRunCheated` scans every saved player (`playerdata/*.dat` and the owner embedded in `level.dat`) for the `run_cheated` attachment, once per world (`freePlayBackfillDone`). Any hit marks the world, with a generic "Someone on this world went into Free Play" cause.
+
+Tested on a dedicated server and on a LAN world (a guest's confirmed `/give` put the host into Free Play).
+
 ## Free Play Ender Chest — Expand to 114 slots
 
 **Since:** v0.883.0 ([PR #1412](https://github.com/bh679/dungeon-train-mc/pull/1412))
