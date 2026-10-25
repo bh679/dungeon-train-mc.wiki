@@ -504,6 +504,10 @@ Never shed on the way *onto* the train; Sable re-engages the carry by itself. Al
 Related: a multi-second server stall leaves the client extrapolating the train while server
 game-time stands still, displacing the rider along it on resume — tracked in #1335.
 
+### Blocks placed against a carriage join its sub-level and grow its bounding box (PR #2323)
+
+A block a player places against a moving carriage is added to that carriage's Sable sub-level, so `ManagedShip.worldAABB()` grows by a block on that side. Anything that anchors carriage geometry on the box's min corner moves with it: dimensional carriage frames did, which let a player bridging along the outside of a corridor be counted as inside it and teleported through the wall. Anchor on the shell instead: `TrainTransformProvider.getShipyardOrigin()` taken through `ship.shipToWorld`, which is the clean box corner (to within the box's sub-block lag) and never moves when blocks are added. `portal/PortalGroupOrigin` does this and falls back to the box if the shell corner lands more than 0.75 below it.
+
 ### Sable lifts a plot entity on its first tick — spawn shell decor after the contents sweep (v0.826.0)
 
 An entity added at shipyard (plot) coordinates is moved to the carriage's world pose on its **first
