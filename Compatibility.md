@@ -1832,6 +1832,26 @@ Dev A/B seam: `./gradlew runClient -PdhFrameClear=false` reproduces the pre-fix 
 build. Known dev-client traps: Complementary Unbound r5.6.1 + DH exceeds this Mac's texture-unit count
 (`shadowcolor1`) and silently disables shaders — BSL loads; and the shader sweep's `backrooms` room is
 fully enclosed, so the ghost cannot appear in sites 05–07 — it needs an open Void-mode room.
+### DH leaves the sunk zone's attic out of its LODs (v0.1527.0)
+
+**Since:** [PR #2313](https://github.com/bh679/dungeon-train-mc/pull/2313).
+
+In the `SunkZone` (the `ow:sunk` approach after the spheres, and Amplified) the twins live in an attic over a
+**barrier** lid, not under bedrock. Barriers are invisible and on DH's default ignored-block list, so DH drew the
+twin rooms floating in its horizon. `SunkLidSkyPlane` only reaches vanilla render distance, and without a shader
+pack DH composites over it even inside that range. Under Iris the sheet does cover DH up close, but not past it.
+
+`compat/DistantHorizonsAtticFilter` listens to DH's `DhApiChunkProcessingEvent` (DH's X-ray-prevention hook) and
+stores every attic block as air. `compat/DistantHorizonsSunkAttic` decides which blocks: a server level reads a
+snapshot the server thread refreshes every second (`PortalTwinSpace.amplifiedAttic`); a client level (DH client on
+a server without DH) asks `ClientUpsideDownBand.sunkAtticFor`. A chunk is filtered when either edge column is in
+the zone. Registered in common setup, so a DH server filters too. Cost: DH worker threads only, one lookup per
+chunk. Client config `distantHorizons.hideSunkAttic` (default true).
+
+DH skips chunks it already stored, so an existing world keeps its old attic LODs until they are re-processed;
+deleting the world's `Distant_Horizons.sqlite` rebuilds them clean. Verified in a dev client with DH 3.3.3 +
+Sodium, with and without Iris 1.8.14 + Complementary Unbound.
+
 
 ### A handle to a culled carriage kept all of its chunks (v0.813.0)
 
