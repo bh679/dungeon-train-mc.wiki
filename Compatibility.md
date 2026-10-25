@@ -1850,6 +1850,22 @@ DT kept several, and the most surprising one was a cache that looked safe:
 
 **If memory climbs again,** the first check is that histogram: if `ServerSubLevel` tracks the *resident* carriage count, the leak is elsewhere (Sable's own physics-body maps are the next suspects, and belong upstream). If it tracks the number of carriages ever *spawned*, something in DT is holding a handle strongly again.
 
+## JourneyMap: the minimap respects dimensional carriages (DT v0.1518.0)
+
+JourneyMap (optional, not in the modpack, All Rights Reserved) scans chunks on its own thread, so none
+of DT's portal-seal render hooks reach it. A player standing in a dimensional carriage saw the sealed
+world (deep lava, ocean) fill the minimap around the room ([PR #2315](https://github.com/bh679/dungeon-train-mc/pull/2315)).
+
+- `client/portal/MapSealFilter` decides per frame (from `PortalSealEvents`, next to `ClientPortalSeal.beginFrame`):
+  - **inside a carriage** (camera in the `ClientPortalRoomDepth` structure box), everything outside that box maps as air, which JourneyMap draws black;
+  - **anywhere else**, the rows `ClientPortalSeal` hides (twins under the terrain floor / over the lid) are hidden from the map too.
+- Two `@Pseudo` mixins in `dungeontrain.journeymap.mixins.json`, gated by `JourneyMapMixinPlugin` (inert without JourneyMap, `require = 0`):
+  `BlockMD.getBlockMD(ChunkMD, BlockPos)` (the one lookup every JourneyMap renderer uses) returns `AIRBLOCK`, and
+  `getPrecipitationHeight(BlockPos)` on `ChunkMD` + `SnapshotChunkMD` is clamped so the surface scan starts on the first visible row.
+- JourneyMap is `compileOnly` (`journeymap_version`); `./gradlew runClient -PjourneyMap` adds it and Common Networking to the dev client.
+- A JourneyMap update that renames those methods leaves its map as shipped: look for the
+  `JourneyMap portal-seal map filter applied to …` log lines. Tiles JourneyMap drew earlier stay until it remaps those chunks.
+
 ## Bobby (ReNeoForged): approved for fair play (DT v0.1376.0)
 
 [Bobby](https://modrinth.com/mod/bobby) keeps chunks the client has already received on screen past the server's
