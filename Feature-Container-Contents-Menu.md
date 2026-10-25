@@ -350,6 +350,29 @@ Per position is **AUTHORED** XOR **LINKED** — the two states are mutually excl
 
 v0.1138.0 ([PR #1803](https://github.com/bh679/dungeon-train-mc/pull/1803)). The C menu also opens on **suspicious sand** and **suspicious gravel**, even though their `BrushableBlockEntity` isn't a `Container` (`ContainerContentsRoller.isLootAuthorable`; the menu reports 1 slot). An authored pool or a linked loot prefab rolls **one** item per carriage, using the same single-item roll as vases, so a `min`/`max` of 0–1 gives a chance of finding nothing. The item is written under the block entity's `item` key, and `LootTable`/`LootTableSeed` are removed, because vanilla prefers a stored table over `item`. Brushing the block then drops the authored item. A suspicious block with **no** pool keeps the vanilla archaeology table (`desert_pyramid` for sand, `trail_ruins_common` for gravel) via `stampArchaeologyLoot`. Vases' Luck-potion bonus doesn't apply to brushables.
 
+## Vaults: authored per-player rewards and an unlock key
+
+v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)). The C menu opens on a **vault** too (`VaultLoot.isVault`; the menu reports 9 slots, the most items one player gets from one unlock).
+
+**Pre-filled loot.** A vault with no pool opens already filled with vanilla's trial-chamber reward loot, copied by hand into the bundled `trial_vault` loot prefab, as an ordinary local pool you can edit.
+
+**Key row.** Vaults also get a gold **Key** row above the toolbar. It cycles **Trial Key** → **Ominous Trial Key**, and the key also sets the vault type:
+- The ominous key makes an ominous vault (`VaultBlock.OMINOUS`).
+- A pool that is still exactly its key's default loot swaps to the other default (`trial_vault` ↔ `ominous_trial_vault`).
+- A vault **linked** to one of those two prefabs relinks to the other one, and the prefab file is never written.
+- A vault linked to any other prefab only changes that prefab's `vaultKey`.
+
+**Rolled per player, not at placement.** Placement writes the key into vanilla's `config.key_item` and stores the pool, with its roll frame, in the block entity's `NeoForgeData.dungeontrain_vault`. `VaultServerMixin` (on `VaultBlockEntity$Server.resolveItemsToEject`) rolls each player's reward from that pool when they use the key, salted with their UUID:
+- Each player gets their own roll, and the same player always gets the same roll from the same vault.
+- A reward always has at least one item. Vanilla refuses the key on an empty reward, and with a fixed roll that would lock the player out for good.
+- The item spinning inside the vault is drawn from the pool.
+
+**What stays vanilla:** checking the key, taking it, and remembering who has been rewarded.
+
+**No pool:** a vault with no pool takes the trial default **always**, never at the 20% block-default chance.
+
+**Storage:** `vaultKey` is written to the store, loot prefabs (`"vaultKey"`) and the clipboard (`vkey`) only when it isn't the default trial key. Shared carriages treat `vault_state` flips as transient.
+
 ## Train interior preserved by the per-tick wipe
 
 **Since:** [v0.78.1](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.78.1) — [PR #113](https://github.com/bh679/dungeon-train-mc/pull/113)

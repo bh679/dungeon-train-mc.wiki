@@ -229,6 +229,13 @@ v0.826.0 ([PR #1342](https://github.com/bh679/dungeon-train-mc/pull/1342)) adds 
 
 v0.1138.0 ([PR #1803](https://github.com/bh679/dungeon-train-mc/pull/1803)) lets the menu open on **suspicious sand and gravel**. An authored pool rolls the single item they dig up, and blocks with no pool keep vanilla archaeology loot. See [Suspicious sand and gravel](Feature-Container-Contents-Menu#suspicious-sand-and-gravel--authored-dig-loot).
 
+v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)) makes **vaults** loot containers.
+- The menu opens pre-filled with vanilla trial reward loot.
+- A **Key** row picks the Trial Key or Ominous Trial Key, which also sets the vault type.
+- Each player's reward is rolled from the pool when they unlock the vault.
+
+New Trial Vault carriages ship with it. See [Vaults](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
