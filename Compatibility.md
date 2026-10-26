@@ -970,6 +970,32 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
 - **Not yet verified / deferred:** the camera stand on a moving train ([#1750](https://github.com/bh679/dungeon-train-mc/issues/1750)), the Interplanar Projector's URL loading policy ([#1751](https://github.com/bh679/dungeon-train-mc/issues/1751)), an upstream dedicated-server camera report ([#1752](https://github.com/bh679/dungeon-train-mc/issues/1752)).
 - Pins live in `gradle.properties` (`exposure_version` / `exposurepolaroid_version` = Modrinth version ids, plus `_min_version` floors). Deptest case **Q** covers both missing.
 
+## Vista + FFmpeg: TVs need FFmpeg, and DT can install it (v0.1536.0)
+
+[PR #2327](https://github.com/bh679/dungeon-train-mc/pull/2327). Vista's TVs and DT's Live Feed decode video with **FFmpeg**, and the Live Eye encodes with it. Vista doesn't ship FFmpeg. Its welcome screen asks each client to download it once.
+
+- **Where Vista looks:** at startup Vista checks for its own copy in `<game dir>/vista_ffmpeg_bin/` (`ffmpeg` + `ffprobe`), then for a system FFmpeg. If it finds neither, the welcome screen comes back on every launch.
+  - The system check also looks in standard install folders, not only `PATH`. On a Mac, Homebrew's `/opt/homebrew/bin/ffmpeg` is found even with it off `PATH`.
+- **Where Vista downloads from:** `vista_ffmpeg_sources.json`. Windows uses `gyan.dev`, macOS uses evermeet.cx / martin-riedl.de, Linux uses johnvansickle.com.
+  - Some networks can't reach `gyan.dev` (a player in China, 2026-10). The download then fails every launch.
+  - "Don't install" sets `ffmpeg_enabled = false` in `config/vista-client.toml` for good. That also skips the startup check.
+- **What players saw before:** plain snow on every TV, even while someone was live, the same as "nobody is live".
+- **What DT does now:**
+  - **TV card.** With a stream or replay to play but no FFmpeg (off or failed), TVs and the head viewer show a "download FFMPEG" card (`LiveFeedSource.Kind.NO_FFMPEG`, drawn with Vista's `getErrorVc` from `assets/dungeontrain/textures/cassette_tape/no_ffmpeg.png`). Snow still means nobody is live.
+  - **Chat hint.** Once per launch, a card within 16 blocks (or a TV in hand) posts "This TV needs FFmpeg to play the live stream. [Set up FFmpeg]" (`client/live/FfmpegHint`). The button is a `ChatClick` action, not a command.
+  - **Backup download** (`client/live/FfmpegInstaller` + `FfmpegMirror`):
+    - The button switches `ffmpeg_enabled` back on.
+    - On Windows x64 it downloads DT's own copy from `https://brennan.games/dungeontrain/tools/ffmpeg/windows-x64.zip` (Gyan's FFmpeg 9.0.2 essentials build, 77 MB). Only the size and SHA-256 pinned in the mod are accepted.
+    - It unpacks only `ffmpeg.exe` and `ffprobe.exe` into `vista_ffmpeg_bin/`, then hands the result to Vista through `FFmpegManager.getOrDownload(null)`.
+    - On other platforms the button reruns Vista's own download instead.
+    - When Vista's own download fails, DT tries its copy once on its own.
+  - **After that,** Vista finds the binaries itself at launch, so its prompt stops coming back.
+- **Vista internals DT touches:** `mixin/vista/VistaModClientAccessor` sets Vista's private `VistaModClient.ffmpegFuture`. `ClientConfigs.SPEC.manuallySetValue(ENABLE_FFMPEG, true)` is public. A Vista update that renames either shows up at mixin apply or compile, not silently.
+- **Why a GPL build:** the Live Eye encodes with `libx264`, which only GPL builds include. LGPL builds would break streaming.
+- **The mirror:** `scripts/live/ffmpeg-mirror/build.sh` builds the zip reproducibly from a pinned upstream hash. Its README covers deploying it to the box and moving to a new FFmpeg version. Deploy a new zip **before** the release that pins it.
+- **Testing on any platform:** dev builds accept `-Ddungeontrain.ffmpegMirror=<url>,<sha256>,<size>`. Release builds ignore it.
+- **Still open:** live video is served from `r2.dev`, which is often blocked in mainland China. A player there may install FFmpeg and still not receive streams.
+
 ## Effortless Building — editor mirroring (v0.996.0)
 
 Effortless Building writes blocks with raw `setBlock` / `destroyBlock` from its own packet handlers
