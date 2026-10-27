@@ -189,7 +189,7 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **Fix:** `mixin/VaultSharedDataMixin` swaps the `detect` call's position for `ship/PlotWorldPositions#worldBlock` (the carriage's current world position of the block; unchanged off the train). The same helper backs `compat/CreakingHeartPositions`, which hit the same gap with VanillaBackport's creaking heart. Reward ejection at the plot position works as-is: the loot reaches the rider.
 
-**General rule:** any block or block entity that measures distance to players from its own `BlockPos` (vaults, trial spawners, creaking hearts, sculk sensors) is blind on a carriage until it measures from `PlotWorldPositions` instead.
+**General rule:** any block or block entity that measures distance to players from its own `BlockPos` (confirmed: vaults, creaking hearts; likely but unchecked: trial spawners) is blind on a carriage until it measures from `PlotWorldPositions` instead.
 
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
