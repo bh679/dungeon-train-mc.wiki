@@ -128,6 +128,20 @@ A player's own punches, sword sweeps, arrows, tridents and thrown potions no lon
 
 It's per player, on by default: **Options > Dungeon Train > General > Protect My Pets** (client config `[pets] protectOwnPets`). The client sends the choice to the server on login and on every toggle (`PetProtectionSyncPacket` → `event/PetProtectionMirror`). A player whose choice hasn't arrived yet counts as protected. Rule: `event/OwnPetProtectionEvents`.
 
+## Pets stay with you
+
+**Since:** v0.1548.0 ([PR #2351](https://github.com/bh679/dungeon-train-mc/pull/2351))
+
+A tamed animal (any `OwnableEntity`) on a carriage follows one rule: **sitting** pets stay with their carriage, anything else goes to its owner.
+
+- **Carriage unloads** (the contents-despawn sweep: no player within 55 blocks for 5 s): standing pets are teleported to their online owner first; sitting pets are frozen with the carriage's contents and come back in their seat when it reloads, wherever they came from.
+- **Carriage deleted** (reap, duplicate sweep, train wipe, and the snapshot prune every server start runs): pets aboard or frozen in its snapshot go to their owner, unless they sat in a [drifting carriage](Feature-Shared-Carriages) the relay holds, in which case they leave with it.
+- **Drifting carriage uploads** carry sitting pets only. A standing pet is never uploaded, so it can't turn up tamed in another world.
+- **Owner offline:** a frozen pet waits in world data (`data/dungeontrain_pending_pets.dat`, up to 32 per owner) and is respawned beside the owner 5 s after they are back. A live one is left where it is.
+- **Landing:** vanilla's follow-teleport beside a grounded owner; otherwise the owner's feet when they ride a carriage; otherwise the first ground below them, so a pet is never dropped under a flying owner.
+
+Code: `train/CarriagePets`, `world/PendingPets`, `event/PendingPetsEvents`. Log lines start `[DungeonTrain] Pet ` / `Sitting pet `.
+
 ## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
 
 **Since:** [v0.193.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.193.0) ([PR #241](https://github.com/bh679/dungeon-train-mc/pull/241))
@@ -418,7 +432,7 @@ v0.1361.0 ([PR #2122](https://github.com/bh679/dungeon-train-mc/pull/2122), rela
 
 **Status:** in testing — off by default (`sharedCarriagesEnabled`)
 
-Certain carriage slots become community-authored spaces that live on the mod's relay and travel between players' worlds. A shared slot either **leases** an existing player-built carriage from the pool — its blocks placed back verbatim, chests exactly as left — or drops a fresh blank `shared` template that only enters the pool once someone actually builds in it. The build's **furnishings travel with it** — armor stands, item frames, paintings and the animals or villagers standing in it are saved with the blocks, placed back in the receiving world, and ride the moving train there (players, echoes and bosses are never carried). A leased carriage is **locked to one world** until returned or ~1 h of silence, so a build is edited by one player at a time and then carries those changes on to the next world (submit → lease → save → return, a straight NBT round-trip; the relay never parses the blob). Moderation is **serve-now**: an automatic text scan of the carriage's sign/book/named-item text on every upload flags offensive builds out of the pool, backed by an in-game `/reportcarriage` command and a relay admin **Carriages** review page (flag, reports, lease state, scraped text, moderation reason, and a full edit history with Approve / Flag / Reject). The carriage analog of [Community Books](Feature-Community-Books) — books are handed out as loot; shared carriages hand out an editable space that carries your changes back. Sealed (Bedrock) [dimensional carriages](Feature-Dimensional-Carriages) drift the same way: one locked pair in fifteen becomes a drifting room that uploads when built in and can arrive as another traveller's copy of exactly that room, with a per-room **Drift** setting to opt out.
+Certain carriage slots become community-authored spaces that live on the mod's relay and travel between players' worlds. A shared slot either **leases** an existing player-built carriage from the pool — its blocks placed back verbatim, chests exactly as left — or drops a fresh blank `shared` template that only enters the pool once someone actually builds in it. The build's **furnishings travel with it** — armor stands, item frames, paintings and the animals or villagers standing in it are saved with the blocks (a tamed pet only when it is sitting; see [Pets stay with you](#pets-stay-with-you)), placed back in the receiving world, and ride the moving train there (players, echoes and bosses are never carried). A leased carriage is **locked to one world** until returned or ~1 h of silence, so a build is edited by one player at a time and then carries those changes on to the next world (submit → lease → save → return, a straight NBT round-trip; the relay never parses the blob). Moderation is **serve-now**: an automatic text scan of the carriage's sign/book/named-item text on every upload flags offensive builds out of the pool, backed by an in-game `/reportcarriage` command and a relay admin **Carriages** review page (flag, reports, lease state, scraped text, moderation reason, and a full edit history with Approve / Flag / Reject). The carriage analog of [Community Books](Feature-Community-Books) — books are handed out as loot; shared carriages hand out an editable space that carries your changes back. Sealed (Bedrock) [dimensional carriages](Feature-Dimensional-Carriages) drift the same way: one locked pair in fifteen becomes a drifting room that uploads when built in and can arrive as another traveller's copy of exactly that room, with a per-room **Drift** setting to opt out.
 
 → [Read more](Feature-Shared-Carriages)
 
