@@ -774,6 +774,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Half-finished advancements carry over**: since v0.1439.0 ([PR #2220](https://github.com/bh679/dungeon-train-mc/pull/2220)). Partial progress on multi-criteria advancements (photo collections, Adventuring Time) and the photo tier counts and biome album are banked across worlds and restored on login, so a new world no longer starts them from zero.
 
+**Permanent biome progress and the biome checklist**: since v0.1560.0 ([PR #2366](https://github.com/bh679/dungeon-train-mc/pull/2366)). One hidden exploration advancement keeps the biomes a player has ridden through for good: a cross-world store (`advancement/GlobalBiomeProgress`, `<gameDir>/dungeontrain/stats/<uuid>-biomes.json`) that only grows. Death, a new world and the data-reset screen leave it alone, and an unreadable file is moved aside rather than written over. Free Play runs add nothing, as with the other cross-world stats. Clicking that advancement opens `client/BiomeChecklistScreen`, a scrollable list of every biome in the registry (less entries no world places, see `TerraOmnia#EXCLUDED`), ridden ones ticked and the rest greyed, synced by `RiddenBiomesPacket` (protocol 166). The per-life biome count tiers are unchanged.
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings
