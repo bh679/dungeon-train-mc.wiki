@@ -181,6 +181,16 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **General rule:** any position a block event, block entity, or `getBlockState` hands you for a carriage block is a plot coordinate. Never persist it as a destination, or teleport anyone to it, without converting it to world space.
 
+### Vaults on a carriage never woke: player detection measured from the plot (v0.1549.x, #2353)
+
+**Symptom:** trial keys did nothing on vaults in train carriages; the vault also never lit up or showed its spinning item.
+
+**Root cause:** a vanilla vault only takes a key while it is `ACTIVE`, and `VaultSharedData#updateConnectedPlayersWithinRange` turns it active when its `PlayerDetector` finds a player within ~4 blocks of the vault's block position. On a carriage that position is a plot coordinate millions of blocks from every player, so the vault stayed `INACTIVE` and `VaultBlock#useItemOn` passed on every key. Sable does not remap `PlayerDetector`.
+
+**Fix:** `mixin/VaultSharedDataMixin` swaps the `detect` call's position for `ship/PlotWorldPositions#worldBlock` (the carriage's current world position of the block; unchanged off the train). The same helper backs `compat/CreakingHeartPositions`, which hit the same gap with VanillaBackport's creaking heart. Reward ejection at the plot position works as-is: the loot reaches the rider.
+
+**General rule:** any block or block entity that measures distance to players from its own `BlockPos` (vaults, trial spawners, creaking hearts, sculk sensors) is blind on a carriage until it measures from `PlotWorldPositions` instead.
+
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
 **Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
