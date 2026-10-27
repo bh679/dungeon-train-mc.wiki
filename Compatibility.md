@@ -159,6 +159,17 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **Re-audit on any Sable bump:** the mixin depends on `updatePose`, `getPartialPhysicsTick` and `teleport` still writing `logicalPose()`.
 
+### Pets following a rider landed in the carriage floor, then fell off the side (v0.1555.0, PR #2359)
+
+**Symptom:** a tamed wolf following its owner along a moving train died from "fell from a high place". Before that, the log showed `Moved wolf out of a carriage floor` once per catch-up teleport.
+
+**Cause:** two steps.
+
+1. Vanilla's follow-teleport (`TamableAnimal.tryToTeleportToOwner` → `canTeleportTo`) wants a WALKABLE main-level block within 3 blocks of the owner. A Sable deck is air in the main level, so the only ground it finds is the track bed **under** the carriage, and the pet lands in the floor.
+2. [`WedgedMobEjector`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/WedgedMobEjector.java) moved wedged mobs sideways, just outside the carriage, at the same height. It never checked for ground, so on a bridge the mob dropped about 40 blocks.
+
+**Fix:** [`TamableAnimalFollowTeleportMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/TamableAnimalFollowTeleportMixin.java) cancels the vanilla teleport when the owner has a Sable tracking sub-level, and `CarriagePets.followOntoDeck` places the pet at the owner's feet instead. Sable's collision carries it from there. The ejector now only uses a side spot when there is ground within 3 blocks below it (`WedgedUnderFloor.MAX_SAFE_DROP_BLOCKS`). A wedged pet with an online owner is sent to the owner, and pets are never discarded.
+
 ### Shared-carriage capture reads the sub-level plot; placement runs pre-assembly at world coords
 
 **Context:** [Shared Carriages](Feature-Shared-Carriages) round-trips a carriage's blocks to the relay — capture the live blocks, place them back verbatim in another world.
