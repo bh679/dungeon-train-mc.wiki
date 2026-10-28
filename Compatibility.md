@@ -1830,6 +1830,38 @@ singleplayer DH learns about chunks only from `ChunkEvent.Load` and its own `Chu
 chunks along the track do get re-saved repeatedly, because vanilla light updates
 (`ChunkHolder.sectionLightChanged`) mark them unsaved again; no DT code writes to them.
 
+### DH's world-gen threads no longer load chunks on the server thread (v0.1576.0)
+
+**Since:** DT 0.1576.0 ([PR #2387](https://github.com/bh679/dungeon-train-mc/pull/2387)).
+
+The 2026-10-28 lag sweep found one stall class still growing on 0.1550 to 0.1569: the server thread
+serving a synchronous `ServerChunkCache.getChunk` requested from another thread, about 1.5 s each (55 dumps,
+13 players). The watchdog's requester dump named the caller every time: a `DH-World Gen Thread` blocked in
+`StructureManager.startsForStructure`. DH generates LOD chunks on its own threads against the real
+`ServerLevel` and correctly hands vanilla's `applyBiomeDecoration` a region-wrapped structure manager, but
+two callers reach past it for the level's own: vanilla `Cat.finalizeSpawn` (a cat in a stamped template asking
+whether it stands in a swamp hut, 51 of 62 dumps) and Piglin Proliferation's huge-fungus mixin (11). The
+level's manager calls `ServerChunkCache.getChunk`, which off-thread hands the load to the server thread
+and waits; DH's chunks are far outside the loaded area, so each one was a full Dungeon Train chunk generation
+on the server thread.
+
+`mixin/StructureManagerNoSyncLoadMixin` wraps every `getChunk` in vanilla `StructureManager` (common list,
+no DH guard plugin needed). On the server thread, or for a region-wrapped manager, the original runs. Off
+the server thread with a `ServerLevel`, the chunk is read straight from the chunk map's visible holders
+(`ChunkMap.getVisibleChunkIfPresent` plus `GenerationChunkHolder.getChunkIfPresent`, no main-thread hop even
+when loaded); when it is not loaded that far the lookup gets a cached `EmptyLevelChunk`, so the caller sees
+"no structure here" (`worldgen/OffThreadStructureChunks`). The only visible effects are in LOD chunks nobody
+can stand in: a cat placed by DH's pass may miss the black swamp-hut variant and the fungus mixin sees no
+structure. Log line, at most one per level per minute:
+`Off-thread structure lookup on an unloaded chunk answered empty instead of loading it on the server thread`.
+A `requested by … DH-World Gen Thread` watchdog dump on 0.1576.0 or later means a new caller; the requester
+stack names it.
+
+Gate 2 (DH 3.3.3, fresh creative dev world, 15 min of LOD generation over a 15-carriage train): the guard
+fired from `DH-World Gen Thread[1]`, zero requester dumps, 15 to 17 ms ticks. Rejected alternatives: a DH
+config override in the modpack (`distantGeneratorMode` below FEATURES removes all LOD decoration and players
+who already have the file keep their own value) and a documented recommendation.
+
 ### DH stops drawing in the upside-down band
 
 **Since:** DT 0.792.0 ([PR #1292](https://github.com/bh679/dungeon-train-mc/pull/1292)).
