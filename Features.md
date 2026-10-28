@@ -120,6 +120,12 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 When an echo lets go of a non-stackable item — gear it had equipped when it died, a piece it dropped while swapping to better gear, or a gift — the item's lore gains a line naming the player the echo came from, in AIN's "Crafted by" colour. Wording follows how the item left: a player kill draws Grim phrases (*"Pried from the hands of …"*), any other death Wistful ones (*"Still warm from …"*), a gift Gift ones (*"A gift from …"*), with Plain and Heroic phrases always possible; the name reads as *the echo of X*, *X's echo*, *X*, *the ghost of X* or *something that looked like X*. Lore never grows past four lines — a new credit replaces the oldest earlier echo credit, else the last line — and each player's echoes credit an item at most once (`CUSTOM_DATA.dungeontrain_echo_credits`). Stackables, backpack loot spilled on death and plain PlayerMobs are untouched. Hooked at `Entity.spawnAtLocation` (`echo/EchoDropCredit`); off-switch `echoDropCredit` in the common config.
 
+## Note echoes wear their author's skin
+
+**Since:** v0.1577.0 ([PR #2388](https://github.com/bh679/dungeon-train-mc/pull/2388))
+
+The echo a Love Note or a Death Note sends now arrives wearing its author's real skin and arm model, not the default skin their UUID happens to map to. When the author dies, `event/AuthorSkinCapture` reads the skin texture URL + `slim`/`wide` model off their authenticated profile (no network — the same read PlayerMob's own reincarnation does) and `DeathNoteEvents` sends it as the note's `authorSkinRef` (`narrative/AuthorSkinRef`, `slim;<url>` / `wide;<url>`; the relay field already existed). `DeathNoteEchoSpawner.bakeSkin` then puts that URL into the echo's `SourceProfileSkin` ref and sets the slim flag. A note with no captured skin — uploaded before this build, or signed by an offline/dev profile — falls back to the old default-skin look.
+
 ## Your pets are safe from you
 
 **Since:** v0.1356.0 ([PR #2115](https://github.com/bh679/dungeon-train-mc/pull/2115))
