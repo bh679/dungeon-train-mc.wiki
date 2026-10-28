@@ -691,6 +691,25 @@ against the bytecode on every `sable_version` bump** (the javadoc records the of
 **Third seam, outside Sable:** the same fluid tick also reached an unloaded chunk through NeoForge's
 `FluidInteractionRegistry` — see [NeoForge 1.21.1 → Fluid interactions sync-load neighbour chunks](#fluidinteractionregistrycaninteract-sync-loads-neighbour-chunks--defer-dont-skip-v010190) (v0.1019.0).
 
+### The fluid barrier reads carriage boxes from a per-tick snapshot, not the shipyard (v0.1573.0)
+
+**Symptom:** the 2026-10-28 lag-report sweep's largest live stall class was fluid-spread storms in
+`LevelChunk.postProcessGeneration → FlowingFluid.tick` (21 watchdog dumps, 666 s, 12 players). DT sits in
+that path: `FlowingFluidExternalWaterMixin` (keeps world water and lava out of carriages) delegates every
+`canSpreadTo` to `TrainFluidBarrier`, which called `Shipyards.findAll()` and `worldAABB()` per call, a list
+plus a box allocation per carriage, thousands of times per promoted water chunk.
+
+**DT's fix** ([#2383](https://github.com/bh679/dungeon-train-mc/pull/2383)):
+[`ResidentCarriageBoxes`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/ResidentCarriageBoxes.java)
+snapshots the resident carriages' boxes once per level per server tick into a primitive-array
+`CarriageBoxIndex` (boxes grown by 2 blocks, twice the 1 block/tick top speed, plus a union box). The
+barrier rejects almost every position with one bounds test; a candidate is settled against the ship's
+**live** `worldAABB()`, so the answer is unchanged. The snapshot is also invalidated by the new
+`Shipyard.generation()` counter, which `SableShipyard` bumps on assemble, delete and reloadFromHolding;
+ships Sable loads or culls by itself appear next tick, inside the margin. Server thread only; other
+threads keep the old walk. **Any new per-block "is this inside a carriage?" test should read
+`ResidentCarriageBoxes.forTick(level)` rather than `findAll()`.**
+
 ### A soft-frozen body left behind its pose costs Rapier per block of gap — re-park it (v0.1004.0)
 
 **Symptom:** the "constant" lag players describe — item pickups and the train's own movement land
