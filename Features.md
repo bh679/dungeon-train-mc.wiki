@@ -1438,6 +1438,7 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - The first to accept gets a one-use relay ticket. `LiveTakeoverPacket` (PROTOCOL 134) sends it to their server, which checks `GET /live/takeover/verify` and swaps the worn TV for a Live Eye.
 - The normal equip path starts the stream, and the claim carries the ticket past tenure. The dead streamer's next upload is refused, which cuts them off (toast *Someone else went live*).
 - Later clickers hear "Someone else took over first."
+- **Taking the Live Eye off opens the same offer** (v0.1566.0, [PR #2375](https://github.com/bh679/dungeon-train-mc/pull/2375), relay [dp-relay #976](https://github.com/bh679/dp-relay/pull/976)). A `/live/stop` with reason `removed` opens the same 90 s window, after the final upload, so viewers have seen the end. The window records its `reason` (`died` / `removed`), and the offer carries it. The chat line becomes "<name> took off their Live Eye. Their stream is up for grabs: [Take the Live Eye]" (`chat.dungeontrain.live.takeover.offer.removed`). The relay shows removed offers only to status polls sending `removedOffer=1`, so older clients never word a removal as a death. `markDied` stays death-only.
 
 ## Live Eye takeover request — vote, prompt and Eye-to-TV (v0.1305.0)
 
