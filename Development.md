@@ -1539,3 +1539,22 @@ What the game does (`player/InventoryRestoreEvents`, `player/InventoryRestore`):
 - It applies once (`dungeontrain/outbox/restores-applied.txt` plus the relay ack). The panel's history shows the placed, displaced and skipped counts.
 
 Test locally against a local relay by running `runServer` and `runClient` with `-PrelayBaseUrl=http://127.0.0.1:<port>/<CAP>`.
+
+## Editor template stores: `ThreeTierStore` (v0.1580.0)
+
+Every editor template and sidecar store reads the same three tiers: the active package (then every enabled package), the bundled classpath copy, then absent. Since v0.1580.0 that logic lives once, in `editor/ThreeTierStore`. A store is a typed facade that builds one from a `StoreDescriptor`:
+
+- `subdir`, `fileName`, `bundledUnder` / `bundledResource`, `sourceRelDir` say where each tier keeps a key.
+- `codec`: `StoreCodecs.json(...)` for sidecars, `StoreCodecs.structureTemplate(repairOnSave)` for NBT templates.
+- `sourcePolicy` decides when a save or delete is mirrored into `src/main/resources`: `NEVER`, `ALWAYS`, `DEV_MODE`, or `SHIPS_WITH_GAME` (only when the key's `.nbt` already ships).
+- `deleteCachePolicy`: `REMOVE` (default) so deleting an override of a shipped id falls back to the bundled copy at once; `TOMBSTONE` only by deliberate choice.
+- Hooks `onSave`, `onDelete`, `onRename`, `onClear` for side caches (provenance, stage index, flatbed pads).
+
+Rules:
+- The cache holds what is on disk. Footprint checks against the world's dims are the facade's per-call filter, never cached.
+- `existsInActive` (may I overwrite or promote?) and `existsInPackages` (is there any user copy?) are different questions; pick one.
+- Each store registers with `StoreRegistry`, and `TemplateStores.clearCaches()` loops it. A store with its own cache shape registers a `Runnable` by hand.
+- `SourceTree` is the one answer for the dev checkout's root and whether `src/main/resources` is writable.
+- `TemplateStore` adapters are built with `template/TemplateAdapters.of(...)` / `noBundledTier(...)`.
+
+Not yet migrated: the prefab stores, `ContainerContentsStore`, `WorkbenchVariantStore`, the manifest stores, and the Pillar/Tunnel/Track/PortalRoom store internals.
