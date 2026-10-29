@@ -549,6 +549,19 @@ everything else (mobs, boats) is kicked to world space beside the carriage and r
 Sable's ordinary carry. Boats do not behave once there, which is why templates that ride the train
 refuse them (`TemplateDecor.Rule.CARRIAGE`) while dimensional carriages keep them (`Rule.ROOM`).
 
+### End Crystals ride the carriage they are placed on (v0.1597.0)
+
+**Since:** DT v0.1597.0 ([PR #2401](https://github.com/bh679/dungeon-train-mc/pull/2401)), requiring [PlayerMob 0.117.0](https://github.com/bh679/playermob-mc/pull/243) (`playermob_min_version` raised: DT installs its new `RigSurfaces` seam).
+
+**Symptom:** an End Crystal placed on carriage obsidian was left hanging in the air as the train drove off. End crystals are not in `sable:retain_in_sub_level`, so Sable kicks a crystal spawned at plot coordinates out to world space before `EntityJoinLevelEvent` fires, and nothing carried it after that. A PlayerMob riding the train could not rig crystals at all: its rig code read the carriage deck through the world, where carriage cells are air.
+
+**Fix:**
+- **Player-placed crystals:** `TrainStaticContentsCarrier.adoptPlacedCrystal` adopts a freshly placed crystal (never one loaded from disk) whose base cell, half a block under it in plot space, is obsidian or bedrock on a resident carriage. It persists the plot anchor the way placed decor is, so the crystal is re-anchored to the carriage pose every tick and synced through `CarriedStaticEntityPacket`. Logged as `adopted player-placed entity.minecraft.end_crystal at plot … on carriage …`.
+- **PlayerMob rigs:** PlayerMob's `EndCrystalCombatGoal` resolves a `RigSurface` once per rig. [`compat/PlayerMobRigSurfaceBridge`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/PlayerMobRigSurfaceBridge.java) supplies the plot of the carriage under the mob: reads go through `CarriageDeck.blockInPlot`, writes land at the plot cell and are marked `PlayerPlacedTrainBlocks` (they break off against terrain), and the crystal spawns over the plot obsidian, where the adoption above picks it up. With no carriage, or on an older PlayerMob, rigs stay in the world.
+- **Rig no longer interrupted:** the goal is not interruptable during BUILD/BRACE. Before, DT's `MobDigGoal` (higher priority) took the mob's move flags mid-brace and dug out its own cover, so the punch never came.
+
+**Not covered:** PlayerMob's TNT bombing and track-bed bridging still place blocks in world space.
+
 ### Sable pushes riders out of overlapping boxes — a fence post under a trapdoor jitters (v0.862.0)
 
 Sable resolves an entity against sub-level blocks with SAT minimum-translation pushes
