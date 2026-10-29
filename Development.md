@@ -213,6 +213,15 @@ Every editor's `save` returns the shared `template/SaveResult` now; the per-edit
 
 `WholeCarriageEditor.kindOf(Template)` is the one place the three Whole records are told apart; everything else there switches on the `WholeKind` it returns. `EditorTemplateAddress.resolve` has its `STAGED` arm, and `EditorSaveAsKinds`' track-side restore calls `restampPlot` instead of a `default -> {}` switch.
 
+**One plot lifecycle: `PlotEditor<T>` (v0.1589.0 [PR #2400](https://github.com/bh679/dungeon-train-mc/pull/2400)).** [`editor/PlotEditor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/PlotEditor.java) owns enter (reload / walk / panel Enter, ending in `EditorPlotArrival.land`), stamp, clear, `plotContaining → Optional<T>` and save (through `EditorSave.toSource`) as `final` methods. A kind's editor answers only `category`, `snapshotKey`, `origin`, `size`, `resident`, `place`, `capture`, `persist` and `describe`, plus optional hooks: `door`, `captureVoid`, `erase`, `beforeStamp`, `sidecars`, `stampOnEnter`, `advancement`, `afterEnter`, `afterSave`.
+
+- **Track-side:** one `TrackSidePlotEditor` configured by a `Spec` per `TrackKind`; `TrackSideEditors` holds the eight instances (tile, three pillar sections, two stairs adjuncts, two tunnels) and their fallback geometry.
+- **Whole:** `WholePlotEditor.room()` / `half()` / `group()`. **Carriages:** `CarriagePlotEditor.get()`; row layout, create, duplicate, resize and save-as stay on `CarriageEditor`.
+- `PlotEditors.editorFor(Template)` gives the editor for a template you only hold as `Template`.
+- `TrackEditor`, `TunnelEditor`, `PillarEditor`, `WholeCarriageEditor` and `CarriageEditor` keep their public statics as thin delegates for now; new code should call the instance.
+- Still static: PortalRoom, Contents, Part, Workbench, LostCityReference, Building, ChunkFrame.
+- Entering a **named** track-side variant now lands on that variant's own plot, not the row's default.
+
 
 On dev branches (anything not `main`), the title screen replaces the vanilla **Singleplayer** button with **New World** — clicking it skips `CreateWorldScreen` entirely and drops straight into a fresh creative-mode world on the Dungeon Train default preset, cheats enabled. Each invocation generates a new `Dev World <ts>` save so rapid iteration never collides on existing folder names. Hold **Shift** at any time to swap back to the vanilla Singleplayer button (existing world list).
 
