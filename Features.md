@@ -44,6 +44,26 @@ A lit Nether portal on the overworld ride is a portal **along the track**, not a
 From the second cycle on, the End band's sky is bitterly cold: anyone at the train who is not boxed in by carriage blocks freezes the way powder snow freezes them. [`EndFrostbite`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/wind/EndFrostbite.java) drives vanilla's `ticksFrozen`, so the frost overlay, the slowness and the freeze damage once fully frozen are all vanilla's and sync to the client on their own. Leather armour slows the frost rather than stopping it ([PR #2190](https://github.com/bh679/dungeon-train-mc/pull/2190)): each piece in `#minecraft:freeze_immune_wearables` doubles the time to freeze (1, 2, 4, 8, 16x for 0 to 4 pieces). Vanilla's `canFreeze()` is false with any leather on and gates its own fully-frozen hit, so `EndFrostbite.hurtIfVanillaWont` deals that hit on the same 40-tick cadence only when vanilla won't; powder snow is untouched. The pace ramps with the distance travelled: 30 s on the roof to freeze solid where the cold first appears, and the gap to powder snow's 7 s halves every cycle (one `WorldGenCycle.period()`) without ever closing. Fractional rates are applied with a stateless step on the level's game time, so there is no per-player state. Shelter is stricter than the train wind's: `TrainExposure.enclosed` needs solid carriage blocks within 8 along both axes at foot and head height, within 8 overhead and within 6 underfoot, all read from the carriage's own plot. Flatbeds, coupling pads, open roofs, doorways and tunnels all leave you in the cold; the first cycle never freezes, and the End-sky fade at the band's edges nets a thaw below about two-thirds sky.
 
 
+## Comets in the spheres band
+
+v0.1579.0 ([PR #2365](https://github.com/bh679/dungeon-train-mc/pull/2365)). Over the spheres band's void, comets fall on the train. A comet is a full-bright magma block that spins on its own tilted axis and trails flame and sparks. It roars louder as it nears, explodes on whatever it meets (carriage or sphere, power 3, with fire), and shakes the screen and rolls thunder when it lands close.
+
+- **Showers carry every strike.** [`CometShowers`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/CometShowers.java) runs at most one shower per train. The far sky fills with comets all falling one way, then its strikes come down along that line one at a time: each launches only once the last has landed. The sky stays full a while after the last strike. [`CometShowerPlan`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/CometShowerPlan.java) sizes them by depth:
+
+  | Where | Strikes / min | Strikes per shower | Gap | Speed | A shower about every |
+  |---|---|---|---|---|---|
+  | Cycle 0 (from the void sky) | 0.05 to 1 | 1 to 2 | 8 s | x1 | 20 min to 2 min |
+  | Cycle 1 | 4 | 3 | 4 s | x1.5 | 45 s |
+  | Cycle 2 | 8 | 6 | 3 s | x2 | 45 s |
+  | Cycle 3 on | 10 | 8 | 2.5 s | x2.5 | 48 s |
+
+- **Near misses** ([`SpheresComets.nearMissChancePerTick`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/SpheresComets.java)) fall at random only while no shower is on, beside, over or ahead of the train. One that falls past the train is dropped by the server and flown on into the abyss by the client.
+- **Client-drawn.** The server sends launch / landed / ended (`CometPacket`) and shower start (`CometShowerPacket`); `ClientComets` flies each comet from its start and velocity. `CometSound` layers three vanilla loops whose volume we set ourselves (Ambient slider); `CometShake` scales by the Distortion Effects slider, with thunder on the Weather slider.
+- **Distant comets** (`DistantComets`) are purely visual and client-only: a spinning magma head of mixed size plus one additive streak, pinned to the sky around the camera, growing in, and falling out of sight. Two per real comet in cycle 0, three after; during a shower they come one a second, parallel to its strikes and as fast, in place of the usual ones.
+- **Debug:** `/dungeontrain debug comet [aimed|miss|ahead|shower]` reports the comet rate where you stand, or launches one or a shower at the nearest train.
+
+Overworld only, and skipped for players in a dimensional carriage. Protocol 169.
+
 ## ~~[Successor-train chain](Feature-Train-Chain)~~ — *retired*
 
 **Active:** [v0.40.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.40.0) – [v0.82.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.82.0). The Sable migration (per-carriage sub-levels, [PR #119](https://github.com/bh679/dungeon-train-mc/pull/119)) eliminated the 128-chunk shipyard wall this feature worked around, so the entire mechanism — `TrainChainManager`, `spawnSuccessor`, `forwardLimit`/`backwardLimit` — was removed. Page kept as historical context only.
