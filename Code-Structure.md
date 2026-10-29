@@ -54,7 +54,7 @@ games.brennan.dungeontrain  (204 main classes)
 │      TunnelTemplateStore · PillarTemplateStore · ContainerContentsStore
 │      LootPrefabStore · BlockVariantPrefabStore · CarriageContentsStore
 │      CarriagePartRegistry · CarriageVariantPartsStore
-│      CarriageVariantBlocks · CarriageContentsVariantBlocks · CarriagePartVariantBlocks
+│      VariantDoc · VariantSidecarStore · VariantAddress · CarriageVariantBlocks · CarriageContentsVariantBlocks · CarriagePartVariantBlocks
 │      VariantState · VariantRotation · VariantHotkeyState · VariantOverlayRenderer
 │      VariantEditorPreviewState · VariantEditorPreviewTicker · VariantBlockInteractions
 │      VariantBlockBreakHandler · RotationApplier · VasePotLootDrop
