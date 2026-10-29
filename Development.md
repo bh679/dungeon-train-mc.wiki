@@ -1558,3 +1558,9 @@ Rules:
 - `TemplateStore` adapters are built with `template/TemplateAdapters.of(...)` / `noBundledTier(...)`.
 
 Not yet migrated: the prefab stores, `ContainerContentsStore`, `WorkbenchVariantStore`, the manifest stores, and the Pillar/Tunnel/Track/PortalRoom store internals.
+
+## Editor menu controllers and X-menu panes (v0.1583.0)
+
+**Server.** Every world-space editor menu controller extends `editor/PlayerMenuController<S>`: per-player open state, `forget` / `onLogout` / `clearAll`, `resyncOpen` / `resyncAfterHistory`, the `requireOp` (action bar) and `authorise` (OP + open-menu key) gates, and `armUndo` (config snapshot; block-variant overrides to a sidecar snapshot). `editor/MenuControllers` is the one list; `EditorMenuResync.afterHistoryStep`, logout and server stop loop over it. **A new menu = extend the base + add it to `MenuControllers`.** Each `applyEdit` calls `armUndo` after its guards; packet handlers no longer arm undo. Shared helpers: `MenuPanelGeometry` (computeUp, clampToFootprint, faceAnchor) and `EditorFeedback.actionBar`.
+
+**Client.** World-space panel input handlers delegate press-arm / release-fire to `client/menu/WorldPanelInput<Hit>`. In `editorscreen/`, `SectionPages` is the one paging model (`DetailPages` is built on it), `DetailPainters` holds the shared icon strip / row list / tint, and `EditorGuiScreen` routes click, right-click, scroll and tooltip through an ordered list of `EditorPane` adapters. `ScreenInputGate` fixes which layer (modal, search, inline edit, filter box, stage dropdown, panes) takes an input; `ScreenInputGateTest` pins it. Creator-build load/stage/submit lives in `EditorCreatorLoadController`.
