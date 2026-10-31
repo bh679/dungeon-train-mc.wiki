@@ -294,11 +294,59 @@ Every "Support the solo-dev" button (title screen, pause menu, builder pause men
 
 A Community Reward is one gift that switches something on for everyone for 30 days; a gift while it is on queues the next month. Only rewards whose effect is built can be given: the relay's `REWARDS_OPEN` (today `quicker_streams`, A$94: stream delay 30s to 6s) is sent as `rewardsOpen`, and every other Give reads "Soon". Give opens the relay's `rewards_pay` checkout (Stripe), which returns to [brennan.games/dungeontrain/thanks](https://brennan.games/dungeontrain/thanks/); the Stripe webhook (and the 15-minute poller as backstop) records the gift and turns the month on. Dev builds: `/dungeontrain-debug-contribute none|some|all|give|relay` previews reward states.
 
+### Amounts follow the rewards already on
+
+**Since:** v0.1606.0 ([PR #2420](https://github.com/bh679/dungeon-train-mc/pull/2420), relay [PR #997](https://github.com/bh679/dp-relay/pull/997), 0.284.8)
+
+Each reward has a **solo base**: what it costs to run alone. It is raised by the cost factor of every other reward that is on, prorated by how much of the new gift's month that reward overlaps, which counts its queued months too. So whichever reward is given first is the smaller gift, and a reward about to end barely moves the others.
+
+```
+amount(R) = ceil(base(R) × Π over other rewards O: 1 + (factor[O→R] − 1) × overlap)
+```
+
+**Solo bases (A$):**
+
+| Reward | Base |
+|---|---|
+| Quicker Streams | 94 |
+| Two Streams | 100 (was 140) |
+| Voice on Stream | 160 |
+| HD Streams | 90 |
+| Replays Kept | 80 |
+| Live Translations | 90 |
+
+**Factors** (row is the reward being given, column is the reward that is on; blank means no raise):
+
+| Reward being given | Quicker on | Two on | HD on | Replays on |
+|---|---|---|---|---|
+| Quicker Streams | | ×2 | | |
+| Two Streams | ×1.4 | | ×1.2 | |
+| Voice on Stream | | ×2 | | |
+| HD Streams | | ×2 | | ×1.5 |
+| Replays Kept | ×1.2 | ×2 | ×2 | |
+| Live Translations | | ×1.5 | | |
+
+**Overrides:** both tables live in the relay's `rewards.js`, and env `REWARD_PRICE_AUD_<ID>` / `REWARD_FACTOR_<ROW>_<COL>` (a factor must be ≥ 1) override them.
+
+**How the quote flows:**
+- The checkout charges the quote and records it in Stripe `metadata.price_aud`.
+- `reward-gifts.js` credits the gift at that amount, never below the base.
+- The jar's donation summary carries `rewardPrices: {id: {aud, base, raisedBy: [{id, untilMs}]}}`.
+- The support page's summary keeps `rewardPrices` as numbers and adds `rewardQuotes`.
+
+**In the mod:**
+- `client/live/life/LiveRewards` parses the quotes.
+- `client/support/CommunityRewards` (`amountShort`, `amountFull`, `raisedLine`) shows a raised amount on the Contribute card, the rewards page and the payment confirm.
+- A grey "Higher while X is on" line names the raising rewards.
+- A relay that sends no quotes leaves the lang-key amounts.
+
+**Tier buttons:** the $10/$30/$70 tier row shows only while the relay's `/links` carries `payment_checkout` (env `PAYMENT_CHECKOUT_URL`). A local test relay without it shows Any Amount and Patreon instead.
+
 ## Two Streams: a second Live Feed channel
 
 **Since:** v0.1507.0 ([PR #2290](https://github.com/bh679/dungeon-train-mc/pull/2290); relay [PR #931](https://github.com/bh679/dp-relay/pull/931) adds the second slot, [PR #933](https://github.com/bh679/dp-relay/pull/933) the side-by-side Live page and Twitch restream)
 
-The Two Streams Community Reward (A$140, one month) opens a second Live Feed channel. While it is on and someone is already live, the next Live Eye put on goes live on the second channel instead of showing the takeover prompt (the relay's claim answers `channel: "second"`; the client says "Two Streams is on: you are live on the second stream"). The relay's status carries the primary stream as before plus a `second` block while both are up, so older clients and relays keep working: with one stream, or no second slot, everything below is the single-stream behaviour it always was.
+The Two Streams Community Reward (from A$100, one month) opens a second Live Feed channel. While it is on and someone is already live, the next Live Eye put on goes live on the second channel instead of showing the takeover prompt (the relay's claim answers `channel: "second"`; the client says "Two Streams is on: you are live on the second stream"). The relay's status carries the primary stream as before plus a `second` block while both are up, so older clients and relays keep working: with one stream, or no second slot, everything below is the single-stream behaviour it always was.
 
 - **Placed TVs** right-click through off, Stream 1, Stream 2, off; the Stream 2 step exists only while the server knows a second Live Eye is running (two streamers on it, or its 30 s relay poll). The second stream is a second cassette, `dungeontrain:live_cassette_2` (never a player's item, like the first); a TV on it shows Stream 1 while nobody is on the second. Sneak + empty hand stays Vista's default. ([`TvChannelCycle`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/vista/TvChannelCycle.java), [`TVBlockMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/vista/TVBlockMixin.java))
 - **TV rooms** that come on while two streams are live tune half their screens to Stream 2, seeded per screen ([`TvSpawnPower.rollSecond`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/vista/TvSpawnPower.java)).
