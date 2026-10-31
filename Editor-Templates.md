@@ -94,6 +94,22 @@ version, your edits become a new custom template.
 
 Both ask for confirmation.
 
+### Offset — slide the whole build
+
+The **Offset** button (the four-way arrow after Undo/Redo on the X menu's template toolbar) opens a
+row under the toolbar: six arrows — **−X +X**, **down up**, **−Z +Z** — and a number box at the end.
+Each arrow slides every block of the plot you are standing in that way by the box's distance
+(1–64; click the box and type a number, Enter to set it). Blocks pushed past one edge come back in
+on the opposite side, block variants and container contents travel with their blocks, and each
+press is one undo step.
+
+The arrows are only live while you stand in the selected plot. While the row is in use the preview
+model shows the plot as it stands after each press (and after Undo/Redo) rather than the saved file,
+so you can watch the build move without closing the menu. The same move is
+`/dt editor offset <x> <y> <z>` — see [Editor commands](Editor-Commands).
+
+*Since v0.1609.0 ([PR #2423](https://github.com/bh679/dungeon-train-mc/pull/2423)).*
+
 ## Mirroring
 
 Mirroring reflects your edits across the centre of the plot, so you build one
