@@ -942,6 +942,19 @@ A **Give Feedback** button on the [death screen](Feature-Death-Screen-Buttons) o
 
 → [Read more](Feature-Feedback-Survey)
 
+## CurseForge Mod of the Year ask
+
+**Since:** v0.1613.0 ([PR #2428](https://github.com/bh679/dungeon-train-mc/pull/2428))
+
+Players who answer the "how likely are you to recommend" survey question with **8, 9 or 10** are asked to nominate Dungeon Train in CurseForge's Mod of the Year 2026: first the **modpack** for Modpack of the Year, then, once that is done, the **mod** for Mod of the Year. Answers given before this release count (read from `lastNpsScore`).
+
+The ask is the same centred card as the update prompt, titled "🥇 CurseForge's Mod of the Year 🥇", with **Nominate** (opens the nomination form behind vanilla's link confirmation), **Already did** (both mark that ask done and bring up the next one) and **Not now**. It appears about half a second after a high rating is submitted, over the death screen or the `/feedback` survey and returning to it when closed, and on main-menu launch (after the loading overlay and any other title card) until each ask is done.
+
+- **Nominations:** Oct 26 to Nov 9, 2026 (UTC).
+- **Voting:** Dec 7 to 17, built but off. Flip `ModOfTheYear.MODPACK_IS_FINALIST` / `MOD_IS_FINALIST` in a release for whichever category DT reaches the finalists in; the card then asks for a vote, modpack first.
+- **Client config** (`deathScreen` block of `dungeontrain-client.toml`): `npsRecommendedHigh`, `motyNominated`, `motyModNominated`, `motyVoted`, `motyModVoted`. The Video Tools first-run reset clears them.
+- **Code:** `client/moty/ModOfTheYear` (dates, order, finalist flags), `ModOfTheYearPopupHandler` (when), `ModOfTheYearPopupScreen` (the card). `/feedback` ratings now also update `lastNpsScore`, which the death-screen donation page reads.
+
 ## [Mod recommendations — tell the creator what you play with](Feature-Death-Screen-Buttons#6--the-recommendations)
 
 **Since:** v0.544.0 ([PR #889](https://github.com/bh679/dungeon-train-mc/pull/889))
