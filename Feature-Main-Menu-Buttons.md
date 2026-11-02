@@ -96,6 +96,7 @@ If any of the three vanilla buttons can't be located (third-party mod has alread
 - **No interaction with Sable / Valkyrien Skies.** TitleScreen-only; no block/collision/entity touch points. Dedicated server is unaffected (`@EventBusSubscriber(value = Dist.CLIENT)`).
 - **Robust to other mods modifying the menu.** If any of the three vanilla buttons isn't found at `Init.Post` time, the handler logs a `WARN` and bails — neither the reshuffle nor the new buttons are installed. The player keeps the menu the other mod produced; they just don't get Train Editor / Discord.
 - **The `[Train Editor]` chat lines are visible only after the world has loaded** — the auto-open dispatch posts them to the in-world chat overlay, not the title screen.
+- **Launcher Quick Play into a singleplayer world lands here, not in the world** (v0.1623.0, PR #2437). Every world is one run, so `--quickPlaySingleplayer` (Modrinth's Worlds tab and Home page, CurseForge, Prism, the vanilla launcher) is cancelled at `QuickPlay.joinSingleplayerWorld` (`QuickPlaySingleplayerMixin`) and the title screen opens instead. The network-consent card shows first if it is due, then a toast says "Every world is one run / Start a new run from the menu." Server and Realms Quick Play are untouched. Dev builds keep Quick Play for the `-PquickWorld` harnesses; `-PquickPlayBlock` forces the block (`QuickPlaySingleplayerBlock`).
 
 ## Tuning
 
