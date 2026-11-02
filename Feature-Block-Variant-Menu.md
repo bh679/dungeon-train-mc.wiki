@@ -305,6 +305,24 @@ Sidecar keys (omitted at their defaults): `"painting": "2x1 minecraft:kebab"` / 
 
 Files: `editor/VariantPainting`, `editor/HungPainting`, `editor/PaintingPass`, `compat/PaintingCatalog`, `client/menu/blockvariant/PaintingPopupLayout`.
 
+## Candles and flower pots
+
+Candle and flower pot rows use the Grow slot too (neither grows). Added in #2436.
+
+- **Candles: lit.** Candles and candle cakes latch `lit`, so they get the row's **On / R / Off** pill (`RedstoneToggle`), like copper bulbs. A waterlogged candle always spawns unlit.
+- **Candles: count.** A **Candles** pill opens **Count**: `As is | Rnd | 1 | 2 | 3 | 4`. As is keeps the captured `candles` value; Rnd rolls 1 to 4 per spawn.
+- **New candle rows** (menu Add or Z + right-click) start **lit** with a **Rnd** count.
+- **Flower pots: plant.** Any pot row (empty or planted) shows a **Plant** pill. Its popup has `As is | Pick`. While picking:
+  - the chosen plants, 4 to a row; click one to drop it. None chosen reads **Any plant**: Random over every plant a pot accepts (the pot's own plant map, so modded potted plants count);
+  - a browse stepper `◂ poppy ▸ Add`;
+  - `+ Held` (add the plant in your hand) and `Random` (clear the list). Up to 12 plants.
+- **At spawn** the whole-entry `RotationApplier.apply(base, entry, …)` sets the count and plants the pot with seeded rolls (shared by a lock group). Every placer goes through it. The editor preview cycles Random counts and plants.
+- **Shipped content:** every flower pot in the shipped templates is Random, except the two dog-bowl pots in `contents/worf`, which stay empty (`CandlePotVariantsTest` pins this).
+
+Sidecar keys (omitted at their defaults): `"candles": "random"` / `"3"`, and `"pot": "random"` / `"minecraft:poppy,minecraft:cactus"`.
+
+Files: `editor/VariantCandles`, `editor/VariantPot`, `editor/FlowerPots`, `client/menu/blockvariant/CandlePopupLayout`, `client/menu/blockvariant/PotPopupLayout`.
+
 ## Block icons next to row names
 
 Since **v0.104.0**, every variant row in the menu's entries grid shows a small inventory-style block icon to the left of the name. Authors can disambiguate visually similar names (`oak_log` vs `stripped_oak_log`, `mossy_cobblestone` vs `cobblestone`) at a glance instead of reading the path-segment text. The same renderer is used by the dormant Add-search list (see [§ Known limitations](#known-limitations)) — if that path is rewired in a future release, candidates already render with icons.
