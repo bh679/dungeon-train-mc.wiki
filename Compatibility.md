@@ -2106,6 +2106,24 @@ DT is balanced around unstackable soups, so:
   load before registry events, so that is still before the mod reads the key.
 - night-config 3.8 file builders write asynchronously by default; add `.sync()`.
 
+## Advancement Plaques: the Night Crest plaque ([PR #2458](https://github.com/bh679/dungeon-train-mc/pull/2458))
+
+Advancement Plaques (bundled companion, optional) replaces vanilla's advancement toasts with plaques at the top of
+the screen. With it installed, every advancement that wears DT's pointed star frame (each tab's tab-complete and its
+in-tab copy, plus the two hidden capstones) gets the **Night Crest** instead of the stock challenge plaque: a starry
+navy bar with a gold rim, the star frame as the icon box, star points, a pulsing gold halo, sparkles and a light sweep.
+It opens with a gold flash, stays up 1.5x as long, plays an extra chime, and its heading reads "Tab Complete!" or
+"Everything Complete!".
+
+- `mixin/advancementplaques/AdvancementPlaqueNightCrestMixin` hooks Plaques 1.6.8's `AdvancementPlaque` by string
+  target (no compile dependency). The config is gated by `AdvancementPlaquesMixinPlugin`, and `defaultRequire 0` leaves a
+  Plaques build that moved its draw calls on the stock plaque instead of failing. The drawing lives in
+  `client/NightCrestPlaque`; the set is `AdvancementTileDecor.hasStarFrame`, pinned by `TabCompleteTileTest`.
+- Advancement Plaques is **CC BY-NC-ND**, so none of its art is copied or recoloured. DT's textures in
+  `textures/gui/plaque/` come from `scripts/advancement-plaques/build-night-crest.py` (`--check` verifies them).
+- Plaques + Iceberg are `localRuntime` in `build.gradle` (dev client only), pinned to the modpack's builds via
+  `advancement_plaques_version` / `iceberg_version`.
+
 ## Mixins
 
 Dungeon Train uses [SpongePowered Mixins](https://github.com/SpongePowered/Mixin) (provided by NeoForge). Active mixins are listed in `src/main/resources/dungeontrain.mixins.json`:

@@ -335,6 +335,16 @@ Each entry carries a one-line reason. `AfkAdvancementGateTest` checks every id i
 - **New book pages renew presence** (`client/ClientActivityReporter`). Screen clicks prove presence only 5 minutes into a pause (`PlayerActivityTracker#countsAsMenuPresence`). On a `BookViewScreen` (lecterns too), a page not yet seen in this opening restarts that measure, up to 60 minutes per opening. The progress rule still applies: a reader who has not crossed 3 carriages in 10 minutes is AFK however many pages they turn.
 - **Per-life AFK record** (`player/AfkLifeStats`, attachment `dungeontrain:afk_life_stats`, persisted, cleared on respawn): seconds the clock stood stopped per reason, how much of that had a container open, stop counts, auto-pauses (world / over a screen, from the `cause` byte on `PlayerPausedPacket`, protocol 151) and refused advancements. Sent as `afk` on the run summary (`discord/RunSummaryReporter`); the relay keeps it from dp-relay 0.253.1.
 
+## Tab-complete cards come last (v0.1642.0, [PR #2458](https://github.com/bh679/dungeon-train-mc/pull/2458))
+
+A tab-complete advancement used to be granted inside the earn event of the advancement that finished its tab. Both then
+went out in one update packet, built from a `HashMap`, so the client showed their cards in hash order and the
+tab-complete often came first. `DeferredCapstoneGrants` now runs the live capstone check 10 ticks after the earn, so
+the tab-complete rides its own packet after the card it crowns. A check that grants a tab-complete leaves the
+Everything Burrito for the next check (which the tab-complete's own earn schedules), so the burrito lands last of all.
+Login and difficulty-swap backfills still check immediately. With Advancement Plaques installed these advancements
+show the Night Crest plaque (see [Compatibility](Compatibility)).
+
 ## Cross-world persistence
 
 `GlobalAchievementStore` mirrors earned advancements to a per-UUID JSON sidecar at `<minecraft>/config/dungeontrain-achievements/<uuid>.json`, **outside any individual world save**. On `PlayerLoggedInEvent` the sidecar is replayed onto the world's `PlayerAdvancements` — silent (vanilla's "first packet" reset suppresses toast spam, and the gamerule `announceAdvancements` is temporarily disabled during replay). On `PlayerLoggedOutEvent` the sidecar reconciles against the world's state, so `/advancement revoke` sticks across worlds.
