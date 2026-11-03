@@ -2077,6 +2077,39 @@ The same PR baked the relay's 28 Oct – 3 Nov approvals into `community_approve
 reports. The real modId is `armor_visibility`, and it needs `ash_api` (now in `libraries`). The build's
 `Not modIds (store slug pasted in?)` check caught it.
 
+## Ambient Environment and Better FPS - Render Distance: approved for fair play (DT v0.1642.0)
+
+[PR #2459](https://github.com/bh679/dungeon-train-mc/pull/2459). These are client-only render mods; DT does not ship
+or require either one.
+
+- **[Ambient Environment](https://modrinth.com/mod/ambient-environment)** (`ambientenvironment`, `visual` group)
+  adds subtle grass and water colour variation. It wraps the same `BiomeColors` resolvers that
+  `client.BiomeColorsTwinMixin` wraps, and the vanilla-twin swap still runs underneath it, so the WWOO-stretch tint
+  stays correct. Its Modrinth files are baked into `approved_hashes.json` via the slug hint
+  `ambientenvironment -> ambient-environment`, because the id search did not find it.
+- **Better FPS - Render Distance** (`betterfpsdist`, `performance` group; needs Cupboard, which was already
+  approved) draws terrain to a shorter, rounder distance. Its Sodium `OcclusionCuller` hook uses the player's world
+  position, but carriages are unaffected because Sable draws them through its own path. The visible cost is a hard
+  terrain edge before the fog. It is CurseForge-only, so it stays approved by id (`unmatched`). With the relay's
+  `enforceHashes` off it plays normally; it needs its CurseForge hashes placed before that switch is turned on.
+- **Tested** 2026-11-03 in singleplayer with Sodium 0.8.12 and Iris 1.8.14 at render distance 12: neither gave an
+  FPS change beyond run-to-run noise (about 15%) on an Apple Silicon Mac. A dev client with both installed showed no
+  `Unapproved mod(s)` line.
+
+### Chloride: tested, not approved
+
+Chloride (`chloride`, All Rights Reserved, needs Sodium) was tested in the same harness and left off the list:
+
+- **It hides passive mobs by default.** Villagers, animals and pets more than 64 blocks away sideways, or 32 above
+  or below, are not drawn. Hostile mobs and PlayerMobs are drawn as normal. Its never-cull list works by entity
+  type, so DT cannot exempt carriage mobs alone.
+- **Its zoom key defaults to C**, the same key as DT's container-contents and cinematographer keys.
+- **Its darkness option** (off by default) also darkens the Nether band, because that band is in the overworld
+  dimension.
+- **Not an issue:** its block-entity culling matches vanilla's 64-block limit, and carriage block entities are
+  unaffected. With its fog switched off, DT's fog still shows, because `PortalRoomFogEvents` cancels
+  `ViewportEvent.RenderFog` after Chloride has set its values. No FPS gain was measured.
+
 ## Farmer's Delight + Cutting Delight (DT v0.988.0)
 
 Not officially supported, but both are on the approved-mod whitelist (`farmersdelight`, `cuttingdelight`),
