@@ -1070,6 +1070,26 @@ player stands in, else the one they aim at, else the last one) and a mixin on EB
 nothing while EB's build mode is `DISABLED`. The mixins are `required: false` and gated on EB being
 loaded; a renamed EB seam degrades to "no mirroring", never a crash.
 
+## YDM's Weapon Master — settings key held back in Creative (PR #2449)
+
+[YDM's Weapon Master](https://www.curseforge.com/minecraft/mc-mods/ydms-weapon-master) (`weaponmaster_ydm`) draws a
+player's hotbar items on their body. It is approved for fair play (`community_approved`, #2447) and is cosmetic only:
+it hooks the player renderers, so it never draws on PlayerMobs (PlayerMob has its own carried-gear layer, below).
+
+Its settings key defaults to **V**, which is also the editor's template-blocks key in Creative
+(`client/TemplateBlocksHotkeyClient`). `client/WeaponMasterCreativeKeyGate` finds Weapon Master's mapping by name
+(`key.weaponmaster_ydm.opengui`, no compile dependency) and, in Creative only, releases it on `InputEvent.Key` at
+`HIGHEST` priority and on client tick, before Weapon Master's own `InputEvent.Key` handler checks `isDown()` and opens
+its screen. Survival and Adventure are untouched; with the mod absent the gate does nothing.
+
+## PlayerMob carried gear — 1 in 8 wear it (PR #2449, PlayerMob 0.119.0)
+
+PlayerMob 0.118.0+ draws backpack gear on a mob's body; 0.119.0 adds a per-mob `CarriedGearLimit`.
+`compat/PlayerMobCarriedGearEvents` rolls it once per PlayerMob on `EntityJoinLevelEvent` (`compat/CarriedGearRoll`):
+7 in 8 get 0, the rest 1 item plus one per further coin flip, up to 8. PlayerMob saves the limit, so a mob keeps its
+look across reloads, and picks which items show with a UUID-seeded shuffle. This is why `playermob_min_version` is
+0.119.0.
+
 ## Discord Presence and secure chat — the Live Eye text filter (v0.1286.0)
 
 The Live Eye text filter's server pass (`event/LiveChatCensorEvents`) rewrites chat with `ServerChatEvent.setMessage` at **LOWEST** priority: the bundled Discord Presence listener (NORMAL) rebuilds `@dev` lines from the raw text, so the censor must run last. Discord Presence's own copy of a line to Discord still carries the raw text (Discord never reaches Twitch). A server-rewritten line shows vanilla's "Modified" marker on secure-chat clients — the streamer's own lines never do, because their client censors before signing. See Features → Live Eye text filter.
