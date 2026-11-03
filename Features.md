@@ -1743,7 +1743,7 @@ Exposure's photo albums circulate on the train ([PR #1868](https://github.com/bh
 
 They are placed in the `writing` barrel (random 2, yours 1, against the other items ×5), `pot` (1 each), and `bookshelf` and `starter` (random only, 1).
 
-**Your album** is one album per player. Every copy of it is a window onto the same album: its pages are filled from the store when it opens, so editing one edits them all.
+**Your album** is one album per player (more for supporters, see below). Every copy of it is a window onto the same album: its pages are filled from the store when it opens, so editing one edits them all.
 - Opening it to look costs nothing.
 - **Putting a photo in it burns it at once.** It drifts off down the train, to be found again with that photo in it.
 - Taking a photo out or changing a note is saved when it closes.
@@ -1763,6 +1763,23 @@ Both are stored in the game folder (`dungeontrain/albums/<uuid>/live.json` and `
 - Only pictures others may see reach the relay: the owner's own photos, community photos, and pictures that already came from albums.
 - Anyone else's picture stays a private page.
 - The Live album uploads only with the player's sharing consent.
+
+**More albums for supporters** (v0.1632.0, [PR #2448](https://github.com/bh679/dungeon-train-mc/pull/2448), relay [dp-relay#1000](https://github.com/bh679/dp-relay/pull/1000) 0.285.1). A player who has donated keeps more Live albums:
+
+| Donated (A$, all linked donations summed) | Live albums |
+|---|---|
+| nothing | 1 |
+| under 10 | 2 |
+| each full 10 | 10 per 10 (10 → 10, 25 → 20) |
+
+- The relay decides the limit (`playeralbums.albumLimit`), reading every donation the ledger links to the player's uuid (book-credit or name match), under both uuid spellings. It answers `albumLimit` on `GET /albums/mine` and refuses a save past it with `403 over_limit`.
+- Each album stack carries which album it shows (`dt_album_index` in custom data; missing = the first). Extra albums are stored as `live_2.json`, `live_3.json`, … beside `live.json`, and are named "Alex's Album 2", "Alex's Album 3", ….
+- The **unfinished album** is the lowest-numbered one that isn't full (16 pictures). If all are full, it's a new one past the last, unless the player is at their limit (then the last album).
+- A `your_photoalbum` taken in hand is the unfinished album if none is full. Otherwise it's the unfinished album 50% of the time, and the other 50% is split evenly over the full albums (`AlbumPicker`). A crafted or blank album is always the unfinished one.
+- Free Play keeps one album. Before the relay answers, or with no relay, everyone has one.
+- Extra albums can be found by other players. The pool hands out one album per owner per answer, and a found album keeps its index for the view count.
+
+**Relay ask happens on the consent sync.** The relay album pull, and with it the album limit, runs once per session when the client's `NetworkConsentSyncPacket` arrives (`PlayerAlbums.onConsentSynced`). Before v0.1632.0 it ran only at login. Login fires before the client sends its consent, so it never ran, and a Live album never actually synced between computers.
 
 **Performance:** pictures are decoded in the background and lent to a world's Exposure store (`dt_album_<hash>`) once per world. Album work is logged as `[DT-Album] … took N ms` when it reaches 20 ms.
 
