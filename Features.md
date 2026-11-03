@@ -896,6 +896,8 @@ Free Play's mod check works from an **approved list** (whitelist) instead of a l
 
 **Public list and votes** — [brennan.games/dungeontrain/mods](https://brennan.games/dungeontrain/mods/): Discord members vote any mod **Whitelist / Modpack / Rejected** (with a comment; Rejected picks *helps cheat / unrelated / other*). Undecided mods with votes sit on the **Voting** tab; the operator's Approve / Reject / Modpack suggestion in the explorer's Mod requests queue moves them to the list, Rejected or Modpack suggestions.
 
+**Approval notes in the title-screen inbox** (relay 0.285.0, DT [PR #2445](https://github.com/bh679/dungeon-train-mc/pull/2445)). When a mod is approved, by either the public page's owner buttons or the admin queue, everyone who voted or commented on it gets an inbox note on the main menu: "<mod> was approved for the whitelist. You can use it in Dungeon Train without entering Free Play.", plus the operator's public note when one was given. In-game suggesters are reached by their uuid on the cap they voted from (`mod_votes.cap`, older rows assume `live`). Web voters are reached only when their Discord account is `/dtlink`ed. The note id is `mod-approved-<id>`, so a reopen and re-approve never notifies twice. Rejects and modpack calls send nothing. On the DT side, `client/chat/MenuChatMerge` folds drained inbox rows that never reach the Discord thread into the window's history, so a relay-only note shows in the chat window instead of "Couldn't reach Discord".
+
 ## Free Play confirm on world settings (cheats, world game mode, difficulty)
 
 **Since:** v0.1479.0 ([PR #2265](https://github.com/bh679/dungeon-train-mc/pull/2265))
