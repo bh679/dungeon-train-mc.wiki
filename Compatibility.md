@@ -2032,6 +2032,31 @@ DT does not ship or require it.
   before a late DT write stay stale until revisited. An upside-down band edge chunk cached before the delayed mirror
   ran shows right-way-up terrain; a foreign-dimension sphere filled in after caching shows missing or partial.
 
+## Essential Tweaks: approved for fair play (DT v0.1631.0)
+
+[Essential Tweaks](https://www.curseforge.com/minecraft/mc-mods/essentials-tweaks) (EpicSkydex, modId
+`essentialtweaks`) is a client-only companion to Essential, which is already approved. It only changes Essential's
+defaults: unbound keybinds, no Discord RPC, and no update popups, banners or "new cosmetic" badges. DT does not ship
+or require it.
+
+- **Fair play** ([PR #2447](https://github.com/bh679/dungeon-train-mc/pull/2447)): `essentialtweaks` sits in the
+  `multiplayer` group of `approved_mods.curated.json`, next to `essential`. 1.3.0 was decompiled and audited on
+  2026-11-03: every mixin is client-side, and it sends no packets and touches no commands, game mode or player
+  state. Before this, 17 relay-reported installs made each session Free Play ("Not approved: essentialtweaks").
+- **Tested** in the dev client with Essential 1.5.2: all 9 of its tweaks self-check `ok`, DtModVerify finds no
+  suspect file, and no Unsupported Mods popup or `Unapproved mod(s)` line appears.
+- **Hashes:** it is CurseForge-only, so it stays approved by id until `pull-approved-hashes.py` is rerun with
+  `CURSEFORGE_API_KEY` set. Essential itself can never get published hashes: the jar it loads is one it downloads
+  itself, so it needs an operator approval on the relay before hash enforcement is turned on.
+
+### Recent relay approvals baked into the whitelist
+
+The same PR baked the relay's 28 Oct – 3 Nov approvals into `community_approved` with their published-file hashes:
+`legendarytooltips`, `weaponmaster_ydm`, `jecharacters`, `explosiveenhancement`, `armor_hud`, `shouldersurfing`,
+`cwb`, `cinematic`. The relay had approved Armor Visibility under its store slug `armor-visibility`, which no game
+reports. The real modId is `armor_visibility`, and it needs `ash_api` (now in `libraries`). The build's
+`Not modIds (store slug pasted in?)` check caught it.
+
 ## Farmer's Delight + Cutting Delight (DT v0.988.0)
 
 Not officially supported, but both are on the approved-mod whitelist (`farmersdelight`, `cuttingdelight`),
