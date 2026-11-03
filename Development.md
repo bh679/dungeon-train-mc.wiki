@@ -970,9 +970,16 @@ python3 scripts/lost-city/generate-variants.py --check
 - **Conventions the checks enforce** (`lostcity/check.py`, `LostCityTemplatesTest`): pad at `y = 0` over the whole footprint (natural ground the world may take, paving it may not); nothing inside the margin; the top of the box within four layers of the roof; no fallable block unsupported; no iron/gold/diamond/netherite blocks; block-entity NBT only on spawners and loot chests; declared periods must be real repeats (Jaccard ≥ 0.45 of full-cube mass, as `LostCityStretchProcessor#findBand` measures).
 - **Licensing rule:** the generator never reads Big Lost City's jar; `datagen.py` refuses to write any file naming a `big_lost_city:` resource except the shared structure set. See `scripts/lost-city/README.md`.
 
+## Conflict-free changelog + versioning (v0.1627.0)
+
+A PR that conflicts with `main` gets no CI run on GitHub, so two shared lines kept costing a manual sync plus a full re-run. Both are gone:
+
+- **Unreleased changelog entries are one file each**, `.github/release-notes/unreleased/<id>.json`. `append-entry.py` writes only that file; `changelog.json` holds released entries and is written only by `release.yml`'s mark step, which moves shipped files into it. Scripts read both through `changelog_io.load_changelog` (one merged `entries` list). Outside readers of `changelog.json` (Versions page, update notifier, web update page) only use released entries.
+- **Feature branches don't bump `mod_version`** (project exception to the global per-commit PATCH rule, in CLAUDE.md "Versioning"). `version-bump.yml` bumps MINOR on every merge; it skips only a merge whose own diff set `mod_version` to `X.Y.0` (a deliberate MAJOR/MINOR bump).
+
 ## Changelog ledger tags (v0.861.0)
 
-Every entry in `.github/release-notes/changelog.json` carries `tags[]` — the in-game Versions page
+Every changelog entry (`changelog.json` or `unreleased/<id>.json`) carries `tags[]` — the in-game Versions page
 filters release notes by them, and the rendered notes (GitHub / Modrinth / CurseForge / Discord) open
 with a tag-count line. At Gate 3:
 
