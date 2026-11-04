@@ -182,6 +182,10 @@ Naturally-spawned armor now rolls two independent cosmetic effects alongside the
 
 Vanilla stops armor helping at 80% of a hit blocked: `CombatRules.getDamageAfterAbsorb` clamps effective armor at 20 points, so with AIS raising the armor and toughness attributes to 1024, anything past roughly 100 armor did nothing. Dungeon Train lifts that clamp for **every living entity** (players and mobs). Wherever vanilla blocks less than 80% nothing changes, including how toughness stops big hits piercing armor. Past 80%, armor climbs **very slowly** toward 90% and never reaches it: `90% - 10% x 3000 / (3000 + x - 20)`, where `x` is vanilla's unclamped armor points plus any **spare toughness** (toughness beyond what vanilla needed to reach the 20-point cap, counted one for one). Examples: 120 gives about 80.3%, 520 about 81.4%, 1044 about 82.5%, and 2048 (armor and toughness both maxed) about 84%. Protection enchantments and Breach are applied by vanilla before and after this, unchanged. Curve: `combat/ArmorReductionCurve`; hook: `mixin/CombatRulesArmorCurveMixin` (`@WrapOperation` on the first `Mth.clamp`).
 
+## Weapon tooltips count damage enchants
+
+[PR #2475](https://github.com/bh679/dungeon-train-mc/pull/2475). The Attack Damage line only sums attribute modifiers (vanilla's and the ones AIS rolls), while enchantments add their damage at hit time, so enchants never reached the number. Now Sharpness adds to the Attack Damage number, and Smite, Bane of Arthropods and Impaling get their own line (`+7.5 vs Undead`), so the main number stays true for every mob. Amounts are read from each enchantment's data. Display only: `client/EnchantDamageTooltip` edits tooltip lines from `ItemTooltipEvent` and leaves the stack's attributes alone, so nothing counts twice in combat. Power and Protection are unchanged.
+
 ## Repairing armor keeps its trim (Keep Trim)
 
 **Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
