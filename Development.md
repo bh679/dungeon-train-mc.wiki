@@ -38,6 +38,21 @@ export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"
   to CurseForge only (`curseforge-files`) and attaches it to the GitHub Release so `reupload-curseforge.yml` can
   recover a rejected file with it. Deptest Cases S/T boot it with and without the two add-ons.
 
+## Running CI locally before you push (v0.1646.0)
+
+`scripts/ci/run-local.sh` runs the four jobs of `.github/workflows/build.yml` on your machine: the
+Gradle build (in the background, with the daemon) and the stdlib-only Python guards of
+`modpack-checks`, `net-checks` (diffed against `origin/main`) and `localization-checks`. One
+PASS/FAIL line per step, logs under `build/local-ci/`, failures summarised at the end; exit 0 only
+when everything passed. `--skip-build` runs just the Python jobs (about a minute), `--only <job>`
+runs one job, `--no-fetch` skips refreshing `origin/main`.
+
+The step list is hand-copied from the workflow; a drift guard fails the run when the two name
+different scripts, so add a new workflow step to the script as well. A green local run is strong
+evidence, not proof (CI runs cold on Linux with `--no-daemon`), and the GitHub run on the PR is
+still required for a Gate 3 merge. See `scripts/ci/README.md`
+([PR #2467](https://github.com/bh679/dungeon-train-mc/pull/2467)).
+
 ## Sibling mod dependencies (AIN/AIS/PMOB/DiscordPresence/ECP)
 
 DT bundles five sibling mods by the same author (AdventureItemNames, AdventureItemStats,
