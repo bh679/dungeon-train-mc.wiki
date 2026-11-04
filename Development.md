@@ -293,6 +293,16 @@ volume on every launch**, even with an established `run/options.txt`. `build.gra
 ./gradlew runClient -PmuteSound=false   # keep the saved volume, even from an agent shell
 ```
 
+### File-driven in-game screenshots for headless Gate 2 (dev builds only)
+
+**Since:** [PR #2469](https://github.com/bh679/dungeon-train-mc/pull/2469)
+
+A dev-build client ([`client/DevShotRequest`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DevShotRequest.java), gated on `DungeonTrain.isDevBuild()`, never active in a shipped jar) polls `<gameDir>/dev-shots/` every 10 client ticks. Touching `run/dev-shots/<name>.request` makes it dismiss any open screen (an unfocused window sits on the pause menu), hide the HUD, let five frames draw, grab its own framebuffer to `run/screenshots/<name>.png` with vanilla's `Screenshot.grab`, restore the HUD and delete the request file. It needs no screen-capture permission and no keystrokes, so a headless harness that already drives the dedicated server over RCON (`tp`, `time set`, `gamemode`) and a `runClient -PquickJoin` client can take real in-game shots:
+
+```bash
+mkdir -p run/dev-shots && touch run/dev-shots/01-small-islands.request   # then wait for run/screenshots/01-small-islands.png
+```
+
 ### `-PquickWorld` refuses a save that does not exist
 
 **Since:** [PR #2199](https://github.com/bh679/dungeon-train-mc/pull/2199)
