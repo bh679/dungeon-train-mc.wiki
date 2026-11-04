@@ -1053,6 +1053,10 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
 - **Why a GPL build:** the Live Eye encodes with `libx264`, which only GPL builds include. LGPL builds would break streaming.
 - **The mirror:** `scripts/live/ffmpeg-mirror/build.sh` builds the zip reproducibly from a pinned upstream hash. Its README covers deploying it to the box and moving to a new FFmpeg version. Deploy a new zip **before** the release that pins it.
 - **Testing on any platform:** dev builds accept `-Ddungeontrain.ffmpegMirror=<url>,<sha256>,<size>`. Release builds ignore it.
+- **Poor connections (v0.1657.0, [PR #2479](https://github.com/bh679/dungeon-train-mc/pull/2479)):** `client/live/FfmpegDownload` keeps `dungeontrain-ffmpeg.zip.part` after a dropped connection and carries on with a `Range` request, by itself and on the next try. 60 s without data closes a connection, and it gives up after 5 attempts in a row with no new bytes. A partial file that fails the pinned size or SHA-256 is deleted.
+- **Installing by hand:** put `ffmpeg.exe` and `ffprobe.exe` directly in `<game dir>/vista_ffmpeg_bin/`, not in `mods/`, then press the chat button. With both files there, it hands them to Vista with no download or restart. When a download fails on 64-bit Windows, chat offers [Download zip] and [Open folder].
+- **Two failure messages:** "couldn't be downloaded" means the files never arrived. "Won't run" means Vista's `-version` check failed, for example because antivirus blocked the files.
+- **Proxies:** Java's HTTP client ignores the Windows system proxy by default, so a browser may reach the mirror when the game can't. DT leaves this alone because `java.net.useSystemProxies` is JVM-wide. [Download zip] opens in the browser instead.
 - **Still open:** live video is served from `r2.dev`, which is often blocked in mainland China. A player there may install FFmpeg and still not receive streams.
 
 ## Effortless Building — editor mirroring (v0.996.0)
