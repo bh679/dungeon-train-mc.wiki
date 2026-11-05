@@ -316,7 +316,7 @@ What items trade for with villagers is tuned by the community at [brennan.games/
 
 ## Wandering traders sell one Dungeon Train item
 
-v0.1678.0 ([PR #2507](https://github.com/bh679/dungeon-train-mc/pull/2507)) gives every wandering trader one extra offer at the top of its list, with a stock of 1. It is rolled once, when the trader's stock is first generated.
+[PR #2507](https://github.com/bh679/dungeon-train-mc/pull/2507) gives every wandering trader one extra offer at the top of its list, with a stock of 1. It is rolled once, when the trader's stock is first generated.
 
 | Item | Weight | Price |
 |---|---|---|
