@@ -44,6 +44,18 @@ A lit Nether portal on the overworld ride is a portal **along the track**, not a
 From the second cycle on, the End band's sky is bitterly cold: anyone at the train who is not boxed in by carriage blocks freezes the way powder snow freezes them. [`EndFrostbite`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/wind/EndFrostbite.java) drives vanilla's `ticksFrozen`, so the frost overlay, the slowness and the freeze damage once fully frozen are all vanilla's and sync to the client on their own. Leather armour slows the frost rather than stopping it ([PR #2190](https://github.com/bh679/dungeon-train-mc/pull/2190)): each piece in `#minecraft:freeze_immune_wearables` doubles the time to freeze (1, 2, 4, 8, 16x for 0 to 4 pieces). Vanilla's `canFreeze()` is false with any leather on and gates its own fully-frozen hit, so `EndFrostbite.hurtIfVanillaWont` deals that hit on the same 40-tick cadence only when vanilla won't; powder snow is untouched. The pace ramps with the distance travelled: 30 s on the roof to freeze solid where the cold first appears, and the gap to powder snow's 7 s halves every cycle (one `WorldGenCycle.period()`) without ever closing. Fractional rates are applied with a stateless step on the level's game time, so there is no per-player state. Shelter is stricter than the train wind's: `TrainExposure.enclosed` needs solid carriage blocks within 8 along both axes at foot and head height, within 8 overhead and within 6 underfoot, all read from the carriage's own plot. Flatbeds, coupling pads, open roofs, doorways and tunnels all leave you in the cold; the first cycle never freezes, and the End-sky fade at the band's edges nets a thaw below about two-thirds sky.
 
 
+## Structures and native mobs in the BetterEnd band
+
+[PR #2494](https://github.com/bh679/dungeon-train-mc/pull/2494). The BetterEnd End band builds the real End's structures and spawns its native mobs.
+
+- **Structures:** [`EndBandStructures`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/EndBandStructures.java) works out starts from the End's own structure sets, so a sampled chunk gets its bridges, small islands, lakes, mountains, ice stars, giant glowshrooms, sulphuric caves, villages and End cities. Eternal portals are left out.
+- **Entities:** shulkers and other structure entities move to the display world with their blocks. Any that land in the band's fade or the train's reserved space are dropped.
+- **Height:** BetterEnd samples copy up to the End's ceiling, so tall structures and high islands are not cut off.
+- **Mobs:** [`EndBandSpawnRules`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/EndBandSpawnRules.java) admits whatever a column's biome lists. Endermen and shadow walkers ignore the overworld's sky light where block light is 0, because the real End has no sky. Vanilla End columns keep their endermen-only rule.
+- **Off switch:** `endBandStructures` in the common config, default on. It affects newly generated chunks only.
+- **Limits:** generated structures carry no structure records, so `/locate` and structure-based advancements do not see them.
+
+
 ## Comets in the spheres band
 
 v0.1579.0 ([PR #2365](https://github.com/bh679/dungeon-train-mc/pull/2365)). Over the spheres band's void, comets fall on the train. A comet is a full-bright magma block that spins on its own tilted axis and trails flame and sparks. It roars louder as it nears, explodes on whatever it meets (carriage or sphere, power 3, with fire), and shakes the screen and rolls thunder when it lands close.
