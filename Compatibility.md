@@ -192,6 +192,19 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **General rule:** any position a block event, block entity, or `getBlockState` hands you for a carriage block is a plot coordinate. Never persist it as a destination, or teleport anyone to it, without converting it to world space.
 
+### Returning to a frame on a carriage: name the carriage, never the plot position
+
+**Added in** [PR #2508](https://github.com/bh679/dungeon-train-mc/pull/2508). The rule above still holds: nothing persists a plot position as a destination.
+
+[`TrainFrameReturns`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/TrainFrameReturns.java) names the carriage by its sub-level id and the frame by its offset from the carriage's plot origin, in memory only. A return runs only when `Trains.findById` finds that exact sub-level live and `findAt` confirms it owns the frame's position with the portal block still there, because `PlotWorldPositions.worldPoint` silently answers raw plot coordinates when no ship owns the position. An anchor can respawn as a new sub-level with the player's edits gone, so the anchor alone is not an identity.
+
+A held carriage is woken with `TrainCarriageAppender.wakeHeldGroup`, which reloads the nearest held group rather than a chosen one, so the return re-checks the id each tick. The frame's world position is read only after that, and reloaded groups are settled to their canonical pose at adoption (#2378).
+
+### Vanilla's `PortalForcer` treats a Nether core's roof as open ground
+
+Vanilla scans for exit-portal space from the level's top down, so over a band's core it can build on top of the bedrock roof, and it reuses any portal POI in range, including a block copied into a twin room below the world floor. [`PortalForcerRoofCapMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/PortalForcerRoofCapMixin.java) caps the scan at the core's top row during a band trip, through `getLogicalHeight`, and rejects a found portal above the cap or inside `PortalTwinSpace`. `NetherPortalBandJump` drops a pair with a frame in either place.
+
+
 ### Vaults on a carriage never woke: player detection measured from the plot (v0.1549.x, #2353)
 
 **Symptom:** trial keys did nothing on vaults in train carriages; the vault also never lit up or showed its spinning item.
