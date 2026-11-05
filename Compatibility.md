@@ -365,6 +365,19 @@ The matching load funnel is `loadHoldingSubLevel` — both `snatchAndLoad` and `
 
 **The index only claims what it can deliver.** If the reflective `getOrLoadHoldingChunk` handle cannot be resolved, `SableShipyard`'s static initialiser disables the index outright and logs an ERROR — claiming a group is recoverable without the means to recover it would park the lanes on a promise DT cannot keep. Both mixins are `required`, so a Sable rename fails loudly at class-transform time rather than silently restoring the bug. **Re-verify both targets on any `sable_version` bump.**
 
+### Held groups outlive the train: delete them on wake (v0.1668.0)
+
+[PR #2495](https://github.com/bh679/dungeon-train-mc/pull/2495). Trains do not persist across a restart, but a group culled to Sable holding is on disk, so the shutdown sweep (loaded sub-levels only) misses it, while its `KinematicDriver` lives only in memory. Sable wakes the group as soon as the chunks under it load, which for groups near spawn is during world load. With no driver it is an ordinary physics body: measured on a fresh world with no debug commands, 8 groups woke before anyone had rejoined, then tumbled off the line, sank, or rode along on top of the new train, and a player could stand on them. In the logs this shows as `totalShips` above `withTrainProvider`.
+
+[`DriverlessCarriageReaper`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/DriverlessCarriageReaper.java) deletes them on wake, which also covers a crash and saves that already hold them. Two Sable facts shape it:
+
+- **Only a live sub-level can be deleted for good.** `delete` on a held one is a no-op. Live, `removeSubLevel(REMOVED)` then `queueDeletion` drops its holding pointer. Entities are kicked out, not deleted.
+- **`loadHoldingSubLevel` is the one wake funnel**, force-load tickets included (`loadForceLoadedSubLevels` goes through `snatchAndLoad`). It runs mid-pass, so the mixin only queues and the next tick decides. Groups woken during world load are judged at `ServerStartedEvent`, ahead of the bootstrap train.
+
+[`DriverlessCarriageRule`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/DriverlessCarriageRule.java) must never match another mod's sub-level. A driver always keeps. A marker in Sable's persisted `user_data`, set in `SableManagedShip.setKinematicDriver`, proves a carriage. A group saved before the marker existed is matched on exact plot size, only in a world with a train (37x7x7 at the default 9x7x7 carriage in groups of 3). Plot size is used because it survives tumbling; a group re-culled after falling is saved wherever it landed, so its pose says nothing.
+
+`/dungeontrain debug dupe-guard status` prints `leftover groups deleted=N`; each deletion logs `Deleting leftover carriage group`. Re-verify the mixin and `user_data` round trip on any `sable_version` bump.
+
 ### Singleplayer pause-save is throttled to once a minute
 
 **Since:** v0.1349.0 ([PR #2106](https://github.com/bh679/dungeon-train-mc/pull/2106)).
