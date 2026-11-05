@@ -56,6 +56,16 @@ From the second cycle on, the End band's sky is bitterly cold: anyone at the tra
 - **Limits:** generated structures carry no structure records, so `/locate` and structure-based advancements do not see them.
 
 
+## Structures and time of day in the Biomes O' Plenty End band
+
+[PR #2505](https://github.com/bh679/dungeon-train-mc/pull/2505). The Biomes O' Plenty End band builds rare End cities, and its endermen ignore time of day.
+
+- **End cities:** a BoP pass reads starts through its own generator and structure sets. Only `minecraft` and `biomesoplenty` structures are built, because BetterEnd's also list vanilla End biomes. Cities use the vanilla End band's placement (`dungeontrain:end_city`: spacing 40, 1 in 5 kept), so most passes through the stretch show none. The `endBandStructures` switch covers this band too.
+- **Height:** BoP samples copy up to the End's ceiling, as BetterEnd samples do.
+- **`end_corruption`:** [`BopEndBiomeWeights`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/BopEndBiomeWeights.java) lowers it from about 11% of the highlands zone to about 1%. The other zones are unchanged. Already generated chunks keep their blocks, but their biome label may no longer match them.
+- **Time of day:** the real End has none, so in BoP and BetterEnd columns the sky stops counting for endermen. [`EndBandSpawnRules`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/EndBandSpawnRules.java) lets them spawn wherever block light is 0, and [`EnderManEndBandMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/EnderManEndBandMixin.java) stops them teleporting away in the sun or despawning faster in bright light. The vanilla End band keeps vanilla's rules.
+- **Mobs:** BoP's End biomes list no mobs, so endermen spawn only from the vanilla patches, and a BoP column admits nothing else.
+
 ## Comets in the spheres band
 
 v0.1579.0 ([PR #2365](https://github.com/bh679/dungeon-train-mc/pull/2365)). Over the spheres band's void, comets fall on the train. A comet is a full-bright magma block that spins on its own tilted axis and trails flame and sparks. It roars louder as it nears, explodes on whatever it meets (carriage or sphere, power 3, with fire), and shakes the screen and rolls thunder when it lands close.
