@@ -292,6 +292,8 @@ v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)) make
 
 New Trial Vault carriages ship with it. See [Vaults](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
 
+v0.1676.0 ([PR #2499](https://github.com/bh679/dungeon-train-mc/pull/2499)) gives vault rewards stronger stats by vault type. See [Reward stat boost](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)

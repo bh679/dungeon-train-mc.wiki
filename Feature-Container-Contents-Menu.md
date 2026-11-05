@@ -367,6 +367,16 @@ v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)). The
 - A reward always has at least one item. Vanilla refuses the key on an empty reward, and with a fixed roll that would lock the player out for good.
 - The item spinning inside the vault is drawn from the pool.
 
+**Reward stat boost.** v0.1676.0 ([PR #2499](https://github.com/bh679/dungeon-train-mc/pull/2499)). A reward's AIS stats are multiplied as the vault hands it over (`VaultStatBoost`, hooked in `VaultServerMixin`), so authored pools and vanilla loot tables both get it. The vault's block state picks the tier.
+
+| Stat | Regular | Ominous | Dungeon Trial |
+|---|---|---|---|
+| Damage, armor | 1.2x | 1.4x | 1.5x |
+| Attack speed, toughness | 1.1x | 1.2x | 1.25x |
+
+- Each multiplier applies to the stat's effective value, including the player's base, so a negative attack speed modifier gets faster.
+- Only added-value modifiers on these four attributes change.
+
 **What stays vanilla:** checking the key, taking it, and remembering who has been rewarded.
 
 **No pool:** a vault with no pool takes the trial default **always**, never at the 20% block-default chance.
