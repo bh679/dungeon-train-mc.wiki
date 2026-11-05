@@ -390,6 +390,20 @@ v0.850.0 ([PR #1372](https://github.com/bh679/dungeon-train-mc/pull/1372)). DT's
 
 **Vases** (v0.867.0, [PR #1393](https://github.com/bh679/dungeon-train-mc/pull/1393)): decorated pots bake a **single** bonus candidate from their own pool at placement (`LuckyBonusRoller.VASE_BONUS`, same `NeoForgeData.dt_lucky_bonus` slot, baked even when the pot's base roll came up empty) and spend it on **break** rather than open — `LuckyLootEvents.onBlockDrops` (`BlockDropsEvent`, which covers mining and projectile shattering alike and hands over the pre-removal block entity). A breaker with any Luck gets the item **50% of the time** (`vaseBonusFor`, a coin flip — a vase only ever holds one item, so there is no tiered range), dropped into the same drop list and level as the pot's own contents, so on a carriage it spawns in plot space like the pot's own drop. The same PR fixed the chest bonus action-bar line, which had been rendering its raw lang key.
 
+## Streamer Twitch links in Live chat
+
+**Since:** v0.1672.0 ([PR #2498](https://github.com/bh679/dungeon-train-mc/pull/2498); relay [dp-relay #1022](https://github.com/bh679/dp-relay/pull/1022)).
+
+A streamer with a Twitch saved on their account gets a clickable channel link in Live chat. Streamers without one get no line.
+
+| Where | Goes live | You join |
+|---|---|---|
+| In game | "X is live. Their Twitch: twitch.tv/x", once per streamer and channel per 2 hours | "You're watching X. Their Twitch: twitch.tv/x", only you see it |
+| Website chat | "X is live…", from the relay, or from the page if the stream starts with it open | "You're watching X…", only you see it |
+| Twitch chat | "Now playing: X · twitch.tv/x", on go-live and every 15 minutes (`TWITCH_SHOUT_EVERY_MS`) | No join event; the repeat covers it |
+
+Game and website chat never repeat on a timer. The relay's line stays out of Discord, where the go-live post already names the channel. Kid mode has no Live chat, so it shows neither line.
+
 ## Live Eyes and TVs in train loot
 
 v0.1213.0 ([PR #1915](https://github.com/bh679/dungeon-train-mc/pull/1915)). The Loot, Iron Loot, Starter, Vase and Writing pools carry a **Live Eye slot** (`dungeontrain:random_live_headpiece`) and a **TV** (`vista:television`). Loot is baked with no player present, so the slot bakes a *pending* Live Eye that resolves for the **first player who sees it** — opening the container, breaking it, looking at it with **Jade** (`compat/jade/LiveEyeJadePlugin`, a server data provider that runs ahead of Jade's storage tooltip), or the stack reaching their inventory ([`LiveEyeLootResolver`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LiveEyeLootResolver.java)). It stays a Live Eye unless the player already holds one (inventory, worn or ender chest), saw one in a container in the last **15 minutes** (`live_eye_seen_at` attachment, game ticks), is a Kid with Livestreaming off, or **someone is live on the Live Feed** and the 10% keep roll fails — then it becomes a TV. TVs are never limited. "Someone is live" is the relay's public `/live/status`, polled by the server every 30 s while players are online (`player/ServerLiveStatus`), or a streamer on the same server. Drifting shared carriages resolve only on pickup, so a resolution never syncs to other worlds. Expected rates (Overworld, levels 1–30): ~1.8 Live Eyes and ~0.5 TVs per 100 carriages with no one streaming; ~0.18 and ~2.1 while someone is. Since v0.1221.0 ([PR #1925](https://github.com/bh679/dungeon-train-mc/pull/1925)) the TV is also listed in the **Dungeon Train — Narrative** creative tab, after the Live Eye.
