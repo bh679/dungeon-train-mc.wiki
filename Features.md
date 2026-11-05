@@ -1431,6 +1431,12 @@ How: `client/live/LiveChatBridge` polls the relay's `GET /live/chat?since=<seq>`
 
 The Live page at https://brennan.games/dungeontrain/live/ (and the unlisted dev feed page) shows the stream's chat room beside the picture, Twitch-style ([dp-relay #757](https://github.com/bh679/dp-relay/pull/757)). Anyone can read it — Discord posts, in-game lines (green names) and lines typed on the site (yellow) — while someone is on air; off air it says chat opens when someone is live. Typing needs **Log in with Discord** (community members only, the same login as the mod-feedback and item-values pages on its own `/live/chat` cookie), and a sent line lands in #👁️-live-eye as that member (name + avatar, no @mentions) and in the streamer's and TV wearers' chat as `[Live] Name: text`. The input row is always there: Send once logged in, a **Log in with Discord** button in its place otherwise ([dp-relay #760](https://github.com/bh679/dp-relay/pull/760)). The panel can be hidden (a 💬 Chat pill in the bottom row beside Fit brings it back; remembered per browser) and docks at the bottom on a phone. Relay side: cap-less `GET /live/chat?channel=&since=`, `POST /live/chat/send`, per-IP and per-member rate limits, the word-list guard; `LIVE_CHAT_RETURN_URL` + a third OAuth redirect switch the login on, otherwise the panel is read-only. No mod change — `source: web` lines render like Discord lines.
 
+### Stream and mic mutes on the website (relay 0.289.15)
+
+The Live page has two round icon buttons beside Fit ([dp-relay #1023](https://github.com/bh679/dp-relay/pull/1023)). The speaker mutes the whole stream and keeps its hover volume slider. The mic button plays the game alone, without the streamer's voice, for this visit and per stream. It fades while the whole stream is muted and can still be switched then; unmuting plays whatever it was set to. It is hidden when the stream has no second audio track.
+
+How: a mic stream carries two AAC tracks, game plus voice and then game alone. hls.js only plays the first, so `live-audio-track.js` swaps the two tracks' PIDs in each segment as it loads, and setting `currentLevel` to auto flushes what was already buffered. The sound changes about 1 to 2 seconds after the click. Safari's own player is meant to switch through `video.audioTracks`, not yet verified. No mod change.
+
 
 ## TV chat with nobody live, and chat off for the streamer only (v0.1537.0)
 
