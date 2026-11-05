@@ -314,6 +314,22 @@ What items trade for with villagers is tuned by the community at [brennan.games/
 
 → [Read more](Feature-Item-Values)
 
+## Wandering traders sell one Dungeon Train item
+
+v0.1678.0 ([PR #2507](https://github.com/bh679/dungeon-train-mc/pull/2507)) gives every wandering trader one extra offer at the top of its list, with a stock of 1. It is rolled once, when the trader's stock is first generated.
+
+| Item | Weight | Price |
+|---|---|---|
+| Disposable Camera | 5 | 6 emeralds |
+| Edible Backpack | 3 | 10 emeralds |
+| Your Photo Album | 3 | 6 emeralds |
+| Golden Edible Backpack | 1 | 10 emerald blocks |
+| Live Eye | 1 | 40 emeralds |
+
+- The Live Eye follows the [same rules as loot](#live-eyes-and-tvs-in-train-loot), so a buyer who can't have one gets a TV.
+- The album becomes the buyer's own when taken in hand.
+- Traders whose stock was generated before this update keep their old list.
+
 ## Community Rewards and the Contribute screen
 
 **Since:** v0.1400.0 ([PR #2146](https://github.com/bh679/dungeon-train-mc/pull/2146), relay [PR #866](https://github.com/bh679/dp-relay/pull/866), [PR #839](https://github.com/bh679/dp-relay/pull/839))
