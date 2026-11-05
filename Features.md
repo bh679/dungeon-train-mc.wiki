@@ -67,6 +67,16 @@ From the second cycle on, the End band's sky is bitterly cold: anyone at the tra
 - **Limits:** generated structures carry no structure records, so `/locate` and structure-based advancements do not see them.
 
 
+## End gateways on the ride
+
+[PR #2510](https://github.com/bh679/dungeon-train-mc/pull/2510). An End gateway in the overworld dimension leads back along the track instead of to the exit it generated with (`100 50 0`, near the ride's start). Keep this out of public text: the changelog only says "Exploration fix".
+
+- **Destination:** the same relative spot in the core of the overworld band before the End: WWOO on Lap 1, the Lost City on Lap 2 (`NetherPortalJump#previousOverworldX`). The End's disintegrating edge counts with the End, and stretches under 1,000 blocks are passed over.
+- **Pairs:** the far end is a vanilla gateway beside the track. Both ends stay paired in `dungeontrain_end_gateway_links`, so each returns to the other. A gateway within 16 blocks of the far end is reused.
+- **Travellers:** players and a player's ender pearl. Mobs and items stay put. The opening is one block high, as in vanilla, so getting in takes a pearl or elytra.
+- **Generation:** the far end generates in the background, because doing it on the server thread stalled the server for 28 to 49 s and timed a client out. The player waits above the train's height behind the loading screen, and `EndGatewayArrivals` builds the gateway and sets them down when the chunks are ready.
+- **Untouched:** the real End dimension, worlds without the train, and `netherPortalBandJump` off.
+
 ## Structures and time of day in the Biomes O' Plenty End band
 
 [PR #2505](https://github.com/bh679/dungeon-train-mc/pull/2505). The Biomes O' Plenty End band builds rare End cities, and its endermen ignore time of day.
