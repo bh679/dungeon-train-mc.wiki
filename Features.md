@@ -2056,3 +2056,13 @@ While a test is running (the bottom button reads **Exit Test Mode**), the X edit
 - **Band**: Auto or any band of the route, for template phase gates and stage choice.
 
 Each player's settings are kept in memory between tests until the server stops: `/dungeontrain portal test set stage|level|band <value|auto>`. The carriage test commands take `reload` and `reroll others` too (`/dungeontrain editor test reload`). Overrides only apply inside a test stamp (`template/TestGate`), so a live train never sees them.
+
+## Live chat translations
+
+Live chat lines reach players and website viewers in their own language for free, shared by the browsers watching on the [Live page](https://dungeon.training/live/) (relay [PR #1040](https://github.com/bh679/dp-relay/pull/1040), mod [PR #2528](https://github.com/bh679/dungeon-train-mc/pull/2528)).
+
+- **Sharing:** each browser holds at most one language. A language goes to its longest-connected reader, and a spare same-language browser takes a language nobody covers, so a line is translated into a language once. With no browser reading or spare for a language, that language waits.
+- **Reading:** a translated line shows only its translation, with a small flag of the language it came from. Hovering the flag shows the original, in chat and on the website. Options / Dungeon Train / Stream / Chat translations still offers "Under the original" and "Translation first".
+- **The Live Translations reward:** while it is on, the relay's own translator covers the room instead, and its text replaces any browser's.
+
+The relay's switches and checks are in its README, under Live Translations.
