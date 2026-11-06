@@ -67,6 +67,15 @@ From the second cycle on, the End band's sky is bitterly cold: anyone at the tra
 - **Limits:** generated structures carry no structure records, so `/locate` and structure-based advancements do not see them.
 
 
+## Waiting for a portal's exit to load
+
+[PR #2513](https://github.com/bh679/dungeon-train-mc/pull/2513). A Nether or Otherside portal trip on the ride doesn't generate its exit on the server thread. If the chunks within 20 blocks of the exit aren't loaded, [`PortalExitWait`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalExitWait.java) asks for them in the background, keeps the player in the portal, and reruns the trip once they're ready.
+
+- **Why:** the worst measured trip froze the server for 71.8 s and dropped the client. With the wait on, the same trip took 3.7 s and the server kept running.
+- **Cancelling:** stepping out cancels, and stepping back in resumes. On a frame built on a carriage, only sideways or vertical movement counts as stepping out, because the train carries the player along the track.
+- **Timeout:** a wait gives up after 60 s. The chunks keep generating, so the next try carries on from there.
+- **Untested:** a frame on a moving carriage, and multiplayer.
+
 ## End gateways on the ride
 
 [PR #2510](https://github.com/bh679/dungeon-train-mc/pull/2510). An End gateway in the overworld dimension leads back along the track instead of to the exit it generated with (`100 50 0`, near the ride's start). Keep this out of public text: the changelog only says "Exploration fix".
