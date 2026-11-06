@@ -1320,6 +1320,14 @@ DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/los
 
 **Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1704](https://github.com/bh679/dungeon-train-mc/pull/1704).** jarJar'd inside the DT jar for Modrinth and manual installs, *and* declared `lost-city-terrain-fit-wwoo-and-vanilla(required)` on CurseForge (listing 1717775, approved 2026-09-29) with a `curseforge_only: true` modpack entry (file 9009664) so the CurseForge app installs it as its own mod — NeoForge's JarSelector drops the nested copy when a top-level one is present. No Modrinth listing yet. `_version` is pinned to the exact CurseForge upload so the nested and top-level jars are byte-identical; `_min_version` is the API floor DT calls and is what `neoforge.mods.toml` renders. Deptest key `lctf` rides Case A (CurseForge layout — nested copy skipped) and is absent from Case G (Modrinth layout — nested copy loads); both boot cleanly. No physics or collision surface.
 
+**From sibling 0.4.0 (DT v0.1691.0, floor raised to 0.4.0, [PR #2522](https://github.com/bh679/dungeon-train-mc/pull/2522)):**
+
+- **DT's own buildings are seated too.** `appliesTo` now also accepts `dungeontrain:lost_city/*` and `dungeontrain:building_slot`. Before this they used vanilla `WORLD_SURFACE_WG` placement, so in water their pad sat on the surface as a floating platform. They now sit on the sea floor and flood, and on land the hill leans into them, as with Big Lost City's buildings.
+- **Footings reach the ground.** There is no depth cap any more. They hang from the pad, or a padless template's lowest layer, never from higher blocks: leaning and ruined towers overhang past their pads, and footing those builds huge walls.
+- **Overlap covers the columns under a piece**, so a later building's air can't cut another building's footing.
+- **Left alone on purpose:** natural caves under seabed. A gap below a pad block that is the world's own ground is a cave, not a hanging pad.
+- **Existing worlds:** new chunks only. A building already started in a saved world keeps its height.
+
 ## Discord Presence + Mod Verification (hybrid since DT v0.1280.0)
 
 **Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1994](https://github.com/bh679/dungeon-train-mc/pull/1994).** Both stay jarJar'd inside the DT jar for Modrinth and manual installs, *and* are declared `<slug>(required)` on CurseForge with `curseforge_only: true` modpack entries, so the CurseForge app installs each as its own mod and NeoForge's JarSelector drops the nested copy:
