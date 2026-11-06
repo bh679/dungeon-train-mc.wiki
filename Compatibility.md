@@ -215,6 +215,16 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **General rule:** any block or block entity that measures distance to players from its own `BlockPos` (confirmed: vaults, creaking hearts; likely but unchecked: trial spawners) is blind on a carriage until it measures from `PlotWorldPositions` instead.
 
+### Autosaves and resumes woke every held carriage group at once (v0.1683.0, #2514)
+
+**Symptom:** about 0.3 s after each autosave or singleplayer resume, a burst of `re-pointed to resurfaced sub-level` lines, with extra carriage groups and about 1,100 extra chunks loaded for a few seconds.
+
+**Root cause:** Sable wakes a held sub-level as soon as the chunks under its stored bounds are loaded, and `HeldGroupWakeVeto` tells it to leave groups outside the rider's window alone. Saves and resumes both start a 60-tick train hold, and `maintainTrailingForceLoadWindow` dropped the veto during that hold. Every group waiting on it woke in one tick, got force-loaded, then was culled and serialised again when the hold ended.
+
+**Fix:** the veto window no longer depends on the hold (`HeldGroupWakeVeto.windowApplies`). A rider a resume throws off reads as not near, which still stands the veto aside, and DT's own reloads use `snatchAndLoad`, which never reaches it.
+
+**Measured, same seed, before and after:** groups woken with a stretch held ahead 75 → 0, after an Esc resume 19 → 0, peak chunks 8,359 → 6,523, with identical spawning (63 groups, no holes). The save and GC cost itself is unchanged.
+
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
 **Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
