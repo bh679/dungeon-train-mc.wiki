@@ -159,6 +159,22 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **Re-audit on any Sable bump:** the mixin depends on `updatePose`, `getPartialPhysicsTick` and `teleport` still writing `logicalPose()`.
 
+### Mobs crossing carriages: Sable Mob Paths on CurseForge, Sable Pathfinder on Modrinth (v0.1686.0, #2515)
+
+Sable paths a mob around the one sub-level it or its target is on. It can't change frame: ground to deck, deck to ground, or one carriage group to the next. Sable Pathfinder solves this, but it's All Rights Reserved and not on CurseForge.
+
+[Sable Mob Paths](https://github.com/bh679/sablemobpaths-mc) is our clean-room equivalent, jarJar'd into every DT jar, with no listing or modpack entry. It turns itself off when Sable Pathfinder is loaded, so:
+
+| Install | Pathing |
+|---|---|
+| CurseForge | Sable Mob Paths |
+| Modrinth | Sable Pathfinder |
+| Manual, without Sable Pathfinder | Sable Mob Paths |
+
+The boot log says which is running. **Never open Sable Pathfinder's source or decompile its jar**, even to debug: see the mod's `CLEANROOM.md`. Compare by running both, with and without `-PnoSablePathfinder`.
+
+Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless trials, with boarding about a second slower. Not covered: villager POI, sleep, golem and raid logic on carriages. Amphibious mobs are untested.
+
 ### Pets following a rider landed in the carriage floor, then fell off the side (v0.1555.0, PR #2359)
 
 **Symptom:** a tamed wolf following its owner along a moving train died from "fell from a high place". Before that, the log showed `Moved wolf out of a carriage floor` once per catch-up teleport.

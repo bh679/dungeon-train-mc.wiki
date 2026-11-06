@@ -441,7 +441,7 @@ line from `compat/SablePathfinderPresence` (`ServerAboutToStartEvent`, integrate
 
 ```
 [DungeonTrain] Sable Pathfinder present (v1.4.0) — mobs path across carriages; villager POI/sleep/golem logic runs in sub-level coordinates
-[DungeonTrain] Sable Pathfinder absent — vanilla mob pathing; carriages are opaque to pathfinding
+[DungeonTrain] Sable Pathfinder absent — Sable Mob Paths carries mobs across carriages
 ```
 
 Grep a Lag log for `Sable Pathfinder` before reasoning about mob behaviour on carriages.
