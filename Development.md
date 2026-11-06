@@ -53,6 +53,19 @@ evidence, not proof (CI runs cold on Linux with `--no-daemon`), and the GitHub r
 still required for a Gate 3 merge. See `scripts/ci/README.md`
 ([PR #2467](https://github.com/bh679/dungeon-train-mc/pull/2467)).
 
+## The website and the relay addresses
+
+The website is `https://dungeon.training`; `www` redirects to it, and `brennan.games/dungeontrain/*` redirects page for page. It is the same static folder on the same Lightsail box as before (`htdocs/dungeontrain`, from dp-relay `public/dungeontrain/`).
+
+| Address | Serves | Used by |
+|---|---|---|
+| `dungeon.training/*` | Website pages | Browsers, new jars' links |
+| `dungeon.training/api/dp-relay/*` | The relay, same origin | Website pages and logins |
+| `brennan.games/api/dp-relay/*` | The relay | Every mod jar. Never redirected |
+| `brennan.games/dungeontrain/tools/ffmpeg/*` | ffmpeg mirror | `FfmpegMirror`. Never redirected |
+
+`RELAY_PUBLIC_BASE` in the relay's `.env` decides where logins land. The Apache config is versioned in dp-relay `scripts/apache/`. Discord and Twitch each hold redirect addresses for both hosts, and the R2 bucket `dt-live` lists both as allowed origins.
+
 ## Sibling mod dependencies (AIN/AIS/PMOB/DiscordPresence/ECP)
 
 DT bundles five sibling mods by the same author (AdventureItemNames, AdventureItemStats,

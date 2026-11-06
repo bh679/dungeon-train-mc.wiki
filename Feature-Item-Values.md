@@ -2,7 +2,7 @@
 
 # Community Item Trade Values
 
-The community suggests what items trade for with villagers at [brennan.games/dungeontrain/items](https://brennan.games/dungeontrain/items/), and approved values ship in the next build of the mod.
+The community suggests what items trade for with villagers at [dungeon.training/items](https://dungeon.training/items/), and approved values ship in the next build of the mod.
 
 **Since:** v0.1055.0 ([PR #1696](https://github.com/bh679/dungeon-train-mc/pull/1696)); the page lives in the relay ([dp-relay PR #618](https://github.com/bh679/dp-relay/pull/618)).
 

@@ -83,7 +83,7 @@ mark** for them instead, and the channel link lives on the page's bottom row.
 
 ## On the website
 
-The same list is at **[brennan.games/dungeontrain/videos/](https://brennan.games/dungeontrain/videos/)**
+The same list is at **[dungeon.training/videos/](https://dungeon.training/videos/)**
 (dp-relay #663, relay 0.220.10): the same toolbar, sorts and click / Shift-click rule (its list logic is a
 port of `VideoQuery` / `TwitchStreamers` / `VideoAge`), plus Submit and ⚑ Flag. It reads the relay's
 cap-less `/videos/*`, which runs the same handlers as the mod's routes (`videos-player-routes.js`) but

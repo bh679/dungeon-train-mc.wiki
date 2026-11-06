@@ -55,7 +55,7 @@ How the rows are produced:
 - The mod reads the file via `client/credits/HouseCredits`, and the website reads the same committed file.
 - **The Funders row** is added by the relay (`backers.developerFunderRow`, `house: true`), so it reaches older jars too.
 
-On the [website's Credits page](https://brennan.games/dungeontrain/credits/):
+On the [website's Credits page](https://dungeon.training/credits/):
 
 - **Cycling:** each band's player cycles through the skins of the people its list is showing (collapsed rows, or everyone after See more). The list's first person gets twice the time. The name on stage is coloured in the list.
 - **Hover and click:** hover a name to show them; the cycle waits until the mouse leaves. Click to lock them (underlined) and stop the cycle.
