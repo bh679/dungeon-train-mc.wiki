@@ -96,6 +96,14 @@ Both commands are **not op-gated** (anyone can run them) and are **whitelisted**
 
 When you answer the bug-report question with anything other than **No** — from the death screen **or** from `/bug` / `/feedback` — Dungeon Train collects your **recent client logs** and ships them to the server, which archives them under `logs/<version>/<user>/` and posts them (with the chosen option) to the community feedback feed. For a **Lag** answer it also folds in a short **system-spec** summary (allocated game memory, CPU/GPU, OS, launcher) so lag reports carry the hardware context needed to diagnose them. Choosing **No** sends nothing. This is best-effort and only runs when Discord is configured and network use is allowed (see the consent note above).
 
+## A note about AI
+
+An answer to the recommend question that scores **0-4** and whose comment mentions AI gets a short note from Brennan: who made the game, who writes the stories, and a **Read the AI Policy** button into the in-game [AI Policy](AI-Policy). It works on the death screen and on `/feedback`, and the answer still posts as usual.
+
+- [`AiMentionDetector`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/survey/AiMentionDetector.java) decides. It matches whole words in English and other languages. Gameplay phrases such as "mob AI" don't count, and lowercase `ai` doesn't count in Italian, Romanian or Portuguese, where it's an everyday word.
+- `NpsAiNoteHandler` opens `NpsAiNoteScreen` over the survey about half a second after the answer. If the survey has already closed, it waits until the player is back in the game or on the title screen.
+- Analytics use the surface `nps_ai_note`. The relay's `ui-events.js` has to allowlist it before those events are accepted. The comment is never reported.
+
 ## Adding questions
 
 Questions are **data files** — drop a JSON at `data/<namespace>/dp_surveys/<name>.json` in any mod or datapack and Discord Presence loads it (reloadable with `/reload`). The file's resource id (`<namespace>:<name>`) becomes the question's stable id.
