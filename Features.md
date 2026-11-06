@@ -2027,6 +2027,13 @@ A Tallyman board ranks how quickly players earned **The Challenge** ([PR #2223](
 
 **Relay.** A clean earn of The Challenge sends `challengeTicks` on the existing `/advancements/first-claim`. Free Play earns send no claim, and the dev cap is never recorded. `challenge-times.js` keeps every earn in `challenge_times`, and the resident board ranks each player's best time, **lowest first**, like the burrito board. A player earns it once per advancement profile, so a time can only improve on another difficulty or after a profile reset. The board adds one book to the Stat Room's full set (78).
 
+## Luminous Monsters on the train (PR #2520)
+
+15 of the mod's zombie and skeleton variants stand in enemy rooms built for them: `cherry`, `swamp`, `dark`, `savanaledge`, `sav`, `icey`, `minger`, `crimszomb` and `reverent`. Sunken Skeleton is in no room, so it does not appear.
+
+- **Natural spawns follow the train.** A Luminous mob spawns naturally only once the Diff-Level reaches the lowest level a room places it (`event/NaturalSpawnLevelGate`, read from the generated `difficulty/MobEffectOffsets`). A mob in no room never spawns naturally.
+- **Miners dig.** A Miner holding a digging tool can break what that tool can harvest, from its first room level, not DT's usual level 50 (`combat/MobDigGoal`, `ToolTiers#minerMayBreak`). No floors, no block entities, no digging with `mobGriefing` off. A Miner with no tool does not dig.
+
 ## Test controls in the editor
 
 **Since:** v0.1318.0 ([PR #2063](https://github.com/bh679/dungeon-train-mc/pull/2063))

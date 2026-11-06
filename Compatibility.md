@@ -2427,6 +2427,15 @@ The F3+5 panel gained a `Restore:` line (centre-pixel depth before/after, bound 
 
 **Companion fix — never-saved groups no longer wait for the autosave.** `reconcileForceLoads` holds any group that has no serialization pointer (a cull before the first save is unrecoverable). A long backward catch-up therefore kept dozens of fresh groups pinned until the next autosave. When 6 or more such groups are held outside the player's window, DT now runs Sable's per-level `SubLevelHoldingChunkMap.saveAll()` early (30 s cooldown, same train hold as a world save) via `Shipyard.saveSubLevelsNow`, and the next reconcile releases them. Each early save measured 70–205 ms.
 
+## Luminous Monsters
+
+Required since PR #2520, floor `[1.3.1,)`, on both modpacks. Audit: `modpack/audits/luminous-monsters.md`. New mods follow `modpack/newmod.md`.
+
+- **Spawn lists.** 10 of the mod's biome modifiers use `neoforge:any`, which cost 28% of plains' hostile spawns. DT overrides those files in `data/luminous_monsters/neoforge/biome_modifier/`, which brings it to 2%. On a version bump, diff the mod's files against these: upstream changes have no effect until copied across.
+- **Spawn eggs.** They go straight into vanilla's Spawn Eggs tab. `compat/DisabledModCreativeTabs` hides them unless the existing creative settings are on.
+- **Sable.** Miners digging on a moving train was tested by hand. All 16 mobs are plain zombie or skeleton subclasses.
+- **Daylight.** These mobs burn in the sun: Savanna Zombies and Cherry Skeletons caught fire in open-roofed rooms at noon.
+
 ## Piglin Proliferation
 
 Required since v0.1499.0 ([PR #2288](https://github.com/bh679/dungeon-train-mc/pull/2288)), floor 2.0.16, never jarJar'd (assets are CC BY-NC-SA 4.0). Declared `piglin-proliferation(required)` on Modrinth and CurseForge and shipped in both modpacks. Its `HugeFungusFeatureMixin` (no huge fungi inside traveler camps) runs during Nether generation; no DT mixin targets it. Its Buckler is mob-only in DT, see [Features](Features#piglin-proliferation-piglins-and-buckler-brutes).
