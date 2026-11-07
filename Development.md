@@ -53,6 +53,16 @@ evidence, not proof (CI runs cold on Linux with `--no-daemon`), and the GitHub r
 still required for a Gate 3 merge. See `scripts/ci/README.md`
 ([PR #2467](https://github.com/bh679/dungeon-train-mc/pull/2467)).
 
+## Releases and store pages (v0.1708.0)
+
+Step-by-step guides live in the repo, not the wiki:
+
+- [docs/guides/release.md](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/release.md): shipping a release. A localhost preview of the updates page (`scripts/release-notes/preview-update-page.py`) is required before the release is confirmed.
+- [docs/guides/newmod.md](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/newmod.md): making and publishing a mod of ours, with the page rules (no long dashes, the dungeon.training issues link, Dungeon Train named and linked in the first section, screenshots).
+- [docs/guides/editmod.md](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/editmod.md): editing a live store page.
+
+`scripts/listing/listing.py` checks those rules and creates and edits Modrinth pages; anything public needs `--confirmed`. CurseForge has no API for pages, so they are edited in the browser. Tokens are read from `~/.config/dungeontrain/publish-tokens.env`, outside every checkout ([PR #2540](https://github.com/bh679/dungeon-train-mc/pull/2540)).
+
 ## The website and the relay addresses
 
 The website is `https://dungeon.training`; `www` redirects to it, and `brennan.games/dungeontrain/*` redirects page for page. It is the same static folder on the same Lightsail box as before (`htdocs/dungeontrain`, from dp-relay `public/dungeontrain/`).
