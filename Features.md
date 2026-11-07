@@ -2071,9 +2071,13 @@ The relay's switches and checks are in its README, under Live Translations.
 
 A small label shows while translated Live Eye chat lines are on screen, whichever service made the translation.
 
-- **Wording:** "Translated", in the reader's language. A line from Google shows "Powered by Google Translate" instead, because Google's rules require the credit.
+- **Wording:** "Translated", in the reader's language. A line from Google shows Google's own badge instead, because its rules require the credit: "translated by Google" in game, and "powered by Google Translate" linked to translate.google.com on the website.
 - **In game:** just above the top visible chat line (`client/live/LiveChatTranslatedPill`). It fades with a closed chat and follows the scroll position in an open one.
 - **Website:** in its own row under the Live page's chat title. It also covers translations made in the reader's browser.
 - **Relay:** chat reads carry an optional `translatedBy` for 15 minutes after a room's last translation. Older mods ignore it.
 
 Translators are tried in the relay's `LIVE_TRANSLATE_PROVIDERS` order, each stopping at 90% of its free monthly allowance. Production uses Azure only for now.
+
+Translations can be powered by [Google Translate](https://cloud.google.com/translate): the browser's fallback uses it, and the relay can, though it's off there for now.
+
+THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
