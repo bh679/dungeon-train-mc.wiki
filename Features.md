@@ -238,6 +238,12 @@ Vanilla stops armor helping at 80% of a hit blocked: `CombatRules.getDamageAfter
 
 [PR #2475](https://github.com/bh679/dungeon-train-mc/pull/2475). The Attack Damage line only sums attribute modifiers (vanilla's and the ones AIS rolls), while enchantments add their damage at hit time, so enchants never reached the number. Now Sharpness adds to the Attack Damage number, and Smite, Bane of Arthropods and Impaling get their own line (`+7.5 vs Undead`), so the main number stays true for every mob. Amounts are read from each enchantment's data. Display only: `client/EnchantDamageTooltip` edits tooltip lines from `ItemTooltipEvent` and leaves the stack's attributes alone, so nothing counts twice in combat. Power and Protection are unchanged.
 
+## Bows and crossbows gain damage with depth
+
+[PR #2536](https://github.com/bh679/dungeon-train-mc/pull/2536), with [AIS 0.8.0](https://github.com/bh679/adventureitemstats-mc/pull/10). Bows and crossbows carry a rolled **Ranged Damage** stat, shown in green like a sword's Attack Damage: 6 on a plain bow, 7 on a plain crossbow. The number is what a full-power shot deals, and it adds 0.10 per difficulty tier wherever gear is rolled (chests, trades, mob gear). Power counts in the number. A partly drawn shot does proportionally less.
+
+Bows mobs spawn holding roll it too. They scale from tier 1, not past the material cap like melee gear, because a bow has no material to improve. Tier 0 stays vanilla.
+
 ## Repairing armor keeps its trim (Keep Trim)
 
 **Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
