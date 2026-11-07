@@ -356,6 +356,11 @@ New Trial Vault carriages ship with it. See [Vaults](Feature-Container-Contents-
 
 v0.1676.0 ([PR #2499](https://github.com/bh679/dungeon-train-mc/pull/2499)) gives vault rewards stronger stats by vault type. See [Reward stat boost](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
 
+v0.1711.0 ([PR #2547](https://github.com/bh679/dungeon-train-mc/pull/2547), relay [#1054](https://github.com/bh679/dp-relay/pull/1054)) remembers rare vault finds across every passenger.
+- The relay numbers each rare reward per item. The first passenger ever to pull one is told so in chat.
+- Finds from the tougher vaults carry their number, who pulled them and the date in their description.
+- No relay answer means no number. Free Play finds are never counted.
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
