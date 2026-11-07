@@ -2062,7 +2062,8 @@ Each player's settings are kept in memory between tests until the server stops: 
 Live chat lines reach players and website viewers in their own language for free, shared by the browsers watching on the [Live page](https://dungeon.training/live/) (relay [PR #1040](https://github.com/bh679/dp-relay/pull/1040), mod [PR #2528](https://github.com/bh679/dungeon-train-mc/pull/2528)).
 
 - **Sharing:** each browser holds at most one language. A language goes to its longest-connected reader, and a spare same-language browser takes a language nobody covers, so a line is translated into a language once. With no browser reading or spare for a language, that language waits.
-- **Reading:** a translated line shows only its translation, with a small flag of the language it came from. Hovering the flag shows the original, in chat and on the website. Options / Dungeon Train / Stream / Chat translations still offers "Under the original" and "Translation first".
+- **Reading:** a translated line shows only its translation, with a small flag of the language it came from. Hovering the flag shows the original, and clicking the text flips between original and translation, in chat and on the website. Options / Dungeon Train / Stream / Chat translations still offers "Under the original" and "Translation first" ([PR #2535](https://github.com/bh679/dungeon-train-mc/pull/2535)).
+- **Your own lines:** a line you sent shows up to 3 flags, then `+N`, for the languages it was translated into. Hovering one shows your line in that language (relay [PR #1045](https://github.com/bh679/dp-relay/pull/1045)).
 - **The Live Translations reward:** while it is on, the relay's own translator covers the room instead, and its text replaces any browser's.
 
 The relay's switches and checks are in its README, under Live Translations.
