@@ -173,9 +173,11 @@ Sable paths a mob around the one sub-level it or its target is on. It can't chan
 
 The boot log says which is running. **Never open Sable Pathfinder's source or decompile its jar**, even to debug: see the mod's `CLEANROOM.md`. Compare by running both, with and without `-PnoSablePathfinder`.
 
-Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless trials, with boarding about a second slower. Amphibious mobs are untested.
+Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless trials. Boarding is 0.45 s slower and alighting 1 s slower. Amphibious mobs are untested.
 
-**Villagers (Sable Mob Paths 0.2.0, #2524):** jobs, work, sleep, breeding, golems and bell meetings tie Sable Pathfinder on a moving train. Raids go further: the centre follows the carriage and raiders spawn, where Pathfinder's raid stays behind with none. Same sub-level only, so a site on another carriage or across a boarding isn't taken; harvesting and hearing a bell ring are poor on both. With 30 villagers, average ticks overlap (35 to 70 ms against 39 to 58 ms) on a noisy machine, and the mod's code is under 1% of server-thread samples in one recording.
+**Crowds crossing (Sable Mob Paths 0.3.0, #2538):** vanilla and Sable hand back the path in hand while the target matches, and on a deck it stays matched, so crowds walked stale paths into the join. A mob still asking now gets a fresh path at most once a second. Clearing `targetPos` forces the search, and the mob keeps walking until the answer is adopted. With 60 mobs: 182.5 trips against Pathfinder's 187.5 (140 before), average tick 30.3 against 30.1 ms, whole-server CPU per tick 64 against 84 ms.
+
+**Villagers (Sable Mob Paths 0.2.0, #2524):** jobs, work, sleep, breeding, golems and bell meetings tie Sable Pathfinder on a moving train. Raids go further: the centre follows the carriage and raiders spawn, where Pathfinder's raid stays behind with none. Same sub-level only, so a site on another carriage or across a boarding isn't taken; harvesting and hearing a bell ring are poor on both. With 30 villagers over 6 alternating rounds, the average tick is 25.3 ms against Pathfinder's 30.7 ms.
 
 **Open on both mods:** a villager can lose its carrier for seconds and stand still while the deck slides away, then drop off the back edge. It looks like falling through the floor; trace plot-local coordinates before believing that. Cause not found.
 
