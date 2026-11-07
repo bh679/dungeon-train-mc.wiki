@@ -2066,3 +2066,14 @@ Live chat lines reach players and website viewers in their own language for free
 - **The Live Translations reward:** while it is on, the relay's own translator covers the room instead, and its text replaces any browser's.
 
 The relay's switches and checks are in its README, under Live Translations.
+
+## Translated label in Live Eye chat
+
+A small label shows while translated Live Eye chat lines are on screen, whichever service made the translation.
+
+- **Wording:** "Translated", in the reader's language. A line from Google shows "Powered by Google Translate" instead, because Google's rules require the credit.
+- **In game:** just above the top visible chat line (`client/live/LiveChatTranslatedPill`). It fades with a closed chat and follows the scroll position in an open one.
+- **Website:** in its own row under the Live page's chat title. It also covers translations made in the reader's browser.
+- **Relay:** chat reads carry an optional `translatedBy` for 15 minutes after a room's last translation. Older mods ignore it.
+
+Translators are tried in the relay's `LIVE_TRANSLATE_PROVIDERS` order, each stopping at 90% of its free monthly allowance. Production uses Azure only for now.
