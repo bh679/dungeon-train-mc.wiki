@@ -445,6 +445,8 @@ so `avgTickMs − physMs` can be attributed instead of guessed:
 Fields are only ever appended; `scripts/perf/analyze.py`'s `parse_mspt()` reads every vintage by name.
 Full field table: `scripts/perf/README.md`. Source: `perf/ServerLoadSampler`.
 
+**Inside the train handler (`[stuck.timing]`, v0.1701.0):** `kill=` is now only the runway sweep; the carriage floor ejector has its own `wedged=`, and `killed=` counts what the sweep removed. On older logs `kill=` includes both. To tell a server-thread stall from a whole-process pause, compare `tickMaxMs` with `max=` on the `[frame]` line covering the same moment: if the client kept drawing, only the server thread stopped.
+
 ## Sable Pathfinder: presence line + `-PnoSablePathfinder` A/B seam (v0.1069.0)
 
 Sable Pathfinder is `optional` in `neoforge.mods.toml` (required on Modrinth, not listed on
@@ -509,6 +511,8 @@ daemon thread `DT-Perf-Log` calls the logger. Nothing else changes about the lin
 anything means a new call site bypassed the helper. Why: the 2026-10 sweep of 92 player logs found
 `debug.log`'s synchronous flush under `PERF_LOGGER.debug` blocking the server thread 5 s+ twenty times.
 Pass values, not live game objects, as arguments; the line is formatted later.
+
+Since v0.1701.0 the watchdog's first stack dump comes at 750 ms, under the same 60 s cooldown and the cap of 10 short dumps per run. Sampled every 250 ms, it reliably catches stalls from about 1 s up.
 
 `event/ServerStallWatchdog` now has a positive test as well as the idle one: a stack is dumped only when it
 carries `MinecraftServer.tickServer`/`tickChildren`, `BlockableEventLoop.doRunTask` or the off-thread
