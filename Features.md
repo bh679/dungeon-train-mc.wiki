@@ -361,6 +361,13 @@ v0.1711.0 ([PR #2547](https://github.com/bh679/dungeon-train-mc/pull/2547), rela
 - Finds from the tougher vaults carry their number, who pulled them and the date in their description.
 - No relay answer means no number. Free Play finds are never counted.
 
+v0.1735.0 ([PR #2568](https://github.com/bh679/dungeon-train-mc/pull/2568)) adds a **minimum stack size** to every loot entry.
+- The count cell reads `x2-5` once a min is set. Clicks still step the max.
+- Cmd-click the count cell to type Min and Max. This is the only way to set the min.
+- Saved as `"minCount"`, written only when above 1, so older pools load unchanged.
+- Vault rewards rolled above an item's stack size pay out as separate items (totem 3-7 gives 3 to 7 totems). Chests still give one stack.
+- Adds the **Luck II** potion (`dungeontrain:strong_luck`, 2:30), which unlocks the bigger chest bonus and the 2x vault reward.
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
