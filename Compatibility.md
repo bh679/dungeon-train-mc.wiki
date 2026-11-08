@@ -2441,6 +2441,14 @@ The F3+5 panel gained a `Restore:` line (centre-pixel depth before/after, bound 
 
 **Companion fix — never-saved groups no longer wait for the autosave.** `reconcileForceLoads` holds any group that has no serialization pointer (a cull before the first save is unrecoverable). A long backward catch-up therefore kept dozens of fresh groups pinned until the next autosave. When 6 or more such groups are held outside the player's window, DT now runs Sable's per-level `SubLevelHoldingChunkMap.saveAll()` early (30 s cooldown, same train hold as a world save) via `Shipyard.saveSubLevelsNow`, and the next reconcile releases them. Each early save measured 70–205 ms.
 
+### Sable's client pose stack is not thread-safe — chunk-mesh workers crashed reading it (v0.1729.0)
+
+[PR #2563](https://github.com/bh679/dungeon-train-mc/pull/2563). **Symptom:** a rare client crash while riding: "Batching sections", `NullPointerException ... ObjectList.getLast() is null` (player report, 8 Nov 2026).
+
+**Cause:** Sable's `clip_overwrite.ClientLevelMixin` keeps its pose suppliers in a plain `ObjectArrayList`. The render thread pushes and pops it every frame (`CameraMixin`, `GameRendererMixin`), and `sable$getPose` reads `getLast()`. Vanilla's section rebuild runs on worker threads and reaches that read through `RenderSection.getDistToPlayerSqr → ActiveSableCompanion.distanceSquaredWithSubLevels → projectOutOfSubLevel`. A pop landing between the worker's size read and its element read hands back the just-nulled slot. A moving train rebuilds sections constantly, so every ride rolls those dice.
+
+**Fix:** [`SablePoseLookupThreadGuardMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/SablePoseLookupThreadGuardMixin.java) (client, `@WrapOperation`, `remap = false`) wraps the `sable$getPose` call in **both** `projectOutOfSubLevel` overloads (a bare method name matched only one; list both descriptors). Off the render thread it returns `subLevel.logicalPose()`, the stack's bottom entry; on the render thread nothing changes. A/B stress test: without it the client crashed in 3 s with the player's exact stack; with it, 1.73 billion push/pops over ~3.5 min, no crash. Bytecode-verified against `sable-2.0.5+mc1.21.1`; re-verify on any `sable_version` bump. Not yet reported upstream.
+
 ## Luminous Monsters
 
 Required since PR #2520, floor `[1.3.1,)`, on both modpacks. Audit: `modpack/audits/luminous-monsters.md`. New mods follow `modpack/newmod.md`.
