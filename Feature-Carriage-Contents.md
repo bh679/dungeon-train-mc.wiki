@@ -31,6 +31,8 @@ Every carriage shell spawned before v0.36.0 was hollow — the interior `(length
 
 Contents are **independent of shells** — any shell variant can pair with any contents variant. Picks happen independently, so a rolling train of 10 carriages might show `standard/bedroom`, `windowed/maze`, `open/workspace`, … each combination rolled from world seed + carriage index.
 
+**[v0.1747.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.1747.0)** · [PR #2581](https://github.com/bh679/dungeon-train-mc/pull/2581) · contents **pools**: group parents that share one slot of the top-level draw (`contents/pools.json`). The `enemies` group became 7 themed groups in an Enemies pool of weight 8; each group is drawn by its own weight, scaled by the share of its rooms open at that spot, so every enemy room kept its chance. A carriage that excludes some pooled groups gives only their share back to its other contents. New `biome_creepers` group (Creeper Overhaul), opted in by `pen` only. See [Features](Features#creeper-overhaul-creepers-on-the-train-pr-2581).
+
 ## Usage
 
 ```

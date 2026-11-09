@@ -2082,6 +2082,18 @@ A Tallyman board ranks how quickly players earned **The Challenge** ([PR #2223](
 - **Natural spawns follow the train.** A Luminous mob spawns naturally only once the Diff-Level reaches the lowest level a room places it (`event/NaturalSpawnLevelGate`, read from the generated `difficulty/MobEffectOffsets`). A mob in no room never spawns naturally.
 - **Miners dig.** A Miner holding a digging tool can break what that tool can harvest, from its first room level, not DT's usual level 50 (`combat/MobDigGoal`, `ToolTiers#minerMayBreak`). No floors, no block entities, no digging with `mobGriefing` off. A Miner with no tool does not dig.
 
+## Creeper Overhaul creepers on the train (PR #2581)
+
+**Since:** v0.1747.0 ([PR #2581](https://github.com/bh679/dungeon-train-mc/pull/2581))
+
+The mod's biome creepers live in their own rooms, which only the grass-floored `pen` carriage draws.
+
+- **Biome Creepers group.** 16 rooms (`contents/biome_creepers.group.json`): one per biome creeper plus a desert temple. Each has one creeper always, a 1:1 creeper cell from its room level +6 and a 1:10 cell from +15. The group is `optIn` with weight 1, included only by `pen`, from level 4, in every band; snowy stays out of the Nether. About 1 room carriage in 72 shows one.
+- **Natural spawns follow the train.** A biome creeper spawns naturally only once the Diff-Level reaches its room level (`event/NaturalSpawnLevelGate`), and a biome keeps the vanilla creeper until one of its own unlocks. The vanilla creeper keeps its vanilla model.
+- **Enemy groups.** The old `enemies` group is now 7 themed groups (Zombies & Skeletons, Pillagers, Nether, End, Deeper Dark, Spiders & Slimes, Odd ones) sharing one slot of weight 8 (`contents/pools.json`, `train/CarriageContentsPools`). Each group's weight is how common it is with every room open, and locked rooms take their share with them, so adding rooms to a group never makes the group more common. Seeded from each group's room total, every enemy room kept its exact chance (checked over every level and band). A carriage that excludes some groups keeps every other enemy room's chance. The original `creeper` and `creeperdrop` rooms are in Odd ones.
+- **Editor.** The in-world Contents menu shows the Enemies slot as a foldable header with its groups indented under it, each showing its share. Plot panels add a line naming the slot or group a template shares, and its share.
+- **Miner room.** `minerzombs` joins the enemy box group (full-size rooms). It has no level gate, so miner zombies now start at level 0 and miner skeletons at 3.
+
 ## Test controls in the editor
 
 **Since:** v0.1318.0 ([PR #2063](https://github.com/bh679/dungeon-train-mc/pull/2063))

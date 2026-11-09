@@ -2458,6 +2458,15 @@ Required since PR #2520, floor `[1.3.1,)`, on both modpacks. Audit: `modpack/aud
 - **Sable.** Miners digging on a moving train was tested by hand. All 16 mobs are plain zombie or skeleton subclasses.
 - **Daylight.** These mobs burn in the sun: Savanna Zombies and Cherry Skeletons caught fire in open-roofed rooms at noon.
 
+## Creeper Overhaul
+
+Required since PR #2581 (v0.1747.0), floor `[4.0.6,)`, on both modpacks, with its libraries GeckoLib, Resourceful Lib and Resourceful Config. All four are whitelisted for fair play. Audit: `modpack/audits/creeper-overhaul.md`. Deptest case W covers it missing.
+
+- **Vanilla creeper.** The mod's `remove_vanilla.json` strips the vanilla creeper from every biome it adds creepers to. DT empties that file; `event/NaturalSpawnLevelGate` drops the vanilla creeper from a biome only once one of that biome's own creepers unlocks.
+- **Vanilla model.** `ClientConfig.replaceDefaultCreeper` would give the vanilla creeper the mod's model; `client/render/VanillaCreeperRendererClient` re-registers vanilla's renderer, so it keeps its own look.
+- **Explosions.** Carriage blocks stay protected by `SableBlockChangeGuardMixin`, which DT applies to every explosion.
+- **Ocean creeper.** A water mob, so it has no room.
+
 ## Piglin Proliferation
 
 Required since v0.1499.0 ([PR #2288](https://github.com/bh679/dungeon-train-mc/pull/2288)), floor 2.0.16, never jarJar'd (assets are CC BY-NC-SA 4.0). Declared `piglin-proliferation(required)` on Modrinth and CurseForge and shipped in both modpacks. Its `HugeFungusFeatureMixin` (no huge fungi inside traveler camps) runs during Nether generation; no DT mixin targets it. Its Buckler is mob-only in DT, see [Features](Features#piglin-proliferation-piglins-and-buckler-brutes).
