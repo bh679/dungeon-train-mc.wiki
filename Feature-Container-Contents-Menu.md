@@ -127,6 +127,21 @@ Adding a potion from your hand now records its vanilla potion on the entry (`pot
 
 Optional fields on the entry, omitted when at their default so old sidecars read unchanged: `"potion": "minecraft:healing"`, `"scale": false`, `"form": "splash"` (pool sidecar + loot prefab JSON); `p` / `s` / `f` on the variant clipboard; one string, one boolean and one byte per entry on `ContainerContentsSyncPacket`. Edit ops `TOGGLE_SCALE` and `CYCLE_POTION_FORM` on `ContainerContentsEditPacket`. The shipped `potionbarrel`, `brewing`, `end`, `lethershopchest` prefabs and the `craftshrine2` inline pool were migrated to `random_potion` with each original row's form pinned.
 
+## Book enchantments
+
+**Since:** v0.1743.0 ([PR #2578](https://github.com/bh679/dungeon-train-mc/pull/2578))
+
+A `minecraft:book` or `minecraft:enchanted_book` entry can carry its own enchantments ([`BookEnchants`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BookEnchants.java)).
+
+- **Exact enchantments:** add an enchanted book from your hand and the entry keeps its stored enchantments. Every roll gets them.
+- **Random enchantments:** the book row's sub-row shows `Enchants 0`. Click to step the most random enchantments, cmd-click to type min and max (up to 16). Each book gets that many different ones, all compatible with each other. While on, the ordinary `Ench` toggle and % give way to two more cells.
+- **Level:** the level the random ones roll at. `max` (the default) is each enchantment's top level. `3-max` rolls from III up to the top, `2-4` from II to IV. Nothing rolls above an enchantment's own top level. Click steps the low end, cmd-click types both (10 means top).
+- **List:** opens a screen of every enchantment the roll could pick (`#minecraft:on_random_loot` plus the curses), each clickable on or off, with All On / All Off. Green is on, grey off, red a curse, amber not decided yet.
+- **New enchantments ask first:** the pool saves a decision for each enchantment. One a mod adds later has none, so it never rolls; the List cell shows "3 new" in amber and opening the menu says so on the action bar. A pool saved before the list existed uses the old rule: everything except curses and Mending.
+- In a vault, a book entry rolled for several books gives each its own enchantments.
+
+Stored on the entry as `"enchants": {"minecraft:sharpness": 5}` and `"bookEnchants": {"min": 1, "max": 7, "levelMin": 3, "levelMax": 0, "list": {...}}`, each written only when set ([`BookEnchantsCodec`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/BookEnchantsCodec.java)). `/dungeontrain debug vault-roll enchants` logs every enchantment the list would show on the running server; `/dungeontrain debug vault-roll <trial|ominous|green> [times]` rolls a vault type's default reward and logs each item.
+
 ## Roll algorithm at spawn time
 
 Three independent deterministic rolls per container, all keyed on `(worldSeed, carriageIndex, localPos, …)`:

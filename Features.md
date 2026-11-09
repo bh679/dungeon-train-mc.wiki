@@ -368,6 +368,12 @@ v0.1735.0 ([PR #2568](https://github.com/bh679/dungeon-train-mc/pull/2568)) adds
 - Vault rewards rolled above an item's stack size pay out as separate items (totem 3-7 gives 3 to 7 totems). Chests still give one stack.
 - Adds the **Luck II** potion (`dungeontrain:strong_luck`, 2:30), which unlocks the bigger chest bonus and the 2x vault reward.
 
+v0.1743.0 ([PR #2578](https://github.com/bh679/dungeon-train-mc/pull/2578)) adds **book enchantments** to loot entries.
+- An enchanted book added from the hand keeps its enchantments.
+- Book rows get **Enchants** (how many random enchantments, e.g. 1-7), **Level** (a min-max range, each enchantment capped at its own top level; `max` by default) and a **List** of every enchantment the roll could pick, each on or off.
+- Enchantments a mod adds later stay off until a builder decides: the List cell turns amber ("3 new") and the menu says so on opening.
+- The rarest vault's book reward now gives 1-3 books with several strong enchantments.
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
