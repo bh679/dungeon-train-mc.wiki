@@ -386,9 +386,10 @@ v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)). The
 
 | Stat | Regular | Ominous | Dungeon Trial |
 |---|---|---|---|
-| Damage, armor | 1.2x | 1.4x | 1.5x |
-| Attack speed, toughness | 1.1x | 1.2x | 1.25x |
+| Damage, armor | 1.2x | 1.4x | 1.25x |
+| Attack speed, toughness | 1.1x | 1.2x | 1.125x |
 
+- **Dungeon Trial rolls deeper.** Since v0.1753.0 ([PR #2589](https://github.com/bh679/dungeon-train-mc/pull/2589)) a Dungeon Trial reward is rolled as if found `VaultLoot.GREEN_CARRIAGE_BONUS` (2000) carriages further from spawn, before its multiplier. That raises its AIS stat bonus (+10 to the main stat, +15 for axes, at 20 carriages per level), its enchantment cap and its potion strength. A diamond sword near the start rolls about 21 damage, against about 10.6 under the old 1.5x.
 - Each multiplier applies to the stat's effective value, including the player's base, so a negative attack speed modifier gets faster.
 - Only added-value modifiers on these four attributes change.
 

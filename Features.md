@@ -374,6 +374,10 @@ v0.1743.0 ([PR #2578](https://github.com/bh679/dungeon-train-mc/pull/2578)) adds
 - Enchantments a mod adds later stay off until a builder decides: the List cell turns amber ("3 new") and the menu says so on opening.
 - The rarest vault's book reward now gives 1-3 books with several strong enchantments.
 
+v0.1753.0 ([PR #2589](https://github.com/bh679/dungeon-train-mc/pull/2589)) makes rarest-vault gear far stronger and rebalances the rarest and ominous vault tables.
+- Dungeon Trial vault rewards roll as if found 2000 carriages further on, then take 1.25x damage and armor. See [Reward stat boost](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
+- Vaults already placed keep their old item list; the stronger roll applies to them too.
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
