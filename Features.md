@@ -1238,6 +1238,18 @@ A late-cycle world-gen band (after the upside-down band, alongside the [void & E
 
 **Mix zone.** The order's `mix:<core>` slot (default 4000 blocks after the second chuncks stretch) is as sparse as the chuncks core, but every kept chunk generates as one of the bands the run has already passed — an overworld style, Nether, BetterNether, the Deeper Dark (`nether_otherside`, since PR #2389), End, BetterEnd, upside-down, spheres or a legacy era — picked per chunk, seed-stable ([`MixBand`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/MixBand.java)). `mixExclude` drops candidates by token; `/dungeontrain debug mix-pick` shows the picks around you.
 
+Since PR #2599 the pool has 25 candidates, each equally likely. Changes:
+- **New candidates:** the Biomes O' Plenty Nether (`nether_bop`, the BoP half of the first Nether slot), the BoP End (`end_bop`) and the Lost City (`lost_city`).
+- **Biomes:**
+  - Overworld picks wear their own stretch's biomes ([`MixBand#biomeCycleFor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/MixBand.java)), so `ow_bop` chunks carry real BoP biome ids and count toward biome advancements.
+  - `ow_wwoo` and `lost_city` chunks wear the WWOO look, which uses vanilla biome ids.
+  - Nether, End, spheres, upside-down and legacy picks keep the base biome, so the sky and fog don't change chunk by chunk.
+- **Lost City buildings:**
+  - Every `lost_city` pick holds a Lost City building ([`LostCityMixStarts`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/LostCityMixStarts.java)), never a street prop.
+  - The building is centred on its chunk before Lost City Terrain Fit seats it. The void chunks around it skip structure pieces, so only its middle stands.
+  - The zone's rule against structure starts (`StructureBandBiomeFilterMixin`) still applies to every other structure.
+- **Nether picks:** these generate their own Nether look. The core stamp and band structures read the column's look on the chunk's pick ([`NetherBandContext#netherLookAt`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/density/NetherBandContext.java)). Before #2599 they generated as the Deeper Dark.
+
 ## Spheres — floating spheres of lifted natural terrain over void
 
 **Since:** v0.930.0 ([PR #1484](https://github.com/bh679/dungeon-train-mc/pull/1484))
