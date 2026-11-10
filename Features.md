@@ -2151,3 +2151,13 @@ Translators are tried in the relay's `LIVE_TRANSLATE_PROVIDERS` order, each stop
 Translations can be powered by [Google Translate](https://cloud.google.com/translate): the browser's fallback uses it, and the relay can, though it's off there for now.
 
 THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+## Low storage warning (PR #2592)
+Warns before a full drive crashes the game mid-run. Dungeon Train worlds keep growing as the train rides into new terrain.
+
+- **Client** (`client/LowDiskSpaceWarning`): every 30 s, off the render thread, reads free space on the drive holding the game folder. It waits for the loading screen and intro, plus 10 s, so the toast isn't hidden.
+  - Under 5 GB: toast + gold chat line, once per drop (re-arms above 6 GB).
+  - Under 1 GB: red toast + red chat line, repeated every 2 minutes (clears above 1.5 GB).
+- **Dedicated server** (`event/ServerLowDiskSpaceWarning`): same limits on the world's drive; logs a WARN and messages ops (permission 2+).
+- Thresholds and cadence live in `util/DiskSpace`. Every warning is also logged, so `/bug` reports carry it.
+- **Testing:** `./gradlew runClient -PfakeFreeMB=4000` (low) or `=800` (critical); `runServer` takes the same flag. Dev builds only.
