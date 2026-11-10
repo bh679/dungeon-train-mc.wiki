@@ -943,6 +943,19 @@ Every villager gains a **Trade Anything** slot at the top of its trade list — 
 
 → [Read more](Feature-Villager-Trading)
 
+## Gear priced by its stats, and extra trade slots
+
+**Since:** [PR #2596](https://github.com/bh679/dungeon-train-mc/pull/2596)
+
+Villagers value swords, tools, armour and enchanted books from each item's own stats, not its recipe (`compat/GearValueFormula`, `GearStats`, `GearValueProvider`).
+
+- **Item price:** scored against the iron item of the same slot, which keeps its old price. The score is a power curve of points ÷ iron's points, straight above the diamond ratio, × √(durability left ÷ iron's maximum), × 1.1 when fire-immune.
+- **Points:** weapons use damage × attack speed; tools add 0.3 × mining speed + mining tier; armour uses armour points, × (1 + 0.15 × toughness) and × (1 + 2 × knockback resistance). Rolled [AIS](Feature-Item-Naming) stats and the difficulty bonus count.
+- **Enchantments:** stat ones (Sharpness, Smite, Bane, Efficiency, the Protections, Thorns, Feather Falling, Unbreaking) add their stat and go through the same formula. Others are a set price on diamond × a material multiplier (wood/leather 0.15, stone/chainmail/gold 0.3, iron 0.5, diamond 1, netherite 1.5); Silk Touch is 48 on diamond. Mending is 10 × the item's durability worth. Curses take 25% (Binding) or 15% (Vanishing) off. A book is worth the most its enchantments add to a netherite item.
+- **Examples (emeralds, before the 75% payout):** iron sword 1, diamond 5.4, netherite 11.6; a diamond sword rolled to 8.4 damage 10.8; Silk Touch adds 24 on iron, 72 on netherite.
+- **Resale floor:** train villagers' gear and book offers cost at least their resale value (`GearResaleFloor`), so buying from one villager and selling to another can't profit.
+- **Extra trade slots:** a trade that needs more than two stacks stores the extra costs on its result stack (`custom_data` → `dungeontrain_extra_costs`) and the trade screen shows them as a grid: 4 to a row, 3 rows, scrolling past 12, up to 32 costs (`trader/ExtraTradeCosts`, `Merchant*ExtraCostsMixin`). The result appears only when every cost is paid; closing the screen returns the grid. Trades with one or two costs are unchanged.
+
 ## Pigman villagers (Pigman Villagers)
 
 **Since:** v0.973.0 (unreleased) ([PR #1579](https://github.com/bh679/dungeon-train-mc/pull/1579))
