@@ -249,6 +249,16 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **Measured, same seed, before and after:** groups woken with a stretch held ahead 75 → 0, after an Esc resume 19 → 0, peak chunks 8,359 → 6,523, with identical spawning (63 groups, no holes). The save and GC cost itself is unchanged.
 
+### World load crashed when Sable's natives file was still in use (Windows, #2595)
+
+**Symptom:** a crash at world load titled "Sable linking with Rapier natives", caused by `AccessDeniedException` on `<gameDir>/.sable/natives/sable_rapier_x86_64_windows.dll`, thrown from `Files.delete` in `Rapier3D.loadLibrary`.
+
+**Root cause:** Sable 2.0.5 deletes and re-extracts its Rapier natives on every launch. Windows can't delete a DLL that another process still has loaded, such as a crashed `javaw.exe` left running, a second instance on the same game directory, or antivirus.
+
+**Fix:** `RapierNativeLockedDllMixin` hands Sable's natives path to `RapierNativePath.choose`. That method does the delete itself. If the delete fails, it returns `<stem>.dt-<pid><ext>`, and Sable extracts and loads a fresh copy there. Older `.dt-*` copies are deleted when they're no longer locked. Anything unexpected falls back to Sable's own path. Re-check the single `Path.resolve(String)` call in `loadLibrary` on every Sable bump.
+
+**Reproducing it on macOS:** `chflags uchg run/.sable/natives/sable_rapier_aarch64_macos.dylib` makes the delete fail with EPERM (`FileSystemException`), and the stack is the same. Undo with `chflags nouchg`.
+
 ### Save hangs on `Saving worlds` after rapid world-switch — `ChunkMap.hasWork()` never clears
 
 **Symptom:** After clicking **New World** or **Title Screen** on the death screen (or running `/new-world`), the save sequence sometimes hangs on the `Saving worlds` log line and never reaches `Saving chunks for level …`. The integrated server has to be force-killed; in-memory progress is lost.
