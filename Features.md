@@ -378,6 +378,11 @@ v0.1753.0 ([PR #2589](https://github.com/bh679/dungeon-train-mc/pull/2589)) make
 - Dungeon Trial vault rewards roll as if found 2000 carriages further on, then take 1.25x damage and armor. See [Reward stat boost](Feature-Container-Contents-Menu#vaults-authored-per-player-rewards-and-an-unlock-key).
 - Vaults already placed keep their old item list; the stronger roll applies to them too.
 
+v0.1756.0 ([PR #2588](https://github.com/bh679/dungeon-train-mc/pull/2588)) lets a container item in a loot pool come out **pre-filled**.
+- Container rows get a **Contents** cell: click it holding a loot prefab to fill that item from the prefab, or with anything else to clear it.
+- Saved as `"contents": "<prefab id>"`, written only when set, so older pools load unchanged.
+- The fill is fixed per outer roll and differs per slot. It is one level deep (containers inside roll empty), and a missing prefab gives an empty item.
+
 → [Read more](Feature-Container-Contents-Menu)
 
 ## [Community item trade values](Feature-Item-Values)
