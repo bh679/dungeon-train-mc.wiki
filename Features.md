@@ -1681,6 +1681,12 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 - an album note being edited (an Exposure `TextBox` focused on the screen — its own widget, not an `EditBox`) is withheld, since album notes are not filtered;
 - `AlbumSigningScreen` stays off the list for the same reason.
 
+## Live effect; status icons below the Live box (v0.1765.0)
+
+[PR #2600](https://github.com/bh679/dungeon-train-mc/pull/2600). While a player is streaming, meaning the relay granted their channel (`LiveStreamers.isStreamer`) rather than a claim still pending, they carry a **Live** status effect. It shows the Live Eye's own icon (`item/live_headpiece_icon`, mapped through the `mob_effects` atlas), has no timer, and its tooltip reads *"You're live. Viewers see what you see"*. The server polls every 10 ticks (`event/LiveEffectEvents`) and removes the effect as soon as the stream ends. It is a marker only. Drifting and Live share the untimed display (`client/UntimedEffectClient`, `client/UntimedEffectTooltip`): the inventory row shows the name alone, and the hover tooltip drops the duration line.
+
+**Status icons sit below the Live box.** The box pinned top-right (streaming or watching) used to hide every status-effect icon. While the box is on screen, `client/live/HudEffectsBelowViewer` draws vanilla's effects layer 2 px under it, double the icons' own 1 px spacing (`LiveHeadViewer.hudBottom`). The position is worked out every frame, so the icons follow the box through all four sizes. The shift also applies in the broadcast, where the box is never drawn.
+
 ## Passing the Live Eye on: `/offereye` (v0.1500.0)
 
 [PR #2286](https://github.com/bh679/dungeon-train-mc/pull/2286), relay [dp-relay #929](https://github.com/bh679/dp-relay/pull/929). While live with the Live Eye, the streamer can offer it to **any** viewer watching through a TV. The 12-minute auto-prompt ("X joins via a TV, they have never had the Live Eye") only offers never-streamed viewers.
