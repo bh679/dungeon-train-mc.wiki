@@ -13,17 +13,18 @@ Every [drifting carriage](Feature-Shared-Carriages) carries a **Drifting Engine 
 ## Fuel
 
 ### Banked fuel and the input
-- **Banked**: what the engine arrived with (its starting three, plus whatever earlier worlds put in, less one per world). Shown on the gauge; nobody can take it out.
+- **Banked**: what the engine arrived with (its starting two, plus whatever earlier worlds put in, less one per world). Shown on the gauge; nobody can take it out.
 - **Input**: one slot for coal or charcoal put in during this world. It counts as fuel at once, can be taken back out until the carriage leaves, and spills if the block breaks. Hoppers can feed it but never drain it.
 - When the carriage joins its next world it burns one, everything becomes banked, and the input starts empty.
-- The input fills only up to 12 with the banked coal. The screen's gauge shows this engine out of 12; "Fuel for X more worlds" counts every engine in the carriage.
+- **The fire**: an engine burns at full fire (light 13) while it has 2 or more coal, as dim embers (light 7) on its last coal, and goes cold at 0. Each engine shows its own fire, so with several you can see which one is about to go out.
+- The input fills only up to 12 with the banked coal. The screen's gauge shows this engine out of 12, and *Fuel for N more worlds* is this engine's own coal. When other engines in the carriage hold coal too, a second line adds how far all of them carry it (*8 across all engines*); an empty engine in a carriage that still drifts reads *This engine is spent*.
 
 ### The screen
 The input slot (a faded coal outline when empty, drawn from the game's own coal texture) sits beside a gauge: banked fuel in ember, this world's input in a lighter ember after it. Under them: *Fuel for N more worlds*, or *No fuel, end of the line*.
 
 ### Fresh carriages and older ones
-- A fresh drifting carriage spawns with an engine holding **3**.
-- A carriage built before engines (the relay has no fuel count for it) is retrofitted once: **3**, or 3 plus one per block and item its riders added since its first upload (shulker contents counted) when that is more than 5 blocks or any items, capped at 12.
+- A fresh drifting carriage spawns with an engine holding **2** (3 before v0.1778.0).
+- A carriage built before engines (the relay has no fuel count for it) is retrofitted once: **2**, or 2 plus one per block and item its riders added since its first upload (shulker contents counted) when that is more than 5 blocks or any items, capped at 12.
 
 ## Placement
 
@@ -39,7 +40,7 @@ Never the door ends, the roof, glass, a block that stores contents, or a stair, 
 - **Creative and editor only**: no recipe.
 - **Mining**: anyone can mine it. It takes as long as obsidian (fast with a diamond pickaxe) and always drops itself, whatever the tool.
 - **Light**: level 13 while it has fuel, like a lit furnace; dark at zero.
-- **Making a carriage drift**: setting one down in an ordinary carriage, or saving a template with one in it, makes that carriage drift with three coal.
+- **Making a carriage drift**: setting one down in an ordinary carriage, or saving a template with one in it, makes that carriage drift with two coal. An engine set down in a carriage that already drifts starts cold, with no coal.
 
 ## Related
 - [Shared Carriages](Feature-Shared-Carriages)
