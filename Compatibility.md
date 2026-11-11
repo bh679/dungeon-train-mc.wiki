@@ -204,6 +204,14 @@ Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless tr
 
 **Placement** is the inverse and runs at **spawn time, before Sable assembly lifts the blocks into a sub-level** — so `CarriageBlockSnapshot.place` writes at plain **world coordinates**, exactly like the normal template stamp, and hands the placed positions to Sable's `assemble`. Placing after assembly would hit the same host-reads-air trap.
 
+### Drifting Engine Block: plot reads, assembly removal and the fuel count
+
+**Context:** the [Drifting Engine Block](Feature-Drifting-Engine-Block) lives in a carriage's Sable plot, and its fuel count travels to the relay with the carriage.
+
+- **Placement** runs on the relay snapshot before the stamp (or in plot space after assembly for a fresh carriage), so the engine lands holding the right count. The relay's count wins over the blob's, because a blob only changes when someone edits.
+- **Assembly calls `onRemove`** on the world-space copy when Sable lifts a freshly stamped carriage into its sub-level. Nothing is registered as drifting yet, so no fuel is touched, and the input is empty then, so nothing spills.
+- **Unloaded plot chunks read as air.** Scanning a carriage whose plot chunks are not loaded finds no engine even though it is there; check `level.hasChunk` before concluding an engine is missing.
+
 ### A Nether portal built on a carriage has a plot-space position: never pair it
 
 **Fixed in v0.1329.0** ([PR #2080](https://github.com/bh679/dungeon-train-mc/pull/2080)).
