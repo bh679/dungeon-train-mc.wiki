@@ -26,6 +26,14 @@ On first entry to a world the player now spawns **standing on a flatbed of the m
 
 → [Read more](Feature-Spawn-Cinematic)
 
+## Animated logo on the main menu and loading screens
+
+The website's twisted-ring logo is drawn live in the game by a core shader (`client/logo/`, `shaders/core/logo_ring`), in a Minecraft item-sprite pixel style. *([#2608](https://github.com/bh679/dungeon-train-mc/pull/2608))*
+
+- **Main menu:** a huge ring turns slowly in the bottom right, over the Live Feed when someone is streaming, otherwise a slideshow of tributed photos credited to their photographer (bundled ride photos when offline).
+- **Loading screens:** the progress bar is eight carriages filling in. At 100% a portal opens, the train drives in, and the last four carriages come out of a second portal and circle into the logo, slowing to its speed over 20 s.
+- **Setting:** *Main Menu Backdrop* (Dungeon Train settings, General): live + photos (default), photos only, or none, which keeps Minecraft's own panorama. Stored in `dungeontrain-menu-client.toml`.
+
 ## End exit portal returns you to the train
 
 **Since:** v0.924.0 ([PR #1473](https://github.com/bh679/dungeon-train-mc/pull/1473))
