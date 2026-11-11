@@ -843,6 +843,14 @@ A **Shaders** page on the title screen (between `Mods` and `Options`) and in the
 
 → [Read more](Feature-Shaders-Menu)
 
+## Public posts: told when you're featured, and a switch to opt out
+
+**Since:** the release after v0.1769.0 ([PR #2605](https://github.com/bh679/dungeon-train-mc/pull/2605), relay [PR #1141](https://github.com/bh679/dp-relay/pull/1141), Discord Presence [PR #79](https://github.com/bh679/discordpresence-mc/pull/79))
+
+When the relay posts one of a player's photo tributes or passenger-log deaths as an Instagram or Facebook story, the player is told: a chat line `[Dungeon Train] Your death at carriage 412 is on our Instagram story! [View it]` (`client/social/PublicPostNotifier`, polls `GET /public-posts/featured` at join and every 5 minutes, then acks) and an inbox note whose trailing link the menu chat shows as a clickable **[View it]** (`ChatMessageList`). Instagram links the story's permalink; Facebook links the Page, since a Page story has no public link.
+
+A **Public posts** switch (consent card and Options → General; on for Adult, off for Kid) opts out. It is synced to the server with the content-mode sync (`ContentModeMirror.isPublicPostsOn`, protocol 182) and to the relay (`POST /public-posts`, every login and on change). Off: the relay never picks the player for a story or the weekly highlights, and withholds their top-level death and photo-tribute posts from Discord, including someone else's tribute of their photo; the mod also skips the public passenger-log post and own-photo tributes. The report in the player's own Discord thread still posts. The consent card moved to version 3 (everyone sees it once more) and to a two-column layout in Discord Presence 0.75.0 with one-line tips, so seven lines fit a small window.
+
 ## [Community Videos page — every Dungeon Train video, from the main menu](Feature-Community-Videos)
 
 **Since:** [v0.842.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.842.0) ([PR #1362](https://github.com/bh679/dungeon-train-mc/pull/1362))
