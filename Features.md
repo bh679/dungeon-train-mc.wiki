@@ -192,6 +192,20 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 When an echo lets go of a non-stackable item — gear it had equipped when it died, a piece it dropped while swapping to better gear, or a gift — the item's lore gains a line naming the player the echo came from, in AIN's "Crafted by" colour. Wording follows how the item left: a player kill draws Grim phrases (*"Pried from the hands of …"*), any other death Wistful ones (*"Still warm from …"*), a gift Gift ones (*"A gift from …"*), with Plain and Heroic phrases always possible; the name reads as *the echo of X*, *X's echo*, *X*, *the ghost of X* or *something that looked like X*. Lore never grows past four lines — a new credit replaces the oldest earlier echo credit, else the last line — and each player's echoes credit an item at most once (`CUSTOM_DATA.dungeontrain_echo_credits`). Stackables, backpack loot spilled on death and plain PlayerMobs are untouched. Hooked at `Entity.spawnAtLocation` (`echo/EchoDropCredit`); off-switch `echoDropCredit` in the common config.
 
+## Gear remembers where it came from (Shift)
+
+**Since:** v0.1771.0 ([PR #2607](https://github.com/bh679/dungeon-train-mc/pull/2607))
+
+Holding Shift over armour, a weapon, a tool, a shield, elytra or a rare vault find (heavy core, spawn eggs) adds a dark grey section at the foot of its tooltip. Nothing shows without Shift, and nothing hints at it.
+
+- **Who:** `Found by X`, `Made by X` or `Bought by X`. A craft that AdventureItemNames already credited ("Crafted with Love by X") shows only the date.
+- **When:** the real-world day it was first held, in the viewer's language.
+- **Vault number:** `Vault find #N` for ominous and green vault finds.
+- **Carriage:** the [carriage id](Development#carriage-ids-v017680) of the carriage it was rolled in, when it was rolled in one.
+- **Older items:** gear that reaches a player without having been marked as new (owned before this update, or from `/give` or creative) gets one of 14 lines such as *"Older than the train's ledger. / First entry: Alex."*, picked at random.
+
+How it works: items are marked `fresh` where they come into being (carriage rolls inside `ProvenanceScope`, vault rewards, any loot table via `FreshLootModifier`, mob drops, crafts, trades). The first real player to hold one is written in once a second by `ProvenanceSweep`. Everything lives in `CUSTOM_DATA.dungeontrain_provenance`; `client/ProvenanceTooltip` only reads it.
+
 ## Note echoes wear their author's skin
 
 **Since:** v0.1577.0 ([PR #2388](https://github.com/bh679/dungeon-train-mc/pull/2388))
@@ -360,6 +374,8 @@ v0.1711.0 ([PR #2547](https://github.com/bh679/dungeon-train-mc/pull/2547), rela
 - The relay numbers each rare reward per item. The first passenger ever to pull one is told so in chat.
 - Finds from the tougher vaults carry their number, who pulled them and the date in their description.
 - No relay answer means no number. Free Play finds are never counted.
+
+v0.1771.0 ([PR #2607](https://github.com/bh679/dungeon-train-mc/pull/2607)) moves the number, puller and date out of the description into the item's [Shift details](#gear-remembers-where-it-came-from-shift). Older finds move theirs the first time a player holds them.
 
 v0.1735.0 ([PR #2568](https://github.com/bh679/dungeon-train-mc/pull/2568)) adds a **minimum stack size** to every loot entry.
 - The count cell reads `x2-5` once a min is set. Clicks still step the max.

@@ -1636,3 +1636,17 @@ Not yet migrated: the prefab stores, `ContainerContentsStore`, `WorkbenchVariant
 **Server.** Every world-space editor menu controller extends `editor/PlayerMenuController<S>`: per-player open state, `forget` / `onLogout` / `clearAll`, `resyncOpen` / `resyncAfterHistory`, the `requireOp` (action bar) and `authorise` (OP + open-menu key) gates, and `armUndo` (config snapshot; block-variant overrides to a sidecar snapshot). `editor/MenuControllers` is the one list; `EditorMenuResync.afterHistoryStep`, logout and server stop loop over it. **A new menu = extend the base + add it to `MenuControllers`.** Each `applyEdit` calls `armUndo` after its guards; packet handlers no longer arm undo. Shared helpers: `MenuPanelGeometry` (computeUp, clampToFootprint, faceAnchor) and `EditorFeedback.actionBar`.
 
 **Client.** World-space panel input handlers delegate press-arm / release-fire to `client/menu/WorldPanelInput<Hit>`. In `editorscreen/`, `SectionPages` is the one paging model (`DetailPages` is built on it), `DetailPainters` holds the shared icon strip / row list / tint, and `EditorGuiScreen` routes click, right-click, scroll and tooltip through an ordered list of `EditorPane` adapters. `ScreenInputGate` fixes which layer (modal, search, inline edit, filter box, stage dropdown, panes) takes an input; `ScreenInputGateTest` pins it. Creator-build load/stage/submit lives in `EditorCreatorLoadController`.
+
+## Carriage ids (v0.1768.0)
+
+Every carriage has an id that rebuilds it exactly in a world with the same seed ([PR #2603](https://github.com/bh679/dungeon-train-mc/pull/2603)), e.g. `NOPI K 0C9-J`: world mark (4 letters from the seed), carriage number in base 36, stage character plus 2-character version, extras only when set (`L` level, `N` bands, `B` behind the start, `P` portal, `T` transition flatbeds, `F` admin forcing, `S` shared build), and one check character. What a group was built with is saved per world in `data/dungeontrain_carriage_ids.dat` (`train/id/CarriageIdLedger`).
+
+```
+/dungeontrain debug carriage-id                # the id of the carriage you're in (click to copy)
+/dungeontrain debug carriage-id rebuild <id>   # stand it up again in the basement and go there
+/dungeontrain debug carriage-id verify         # rebuild yours and compare cell by cell with the train
+/dungeontrain debug carriage-id back           # return
+```
+
+Shared builds rebuild the locally generated carriage, and admin forcing only warns. Players see ids in the [Shift details](Features#gear-remembers-where-it-came-from-shift) of gear.
+
