@@ -1120,6 +1120,8 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
 - **What DT does now:**
   - **TV card.** With a stream or replay to play but no FFmpeg (off or failed), TVs and the head viewer show a "download FFMPEG" card (`LiveFeedSource.Kind.NO_FFMPEG`, drawn with Vista's `getErrorVc` from `assets/dungeontrain/textures/cassette_tape/no_ffmpeg.png`). Snow still means nobody is live.
   - **Chat hint.** Once per launch, a card within 16 blocks (or a TV in hand) posts "This TV needs FFmpeg to play the live stream. [Set up FFmpeg]" (`client/live/FfmpegHint`). The button is a `ChatClick` action, not a command.
+  - **Live Eye line.** A Live Eye that can't broadcast for want of FFmpeg says "No broadcast: streaming needs FFmpeg. [Set up FFmpeg]", the same button ([PR #2621](https://github.com/bh679/dungeon-train-mc/pull/2621), `LiveStreamController#sayNoFfmpeg`). Before, it blamed "Vista's video playback" and offered nothing, which stranded streamers who had declined Vista's welcome screen.
+  - **Stream settings.** Options → Stream has an FFmpeg row (`client/live/FfmpegSetupButton`, label logic in `FfmpegButtonLabel`). Missing: a green **Download FFmpeg** button as the tab's first row, above Broadcast (`ClientOptionsTab#ffmpegFirst`). Downloading: "Downloading FFmpeg: N%", greyed. Installed: faded **FFmpeg installed** as the tab's last row. The order is fixed when the screen opens.
   - **Backup download** (`client/live/FfmpegInstaller` + `FfmpegMirror`):
     - The button switches `ffmpeg_enabled` back on.
     - On Windows x64 it downloads DT's own copy from `https://brennan.games/dungeontrain/tools/ffmpeg/windows-x64.zip` (Gyan's FFmpeg 9.0.2 essentials build, 77 MB). Only the size and SHA-256 pinned in the mod are accepted.
