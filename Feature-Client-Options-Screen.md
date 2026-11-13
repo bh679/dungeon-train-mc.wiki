@@ -71,6 +71,8 @@ Since v0.1154.0 ([PR #1829](https://github.com/bh679/dungeon-train-mc/pull/1829)
 
 Since v0.1300.0 ([PR #2022](https://github.com/bh679/dungeon-train-mc/pull/2022)) the Performance tab also shows the Live Feed switches that cost frame rate, between the low-memory notice and the tips: **Watch live feeds** (`viewingEnabled`; off = TVs and the pinned viewer show static and no decoder runs), **Livestreaming** and **Video size** (broadcast width). They are the same rows as on the Stream tab, which also gained Watch live feeds. `ClientOptionsTabTest` allows exactly these three rows to appear in two tabs.
 
+Since v0.1798.0 ([PR #2634](https://github.com/bh679/dungeon-train-mc/pull/2634)) the Performance tab has **Smaller saves** (`dropUntouchedWorldGen` in the common config, off by default), just above the tips. It is hidden when connected to someone else's server, like Catch-up Spawning. See [Smaller saves](Features#smaller-saves-pr-2634).
+
 ## Known limitation
 
 The **Internet Connection** row (master switch for [network consent](Compatibility)) is temporarily removed. It could be switched off but not back on in-game — this screen was the only place in Dungeon Train's source that opens the network-consent card, and the underlying card shows itself only once, at first launch. A player who has already answered has no in-game way to change that answer in either direction until the row returns. The lang keys are retained so restoring it is a code-only change.

@@ -2249,3 +2249,14 @@ Warns before a full drive crashes the game mid-run. Dungeon Train worlds keep gr
 - **Dedicated server** (`event/ServerLowDiskSpaceWarning`): same limits on the world's drive; logs a WARN and messages ops (permission 2+).
 - Thresholds and cadence live in `util/DiskSpace`. Every warning is also logged, so `/bug` reports carry it.
 - **Testing:** `./gradlew runClient -PfakeFreeMB=4000` (low) or `=800` (critical); `runServer` takes the same flag. Dev builds only.
+
+## Smaller saves (PR #2634)
+Options → Dungeon Train → Performance → **Smaller saves** (`dropUntouchedWorldGen`, off by default) stops writing overworld terrain no player has changed. Riding back regenerates it from the seed. Measured on one seed and area: 2,643 chunks (17 MB) written with it off, none with it on.
+
+- **Decision** (`worldgen/UntouchedChunkSaves`, called from `mixin/ChunkMapUntouchedSaveSkipMixin` at the head of `ChunkMap#save`). A chunk is still written when:
+  - a player changed it (`world/TouchedChunks`: break, place, use a block, explosions, DT-built exit portals and End gateways). The flag is the `CHUNK_TOUCHED` chunk attachment, so it survives restarts.
+  - the server is shutting down and a player stood within view distance + 4 chunks when it began to (`ServerStoppingEvent`; players are removed before the worlds save). Autosaves never write untouched terrain, since vanilla writes 20 nearby chunks a tick; after a crash the area regenerates.
+  - it is behind spawn, where the cycle is mirrored (`ReverseSlide` grows over time), or it has End islands (End-band terrain is not deterministic inline).
+- **Entities** follow the same decision (`mixin/EntityStorageUntouchedSkipMixin`): only tamed and named mobs are written for a dropped chunk, so a regenerated chunk's mobs are not doubled.
+- Nothing on disk is deleted; an older saved copy of a chunk is what loads. A regenerated chunk gets its track painted again (`event/TrackChunkEvents`).
+- **Debug:** `/dungeontrain debug chunk-saves` shows chunks dropped this session; `chunk-saves touch` marks the current chunk changed.
