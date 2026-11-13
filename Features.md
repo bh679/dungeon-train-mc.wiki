@@ -694,7 +694,7 @@ Certain carriage slots become community-authored spaces that live on the mod's r
 
 **Since:** next release ([PR #2604](https://github.com/bh679/dungeon-train-mc/pull/2604))
 
-Every drifting carriage carries a Drifting Engine Block built into its wall. It burns one coal each time the carriage drifts into a new world, and a carriage that leaves a world with none left is retired from the pool for good. Coal or charcoal put in during a world can be taken back out until the carriage leaves; what it arrived with is banked and locked. Anyone can mine one, at obsidian speed, and it always drops itself.
+Every drifting carriage carries a Drifting Engine Block built into its wall. It burns one coal each time the carriage drifts into a new world, and a carriage that leaves a world with none left is retired from the pool for good. Coal or charcoal put in during a world can be taken back out until the carriage leaves; what it arrived with is banked and locked. Anyone can mine one, at obsidian speed, and it always drops itself. Its screen names the carriage it's in by an ID that stays the same in every world ([PR #2647](https://github.com/bh679/dungeon-train-mc/pull/2647)).
 
 → [Read more](Feature-Drifting-Engine-Block)
 
