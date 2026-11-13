@@ -203,6 +203,12 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 → [Read more](Feature-Item-Naming)
 
+## Decorated pots, goat horn sounds and random variant placeholders
+
+1 in 80 vanilla decorated pots that DT fills with loot is built with sherd art: one random sherd (of the 23 in `minecraft:decorated_pot_sherds`) on a random side, then a 1 in 10 chance of each further side, stopping at the first miss, each repeating the previous sherd half the time. About 1 pot in 800 shows two sides, 1 in 8,000 three. The roll is seeded per pot without the difficulty index, so a pot looks the same on every re-roll; a template pot that already carries sherds keeps them, and Gloomslate Pots are skipped (`editor/RandomVariantLoot#decoratePot`, hooked in `ContainerContentsRoller`'s pot path).
+
+Goat horns from loot always carry an instrument now: a loot entry can't store one, so plain `minecraft:goat_horn` entries get a random sound from `minecraft:goat_horns` when the chest rolls. Two placeholders join `random_potion` for authors: **Random Pottery Sherd** (`dungeontrain:random_pottery_sherd`, any sherd, count kept) and **Random Goat Horn** (`dungeontrain:random_goat_horn`). Both sit in the creative tab after Random Bad Potion; `prefabs/loot/goat.json` carries one Random Goat Horn at weight 1. Shipped in #2637.
+
 ## Echo drops credit their player
 
 **Since:** v0.1081.0 ([PR #1733](https://github.com/bh679/dungeon-train-mc/pull/1733))
