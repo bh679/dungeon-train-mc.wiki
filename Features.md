@@ -2266,3 +2266,13 @@ Options → Dungeon Train → Performance → **Smaller saves** (`dropUntouchedW
 - **Entities** follow the same decision (`mixin/EntityStorageUntouchedSkipMixin`): only tamed and named mobs are written for a dropped chunk, so a regenerated chunk's mobs are not doubled.
 - Nothing on disk is deleted; an older saved copy of a chunk is what loads. A regenerated chunk gets its track painted again (`event/TrackChunkEvents`).
 - **Debug:** `/dungeontrain debug chunk-saves` shows chunks dropped this session; `chunk-saves touch` marks the current chunk changed.
+
+## Event reminders in chat (PR #2653)
+Community events on the [update page](https://dungeon.training/update/) are counted down in chat for every online player: **24 hours, 1 hour and 10 minutes before, and as they start**. Each line has a **Join** link (the event's own `url` and `joinLabel`) and a **Details** link to the update page. The 10-minute and starting-now lines play a soft chime.
+
+- **Source** (`event/upcoming/UpcomingEventsClient`): the server reads `https://dungeon.training/update/events.json` every 15 minutes, the same file the update page and the socials announcer use. It is an anonymous static file, so no consent gate applies. If a read fails, the last good list is kept.
+- **Timing** (`event/upcoming/EventCountdown`): each stage is sent once, and only within a short window after its moment (24 h: 30 min, 1 h: 5 min, 10 min: 2 min, now: 10 min). Missed stages are skipped, never sent late. A world that opens 20 hours before an event never says "in 24 hours".
+- **Who** (`event/upcoming/EventCountdownTicker`): all online players except Kid mode. Nothing is sent while nobody is online, so a world that is still loading keeps its line for the first player in.
+- **Older clients:** every line carries its English text as a fallback, so a client on an older Dungeon Train that joins a newer server reads English instead of raw keys. Players whose whole game is older than 0.1817.0 get a plain-text version from the relay through Discord Presence (dp-relay PR #1223, off until switched on).
+- **Adding an event** is an `events.json` edit in dp-relay plus `deploy-public-pages.sh`. It then reaches the socials and in-game chat, so check the text first.
+- **Testing:** `/dungeontrain debug event-countdown` sends you all four lines for the next event. `./gradlew runClient -PeventsUrl=http://127.0.0.1:<port>/events.json` reads a local file instead (dev builds only).
