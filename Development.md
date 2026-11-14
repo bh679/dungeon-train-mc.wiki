@@ -712,6 +712,20 @@ The [item values page](Feature-Item-Values) runs on the relay; the mod only cons
 - **Re-dump the catalog after a Trade Everything bump.** The catalog records each item's real villager quote; dp-relay's `item-values-trade-quote.test.js` fails if the page's pricing port no longer matches it.
 - **Re-render icons after adding mods with new items.** Items with no icon simply show none on the page.
 
+## Development hours figure (v0.1827.0)
+
+The "hours of work" figure lives in **one** file: `docs/dev-hours/hour-index.json` on main
+(`totalHours`). The in-game Contribute card bakes it at build time; the website's Support and Update
+pages fetch it live from raw GitHub (dp-relay `public/dungeontrain/dev-hours.js`, with a fallback).
+Never hard-code the figure anywhere else.
+
+`.github/workflows/dev-hours.yml` refreshes it **daily** at 03:00 UTC: it clones every repo in
+`scripts/dev-hours/repos.json` from GitHub (history only), unions their commit hours, and commits the
+index to main. It reads the private dp-relay with the `RELAY_REPO_TOKEN` secret. The total never
+shrinks; a lower one means a repo was skipped, and the run fails instead. **New sibling mod: add it
+to `repos.json`.** Run by hand: `gh workflow run dev-hours.yml` (add `-f dry_run=true` to only print).
+Details: `scripts/dev-hours/README.md`.
+
 ## Mob photo collections are generated (v0.1446.0)
 
 Most Wanted (every hostile mob) and Nature Documentary (every animal) hold one `photo_subject` criterion per mob the train can spawn. Nobody edits their criteria by hand: `scripts/advancements/generate-mob-photo-collections.py` reads the mob candidates in the bundled `contents/`, `portals/room/` and `prefabs/block_variants/` sidecars, the entities saved in `contents/` and `portals/room/` template NBTs, and the spawns decided in Java (`extra_spawns` in `scripts/advancements/mob-photos/categories.json`), then adds whatever is missing to the two JSONs.
