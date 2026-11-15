@@ -1179,6 +1179,12 @@ look across reloads, and picks which items show with a UUID-seeded shuffle. This
 
 The Live Eye text filter's server pass (`event/LiveChatCensorEvents`) rewrites chat with `ServerChatEvent.setMessage` at **LOWEST** priority: the bundled Discord Presence listener (NORMAL) rebuilds `@dev` lines from the raw text, so the censor must run last. Discord Presence's own copy of a line to Discord still carries the raw text (Discord never reaches Twitch). A server-rewritten line shows vanilla's "Modified" marker on secure-chat clients — the streamer's own lines never do, because their client censors before signing. See Features → Live Eye text filter.
 
+## Smaller saves and dimensional carriages (PR #2676)
+
+"Smaller saves" (`dropUntouchedWorldGen`, [PR #2634](https://github.com/bh679/dungeon-train-mc/pull/2634)) skips writing overworld chunks no player has changed. A dimensional carriage's room is re-stamped into new basement chunks every 24 blocks of drift, and DT's stamp is not a player change, so those chunks were dropped once the train left them and came back as empty basement. The next relocation copied the empty room on: bedrock skin and corridors only, contents gone, and the room's remembered copy overwritten too. Tell in the log: `[portal.stamp] … roomMs=` near 0 on a relocation (normal is several ms).
+
+**Fix ([PR #2676](https://github.com/bh679/dungeon-train-mc/pull/2676)):** [`PortalRoomSaveHold`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalRoomSaveHold.java) holds the chunks under every standing structure (kept in step with `PortalCarriageEvents.STRUCTURES`), and `UntouchedChunkSaves` answers `PORTAL_ROOM` for them, so they and their entities are always written. An erased old site is released and drops as before. Backstop: if a room's chunks were dropped after its stamp anyway (`UntouchedChunkSaves.droppedSince`), the relocation skips the capture, keeps the remembered copy and lays it, logging `was regenerated since it was stamped`. `/dungeontrain debug chunk-saves` prints `roomChunks=N held`.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
