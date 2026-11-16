@@ -627,6 +627,14 @@ everything else (mobs, boats) is kicked to world space beside the carriage and r
 Sable's ordinary carry. Boats do not behave once there, which is why templates that ride the train
 refuse them (`TemplateDecor.Rule.CARRIAGE`) while dimensional carriages keep them (`Rule.ROOM`).
 
+### Zombified locks the Edible Backpacks backpack too (v0.1846.0)
+
+**Since:** DT v0.1846.0 ([PR #2687](https://github.com/bh679/dungeon-train-mc/pull/2687)), pinning [Dungeon Totems 0.19.0](https://github.com/bh679/dungeontotems-mc/pull/22) and [Edible Backpacks 0.24.0](https://github.com/bh679/ediblebackpacks-mc/pull/18). Floors unchanged: the install is guarded.
+
+Dungeon Totems locks a Zombified player's 27 main-inventory slots (`curse/ZombiePack`), but Edible Backpacks' `BackpackSlot` uses its own container and overrides `mayPlace`, and its pickup mixin fills the backpack directly, so the backpack stayed usable. [`compat/ZombifiedBackpackLockBridge`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/ZombifiedBackpackLockBridge.java) wires the two siblings: `EdibleBackpacksApi.setAccessLock(ZombiePack::isLocked)` (slots refuse place/pickup on both sides, pickups skip the backpack) and `ZombiePack.addPackSlots(slot instanceof BackpackSlot ...)` (the slots grey out with the pack). Slots stay visible.
+
+Same change, Dungeon Totems side: curse hints on the wide effect list used to hit-test vanilla's list position, which Edible Backpacks moves above or beside its right panel, so hovering backpack items showed the Zombified cure hint. Totems now records the rows where they are drawn (`DrawnEffectRows`, via a read-only `@ModifyArg` on `renderBackgrounds`' `blitSprite` y that composes with EB's `topPos` redirect).
+
 ### PlayerMob's wild-spawn items are switched off in Dungeon Train (v0.1845.0)
 
 **Since:** DT v0.1845.0 ([PR #2684](https://github.com/bh679/dungeon-train-mc/pull/2684)), pinning [PlayerMob 0.123.0](https://github.com/bh679/playermob-mc/pull/254). The floor stays where it was: the install is guarded, so an older PlayerMob simply has no such items.
