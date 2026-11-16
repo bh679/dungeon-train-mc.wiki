@@ -627,6 +627,12 @@ everything else (mobs, boats) is kicked to world space beside the carriage and r
 Sable's ordinary carry. Boats do not behave once there, which is why templates that ride the train
 refuse them (`TemplateDecor.Rule.CARRIAGE`) while dimensional carriages keep them (`Rule.ROOM`).
 
+### PlayerMob's wild-spawn items are switched off in Dungeon Train (v0.1845.0)
+
+**Since:** DT v0.1845.0 ([PR #2684](https://github.com/bh679/dungeon-train-mc/pull/2684)), pinning [PlayerMob 0.123.0](https://github.com/bh679/playermob-mc/pull/254). The floor stays where it was: the install is guarded, so an older PlayerMob simply has no such items.
+
+On its own, PlayerMob gives a wild PlayerMob (natural, chunk-generation or structure spawn) 2-6 random items on its first tick, drawn from the nearest real player's best material tier or below (`NaturalSpawnGear`, `GearTier`). Dungeon Train gears its PlayerMobs by difficulty tier (`difficulty/DifficultyApplier`), so [`compat/PlayerMobNaturalGearBridge`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/PlayerMobNaturalGearBridge.java) calls `NaturalSpawnGear.setEnabled(false)` at boot. Check with `/playermob naturalspawngear`: in a DT game it reports "OFF - another mod gives PlayerMobs their own gear".
+
 ### End Crystals ride the carriage they are placed on (v0.1597.0)
 
 **Since:** DT v0.1597.0 ([PR #2401](https://github.com/bh679/dungeon-train-mc/pull/2401)), requiring [PlayerMob 0.117.0](https://github.com/bh679/playermob-mc/pull/243) (`playermob_min_version` raised: DT installs its new `RigSurfaces` seam).
