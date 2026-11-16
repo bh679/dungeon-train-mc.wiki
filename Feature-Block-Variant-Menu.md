@@ -323,6 +323,19 @@ Sidecar keys (omitted at their defaults): `"candles": "random"` / `"3"`, and `"p
 
 Files: `editor/VariantCandles`, `editor/VariantPot`, `editor/FlowerPots`, `client/menu/blockvariant/CandlePopupLayout`, `client/menu/blockvariant/PotPopupLayout`.
 
+## Trapped chests
+
+Plain chest rows use the Grow slot for a **Trap** pill: the percent chance (0 to 100, default 0) that a spawned copy of that chest goes in as a trapped chest. Added in #2679 (v0.1842.0).
+
+- **Pill:** reads `Trap` at 0 and `Trap N%` (green) above it. Click adds 5%, right-click takes 5% off (both wrap at 0 and 100), cmd-click types a value on the number pad. No popup.
+- **On the row, not the loot.** The chance is a field of the variant row, beside its `lootPrefab` link, so a chest linked to a shared loot prefab can be trapped in one template and plain in another while every copy still rolls that prefab's loot.
+- **At spawn** the whole-entry `RotationApplier.apply(base, entry, …)` rolls the chance (seeded per cell and carriage) and swaps the chest for a trapped chest with the same facing and type. `ContainerContentsPlacement` retags the block entity NBT. The two halves of a double chest always agree: the roll ignores the axis that joins them, a half placed beside a trapped partner follows it, and a trapped half swaps a plain partner already placed.
+- Only a plain `minecraft:chest` row gets the pill. A chest that is not a variant cell can't be trapped; make it a one-row variant.
+
+Sidecar key (omitted at 0): `"trapped": 100`. Also carried by the Variant Clipboard. Protocol 187 → 188.
+
+Files: `editor/TrappedChestRoll`, `editor/VariantState#trapped`, `client/menu/blockvariant/BlockVariantMenuInputHandler#trapNumber`.
+
 ## Block icons next to row names
 
 Since **v0.104.0**, every variant row in the menu's entries grid shows a small inventory-style block icon to the left of the name. Authors can disambiguate visually similar names (`oak_log` vs `stripped_oak_log`, `mossy_cobblestone` vs `cobblestone`) at a glance instead of reading the path-segment text. The same renderer is used by the dormant Add-search list (see [§ Known limitations](#known-limitations)) — if that path is rewired in a future release, candidates already render with icons.
