@@ -424,6 +424,17 @@ v0.1756.0 ([PR #2588](https://github.com/bh679/dungeon-train-mc/pull/2588)) lets
 
 → [Read more](Feature-Container-Contents-Menu)
 
+## Report Live chat bots
+
+**Since:** the release after v0.1881.0 ([PR #2732](https://github.com/bh679/dungeon-train-mc/pull/2732), relay [dp-relay#1311](https://github.com/bh679/dp-relay/pull/1311))
+
+A player whose Discord is linked (`/discord`, then `/dtlink` in Discord) sees a grey `[⚑]` after each Kick and Twitch line in the Live chat. Click it, confirm, and the line is deleted the way an admin's delete does it: in game, on the website, in #live-eye, and on Kick or Twitch. The channel owner's and moderators' lines can't be reported.
+
+- **Proof of who reports:** `/discord` codes now come with a report key, kept in `config/dungeontrain/live-report-key.json` (`client/live/ReportKeyStore`). A report (`POST /live/chat/report`) must carry it; a uuid alone is refused (`bad_key`). Links made before this need `/discord` once more (`relink_needed`).
+- **Limits:** 10 reports per reporter an hour; anyone banned from the Live Eye chat can't report.
+- **For a later consensus rule:** the relay keeps one row per reporter and message (`live_chat_reports`); `distinctReporters(senderKey)` counts them.
+- Code: `client/live/LiveBotReport` (flag, confirm, chat action `live-bot-report`); relay `live-chat-reports.js`.
+
 ## [Community item trade values](Feature-Item-Values)
 
 **Since:** v0.1055.0 ([PR #1696](https://github.com/bh679/dungeon-train-mc/pull/1696), relay [PR #618](https://github.com/bh679/dp-relay/pull/618))
