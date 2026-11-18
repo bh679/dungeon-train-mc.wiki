@@ -426,7 +426,7 @@ v0.1756.0 ([PR #2588](https://github.com/bh679/dungeon-train-mc/pull/2588)) lets
 
 ## Report Live chat bots
 
-**Since:** the release after v0.1881.0 ([PR #2732](https://github.com/bh679/dungeon-train-mc/pull/2732), relay [dp-relay#1311](https://github.com/bh679/dp-relay/pull/1311))
+**Since:** v0.1881.0 ([PR #2732](https://github.com/bh679/dungeon-train-mc/pull/2732), relay [dp-relay#1311](https://github.com/bh679/dp-relay/pull/1311))
 
 A player whose Discord is linked (`/discord`, then `/dtlink` in Discord) sees a grey `[⚑]` after each Kick and Twitch line in the Live chat. Click it, confirm, and the line is deleted the way an admin's delete does it: in game, on the website, in #live-eye, and on Kick or Twitch. The channel owner's and moderators' lines can't be reported.
 
