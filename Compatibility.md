@@ -1365,7 +1365,7 @@ The [114-slot Free Play chest](Features#free-play-ender-chest--expand-to-114-slo
 
 ## Lost City Terrain Fit (hybrid sibling, DT v0.1068.0)
 
-DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/lostcityterrainfit-mc) (`lostcityterrainfit`, floor `lostcityterrainfit_min_version` 0.4.0, pinned build `lostcityterrainfit_version` 0.4.0). It is how Big Lost City's buildings sit in the ground — footprint-floor seating, the no-carve + fill-only beard, terrain and water climbing over the ruins — extracted from DT in 0.1031.0; DT still decides *where* the cities start (`worldgen/LostCityStructures`) and vetoes the sibling's own `lostcityterrainfit:all_biome/*` copies. Requires Big Lost City; WWOO optional. Declared `required`, side BOTH.
+DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/lostcityterrainfit-mc) (`lostcityterrainfit`, floor `lostcityterrainfit_min_version` 0.4.0, pinned build `lostcityterrainfit_version` 0.5.0). It is how Big Lost City's buildings sit in the ground — footprint-floor seating, the no-carve + fill-only beard, terrain and water climbing over the ruins — extracted from DT in 0.1031.0; DT still decides *where* the cities start (`worldgen/LostCityStructures`) and vetoes the sibling's own `lostcityterrainfit:all_biome/*` copies. Requires Big Lost City; WWOO optional. Declared `required`, side BOTH.
 
 **Contract: hybrid, like [Keep Trim](#keep-trim), since [PR #1704](https://github.com/bh679/dungeon-train-mc/pull/1704).** jarJar'd inside the DT jar for Modrinth and manual installs, *and* declared `lost-city-terrain-fit-wwoo-and-vanilla(required)` on CurseForge (listing 1717775, approved 2026-09-29) with a `curseforge_only: true` modpack entry (file 9474603) so the CurseForge app installs it as its own mod — NeoForge's JarSelector drops the nested copy when a top-level one is present. No Modrinth listing yet. `_version` is pinned to the exact CurseForge upload so the nested and top-level jars are byte-identical; `_min_version` is the API floor DT calls and is what `neoforge.mods.toml` renders. Deptest key `lctf` rides Case A (CurseForge layout — nested copy skipped) and is absent from Case G (Modrinth layout — nested copy loads); both boot cleanly. No physics or collision surface.
 
@@ -1376,6 +1376,13 @@ DT requires the sibling mod [Lost City Terrain Fit](https://github.com/bh679/los
 - **Overlap covers the columns under a piece**, so a later building's air can't cut another building's footing.
 - **Left alone on purpose:** natural caves under seabed. A gap below a pad block that is the world's own ground is a cave, not a hanging pad.
 - **Existing worlds:** new chunks only. A building already started in a saved world keeps its height.
+
+**From sibling 0.5.0 (DT v0.1879.0, floor unchanged at 0.4.0, [PR #2729](https://github.com/bh679/dungeon-train-mc/pull/2729), [sibling #5](https://github.com/bh679/lostcityterrainfit-mc/pull/5)):**
+
+- **Flooded buildings no longer spill items.** A decoration that flowing water washes away (vanilla's `FlowingFluid#canHoldFluid` for water: cobwebs, cave vines, buttons, flower pots, carpets, end rods) now yields to the world when still water stands in its cell, above it or beside it (`LostCityGroundProcessor#washesAway` / `#yieldsToWater`). Before, the sea broke them as soon as it flowed in. Each black skyscraper holds about 2,000 cobwebs and 3,000 cave vines, so a lag report (AshSeven, 0.1875.0, x ≈ 37,700) showed overworld entities climbing from 608 to 1,652. Headless A/B, same seed and 670-block strip: dropped items 1,342 → 154, average tick 12.6 → 6.3 ms.
+- **Still open:** about 250 falling blocks per strip at generation, unchanged by this fix.
+- **Modpack pin:** the CurseForge modpack entry still pins the 0.4.0 file (9474603) until the 0.5.0 file clears CurseForge review. Refresh `file_id`, `version` and `sha1` together so the nested and top-level jars stay byte-identical.
+- **Existing worlds:** new chunks only.
 
 ## Discord Presence + Mod Verification (hybrid since DT v0.1280.0)
 
