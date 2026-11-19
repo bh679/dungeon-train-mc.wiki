@@ -26,6 +26,26 @@ On first entry to a world the player now spawns **standing on a flatbed of the m
 
 → [Read more](Feature-Spawn-Cinematic)
 
+## Java safety check (Java4Shell)
+
+**Since:** v0.1904.0 ([PR #2754](https://github.com/bh679/dungeon-train-mc/pull/2754))
+
+When the game starts, Dungeon Train checks whether the Java it runs on is exposed to **Java4Shell** ([CVE-2026-114938](https://cert.europa.eu/publications/security-advisories/2026-021)). This is a heap overflow in HotSpot's AVX-512 Base64 decode shortcut, which a hostile multiplayer server could use to crash the game or run code. If the PC is at risk, a card opens over the title screen once per session and walks the player through a fix.
+
+- **Who sees it:** only players on an x86-64 CPU with AVX-512 (Intel Ice Lake+, AMD Zen 4+), running an affected Java (17.0.6 to 17.0.21.0.x, or 21, 25 or 27 below 21.0.13.1, 25.0.5.1 or 27.0.1.1) with `UseBASE64Intrinsics` on. Apple silicon, older CPUs, Java 8/11 and fixed builds never see it. The check reads JVM flags only and never feeds the JVM a trigger string ([`JavaRceCheck`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/util/JavaRceCheck.java)).
+- **Main card:** written so it doesn't read like a scam pop-up. A yellow title names Dungeon Train as the sender, the body calls the flaw publicly reported and links the official CERT-EU advisory, and a line says nothing was sent and Dungeon Train never asks for passwords or payment. Below that are **Update Java** (blue) and **Use Arguments**, plus a "Continue anyway" link.
+- **Update Java:** steps for the player's actual setup. [`JavaSetup`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/util/JavaSetup.java) works it out from `java.home` and `java.vendor`.
+  - **Minecraft Launcher, CurseForge or ATLauncher:** close and reopen the launcher, which updates its Java. **Quit Game** is the main button.
+  - **Modrinth App or Prism:** re-download Java in the launcher.
+  - **Java the player installed:** **Get \<vendor\>** opens Temurin, Microsoft, Oracle, Azul or Corretto's download page.
+- **Use Arguments:** the JVM argument `-XX:-UseBASE64Intrinsics` with a Copy button and the path to the setting in the player's own launcher. A **Learn more** link explains in three lines what the argument switches off. Once it's in effect the check reads "workaround active" and the card stops appearing by itself.
+- **Continue anyway:** a second warning with **Don't show me again**. That choice is remembered per Java version (`javaRceWarningDismissedFor` in `dungeontrain-client.toml`), so changing Java shows the warning again.
+- **Layout:** every page has one button row, at most three controls, and a small Back. Esc steps back.
+- **Servers:** dedicated and integrated servers log a WARN block with the fix on start ([`JavaRceServerCheck`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/JavaRceServerCheck.java)).
+- **Dev:** `./gradlew runClient -PjavaRceWarning` forces the card on any machine.
+
+DT's own decoding of relayed Base64 already avoids the flaw (`StrictBase64`, [#2726](https://github.com/bh679/dungeon-train-mc/pull/2726)); this card covers everything else in the player's JVM.
+
 ## Animated logo on the main menu and loading screens
 
 The website's twisted-ring logo is drawn live in the game by a core shader (`client/logo/`, `shaders/core/logo_ring`), in a Minecraft item-sprite pixel style. *([#2608](https://github.com/bh679/dungeon-train-mc/pull/2608))*

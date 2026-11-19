@@ -1199,6 +1199,16 @@ The Live Eye text filter's server pass (`event/LiveChatCensorEvents`) rewrites c
 
 **Fix ([PR #2676](https://github.com/bh679/dungeon-train-mc/pull/2676)):** [`PortalRoomSaveHold`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalRoomSaveHold.java) holds the chunks under every standing structure (kept in step with `PortalCarriageEvents.STRUCTURES`), and `UntouchedChunkSaves` answers `PORTAL_ROOM` for them, so they and their entities are always written. An erased old site is released and drops as before. Backstop: if a room's chunks were dropped after its stamp anyway (`UntouchedChunkSaves.droppedSince`), the relocation skips the capture, keeps the remembered copy and lays it, logging `was regenerated since it was stamped`. `/dungeontrain debug chunk-saves` prints `roomChunks=N held`.
 
+## Java runtime: Java4Shell (CVE-2026-114938) (v0.1904.0, #2754)
+
+Java 17.0.6+ and 21, 25 and 27 builds before the November 2026 fixes (17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1) have a heap overflow in the C2 Base64 decode intrinsic. It only affects x86-64 CPUs with AVX-512 VBMI. ARM and Apple silicon are not affected.
+
+- **What DT does:** DT decodes all relayed Base64 itself (`StrictBase64`, #2726). For the rest of the JVM it warns at-risk players at the title screen and logs a WARN on server start. See [Features](Features#java-safety-check-java4shell).
+- **Workaround:** the JVM argument `-XX:-UseBASE64Intrinsics`. It is a plain `{product}` flag on Java 17, 21 and 25, verified: the JVM starts with it alone. CERT-EU's `-XX:+UnlockDiagnosticVMOptions` prefix is not needed.
+- **Version strings aren't proof:** fixed and vulnerable vendor builds can share a version string. DT trusts a version at or above the fix, so it errs quiet only for builds that claim the fix.
+- **Can't see VBMI:** Java can't detect VBMI directly, so `UseAVX` 3 stands in for it. AVX-512 CPUs without VBMI (Skylake-X, Cascade Lake) are still warned; the workaround costs nothing.
+- **Mojang's bundled runtime:** Microsoft shipped fixed 17/21 builds on 17-18 Nov 2026. Until Mojang updates the Minecraft Launcher's bundled runtime (`java-runtime-delta`), launcher-managed players should use the argument.
+
 ## NeoForge 1.21.1
 
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
