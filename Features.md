@@ -226,7 +226,7 @@ Goat horns from loot always carry an instrument now: a loot entry can't store on
 
 ## Echo Preview: the echo page on the death screen
 
-**Since:** v0.1901.0 ([PR #2751](https://github.com/bh679/dungeon-train-mc/pull/2751))
+**Since:** v0.1902.0 ([PR #2751](https://github.com/bh679/dungeon-train-mc/pull/2751))
 
 A singleplayer death screen page, **the echo** ("Who did you leave behind?"), sits right after the cargo page. On the left, always in view, the echo itself stands under an in-game "Echo of <name>" tag, acting out its personality at a tempo set by its reaction speed. On the right, two tabs:
 
