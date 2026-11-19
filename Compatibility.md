@@ -2528,3 +2528,13 @@ Required since v0.1499.0 ([PR #2288](https://github.com/bh679/dungeon-train-mc/p
 ## DT Mod Verify: engine integrity
 
 [PR #2462](https://github.com/bh679/dungeon-train-mc/pull/2462). The Free Play file check only trusts the `dtmodverify` engine DT embeds: [`cheat/EngineIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/EngineIntegrity.java) checks it against the hash and version baked at build time (`engineSha1`/`engineVersion` in `approved_mods.json`). A file scan that hasn't finished or couldn't be read counts as unverified until it is judged. Both only matter while hash enforcement is on. Skipped in dev runs; without the engine the id-only check is unchanged.
+
+## Music mods on Live Eye: approved, kept off the stream
+
+[PR #2752](https://github.com/bh679/dungeon-train-mc/pull/2752). **Concerto**, **Dango Music** and **Show the Lyrics** are approved for fair play, and their songs and lyrics never reach the Live Eye stream, so copyrighted music stays off DT's official broadcast.
+
+- **Stream-muted list.** `streamMuted` in `src/main/whitelist/approved_mods.curated.json` is baked into the jar only. The relay can't add or remove an id, so the mute always ships with the approval. `ApprovedModList.isStreamSoundApproved` leaves these ids out of the stream's per-sound check. Stream sound itself stays on, so game sound and voice still go out.
+- **Music.** None of the three plays through Minecraft's sound `Channel`, the only thing the stream copies. Concerto opens its own OpenAL device, Dango Music uses Java Sound, and Show the Lyrics reads the system media player.
+- **Lyrics.** The stream captures the whole frame, so while the player streams, DT skips the lyric displays (`client/live/StreamHiddenOverlays`): Show the Lyrics' HUD layer and 3D lyrics, Dango Music's HUD and 3D lyrics, and Concerto's in-game HUD. The mixins in `dungeontrain.musicmods.mixins.json` apply only when each mod is installed. A mod update that moves a hook logs a WARN at boot, and that mod's lyrics are back on the stream.
+- **Notice.** A one-time title-screen notice follows the Unsupported Mods popup. "Don't show again" is remembered per mod (`streamMutedNoticeSeen` in the Live Eye client config), so a newly installed music mod brings the notice back.
+- **Never approve these ids on the relay.** Older jars don't know the list, and a relay approval would put their music back on the stream.
