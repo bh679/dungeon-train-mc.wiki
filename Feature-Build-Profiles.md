@@ -119,6 +119,21 @@ The record is kept per install, in your active content package, and names the bu
 identity the relay knows them by — the displayed name is the one they had when you loaded the
 build, so a builder who later renames themselves keeps the old name on copies already downloaded.
 
+### Oversized builds (v0.1893.0)
+
+Some builds are too big to draw as a preview: more than 12,000 blocks, or too heavy to send to the
+client as a picture. The big portal rooms are the usual case.
+- **The 3D preview** shows **Oversized** and the block count (for example "63,669 blocks") instead of a
+  blank pane.
+- **Loading one** asks first. **Load into Editor** and **To Workbench** open "Load an oversized build?",
+  which gives the build's size and block count and warns that it may take a while to load and save.
+  **Load anyway** goes ahead; **Cancel** sends nothing.
+- **Loading all to the Workbench** at once doesn't ask, because a confirm per build would stack.
+- **Previews never ask.** The confirm is only for bringing a build into your world.
+
+Oversized means over the preview limits, not over anything that stops it loading. Such builds load
+fine; they just take longer.
+
 ## Notes for authors
 
 - **Where builds are kept.** Carriage groups live in `config/dungeontrain/user/carriagegroups/`,
