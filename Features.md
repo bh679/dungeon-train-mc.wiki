@@ -179,6 +179,21 @@ Editor blocks that stand in for "whatever this stage is built from" — ten most
 
 → [Read more](Feature-Stage-Placeholder-Blocks)
 
+## Dungeon Train flags
+
+**Since:** next release ([PR #2749](https://github.com/bh679/dungeon-train-mc/pull/2749))
+
+Eight editor-only placeholder blocks, **Dungeon Train Flag 1 to 8** (`dungeontrain:flag_1`…`flag_8`, wall forms `wall_flag_N`, one item each, at the end of the Stage Blocks tab). Put one in a template, either standing or on a wall, and when the room rolls it becomes a vanilla banner, named "Dungeon Train", showing one of 34 Dungeon Train logo designs made only from vanilla patterns and dyes (`data/dungeontrain/flag_designs.json`).
+- **One design per number:** every copy of Flag N in the same roll shows the same design, and Flags 1 to 8 never share one.
+- **Roll key:** a train carriage rolls by world seed + carriage index, so its shell, parts, contents and variant cells agree, and rebuilding it keeps its flags. A portal room and all its copies share a key from its pair. The editor's Test rolls fresh on every reseed.
+- **Editor plots keep them:** flags stay placeholders there, so saving keeps them.
+- **Breaking one:** drops the banner with its design and name.
+- **Variants:** flags work as variant options too. A lock group picks the same slot, so a pair can share Flag 1 or show two different numbers.
+- **In bundled content:**
+  - shop: Flag 1 at weight 3.
+  - dressing room: Flag 1 on all four banners, plus Flags 2/3 and 4/5.
+- **Code:** `block/flag/FlagRoll` (design pick), `FlagPlaceholders` (swap), and `train/FlagPlaceholderProcessor`. Placeholder art comes from `scripts/flags/build-placeholder-assets.py`.
+
 ## [In-world carriage template editor](Feature-Carriage-Editor)
 
 **Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) · latest: [v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)
