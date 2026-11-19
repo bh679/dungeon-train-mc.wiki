@@ -696,6 +696,24 @@ v0.1361.0 ([PR #2122](https://github.com/bh679/dungeon-train-mc/pull/2122), rela
 - **Claim rules:** credits are keyed by the name the Stripe checkout carried (prefilled with the Minecraft name) and bind to the uuid on the first spend, so a later rename keeps them; a rename or typo before then is fixed by the operator's `reassign` (`#/books/credits`). Community Rewards gifts (`metadata.kind=community_reward`) earn none; Revolut and Patreon gifts are not book units.
 - PROTOCOL 150 (two C2S packets). Chat lines report spent / held for review / not used (`PriorityBookResponses`).
 
+## Gifting a donation to a friend: choose what they get
+
+[PR #2750](https://github.com/bh679/dungeon-train-mc/pull/2750), relay [PR #1319](https://github.com/bh679/dp-relay/pull/1319) (0.368.0). After a Stripe payment, the [thank-you page](https://dungeon.training/thanks/) shows **Gift this to a friend**. The giver types the friend's Minecraft name and ticks which parts of the payment go to them. Unticked parts stay the giver's. The name box suggests names seen aboard as you type (`GET /support/gift/names`, 3+ characters, needs the payment's session id, 60 a minute per IP), and offers near misses as one-click chips. It can be changed or taken back ("Keep it all myself") for 24 hours after paying.
+
+| Part | What it moves | Where it lives (relay) |
+|---|---|---|
+| Book Boosts | the Priority Books the payment bought | the `book_credit_grants` row, renamed in place |
+| Supporter perks | the payment's AUD towards the Copy button | `donation_shares` |
+| Photo albums | the payment's AUD towards extra albums | `donation_shares` |
+| Kept on by | a Community Reward month's credit | `reward_gifts` + the month's `by` |
+| Name aboard and leaderboards | the funding credit | the `backers` row's name (`gift_from` = payer) |
+
+- **Default:** every reward goes to the friend, the funding credit stays with the giver. An in-game "on behalf of" gift is stored this way from the start, and the thank-you page can change it.
+- **Supporter perks:** the relay sends `you.supporterAud` only to players a split touches. `SupporterStatus` reads it when present, else `you.totalUsd` as before.
+- **Refused:** a name that isn't a Minecraft name, the payer's own name, and moving Book Boosts the holder has already used.
+- **Gifts asked for in words** (a Stripe message, a Revolut note): the 🎁 button on the explorer's Finances → Backers table sets the same split with no time limit (`/<ADMIN_CAP>/backers/split`).
+- Code: relay `donation-shares.js`, `public/dungeontrain/thanks/gift-split.js`; run the page locally with `node scripts/dev-thanks-page.js`.
+
 ## Contribute: amounts in your own currency
 
 [PR #2134](https://github.com/bh679/dungeon-train-mc/pull/2134) (merged into the Contribute redesign branch), relay [PR #843](https://github.com/bh679/dp-relay/pull/843). A small **[flag] AUD ▾** button at the top right of Contribute, the death screen's Contribute window and Community Rewards (`client/support/currency/CurrencyPicker`) opens a flag + code list: AUD, USD, EUR, GBP, CAD, NZD, CNY, JPY, KRW, BRL, MXN, PLN, INR (only those the relay sent a rate for; hidden while AUD is the only one).
