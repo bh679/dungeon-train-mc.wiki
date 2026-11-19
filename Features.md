@@ -224,6 +224,17 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 Goat horns from loot always carry an instrument now: a loot entry can't store one, so plain `minecraft:goat_horn` entries get a random sound from `minecraft:goat_horns` when the chest rolls. Two placeholders join `random_potion` for authors: **Random Pottery Sherd** (`dungeontrain:random_pottery_sherd`, any sherd, count kept) and **Random Goat Horn** (`dungeontrain:random_goat_horn`). Both sit in the creative tab after Random Bad Potion; `prefabs/loot/goat.json` carries one Random Goat Horn at weight 1. Shipped in #2637.
 
+## Echo Preview: the echo page on the death screen
+
+**Since:** v0.1901.0 ([PR #2751](https://github.com/bh679/dungeon-train-mc/pull/2751))
+
+A singleplayer death screen page, **the echo** ("Who did you leave behind?"), sits right after the cargo page. On the left, always in view, the echo itself stands under an in-game "Echo of <name>" tag, acting out its personality at a tempo set by its reaction speed. On the right, two tabs:
+
+- **Statistics:** "Personality:" with PlayerMob's spawn-egg words on two axes (friendliness, then fight: *Friendly, Shy*, *Very Skeptical, Very Aggressive*), or *Passive* when both sit at 4 to 6. Three minimal bars for fight / flight, friendliness and reaction speed, each score worded by one of three words picked at random when the page opens. A radar hexagon of the six reaction skills (Melee, Ranged, Blocking, Placing, Movement, Quickswap; hover an icon for its score), raised level with the personality row when the name leaves room. "carriage: #" (the fall page's count) under the echo's feet.
+- **Inventory:** armour slots left of the echo, offhand right, the HUD armour bar under its feet (hover for points), a 3x3 grid (main hand first, then the backpack) and an item details panel (hovered item, else the clicked one).
+
+How it works: `echo/EchoSummaryReader` reads the player's last `GlobalLifeStore` record (PlayerMob writes it at the head of `ServerPlayer.die`, before DT's death handler), builds a throwaway ghost for appearance and gear, and loads `DispositionTraits` for the traits and per-channel reaction speeds. `DeathStatsPacket` carries it as an optional `EchoSummary` (nap and logout send none). Reaction scores are PlayerMob's `ReflexTally`, which starts from a prior of 0, so a short life reads slow with a near-empty hexagon; creative players are never scored. Client side lives in `client/deathpages/EchoPage` and its tabs.
+
 ## Echo drops credit their player
 
 **Since:** v0.1081.0 ([PR #1733](https://github.com/bh679/dungeon-train-mc/pull/1733))
