@@ -303,6 +303,18 @@ A tamed animal (any `OwnableEntity`) on a carriage follows one rule: **sitting**
 
 Code: `train/CarriagePets`, `world/PendingPets`, `event/PendingPetsEvents`. Log lines start `[DungeonTrain] Pet ` / `Sitting pet `.
 
+## Tribute webhooks: your Tributes on your own Discord
+
+**Since:** v0.1917.0 ([PR #2767](https://github.com/bh679/dungeon-train-mc/pull/2767))
+
+**Options > Dungeon Train > Account > Tribute webhook** takes up to 25 Discord webhook links. Every photo the player pays Tribute to also posts to each of them: their own prints and found photos alike, in Free Play too, whether or not it beats their best Tribute, and with Public posts off. The public tribute-photos channel keeps its own rules. Hidden in Kid mode, and nothing posts while Dungeon Train's internet connection is off.
+
+- **Where the links live:** `config/dungeontrain-tribute-webhook-client.toml` (`[tributeWebhook] urls`). The screen never shows a full link, only `discord.com` and the webhook id. **Send test** posts a short text message from the client.
+- **Who posts:** the Minecraft server, because the photo is encoded there (in singleplayer, that's the player's own game). The client sends its links on login and whenever they change (`TributeWebhookSyncPacket`). The server keeps them in memory only (`discord/TributeWebhookMirror`), never logs them, and forgets them on logout.
+- **Guards:** `discord/TributeWebhook#isValid` accepts only `https://{discord,discordapp,ptb.discord,canary.discord}.com/api/webhooks/<id>/<token>`, with no port, query or userinfo. The server re-checks every link, so a player can't point it anywhere else. Posts never ping anyone, aren't retried and aren't queued to disk. On a third-party multiplayer server, that server's operator could capture a player's links; the screen's footnote says so.
+
+Code: `discord/TributeWebhook`, `discord/TributePhotoReporter#postPersonal`, `client/TributeWebhookScreen`.
+
 ## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
 
 **Since:** [v0.193.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.193.0) ([PR #241](https://github.com/bh679/dungeon-train-mc/pull/241))
