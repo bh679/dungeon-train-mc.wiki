@@ -183,6 +183,20 @@ Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless tr
 
 **Open on both mods:** a villager can lose its carrier for seconds and stand still while the deck slides away, then drop off the back edge. It looks like falling through the floor; trace plot-local coordinates before believing that. Cause not found.
 
+### Strafing mobs and evoker fangs read the world, not the carriage (#2784)
+
+Two vanilla probes look at "the block beside me" in world space. On a moving carriage that is the open air above the track, because the deck lives in the plot.
+
+- **`MoveControl.isWalkable`** never answered walkable. The STRAFE branch then swapped the strafe for "walk forward", so skeletons charged the player and fired point-blank into the deck: 13 of 14 shots missed.
+  - `MoveControlCarriageWalkableMixin` asks the carriage plot again. It only turns false into true.
+  - It covers everything that calls `strafe()`: `RangedBowAttackGoal` and `BackUpIfTooClose`.
+- **`Evoker$EvokerAttackSpellGoal.createSpellEntity`** searched the world column for a floor, so no fangs ever appeared on a deck.
+  - `EvokerFangCarriageFloorMixin` searches the evoker's carriage plot first, then any sub-level under the column, since fang lines cross carriages.
+
+All plot reads go through `ship/sable/CarriageMobAi`, guarded by `getChunkNow`.
+
+When staging fights with commands, note that `/summon` with any NBT skips `finalizeSpawn`. Pillagers and skeletons then spawn without a crossbow or bow.
+
 ### Pets following a rider landed in the carriage floor, then fell off the side (v0.1555.0, PR #2359)
 
 **Symptom:** a tamed wolf following its owner along a moving train died from "fell from a high place". Before that, the log showed `Moved wolf out of a carriage floor` once per catch-up teleport.
