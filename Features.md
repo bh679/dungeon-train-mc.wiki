@@ -244,6 +244,20 @@ Naturally-spawned weapons, tools, shields, and armor roll a procedurally-compose
 
 Goat horns from loot always carry an instrument now: a loot entry can't store one, so plain `minecraft:goat_horn` entries get a random sound from `minecraft:goat_horns` when the chest rolls. Two placeholders join `random_potion` for authors: **Random Pottery Sherd** (`dungeontrain:random_pottery_sherd`, any sherd, count kept) and **Random Goat Horn** (`dungeontrain:random_goat_horn`). Both sit in the creative tab after Random Bad Potion; `prefabs/loot/goat.json` carries one Random Goat Horn at weight 1. Shipped in #2637.
 
+## Record Deaths: your death cinematic as a video
+
+**Since:** v0.1944.0 ([PR #2799](https://github.com/bh679/dungeon-train-mc/pull/2799))
+
+Opt-in, off by default: **Options › Dungeon Train › General › Record Deaths**. While on and in a world, the client grabs the finished frame (HUD included, exactly what the player sees) at 1280×720, 30 fps, and encodes it with the game's sound into an in-memory MPEG-TS ring that keeps only the last ~9 s. Nothing reaches disk while you are alive.
+
+- **On death** (`DeathMomentScreen` opening) the ring stops trimming. About 1 s later the last ~5.5 s are cut into a short silent clip that loops behind the first death page, the same backdrop a Live Eye streamer gets (`LiveDeathClip.offerLocal`; a streamer's own broadcast clip still wins and is the only one uploaded).
+- **When the cinematic ends** (any way out: hand-over, skip, disconnect) the whole recording, 8 s before the death plus the cinematic, is remuxed to `dungeontrain/death-videos/death-<date>_<time>.mp4`, and chat shows "Death video saved" with the file name as a link. Quitting the game mid-cinematic keeps the raw `.ts` instead.
+- Sound comes through the Live Feed's audio mirror, now shared by a ref count and `MirrorMixBus`, so a stream and the recorder both hear the game. It follows the stream's sound rules (not the player's own sliders; unapproved sounds left out). The stream's "is live" name pill is left out of the picture.
+- Needs ffmpeg (the Live Feed's); turning the setting on starts its setup when missing. Videos are local only, never uploaded, never deleted, and kept out of Dungeon Backup archives.
+- Costs about one CPU core for the always-on encoder while enabled.
+
+Code: `client/live/deathrec/` (`DeathRecorder`, `DeathRecEncoder`, `DeathRecRing`, `DeathVideoSaver`, `DeathScreenClip`); config `deathRecording.enabled` in `dungeontrain-client.toml`.
+
 ## Echo Preview: the echo page on the death screen
 
 **Since:** v0.1903.0 ([PR #2751](https://github.com/bh679/dungeon-train-mc/pull/2751)); Reading and Trading corners since v0.1917.0 ([PR #2768](https://github.com/bh679/dungeon-train-mc/pull/2768))
