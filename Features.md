@@ -671,6 +671,16 @@ v0.1054.0 ([PR #1694](https://github.com/bh679/dungeon-train-mc/pull/1694)). The
 
 → [Read more](Editor-Templates#blocks-page--swap-a-builds-blocks)
 
+## Quick toggles in the editor X menu
+
+v0.1939.0 ([PR #2795](https://github.com/bh679/dungeon-train-mc/pull/2795)). A small **▼** arrow between the X menu's **Settings** tab and Exit drops down three one-click icon toggles (green = on, grey = off). The list stays open so several can be flipped; Esc or a click elsewhere closes it.
+
+- **Mirror** pauses live mirroring for every template at once: blocks, block variants, the undo record and the Effortless Building preview. Each template keeps its own X / Y / Z / V axes, so On picks up where it left off; *Rebuild mirror* still works while paused. World setting; `/dt editor mirror live on|off`.
+- **Menus** is the Editor Menus mode. It reads On for Auto and On; Off hides the floating editor panels, and switching it back on returns to whichever of Auto / On it was before.
+- **Frame** is whether Contents plots stand inside their carriage shell. Off clears the shell (floor, walls, roof) on every standing Contents plot and on Workbench staged contents builds, keeping the interior; On stamps it back. Saves only ever capture the interior, so nothing about the template changes. World setting, also a **Frame On / Off** row in Settings; `/dt editor frame on|off`.
+
+Mirror and Frame persist with the world (`DungeonTrainWorldData`) and sync to clients by `EditorQuickTogglesPacket`; protocol 201 → 202. Code: `client/menu/editorscreen/EditorQuickMenu`, `editor/EditorQuickToggles`.
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))
