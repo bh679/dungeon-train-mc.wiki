@@ -670,6 +670,17 @@ A streamer with a Twitch saved on their account gets a clickable channel link in
 
 Game and website chat never repeat on a timer. The relay's line stays out of Discord, where the go-live post already names the channel. Kid mode has no Live chat, so it shows neither line.
 
+## Live Eye links follow the stream outputs
+
+**Since:** v0.1975.0 ([PR #2833](https://github.com/bh679/dungeon-train-mc/pull/2833); relay [PR #1357](https://github.com/bh679/dp-relay/pull/1357))
+
+The relay re-sends the Live Feed to DT's Twitch (plus simulcasts to YouTube, Kick and others) and, for streamers who opt in, to their own Twitch channel. Any of these can be paused (Nov 2026: paused to cut transfer costs). The relay's `stream-outputs.js` says which are `paused`, `on` or `live`, from the dt-twitch worker's own status files plus the Socials switches, and shows it on `/health` (`streamOutputs`), on `/live/status` and the claim reply (`outputs`), and on `/twitch/link/status` (`restreamPaused`).
+
+- **Going-live line:** paused Twitch/YouTube/Kick logos are left out, and "…and on your channel" needs the restream running (`LiveWatchLinks`). Released jars stop saying it too: while the restream is paused the claim reply sends `twitch.restream: false`.
+- **Options → Account / `/twitch`:** "Twitch restream is paused right now" while paused. The opt-in still saves.
+- **Discord live post:** links DT's Twitch only while the push runs. **Event countdown (old jars):** a link to one of DT's own channels falls back to the update page while that output is paused.
+- A relay that sends nothing (older) changes nothing in the mod. Streamer shout-outs ("Their channel", "Their Twitch") are unaffected.
+
 ## Live Eyes and TVs in train loot
 
 v0.1213.0 ([PR #1915](https://github.com/bh679/dungeon-train-mc/pull/1915)). The Loot, Iron Loot, Starter, Vase and Writing pools carry a **Live Eye slot** (`dungeontrain:random_live_headpiece`) and a **TV** (`vista:television`). Loot is baked with no player present, so the slot bakes a *pending* Live Eye that resolves for the **first player who sees it** — opening the container, breaking it, looking at it with **Jade** (`compat/jade/LiveEyeJadePlugin`, a server data provider that runs ahead of Jade's storage tooltip), or the stack reaching their inventory ([`LiveEyeLootResolver`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LiveEyeLootResolver.java)). It stays a Live Eye unless the player already holds one (inventory, worn or ender chest), saw one in a container in the last **15 minutes** (`live_eye_seen_at` attachment, game ticks), is a Kid with Livestreaming off, or **someone is live on the Live Feed** and the 10% keep roll fails — then it becomes a TV. TVs are never limited. "Someone is live" is the relay's public `/live/status`, polled by the server every 30 s while players are online (`player/ServerLiveStatus`), or a streamer on the same server. Drifting shared carriages resolve only on pickup, so a resolution never syncs to other worlds. Expected rates (Overworld, levels 1–30): ~1.8 Live Eyes and ~0.5 TVs per 100 carriages with no one streaming; ~0.18 and ~2.1 while someone is. Since v0.1221.0 ([PR #1925](https://github.com/bh679/dungeon-train-mc/pull/1925)) the TV is also listed in the **Dungeon Train — Narrative** creative tab, after the Live Eye.
