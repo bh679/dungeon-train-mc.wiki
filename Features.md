@@ -214,6 +214,31 @@ Eight editor-only placeholder blocks, **Dungeon Train Flag 1 to 8** (`dungeontra
   - dressing room: Flag 1 on all four banners, plus Flags 2/3 and 4/5.
 - **Code:** `block/flag/FlagRoll` (design pick), `FlagPlaceholders` (swap), and `train/FlagPlaceholderProcessor`. Placeholder art comes from `scripts/flags/build-placeholder-assets.py`.
 
+## Seasonal carriages (date periods)
+
+**Since:** next release ([PR #2831](https://github.com/bh679/dungeon-train-mc/pull/2831))
+
+Any template with a spawn gate can be locked to one or more of 22 festivals. It then spawns only while one of them is on; with none picked it spawns all year.
+- **Periods:**
+  - New Year, Lunar New Year, Valentine's Day, Carnival, Holi, Nowruz, Eid al-Fitr, Passover, Easter, Songkran
+  - Vesak, Eid al-Adha, Matariki, Obon
+  - Rosh Hashanah, Mid-Autumn Festival, Halloween, Day of the Dead, Diwali, Hanukkah, Christmas, Kwanzaa
+- **When they fall:** `data/dungeontrain/date_periods.json` holds three kinds of rule:
+  - fixed month-days, which may wrap the year end;
+  - days counted from Western Easter (computed each year);
+  - a per-year table of main days for lunar and lunisolar festivals, verified for 2026 to 2036.
+
+  A year missing from the table switches that festival off and logs a warning. Vesak is published only to 2027.
+- **Hard gate:** no empty-pool fallback lets an out-of-season template in. The one exception is a slot where every candidate is out of season.
+- **"Today":** the server's own date, read once at server start, so a world running past midnight keeps its picks.
+- **Stages:** a Stage-linked template keeps its own dates. A group member inherits its template's dates.
+- **Editor:**
+  - The data sheet has a **Dates** line, and the settings page a **Dates** button. Both open a tick-box picker grouped by months, showing each festival's next window.
+  - Commands: `… period <template> <id> on|off` and `… period <template> clear`.
+  - Saved as `"periods": [...]` in the kind's `weights.json`.
+- **Dev:** `/dungeontrain debug date <yyyy-mm-dd|clear>` fakes the date. `/dungeontrain debug date-periods` lists the periods on and each dated room's share of the draw.
+- **Code:** `template/dateperiod/` (`DatePeriods`, `DateToday`, `Easter`) and `TemplateGate#periods`.
+
 ## [In-world carriage template editor](Feature-Carriage-Editor)
 
 **Since:** [v0.13.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.13.0) · latest: [v0.50.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.50.0)
