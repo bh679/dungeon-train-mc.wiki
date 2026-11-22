@@ -1760,6 +1760,17 @@ It is licensed All Rights Reserved, so the modpacks bundle it by reference (plat
 **Pinned** 1.21.1-2.0.5 (CF project `253861`, file `5610975`; Modrinth `TFonUZnY`). This is the only NeoForge
 1.21.1 build, and it is on the beta channel.
 
+## Cubes Without Borders: borderless fullscreen (modpack companion, [PR #2827](https://github.com/bh679/dungeon-train-mc/pull/2827))
+
+Kira-NT's [Cubes Without Borders](https://modrinth.com/mod/cubes-without-borders) (MIT, modId `cwb`) ships **on** in both modpacks. It replaces the fullscreen on/off toggle with **Fullscreen Mode**: Off, Exclusive, Borderless or Windowed. Fullscreen stays off by default; turning it on goes borderless rather than exclusive. With Sodium 0.8.12 the row sits on Sodium's video page: CWB registers through Sodium's config API (`@ConfigEntryPointForge`) and replaces `sodium:general.fullscreen`. The mod adds no gameplay content and was already approved for fair play (`community_approved`).
+
+- **Client only. It crashes a dedicated server.** Its `@Mod` class has no `dist` and is `@OnlyIn(CLIENT)`, so a NeoForge server with the jar stops at `Attempted to load class dev/kirant/cwb/CWB$NeoForge for invalid dist DEDICATED_SERVER`. The Modrinth pack skips it on servers (`server_side: unsupported`). Its CurseForge file is tagged Client **and** Server, so a server pack built from CurseForge's side tags would include it. A server made by copying a client's `mods/` is already broken by Sodium, which fails its own LWJGL pre-launch check there.
+- **No overlap** with DT's mixins, or with Sodium's, Iris's or ModernFix's (`Window`, `Main`, `Minecraft.pauseGame`/`setOverlay`, vanilla `VideoSettingsScreen`).
+- **Config button:** needs YACL or Cloth Config, so it appears in the Modrinth pack only (YACL is `modrinth_only`).
+- Its option **Pause on Lost Focus (Multiplayer)** is on by default. Turned off, DT's AFK auto-pause in multiplayer, with the window unfocused, reports a pause without showing the pause screen.
+
+Audit: [`modpack/audits/cubes-without-borders.md`](https://github.com/bh679/dungeon-train-mc/blob/main/modpack/audits/cubes-without-borders.md).
+
 ## What Are They Up To + CoroUtil (modpack companions, DT v0.1099.0)
 
 Both modpacks ship **What Are They Up To** (modId `watut`) with its required library **CoroUtil**
