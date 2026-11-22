@@ -329,6 +329,18 @@ Code: `train/CarriagePets`, `world/PendingPets`, `event/PendingPetsEvents`. Log 
 
 Code: `discord/TributeWebhook`, `discord/TributePhotoReporter#postPersonal`, `client/TributeWebhookScreen`.
 
+### Named links and the passenger log
+
+**Since:** v0.1963.0 ([PR #2821](https://github.com/bh679/dungeon-train-mc/pull/2821))
+
+The row is now **Discord webhooks**. Each link has an optional name (sorted by name, unnamed ones shown as "Webhook 3" and listed last) and its own switches for **Tributes** and **Passenger log**. A new link gets both; a link saved before v0.1963.0 keeps Tributes only.
+
+- **Passenger log** sends the player's own death manifest (with the ride photo, text only if none arrives), their milestone announcements, PlayerMob photos of them and their echo encounter stories. The public feed's rules (short runs, Free Play, Public posts off) don't apply; Test mode, Kid mode and the internet connection off still send nothing. Milestones in Free Play aren't announced anywhere, so they don't come here either.
+- **Storage:** names and switches sit next to `urls` in the same toml, as `names` and `feeds` lists keyed by webhook id (`<id>=<name>`, `<id>=tributes,passenger_log`). Names never leave the computer; the server gets each link with a feed mask (`TributeWebhookSyncPacket`, protocol 205).
+- **Debugging:** `discord/PassengerLogWebhooks` logs at debug how many of a player's links a post goes to, never the links.
+
+Code: `discord/PassengerLogWebhooks`, `discord/WebhookFeed`, `discord/WebhookSettings`, `config/TributeWebhookClientConfig`.
+
 ## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
 
 **Since:** [v0.193.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.193.0) ([PR #241](https://github.com/bh679/dungeon-train-mc/pull/241))
