@@ -57,6 +57,25 @@ a cell can't reference its own group or create a loop, and it can hold only one
 reference per group. The row keeps its weight. Shift-clicking an existing
 reference row with a different clipboard points it at the new group.
 
+### One Rot Free group, several facings
+
+Since [PR #2819](https://github.com/bh679/dungeon-train-mc/pull/2819), a **Rot Free**
+group can be referenced once per *facing*. Copying a cell of a Rot Free group
+records which way that block faces as it stands in the plot. **Add** with that
+clipboard makes a reference locked to that facing, labelled `→ Group 3 · east`,
+with an icon of the block turned that way. To add another facing, turn the block
+(or copy another cell of the group facing differently), copy again and Add.
+
+- The cell may hold the same group once per facing. A second reference at the
+  same facing is refused ("already references group 3 facing east").
+- When the reference wins the roll, whatever the group picked is placed turned to
+  that facing. The row preview shows it turned too. A block that can't take the
+  facing (planks in a group of stairs and planks) is placed as it is.
+- Middle-clicking a facing-locked reference row copies it with its facing.
+- Mirroring or rotating the template turns the pinned facing with it.
+- Locked (not Rot Free) groups and plain references behave as before: one per
+  group, the group's own facing.
+
 ## Empty space (the "air" entry)
 
 Add an entry with an empty hand and the pool gets an *empty space* entry — it
