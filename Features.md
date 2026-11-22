@@ -687,13 +687,14 @@ v0.1054.0 ([PR #1694](https://github.com/bh679/dungeon-train-mc/pull/1694)). The
 
 ## Quick toggles in the editor X menu
 
-v0.1939.0 ([PR #2795](https://github.com/bh679/dungeon-train-mc/pull/2795)). A small **▼** arrow between the X menu's **Settings** tab and Exit drops down three one-click icon toggles (green = on, grey = off). The list stays open so several can be flipped; Esc or a click elsewhere closes it.
+v0.1939.0 ([PR #2795](https://github.com/bh679/dungeon-train-mc/pull/2795)), reworked in v0.1945.0 ([PR #2800](https://github.com/bh679/dungeon-train-mc/pull/2800)). A small **▼** arrow just left of the X menu's **Settings** tab drops down a single row of three icon toggles, no labels (green = on, grey = off; hover for the name, state and a tip). The row stays open so several can be flipped; Esc or a click elsewhere closes it.
 
 - **Mirror** pauses live mirroring for every template at once: blocks, block variants, the undo record and the Effortless Building preview. Each template keeps its own X / Y / Z / V axes, so On picks up where it left off; *Rebuild mirror* still works while paused. World setting; `/dt editor mirror live on|off`.
 - **Menus** is the Editor Menus mode. It reads On for Auto and On; Off hides the floating editor panels, and switching it back on returns to whichever of Auto / On it was before.
-- **Frame** is whether Contents plots stand inside their carriage shell. Off clears the shell (floor, walls, roof) on every standing Contents plot and on Workbench staged contents builds, keeping the interior; On stamps it back. Saves only ever capture the interior, so nothing about the template changes. World setting, also a **Frame On / Off** row in Settings; `/dt editor frame on|off`.
+- **Frame** is whether Contents plots stand inside their carriage shell. Off clears the shell (floor, walls, roof) on every standing Contents plot and on Workbench staged contents builds, keeping the interior; On stamps it back. Saves only ever capture the interior, so nothing about the template changes. World setting, also a **Frame On / Off** row in Settings; `/dt editor frame on|off`. Turning Frame off starts every creative player in the editor world flying, so nobody drops out of their build.
+- **Auto fly** (Settings row only, not in the icon row; default On): a creative player who falls 2+ blocks below the plots' bedrock frame starts flying. World setting; `/dt editor autofly on|off`. Code: `editor/EditorAutoFly`.
 
-Mirror and Frame persist with the world (`DungeonTrainWorldData`) and sync to clients by `EditorQuickTogglesPacket`; protocol 201 → 202. Code: `client/menu/editorscreen/EditorQuickMenu`, `editor/EditorQuickToggles`.
+Mirror, Frame and Auto fly persist with the world (`DungeonTrainWorldData`) and sync to clients by `EditorQuickTogglesPacket`; protocol 201 → 202 → 203. Code: `client/menu/editorscreen/EditorQuickMenu`, `editor/EditorQuickToggles`.
 
 ## [In-world command menu](Feature-Command-Menu)
 
