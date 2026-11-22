@@ -1134,6 +1134,7 @@ Villagers value swords, tools, armour and enchanted books from each item's own s
 - **Examples (emeralds, before the 75% payout):** iron sword 1, diamond 5.4, netherite 11.6; a diamond sword rolled to 8.4 damage 10.8; Silk Touch adds 24 on iron, 72 on netherite.
 - **Resale floor:** train villagers' gear and book offers cost at least their resale value (`GearResaleFloor`), so buying from one villager and selling to another can't profit.
 - **Extra trade slots:** a trade that needs more than two stacks stores the extra costs on its result stack (`custom_data` → `dungeontrain_extra_costs`) and the trade screen shows them as a grid: 4 to a row, 3 rows, scrolling past 12, up to 32 costs (`trader/ExtraTradeCosts`, `Merchant*ExtraCostsMixin`). The result appears only when every cost is paid; closing the screen returns the grid. Trades with one or two costs are unchanged.
+- **Backpacks while trading** ([PR #2813](https://github.com/bh679/dungeon-train-mc/pull/2813), Edible Backpacks 0.25.0): the backpack panels sit beside the trade screen, and picking a trade takes its price (extra costs included) from the inventory first, then the backpack. A closed or locked backpack never pays. Closing the screen returns payment and grid items to the inventory, then the backpack, so nothing drops with a full inventory. The grid's slots are found by type, since Edible Backpacks' 108 panel slots share the menu (`MerchantMenuExtraCostsMixin`; EB `MerchantMenuMixin`).
 
 ## Pigman villagers (Pigman Villagers)
 
