@@ -2574,3 +2574,29 @@ Required since v0.1499.0 ([PR #2288](https://github.com/bh679/dungeon-train-mc/p
 - **Lyrics.** The stream captures the whole frame, so while the player streams, DT skips the lyric displays (`client/live/StreamHiddenOverlays`): Show the Lyrics' HUD layer and 3D lyrics, Dango Music's HUD and 3D lyrics, and Concerto's in-game HUD. The mixins in `dungeontrain.musicmods.mixins.json` apply only when each mod is installed. A mod update that moves a hook logs a WARN at boot, and that mod's lyrics are back on the stream.
 - **Notice.** A one-time title-screen notice follows the Unsupported Mods popup. "Don't show again" is remembered per mod (`streamMutedNoticeSeen` in the Live Eye client config), so a newly installed music mod brings the notice back.
 - **Never approve these ids on the relay.** Older jars don't know the list, and a relay approval would put their music back on the stream.
+
+## e4steam: approved for fair play (Steam hosting)
+
+[e4steam](https://www.curseforge.com/minecraft/mc-mods/e4steam) (Kamilchik, Apache-2.0, CurseForge 1633302, modId
+`e4steam`) is a fork of e4mc that hosts a single-player world over Steam instead of a relay. DT does not ship or
+require it.
+
+- **Fair play** ([PR #2832](https://github.com/bh679/dungeon-train-mc/pull/2832)): `e4steam` sits in the
+  `multiplayer` group of `approved_mods.curated.json`, next to `e4mc` and `e4all`. The v0.3.6 NeoForge jar (sha1
+  `31a79f63a6f6508adb270cb31eb8a93b2b2c286a`) was checked against its tagged source on 2026-11-22 and matches class
+  for class, mixin config and native library hashes included. Its paid Premium build is a separate download and is
+  not covered.
+- **Commands:** `/e4steam` (start, stop, restart, invite, doctor) and `/e4mc` (stop, restart, doctor, conninfo) are
+  in `CommandAllowlist`, so they no longer bring up the Free Play prompt. Both only control the hosting connection
+  and only the world's owner can run them. The ban, pardon, banlist and whitelist commands e4steam restores in single
+  player still taint.
+- **LAN settings screen:** turning cheats on, or setting the game mode to Creative or Spectator, is held behind the
+  Free Play prompt by `WorldSettingGate`, even when changed while the world is already shared. Online mode, PvP, max
+  players and port give no advantage. One player in Free Play puts the whole world in Free Play
+  (`PlayerFreePlayIntegrity`).
+- **Steam guests** skip Mojang sign-in and keep a name they pick, as plain 1.21.1 LAN already allows. Leaderboard
+  owner proofs check the account UUID, so a borrowed name cannot fake one.
+- **Hashes:** it is CurseForge-only, so it stays approved by id (`unmatched`) until `pull-approved-hashes.py` is
+  rerun with `CURSEFORGE_API_KEY` set.
+- **Tested** in a dev client with e4steam 0.3.6 (no Steam running): a clean join, no prompt for `/e4steam` or
+  `/e4mc`, `/ban` still prompts, and cheats turned on through e4steam's LAN settings were held until confirmed.
