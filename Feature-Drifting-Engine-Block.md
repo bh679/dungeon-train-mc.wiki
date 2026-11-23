@@ -22,6 +22,8 @@ Every [drifting carriage](Feature-Shared-Carriages) carries a **Drifting Engine 
 ### The screen
 Under the title, *Carriage: <ID>* names the drifting carriage the engine is in ([PR #2647](https://github.com/bh679/dungeon-train-mc/pull/2647)). The ID is the carriage's id from the world it was first built in, and it stays the same in every world the carriage drifts into: the relay keeps it with the build and hands it back with every lease. A carriage stored before IDs existed takes the ID of the first world that leases it after the update, and keeps it from then on.
 
+The next line names the world the engine came from ([PR #2850](https://github.com/bh679/dungeon-train-mc/pull/2850)): *From Steve's world* for an engine another player placed, *From your world* for one you placed, wherever it has drifted to. The placer's name is recorded when the engine is set down, only with that player's network consent, and travels with the engine to every world. Engines that came with a fresh carriage, were placed before this, or were placed without consent leave the line blank. A name that arrives from another world is shown only if it is a valid Minecraft player name.
+
 Below that, the input slot (a faded coal outline when empty, drawn from the game's own coal texture) sits beside a gauge: banked fuel in ember, this world's input in a lighter ember after it. Under them: *Fuel for N more worlds*, or *No fuel, end of the line*.
 
 An engine that isn't in a drifting carriage (placed on the ground, say) reads *Carriage: not found*, and *It recognises no carriage here* takes the place of the fuel lines: fuel only matters to a carriage.
