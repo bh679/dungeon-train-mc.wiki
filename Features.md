@@ -216,18 +216,19 @@ Eight editor-only placeholder blocks, **Dungeon Train Flag 1 to 8** (`dungeontra
 
 ## Signs in block variants
 
-**Since:** next release ([PR #2840](https://github.com/bh679/dungeon-train-mc/pull/2840))
+**Since:** next release ([PR #2840](https://github.com/bh679/dungeon-train-mc/pull/2840), lock in [PR #2848](https://github.com/bh679/dungeon-train-mc/pull/2848))
 
-A sign can be one of a variant cell's block options. A sign row in the Z menu has a **Sign** pill that opens a popup:
+A sign can be one of a variant cell's block options. A sign row in the Z menu has a **Sign** pill that opens a popup. Its top row is three icons: **🔒 lock**, **honeycomb** (wax toggle) and **book & quill** (edit text).
 
+- **Lock:** every sign row of the cell copies this one's mount (or Auto), facing/rotation, text, colour, glow and wax, keeping its own wood. While locked, an edit to any of them reaches them all, signs added later join the lock, the Text row is hidden and the row pill reads *Locked*. Unlocking keeps every row as it is, text still shared. A wood with no block for the locked mount keeps its own mount.
 - **Mount:** Wall, Standing, Hanging, Wall hang (the four sign blocks of the row's wood), or **Auto**, which picks one at spawn from the blocks around it: a wall behind, then a ceiling, then a side bracket, else standing. Auto is offered only on carriage, whole, contents, part and portal-room plots, the ones whose placer runs the post-overlay pass.
 - **Text:** *Same in cell* writes one text into every sign row of the cell (signs added later join it), or *Own* for each row's own text.
-- **Waxed:** on by default for new sign rows, so passengers can't rewrite them.
-- **Edit text…:** front and back, four lines each, dye colour and glow. Lines are held to the narrowest sign they can land on (a hanging sign's lines are narrower).
+- **Wax (honeycomb):** on by default for new sign rows, so passengers can't rewrite them.
+- **Edit text (book & quill):** front and back, four lines each, dye colour and glow. Lines are held to the narrowest sign they can land on (a hanging sign's lines are narrower).
 
-The text lives in the row's existing `nbt`, in vanilla sign format, so every placer stamps it. Auto and shared are one additive sidecar field, `"sign": "auto,shared"`, left out when unset; older templates load and re-save unchanged.
+The text lives in the row's existing `nbt`, in vanilla sign format, so every placer stamps it. Auto and shared are one additive sidecar field, `"sign"` (a comma list of `auto`, `shared`, `locked`), left out when unset; older templates load and re-save unchanged.
 
-- **Code:** `editor/SignVariants` (mounts, text, Auto rule), `SignRowEdits` (menu edits), `SignMountPass` (Auto at spawn, via `ConnectPass.note`), `client/menu/blockvariant/SignPopupLayout` and `SignTextScreen`.
+- **Code:** `editor/SignVariants` (mounts, text, Auto rule), `SignRowEdits` (menu edits, lock), `SignMountPass` (Auto at spawn, via `ConnectPass.note`), `client/menu/blockvariant/SignPopupLayout` and `SignTextScreen`.
 
 ## Seasonal carriages (date periods)
 
