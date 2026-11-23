@@ -214,6 +214,21 @@ Eight editor-only placeholder blocks, **Dungeon Train Flag 1 to 8** (`dungeontra
   - dressing room: Flag 1 on all four banners, plus Flags 2/3 and 4/5.
 - **Code:** `block/flag/FlagRoll` (design pick), `FlagPlaceholders` (swap), and `train/FlagPlaceholderProcessor`. Placeholder art comes from `scripts/flags/build-placeholder-assets.py`.
 
+## Signs in block variants
+
+**Since:** next release ([PR #2840](https://github.com/bh679/dungeon-train-mc/pull/2840))
+
+A sign can be one of a variant cell's block options. A sign row in the Z menu has a **Sign** pill that opens a popup:
+
+- **Mount:** Wall, Standing, Hanging, Wall hang (the four sign blocks of the row's wood), or **Auto**, which picks one at spawn from the blocks around it: a wall behind, then a ceiling, then a side bracket, else standing. Auto is offered only on carriage, whole, contents, part and portal-room plots, the ones whose placer runs the post-overlay pass.
+- **Text:** *Same in cell* writes one text into every sign row of the cell (signs added later join it), or *Own* for each row's own text.
+- **Waxed:** on by default for new sign rows, so passengers can't rewrite them.
+- **Edit text…:** front and back, four lines each, dye colour and glow. Lines are held to the narrowest sign they can land on (a hanging sign's lines are narrower).
+
+The text lives in the row's existing `nbt`, in vanilla sign format, so every placer stamps it. Auto and shared are one additive sidecar field, `"sign": "auto,shared"`, left out when unset; older templates load and re-save unchanged.
+
+- **Code:** `editor/SignVariants` (mounts, text, Auto rule), `SignRowEdits` (menu edits), `SignMountPass` (Auto at spawn, via `ConnectPass.note`), `client/menu/blockvariant/SignPopupLayout` and `SignTextScreen`.
+
 ## Seasonal carriages (date periods)
 
 **Since:** next release ([PR #2831](https://github.com/bh679/dungeon-train-mc/pull/2831))
