@@ -560,6 +560,23 @@ A player whose Discord is linked (`/discord`, then `/dtlink` in Discord) sees a 
 - **For a later consensus rule:** the relay keeps one row per reporter and message (`live_chat_reports`); `distinctReporters(senderKey)` counts them.
 - Code: `client/live/LiveBotReport` (flag, confirm, chat action `live-bot-report`); relay `live-chat-reports.js`.
 
+## Report a found photo
+
+**Since:** v0.1996.0 ([PR #2857](https://github.com/bh679/dungeon-train-mc/pull/2857), relay [dp-relay#1373](https://github.com/bh679/dp-relay/pull/1373))
+
+A found community photo shows a faint warning icon after **X** in its button row (full brightness on hover, tooltip "Report this photo"). It opens a reason picker drawn over the photo:
+
+- **Text with an inappropriate message >** and **Something else >** each open the same 8 topics: Sexual content, Self-harm or suicide, Personal info, Violence or threats, Hate speech, Bullying or harassment, Dangerous or illegal, Swearing. These are the relay's moderation categories, minus spam.
+- **Hate symbol** is a reason on its own.
+- Clicking a reason outlines it and turns **Cancel** into a red **Report** button. Sending prints a short chat reply and closes the photo, which then burns as usual. Esc clears the selection, then goes back a page, then closes the picker; the photo stays open.
+
+How it works:
+
+- **Drawn inside Exposure's photo screen** (`client/PhotoReportOverlay`), not as a screen of its own: opening another screen would close the photo, count the view and burn it before a reason is picked. While open, the picker takes clicks, scroll and keys.
+- **What is sent:** `PhotoReportPacket` carries only the reason (`hate_symbol`, `text:<topic>` or `other:<topic>`). The server reads the photo id from the hand, checks the reason (`compat/photo/PhotoReportReason`) and network consent, and queues `POST /photos/report` on the relay outbox (`compat/photo/PhotoReports`). PROTOCOL 215.
+- **Relay** (`photoreports.js`): one report per player per photo, 20 per hour per player. An approved photo is held (`pending`, out of the pool) once at least 2 players report it and they make up at least 25% of its viewers (`PHOTO_REPORTS_MIN`, `PHOTO_REPORTS_RATIO`). Each report pings the ops webhook. The admin Photos page has a **Reported** filter with each photo's reasons.
+- Only found photos get the icon. Your own prints keep Trash, and book and lectern reports are unchanged.
+
 ## [Community item trade values](Feature-Item-Values)
 
 **Since:** v0.1055.0 ([PR #1696](https://github.com/bh679/dungeon-train-mc/pull/1696), relay [PR #618](https://github.com/bh679/dp-relay/pull/618))
