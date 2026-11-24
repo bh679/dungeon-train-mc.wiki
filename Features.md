@@ -577,6 +577,16 @@ How it works:
 - **Relay** (`photoreports.js`): one report per player per photo, 20 per hour per player. An approved photo is held (`pending`, out of the pool) once at least 2 players report it and they make up at least 25% of its viewers (`PHOTO_REPORTS_MIN`, `PHOTO_REPORTS_RATIO`). Each report pings the ops webhook. The admin Photos page has a **Reported** filter with each photo's reasons.
 - Only found photos get the icon. Your own prints keep Trash, and book and lectern reports are unchanged.
 
+### Kid mode and the review page
+
+**Since:** v0.1998.0 ([PR #2859](https://github.com/bh679/dungeon-train-mc/pull/2859), relay [dp-relay#1376](https://github.com/bh679/dp-relay/pull/1376))
+
+- **Hidden from kids at once:** any report sets `player_photos.kidSafe = 0`. A Kid-mode world (or one whose host can't be resolved, fail-closed like the book pool, `WorldLanguage.hostFetchesKidSafeBooks`) asks `/photos/pool?kidsafe=1` and never gets it. The answer's `notKidSafe` names held photos reported since they were fetched, and `SharedPhotos.refreshPool` drops them. Adult worlds are unchanged.
+- **Review page:** relay dashboard Photos > **Reports** (`#/photos/reports`). Tiles on the left with Keep and Ban; a preview on the right with the reasons, "n reports of m viewers", and Keep, Adults only, Hold, Ban, Undo and full size. Keys: arrows, K, A, H, B (twice), U, Enter.
+  - **Keep:** live and kid-safe. **Adults only:** live, still hidden from kids. **Hold:** out of every pool. **Ban:** rejected, image deleted, no undo.
+  - A new report after a review brings the photo back to *To review* and hides it from kids again. A review never revives an expired photo.
+  - Relay: `photoreports.js` (`review`, `undo`, `queue`), routes `GET /photos/reports`, `POST /photos/<id>/review[/undo]`; page `web/js/photo-reports-view.js`.
+
 ## [Community item trade values](Feature-Item-Values)
 
 **Since:** v0.1055.0 ([PR #1696](https://github.com/bh679/dungeon-train-mc/pull/1696), relay [PR #618](https://github.com/bh679/dp-relay/pull/618))
