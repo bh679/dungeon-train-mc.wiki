@@ -2600,3 +2600,13 @@ require it.
   rerun with `CURSEFORGE_API_KEY` set.
 - **Tested** in a dev client with e4steam 0.3.6 (no Steam running): a clean join, no prompt for `/e4steam` or
   `/e4mc`, `/ban` still prompts, and cheats turned on through e4steam's LAN settings were held until confirmed.
+
+## Sable: Ragdolls + Ragdoll - Patch: a version mismatch turns death bodies off ([PR #2868](https://github.com/bh679/dungeon-train-mc/pull/2868))
+
+The death body (`ship/sable/DeathBodyRagdoll`) is a Sable: Ragdolls playerless ragdoll. Sable: Ragdoll - Patch mixes into Ragdolls' internals, and a Patch built for another Ragdolls version fails when its target class first loads. A player on Ragdolls 0.8.1 with Patch 1.9.1 crashed on every death and respawn: `RagdollExpireHelperMixin` invokes an `unseatRider(ServerLevel, ServerSubLevel, boolean)` that 0.8.1 no longer has. The class first loaded when DT released the body, and the resulting `MixinTransformerError` is an `Error` but not a `LinkageError`, so the bridge didn't catch it.
+
+- **`RagdollBridge.probe()`** runs on `ServerStartingEvent`. It loads, without initialising, the Ragdolls classes DT's paths reach (`RagdollExpireHelper`, `RagdollBlockOwnership`). If one fails, death bodies are off for the session and one WARN names the class. A missing class (renamed upstream) is skipped.
+- It has to happen before any body spawns. Ragdolls expires DT's bodies itself (`PlayerlessDespawnRule.afterTicks`), in its own tick, where DT can't catch anything.
+- Every bridge call catches any `Error` except `VirtualMachineError`, as a second line of defence.
+- **Matching pairs:** Ragdolls 0.7.5 + Patch 1.9.1 (the modpack pins), or Ragdolls 0.8.1 + Patch 1.9.2.
+- **Not covered:** a Patch failure in a Ragdolls class DT doesn't probe, and a player ragdolling themselves (Ragdolls' own feature) on a broken pair.
