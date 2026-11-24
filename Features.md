@@ -2376,6 +2376,22 @@ A Tallyman board ranks how quickly players earned **The Challenge** ([PR #2223](
 - **Natural spawns follow the train.** A Luminous mob spawns naturally only once the Diff-Level reaches the lowest level a room places it (`event/NaturalSpawnLevelGate`, read from the generated `difficulty/MobEffectOffsets`). A mob in no room never spawns naturally.
 - **Miners dig.** A Miner holding a digging tool can break what that tool can harvest, from its first room level, not DT's usual level 50 (`combat/MobDigGoal`, `ToolTiers#minerMayBreak`). No floors, no block entities, no digging with `mobGriefing` off. A Miner with no tool does not dig.
 
+## Digging mobs: what they break (PR #2852)
+
+**Since:** v0.1991.0 ([PR #2852](https://github.com/bh679/dungeon-train-mc/pull/2852))
+
+PlayerMobs, Miners and mobs with a rolled dig tier dig through to a target they have seen (`combat/MobDigGoal`). They no longer mine carpet they could step over or doors they could walk through.
+
+- **Only when there is no way round.** "Stuck" means 2 s with no progress toward the target. Once stuck, the mob asks its navigator for a path. If one reaches the target, the mob is circling or holding range, not stuck, and nothing is dug. The log line is `MobDigGoal walkable path, no dig`.
+- **In the way means across the mob's lane.** A cell blocks only if its collision crosses the mob-wide lane down the middle of the cell (`MobDigGoal#blocksLane`). So open doors and trapdoors, and doors passed side-on, are left alone.
+- **Wooden doors are opened.** A closed door that opens by hand is opened like a player would (`DoorBlock#setOpen`, inside `MobBreakContext` on carriages). Iron doors are still mined.
+- **Carpeted steps are jumped.** A one-block rise with carpet on top and headroom above is a step, so the mob walks at the target and jumps it.
+- **Carpet that really blocks is mined.** There are two cases:
+  - **Fit check:** standing on the carpet, the mob would not fit under the ceiling over it, but on the bare block it would. A typical case is carpet in a 2-high doorway, which stops a 1.95-tall zombie but not a 1.8-tall PlayerMob. This check runs before the path check, because the navigator plans over carpet as if it were not there.
+  - **Fallback:** two stuck windows in a row where the mob did not move (wedged, not circling), or where walking at the gap timed out. Then a carpet in front is mined.
+- **Floor is never dug.** Floor is judged by height, so a carriage deck reads correctly on a moving train. The `MobDigGoal start` debug line carries `mobY`, `cellTop` and `targetY` to check this.
+- **Known limit:** a mob coming at a door diagonally may still mine the wall beside it, because the travel direction is the main axis only.
+
 ## Creeper Overhaul creepers on the train (PR #2581)
 
 **Since:** v0.1747.0 ([PR #2581](https://github.com/bh679/dungeon-train-mc/pull/2581))
