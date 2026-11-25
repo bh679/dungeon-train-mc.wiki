@@ -524,6 +524,15 @@ Pass values, not live game objects, as arguments; the line is formatted later.
 
 Since v0.1701.0 the watchdog's first stack dump comes at 750 ms, under the same 60 s cooldown and the cap of 10 short dumps per run. Sampled every 250 ms, it reliably catches stalls from about 1 s up.
 
+**Rolling budget, client at 750 ms, Sable save phases (v0.2008.0, [#2870](https://github.com/bh679/dungeon-train-mc/pull/2870)).**
+A Lag report of 24 Nov 2026 held a 1.1 s client freeze and 1.0 to 1.4 s server ticks and Sable saves, and none of them had a stack.
+- **Rolling budget:** both watchdogs now cap short dumps at 10 per **rolling hour** (`util/RollingDumpWindow`), not 10 per run, so a world left open for hours keeps getting stacks. When the hour's budget is spent they log `short dumps … not dumped until <time>`. Stalls of 5 s or more are always dumped.
+- **Client watchdog:** `client/perf/ClientStallWatchdog` dumps from **750 ms** (was 2 s). The chat lag prompt still waits for a freeze of 2 s or more (`PROMPT_MIN_FREEZE_MS`).
+- **Sable save phases:** the `[DT-SableSave]` line splits Sable's `saveAll` into its own calls, `phases: changes, deps, move, save, holding, flush, prune, tickets, other`, plus `gc X ms`.
+  - `serialise`/`write`/`sync` are a finer view inside those phases, not extra shares of the total.
+  - A large `other` means the time is in `saveAll`'s own loop. A large `gc` means a collection landed in the save.
+  - The phase wrappers are `require = 0`: after a Sable bump, a moved call reads 0 and its time shows up in `other`. Re-verify them against the bytecode on every `sable_version` bump.
+
 `event/ServerStallWatchdog` now has a positive test as well as the idle one: a stack is dumped only when it
 carries `MinecraftServer.tickServer`/`tickChildren`, `BlockableEventLoop.doRunTask` or the off-thread
 chunk-load marshal `lambda$getChunk$0` (`isInsideTick`). A paused singleplayer server spins through
