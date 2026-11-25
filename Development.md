@@ -541,6 +541,14 @@ idle test never matched, so a pause used to dump a stack every 10 s. Checked aga
 corpus: all 84 real stalls carry one of those frames, none of the 88 pause dumps does. If a future stall
 shape is missed, add its frame to `isInsideTick` with a captured fixture in `ServerStallWatchdogTest`.
 
+## Shutdown watchdog and the shutdown trace (`[DT-ShutdownDiag]`, [#2889](https://github.com/bh679/dungeon-train-mc/pull/2889))
+
+`event/ShutdownDiagnostics` watches every server stop (Save & Quit, `stop`) from its first step. It arms in the HIGHEST-priority `ServerStoppingEvent` listener and logs phases: **stopping listeners** (mods, DT's train cleanup), **vanilla saving players and chunks** (from the LOWEST listener), **closing levels** (first `LevelEvent.Unload`), **stopped**. If a stop is still running at 10, 20, 30 or 60 s, then every minute to 15 min, it logs `still stopping, in phase: …` with the Server thread's stack, every thread caught in file I/O or a log4j appender, and each level's chunk-map state. A normal stop takes 2 to 8 s and logs no dump.
+
+It also writes `<gameDir>/dungeontrain/session/shutdown-trace.txt` with plain `java.nio`, not log4j, because a stalled disk can block log4j and silence every thread (the 2026-11-24 report). `ServerStoppedEvent` deletes it. If it is still there at the next launch, common setup logs `previous shutdown did not finish: last phase …` with its contents once, and renames it to `shutdown-trace-previous.txt`.
+
+Reproduce a hang in a dev build with `./gradlew runClient -PshutdownHangMs=90000` (or `runServer`): a stopping listener sleeps that long, and the dumps name `onServerStoppingDevHang`.
+
 ## Client frame line (`[frame]`, v0.1300.0)
 
 Every 10 s while a world is loaded, the client writes one `[frame]` line to `debug.log` on the perf logger
