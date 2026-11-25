@@ -366,7 +366,7 @@ Code: `train/CarriagePets`, `world/PendingPets`, `event/PendingPetsEvents`. Log 
 
 - **Where the links live:** `config/dungeontrain-tribute-webhook-client.toml` (`[tributeWebhook] urls`). The screen never shows a full link, only `discord.com` and the webhook id. **Send test** posts a short text message from the client.
 - **Who posts:** the Minecraft server, because the photo is encoded there (in singleplayer, that's the player's own game). The client sends its links on login and whenever they change (`TributeWebhookSyncPacket`). The server keeps them in memory only (`discord/TributeWebhookMirror`), never logs them, and forgets them on logout.
-- **Guards:** `discord/TributeWebhook#isValid` accepts only `https://{discord,discordapp,ptb.discord,canary.discord}.com/api/webhooks/<id>/<token>` (and, since v0.2029.0, Fluxer's official hosts: see Fluxer links below), with no port, query or userinfo. The server re-checks every link, so a player can't point it anywhere else. Posts never ping anyone, aren't retried and aren't queued to disk. On a third-party multiplayer server, that server's operator could capture a player's links; the screen's footnote says so.
+- **Guards:** `discord/TributeWebhook#isValid` accepts only `https://{discord,discordapp,ptb.discord,canary.discord}.com/api/webhooks/<id>/<token>` (and, since v0.2030.0, Fluxer's official hosts: see Fluxer links below), with no port, query or userinfo. The server re-checks every link, so a player can't point it anywhere else. Posts never ping anyone, aren't retried and aren't queued to disk. On a third-party multiplayer server, that server's operator could capture a player's links; the screen's footnote says so.
 
 Code: `discord/TributeWebhook`, `discord/TributePhotoReporter#postPersonal`, `client/TributeWebhookScreen`.
 
@@ -384,7 +384,7 @@ Code: `discord/PassengerLogWebhooks`, `discord/WebhookFeed`, `discord/WebhookSet
 
 ### Fluxer links
 
-**Since:** v0.2029.0 ([PR #2896](https://github.com/bh679/dungeon-train-mc/pull/2896))
+**Since:** v0.2030.0 ([PR #2896](https://github.com/bh679/dungeon-train-mc/pull/2896))
 
 The same screen takes **Fluxer** webhook links next to Discord ones. Fluxer's execute route accepts Discord's message body (username, avatar, embeds, `allowed_mentions`, `payload_json` + `files[0]`), so Tributes and the passenger log post to it unchanged.
 
