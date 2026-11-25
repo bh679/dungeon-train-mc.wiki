@@ -366,7 +366,7 @@ Code: `train/CarriagePets`, `world/PendingPets`, `event/PendingPetsEvents`. Log 
 
 - **Where the links live:** `config/dungeontrain-tribute-webhook-client.toml` (`[tributeWebhook] urls`). The screen never shows a full link, only `discord.com` and the webhook id. **Send test** posts a short text message from the client.
 - **Who posts:** the Minecraft server, because the photo is encoded there (in singleplayer, that's the player's own game). The client sends its links on login and whenever they change (`TributeWebhookSyncPacket`). The server keeps them in memory only (`discord/TributeWebhookMirror`), never logs them, and forgets them on logout.
-- **Guards:** `discord/TributeWebhook#isValid` accepts only `https://{discord,discordapp,ptb.discord,canary.discord}.com/api/webhooks/<id>/<token>`, with no port, query or userinfo. The server re-checks every link, so a player can't point it anywhere else. Posts never ping anyone, aren't retried and aren't queued to disk. On a third-party multiplayer server, that server's operator could capture a player's links; the screen's footnote says so.
+- **Guards:** `discord/TributeWebhook#isValid` accepts only `https://{discord,discordapp,ptb.discord,canary.discord}.com/api/webhooks/<id>/<token>` (and, since v0.2029.0, Fluxer's official hosts: see Fluxer links below), with no port, query or userinfo. The server re-checks every link, so a player can't point it anywhere else. Posts never ping anyone, aren't retried and aren't queued to disk. On a third-party multiplayer server, that server's operator could capture a player's links; the screen's footnote says so.
 
 Code: `discord/TributeWebhook`, `discord/TributePhotoReporter#postPersonal`, `client/TributeWebhookScreen`.
 
@@ -381,6 +381,17 @@ The row is now **Discord webhooks**. Each link has an optional name (sorted by n
 - **Debugging:** `discord/PassengerLogWebhooks` logs at debug how many of a player's links a post goes to, never the links.
 
 Code: `discord/PassengerLogWebhooks`, `discord/WebhookFeed`, `discord/WebhookSettings`, `config/TributeWebhookClientConfig`.
+
+### Fluxer links
+
+**Since:** v0.2029.0 ([PR #2896](https://github.com/bh679/dungeon-train-mc/pull/2896))
+
+The same screen takes **Fluxer** webhook links next to Discord ones. Fluxer's execute route accepts Discord's message body (username, avatar, embeds, `allowed_mentions`, `payload_json` + `files[0]`), so Tributes and the passenger log post to it unchanged.
+
+- **Accepted forms:** `https://fluxer.com/api[/v1]/webhooks/<id>/<token>`, `https://web.fluxer.app/api[/v1]/webhooks/<id>/<token>` and `https://api.fluxer.app[/v1]/webhooks/<id>/<token>`. `isValid` checks each host against its own path pattern; the server re-checks.
+- **Official hosts only:** self-hosted Fluxer instances are refused. On a multiplayer server the server fetches the link, so an open host list would let a player point it at local services or a cloud metadata address. Allowing any public host was considered and rejected: a hostname can resolve differently between the check and the connection (DNS rebinding).
+- **Guilded** is not supported; it shut down on 2025-12-19.
+- Links go straight from the player's game or the Minecraft server, never through the relay.
 
 ## [Procedural armor appearance — dye & trim](Feature-Armor-Appearance)
 
