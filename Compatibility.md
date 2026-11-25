@@ -197,6 +197,14 @@ All plot reads go through `ship/sable/CarriageMobAi`, guarded by `getChunkNow`.
 
 When staging fights with commands, note that `/summon` with any NBT skips `finalizeSpawn`. Pillagers and skeletons then spawn without a crossbow or bow.
 
+### Mob AI carriage lookups come from the per-tick carriage index (v0.2021.0, #2888)
+
+Mob goals ask "which carriage is at this point?" and "which carriages are near me?" several times per mob per tick. Both used to walk every carriage (`Trains.allCarriages`: a shipyard walk, a list, a record and a new box per carriage), so the cost grew with mobs times carriages. Now they read [`train/NearbyCarriages`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/NearbyCarriages.java), built on the train-only index `ResidentCarriageBoxes.trainsForTick` (one walk per tick, also rebuilt when a train driver is attached). Candidates come from the grown boxes and are settled against each carriage's live box.
+
+- `MobDigGoal` asks for the nearest two carriages, including the one it stands on (`nearestTwo`), once per tick. It only reads cells next to the mob, so two is always enough.
+- PlayerMob's `DungeonTrainEnvironment.carriageAtPos` (behind `isOnTrain`, `sharesBlockFrame`, `toBlockFrame`, `fromBlockFrame`) is answered by DT's [`mixin/PlayerMobCarriageLookupMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/PlayerMobCarriageLookupMixin.java) (`require = 0`; logs `PlayerMob carriage lookups served from the per-tick carriage index` once when live). It keeps the same tie-break, the first carriage in shipyard order, and counts only resident carriages. A later PlayerMob release can call `NearbyCarriages.at` directly, and then the mixin goes.
+- Off the server thread both fall back to the old walk.
+
 ### Pets following a rider landed in the carriage floor, then fell off the side (v0.1555.0, PR #2359)
 
 **Symptom:** a tamed wolf following its owner along a moving train died from "fell from a high place". Before that, the log showed `Moved wolf out of a carriage floor` once per catch-up teleport.
