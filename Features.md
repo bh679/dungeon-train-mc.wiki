@@ -46,6 +46,15 @@ When the game starts, Dungeon Train checks whether the Java it runs on is expose
 
 DT's own decoding of relayed Base64 already avoids the flaw (`StrictBase64`, [#2726](https://github.com/bh679/dungeon-train-mc/pull/2726)); this card covers everything else in the player's JVM.
 
+## A crashed run comes back as a nap
+
+If the game really crashes mid-run, the run is turned into a nap at the title screen and the player reboards into it. *([#2904](https://github.com/bh679/dungeon-train-mc/pull/2904))*
+
+- **What counts as a crash:** a `crash-reports/crash-*.txt` or a JVM `hs_err_pid*.log` written after the run started (`client/crash/CrashEvidence`). A force-quit or power cut leaves neither and gets the older Salvage card, so killing the game is never a save that needs no bed.
+- **What is kept:** the nap is built from the crashed save without reopening it (`nap/CrashNapBuilder`). It keeps the player as last saved (inventory, effects, attachments), the last X they stood at on the train (`NapGateData`), the world's carriage depth and band place, the difficulty offset, advancements, stats and narrative progress. The nap-save count is not raised.
+- **What the player sees:** "Your game crashed, but we saved your inventory and your place on the train. Reboard to keep playing." OK returns to the title screen, where New World reads **Reboard**. The crashed world is deleted like any napped world.
+- **Falls back to Salvage** when there is no crash evidence, the slot already holds a nap, the save can't be read, the player was dead, or the world isn't a DT run world.
+
 ## Animated logo on the main menu and loading screens
 
 The website's twisted-ring logo is drawn live in the game by a core shader (`client/logo/`, `shaders/core/logo_ring`), in a Minecraft item-sprite pixel style. *([#2608](https://github.com/bh679/dungeon-train-mc/pull/2608))*
