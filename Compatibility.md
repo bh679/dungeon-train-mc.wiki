@@ -2543,6 +2543,25 @@ The F3+5 panel gained a `Restore:` line (centre-pixel depth before/after, bound 
 
 **Fix:** [`SablePoseLookupThreadGuardMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/SablePoseLookupThreadGuardMixin.java) (client, `@WrapOperation`, `remap = false`) wraps the `sable$getPose` call in **both** `projectOutOfSubLevel` overloads (a bare method name matched only one; list both descriptors). Off the render thread it returns `subLevel.logicalPose()`, the stack's bottom entry; on the render thread nothing changes. A/B stress test: without it the client crashed in 3 s with the player's exact stack; with it, 1.73 billion push/pops over ~3.5 min, no crash. Bytecode-verified against `sable-2.0.5+mc1.21.1`; re-verify on any `sable_version` bump. Not yet reported upstream.
 
+## Async Locator Refined: explorer maps without a freeze (required, [PR #2908](https://github.com/bh679/dungeon-train-mc/pull/2908))
+
+Vanilla finds an explorer map's target (`TreasureMapForEmeralds.getOffer` → `findNearestMapStructure`, 100 chunks) on the
+server thread. In DT's world each candidate chunk samples DT's biome source, and far along the track one search took
+**96.5 s** at x=60000; a player's singleplayer server froze for 283+ s when a train cartographer spawned (v0.2031.0).
+
+- **Async Locator Refined** (MIT, `asynclocator`, floor `1.6.0`, the version the jar reports, not the file's
+  `1.21.1-1.6.0`) is a required dependency on both sides, since singleplayer runs a server. It runs the search on
+  background threads. That covers trades, chest maps, dolphins, Eyes of Ender and `/locate`.
+- The trade appears at once with a pending map (`menu.working`, custom data `asynclocator.pending`). The mod fills **that
+  stack in place**, so DT's train roll passes map offers through `TradeGearScaler` and the resale floor unchanged
+  (`VillagerTrainSpawnEvents#sellsMap`). A copied offer would stay "Working..." for good.
+- With the mod: searches of 0.5 to 6 s off-thread, the server at 20 TPS. One 2.1 s "Can't keep up" came when five maps
+  finished together: finishing a map runs vanilla's map-preview render on the server thread.
+- Without the mod (a server that removed it, a dev run without it), `StructureMapListings` drops map listings in DT's roll
+  and, through `MerchantNoStructureSearchMixin`, in vanilla level-ups and new jobs.
+- Other mods' compasses still search on the server thread: Deeper Darker's Ancient Compass and Piglin Proliferation's
+  Traveler's Compass.
+
 ## Luminous Monsters
 
 Required since PR #2520, floor `[1.3.1,)`, on both modpacks. Audit: `modpack/audits/luminous-monsters.md`. New mods follow `modpack/newmod.md`.
