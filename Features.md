@@ -2534,3 +2534,16 @@ Community events on the [update page](https://dungeon.training/update/) are coun
 - **Older clients:** every line carries its English text as a fallback, so a client on an older Dungeon Train that joins a newer server reads English instead of raw keys. Players whose whole game is older than 0.1817.0 get a plain-text version from the relay through Discord Presence (dp-relay PR #1223, off until switched on).
 - **Adding an event** is an `events.json` edit in dp-relay plus `deploy-public-pages.sh`. It then reaches the socials and in-game chat, so check the text first.
 - **Testing:** `/dungeontrain debug event-countdown` sends you all four lines for the next event. `./gradlew runClient -PeventsUrl=http://127.0.0.1:<port>/events.json` reads a local file instead (dev builds only).
+
+## Lover perks (PR #2913)
+
+Perks are still test-world only (`PerksGate`). The Lover class's last four perks are built; code lives in `perks/effects/lover/`.
+
+- **Share Hearts** (`share-hearts`): shift + right-click a friend with no food in hand to give them some of your health. A rank costs 1 or 2 health and gives more as it rises. You never go below one heart, and a friend only gets what they are missing. 2-second cooldown per friend.
+- **Aura** (`aura`): friends near you get buffs drawn per life from a pool of 10 (the first is Strength, Resistance or Absorption). Points add buffs, then range, then levels. Click a chip in the perks menu to switch a buff off. Never applies to you.
+- **Spare Enemies** (`spare-enemies`): a hostile mob you hit below its flee line stops fighting, runs off and vanishes; you get its XP once. Bosses, Wardens, Elder Guardians and player mobs are never spared.
+- **Save Ally** (`save-ally`): a friend who dies within range of you is saved like a totem would, once every N minutes. Defers to Tank's totem perk. `/kill` and void deaths are not saved.
+
+"Friend" = another player, a pet owned by a player, or a player mob that likes you (`LoverFriends`).
+
+**Shared aura machinery** (`perks/aura/`): `AuraDef` + `Auras.register` lets another perk (Knight's Debuff Aura) declare its own pool, ladder, targets, timings, chip colour and lang group. Draws are per life (`PERK_AURA_DRAWS`), switched-off buffs persist (`PERK_AURA_TOGGLES`). Packets `perk_aura_sync` / `perk_aura_toggle`, protocol 220. Chips: `client/perks/AuraChips`.
