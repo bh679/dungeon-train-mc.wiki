@@ -53,6 +53,7 @@ If the game really crashes mid-run, the run is turned into a nap at the title sc
 - **What counts as a crash:** a `crash-reports/crash-*.txt` or a JVM `hs_err_pid*.log` written after the run started (`client/crash/CrashEvidence`). A force-quit or power cut leaves neither and gets the older Salvage card, so killing the game is never a save that needs no bed.
 - **What is kept:** the nap is built from the crashed save without reopening it (`nap/CrashNapBuilder`). It keeps the player as last saved (inventory, effects, attachments), the last X they stood at on the train (`NapGateData`), the world's carriage depth and band place, the difficulty offset, advancements, stats and narrative progress. The nap-save count is not raised.
 - **What the player sees:** "Your game crashed, but we saved your inventory and your place on the train. Reboard to keep playing." OK returns to the title screen, where New World reads **Reboard**. The crashed world is deleted like any napped world.
+- **Java-side crashes too:** vanilla's emergency save disconnects before writing the crash report, which used to read as a clean exit and drop the run. `MinecraftEmergencyCrashMixin` marks the crash first, so the run is kept, and it is saved at the moment of the crash. *([#2907](https://github.com/bh679/dungeon-train-mc/pull/2907))*
 - **Falls back to Salvage** when there is no crash evidence, the slot already holds a nap, the save can't be read, the player was dead, or the world isn't a DT run world.
 
 ## Animated logo on the main menu and loading screens
