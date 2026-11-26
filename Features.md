@@ -2547,3 +2547,13 @@ Perks are still test-world only (`PerksGate`). The Lover class's last four perks
 "Friend" = another player, a pet owned by a player, or a player mob that likes you (`LoverFriends`).
 
 **Shared aura machinery** (`perks/aura/`): `AuraDef` + `Auras.register` lets another perk (Knight's Debuff Aura) declare its own pool, ladder, targets, timings, chip colour and lang group. Draws are per life (`PERK_AURA_DRAWS`), switched-off buffs persist (`PERK_AURA_TOGGLES`). Packets `perk_aura_sync` / `perk_aura_toggle`, protocol 220. Chips: `client/perks/AuraChips`.
+
+## Alchemist perks (PR #2917)
+
+Perks are still test-world only (`PerksGate`). Alchemist is a new class (`calchemist`, cyan, between Lover and Warlock); code lives in `perks/effects/alchemist/`, designs in `docs/design/perks-alchemist.md`.
+
+- **Stack Potions** (`stack-potions`): drinkable, splash and lingering potions stack to 1 + points (99 at 98). Only identical potions stack. A stack-size stamp (as Stackable Book and Quill), plus `ItemStackPotionStackingMixin` so a stamped stack still takes an identical unstamped potion.
+- **Standless Brewing** (`standless-brewing`, moved from Warlock): a Brew button beside the recipe book opens your own brewing stand; a chest button goes back. Bottle slots 1 + floor(points / 5) in centred rows of nine; brew time 20 s × 0.9^points; refuel (one fuel) every 5 min × 0.9 per point after the first, up to a full bar. Brews on the server with the screen closed; saved with you (`POCKET_BREWING` attachment); drops on death unless keepInventory. Packet `pocket_brewing_open`, protocol 222.
+- **Brewmaster** (`brewmaster`): potions you brew gain levels on the overflow curve at 33⅓% × points (+1 certain at 3), rolled per bottle, at your pocket stand or any brewing stand you last opened. `PotionContentsMergeMixin` folds a repeated effect into its strongest copy, so the potion reads and acts as "Strength II".
+
+Chips can preview their next step several points ahead ("Bottle slots 1 → 2 at 5 points"): `PerkStats.registerStepped`.
