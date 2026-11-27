@@ -366,6 +366,10 @@ On dev builds (`DungeonTrain.isDevBuild()`) a third, plainer button sits under t
   *ON … and the run still counts (dev build)*.
 - `CustomContentChoicePacket` now carries the choice id (string) rather than a boolean.
 
+## `/dtp` and run restores keep the carriage numbering ([#2931](https://github.com/bh679/dungeon-train-mc/pull/2931))
+
+`/dtp <x>` and the admin run restore spawn a fresh train at the destination, numbered on from the depth instead of from 0 (the `pIdxBase` seam nap wakes use). A restore numbers from the run's own travelled count. `/dtp` numbers from `x / 34.27`, makes that the player's travelled count, raises the world carriage counter, clears the global difficulty offset (it would now count the depth twice) and marks the run Free Play. So after a `/dtp` the HUD carriage number, Diff-Level, echoes, loot and carriage ids all read the destination's depth, and `/dungeontrain difficulty` shows no offset. The landing log line (`/dtp landing confirmed … carriage pIdx=… travelled=… positionTier=…`) gives the depth the player landed at.
+
 ## `/new-world` — re-roll a fresh world from inside the current world
 
 **Since:** [v0.181.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.181.0) — [PR #227](https://github.com/bh679/dungeon-train-mc/pull/227)
