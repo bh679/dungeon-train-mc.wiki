@@ -1177,6 +1177,10 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
 - **Installing by hand:** put `ffmpeg.exe` and `ffprobe.exe` directly in `<game dir>/vista_ffmpeg_bin/`, not in `mods/`, then press the chat button. With both files there, it hands them to Vista with no download or restart. When a download fails on 64-bit Windows, chat offers [Download zip] and [Open folder].
 - **Two failure messages:** "couldn't be downloaded" means the files never arrived. "Won't run" means Vista's `-version` check failed, for example because antivirus blocked the files.
 - **Proxies:** Java's HTTP client ignores the Windows system proxy by default, so a browser may reach the mirror when the game can't. DT leaves this alone because `java.net.useSystemProxies` is JVM-wide. [Download zip] opens in the browser instead.
+- **FFmpeg 9 and stream sound (v0.2060.0, [PR #2930](https://github.com/bh679/dungeon-train-mc/pull/2930)):** FFmpeg 9 made `-thread_queue_size` an output-only option. The Live Eye and death-recording encoders had passed it on each input, so on 9.x FFmpeg exited at once and the stream restarted without sound. gyan.dev's "latest release" became 9.1 on 2026-11-20, and DT's own mirror is 9.0.2, so most streams after that date were silent.
+  - `FfmpegSupport#inputQueueOption` now runs a 0.05 s test once per launch, inside the AAC probe, and the encoders add the option only where FFmpeg accepts it. FFmpeg up to 8 keeps the old arguments.
+  - The silent fallback (`LiveStreamController#restartWithoutSound`) now posts "Stream sound is off: FFmpeg couldn't add the game's sound to your stream."
+  - **To check a stream's sound:** `ffprobe` a `live.dungeon.training/main/<session>/segNNNNN.ts` for an `aac` stream. In a bug log, look for `carrying on without sound` and the `encoder:` line before it.
 - **Still open:** live video is served from `r2.dev`, which is often blocked in mainland China. A player there may install FFmpeg and still not receive streams.
 
 ## Effortless Building — editor mirroring (v0.996.0)
