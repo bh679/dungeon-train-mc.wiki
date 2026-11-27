@@ -2569,3 +2569,13 @@ Perks are still test-world only (`PerksGate`). Built to the confirmed designs in
 - **Reroll Trades** (Trader, `reroll-trades`): a die button on the villager trade screen rolls the villager's trades again at its level, with full stock. Points = rerolls per villager per life; floor(points / 10) are free and used first; paid rerolls cost 1 emerald, doubling each time for that villager. The button shows rerolls left and the price (or FREE) and greys out when you can't pay. Rolls go through `difficulty/VillagerOfferRoll`, the same roll train villagers get at spawn (carriage gear scaling, no Mending). Packets `reroll_trades_status` / `reroll_trades_request`, protocol 223.
 
 When both Restock Villager and Reroll Trades are active, their buttons replace the trade screen's "Trades" heading (`MerchantScreenTradesTitleMixin`).
+
+## Favourite Author (PR #2926, relay #1391)
+
+Perks are still test-world only (`PerksGate`). Archivist tier 2 (`fav-author`), built to its confirmed design in `docs/design/perks-unbuilt-designs.md`. Code in `perks/effects/archivist/follow/`.
+
+- **Following:** players follow other players by name (the Followed Authors menu, opened from the perk card's "Following N (M active)" button), from a community book's vote page, or with the Follow button beside Tribute on a found photo. Follows live on the relay against the player's account (`/follows`), mirrored into a `copyOnDeath` attachment, so they survive deaths and worlds. Following from a book or photo follows the account behind it, not the signature.
+- **Slots:** r = active follows; the newest are active, the rest show greyed "Inactive. Needs a point."
+- **Share:** a spawned community book is an unread book by an active followed author `15% + 2% × active` of the time (`SharedBookSelector.selectFollowed`, from `AuthorBookPool` catalogues; kid/political filters and per-life dedup still apply). The same share applies to framed photos drawn for the nearest player (`FollowedPhotos`, relay `/photos/followed`). Author-locked library rooms prefer active followed authors within their directory page.
+- **Menu rows:** face, name, "K found this life" (per-life attachment `PERK_FOLLOW_FINDS`) or "No more books" (relay `exhausted`), Unfollow. The Follow box autocompletes from players whose books and photos this life found; an unknown name shows in red with Remove. Book counts are never shown.
+- **Relay:** follows are read at login and again when the client's network consent arrives (it lands after login), every 5 min, and when the menu opens; no relay traffic while perks are off. Pool rows carry an opaque `authorToken`, never a uuid. Packets `follows_sync` / `follow_request`, protocol 226.
