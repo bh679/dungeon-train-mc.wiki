@@ -408,6 +408,29 @@ plot — or `/dungeontrain editor portals room <name> fog …` from anywhere.
 
 *Since v0.840.0 ([PR #1361](https://github.com/bh679/dungeon-train-mc/pull/1361)).*
 
+### Chunk frames
+
+A chunk frame (`chunk_frames/`) dresses the Chunk Dimension rooms it is set to,
+and its **Dimension** row decides how those rooms are enclosed:
+
+- **Bedrock lock**: sealed in the frame's skin.
+- **Void**: no skin, empty space out to the fog.
+- **World border**: Void with a world-border edge.
+- **Endless open** *(since 0.2046)*: the chunk stands in the middle of a wide
+  plain, its doors out on the plain the **Door distance** away (default 16).
+  A **Ground** row picks the plain's block.
+- **Plank bridge** *(since 0.2054)*: no plain. The chunk floats in the fogged
+  void and the doors stand the **Door distance** out, at floor height (fitted to
+  the sampled ground like any chunk room's doors). A one-wide bridge of the
+  room's stage planks runs from each door to the chunk, whose doorway is cut as
+  usual; where the doorway has no ground under it, one more plank is laid so a
+  bridge never ends at a hole. The bridge itself is not fogged.
+
+From chat: `/dungeontrain editor chunkframe dimension <frame>
+<bedrock|void|world_border|endless_open|plank_bridge>` and
+`/dungeontrain editor chunkframe doordistance <frame> <blocks>`. Bundled frames
+`endless_open`, `plank_bridge` and their `_3x3` versions show each one.
+
 ## Lights and loot at a glance
 
 The editor screen's info panel (the sheet under a selected build's preview) carries two rows
