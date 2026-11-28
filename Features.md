@@ -2579,3 +2579,12 @@ Perks are still test-world only (`PerksGate`). Archivist tier 2 (`fav-author`), 
 - **Share:** a spawned community book is an unread book by an active followed author `15% + 2% × active` of the time (`SharedBookSelector.selectFollowed`, from `AuthorBookPool` catalogues; kid/political filters and per-life dedup still apply). The same share applies to framed photos drawn for the nearest player (`FollowedPhotos`, relay `/photos/followed`). Author-locked library rooms prefer active followed authors within their directory page.
 - **Menu rows:** face, name, "K found this life" (per-life attachment `PERK_FOLLOW_FINDS`) or "No more books" (relay `exhausted`), Unfollow. The Follow box autocompletes from players whose books and photos this life found; an unknown name shows in red with Remove. Book counts are never shown.
 - **Relay:** follows are read at login and again when the client's network consent arrives (it lands after login), every 5 min, and when the menu opens; no relay traffic while perks are off. Pool rows carry an opaque `authorToken`, never a uuid. Packets `follows_sync` / `follow_request`, protocol 226.
+
+## Perks grant command (PR #2932)
+
+Perks are still test-world only (`PerksGate`).
+
+- **Command:** `/dungeontrain perks grant|revoke <targets> everything|only <perk>|class <class> [levels]`, shaped like `/advancement grant`. A grant raises built perks to at least `levels` (default 1) and never lowers one; a revoke locks them. Coming soon perks are never covered. Code: `command/PerkGrantCommand`, rules in `perks/PerkGrants`.
+- **Free Play only:** each target goes Free Play before anything changes (cause "Perks were unlocked with a command."). Needs permission 2, and tab completion only shows it once the run is Free Play (`command/PerksCommandVisibility` + `mixin/CommandsSendTreeMixin`; trees are re-sent when Free Play starts).
+- **Free Play perk save:** Free Play unlocks save to their own partition beside the profile (`<key>_freeplay` in the perk profile file), never to the real one. A Free Play run starts from the higher of the two, and going Free Play mid-run loads it within a second (`PerkLifecycle` 1 s check). A revoke in Free Play only lasts in that world for perks the real save holds.
+- **P key:** opens the perks menu even in a world opened to LAN, where vanilla's Social Interactions (also P) used to win.
