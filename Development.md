@@ -63,6 +63,31 @@ Step-by-step guides live in the repo, not the wiki:
 
 `scripts/listing/listing.py` checks those rules and creates and edits Modrinth pages; anything public needs `--confirmed`. CurseForge has no API for pages, so they are edited in the browser. Tokens are read from `~/.config/dungeontrain/publish-tokens.env`, outside every checkout ([PR #2540](https://github.com/bh679/dungeon-train-mc/pull/2540)).
 
+### Modrinth dependency pins ([PR #2977](https://github.com/bh679/dungeon-train-mc/pull/2977))
+
+**The problem:**
+- mc-publish declares DT's Modrinth dependencies by project only.
+- So a player who added the Dungeon Train *mod* (not the pack) in the Modrinth app got the newest
+  version of every dependency.
+- In Nov 2026 that was Sable 2.0.6, which DT's exact pin refuses, and Vista 5.6.12, which crashes DT.
+
+**What runs now:** after every upload, `release.yml` runs `scripts/modpack/pin-modrinth-deps.py`.
+- It gives each required third-party dependency the `modrinth_version` from `modpack/modpack.config.json`,
+  the same versions the Modrinth pack ships.
+- Our own siblings (`"modrinth_pin": false`) stay on newest.
+- The Modrinth app installs exactly the pinned version. DT's own pins win over pins its dependencies
+  carry, because the app plans DT's dependencies first.
+
+**Keeping it working:**
+- A pin step that warned is repaired with `gh workflow run pin-modrinth-deps.yml -f version_id=<id>`.
+  Add `-f dry_run=true` to preview, or `-f unpin=true` to roll back.
+- `check-relations.py` fails CI on a required Modrinth dependency with no pin.
+
+**Not covered:**
+- "Update all" in the app still takes the newest versions.
+- An instance that already has a newer copy keeps it.
+- CurseForge can't pin dependency versions.
+
 ## The website and the relay addresses
 
 The website is `https://dungeon.training`; `www` redirects to it, and `brennan.games/dungeontrain/*` redirects page for page. It is the same static folder on the same Lightsail box as before (`htdocs/dungeontrain`, from dp-relay `public/dungeontrain/`).
