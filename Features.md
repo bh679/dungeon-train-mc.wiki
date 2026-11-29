@@ -56,6 +56,18 @@ If the game really crashes mid-run, the run is turned into a nap at the title sc
 - **Java-side crashes too:** vanilla's emergency save disconnects before writing the crash report, which used to read as a clean exit and drop the run. `MinecraftEmergencyCrashMixin` marks the crash first, so the run is kept, and it is saved at the moment of the crash. *([#2907](https://github.com/bh679/dungeon-train-mc/pull/2907))*
 - **Falls back to Salvage** when there is no crash evidence, the slot already holds a nap, the save can't be read, the player was dead, or the world isn't a DT run world.
 
+## Photos keep their pictures through a nap
+
+A nap deletes the world, and an Exposure photo only names its picture in its world's store, so carried photos used to wake up blank. *([#2965](https://github.com/bh679/dungeon-train-mc/pull/2965))*
+
+- **What is carried:** every photo in the inventory, offhand, armour, Edible Backpacks slots, stacks, bundles and shulker boxes, plus the run's camera shots on the death photo page. The same applies to Free Play's keep-inventory death (`PendingInventory`) and a difficulty's locker (`LoadoutStore`).
+- **How:** before the carry, `compat/photo/album/CarriedPhotos#keep` saves each picture as `<gameDir>/dungeontrain/carried_photos/<hash>.png` and notes the hash (and a non-default palette) in the frame's extra data (`KeptPicture`). The photo keeps its own Exposure id. On login, `CarriedPhotos#lend` writes the picture back into the new world under that id when the world lacks it.
+- **Id guard:** Exposure ids are `<name>_<game time>`, and a woken world starts its clock again. `mixin/ExposureIdentifierUniqueIdMixin` adds `_dt<n>` to a new shot whose id the world already holds (`ExposureIdGuard`). A carried photo whose id holds a different picture moves to its kept picture's `dt_album_<hash>` id.
+- **Clean-up:** at server start, `CarriedPhotoSweep` deletes kept pictures older than 7 days that no waiting nap, locker or keep-inventory carry names. If one of those can't be read, nothing is deleted.
+- **Ride photos:** the ride gallery is copied to `dungeontrain/nap-ride-snapshots/<world>/` when the napped run is left, and put back when the woken world sends `NapWokePacket` (PROTOCOL 229).
+- **Older naps:** camera shots whose picture never came are dropped on wake, so the photo page shows no "photo lost" tiles.
+- **Not covered:** crash naps (`CrashNapBuilder`) still leave photos blank.
+
 ## Animated logo on the main menu and loading screens
 
 The website's twisted-ring logo is drawn live in the game by a core shader (`client/logo/`, `shaders/core/logo_ring`), in a Minecraft item-sprite pixel style. *([#2608](https://github.com/bh679/dungeon-train-mc/pull/2608))*
