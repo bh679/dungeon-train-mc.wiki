@@ -2612,3 +2612,13 @@ Perks are still test-world only (`PerksGate`).
 - **Free Play only:** each target goes Free Play before anything changes (cause "Perks were unlocked with a command."). Needs permission 2, and tab completion only shows it once the run is Free Play (`command/PerksCommandVisibility` + `mixin/CommandsSendTreeMixin`; trees are re-sent when Free Play starts).
 - **Free Play perk save:** Free Play unlocks save to their own partition beside the profile (`<key>_freeplay` in the perk profile file), never to the real one. A Free Play run starts from the higher of the two, and going Free Play mid-run loads it within a second (`PerkLifecycle` 1 s check). A revoke in Free Play only lasts in that world for perks the real save holds.
 - **P key:** opens the perks menu even in a world opened to LAN, where vanilla's Social Interactions (also P) used to win.
+
+## Engine Star layouts and the 3D editor (PR #2990)
+
+Perks are still test-world only (`PerksGate`). The 3D Engine Star (the cosmic apple's perk view) now has a chosen shape and alternatives.
+
+- **Default layout:** tree.json holds "bands by playstyle": thinkers and talkers up top, makers round the middle, fighters below. It is linked, so the 2D perks menu, the sky constellation and the nap sky follow it.
+- **Star layout option:** Options > Dungeon Train > Train > Star layout, shown only where perks are on. Default, Petals, Even sphere, Dome, Steps or Wave, with a small turning preview (the ▼ button). Saved per client (`ClientDisplayConfig` `perks.starLayout`); only the player's own 3D view changes. Alternatives: `assets/dungeontrain/engine_star/layouts.json`, read by `client/enginestar/EngineStarLayouts`.
+- **Lift and own 3D place:** a perk may carry `lift` (height on top of its class tilt) and `at3d` (`[east, up, south]`, its 3D place outright). Only the Engine Star reads them; the 2D editor's Save and site drafts keep them.
+- **Lines:** the Engine Star draws dashed (cross) links like solid ones, since both carry cosmic points; the dash only matters to unlock points, which the 2D menu shows.
+- **3D editor:** `python3 scripts/perks/editor/serve.py`, then `/dungeontrain/perks/3d/`. Draws the star exactly as the game does (`layout.js` is held to `EngineStarLayout` by a shared golden), with a Unity-style move gizmo, move without children (Shift), move relative to centre (Cmd), a Tier 1 ring tool, and the six layouts (alternatives view-only). Save writes only the moved stars and regenerates the nap sky. Layout designs: `scripts/perks/editor/engine-star/gen-presets.mjs` (`--check` in CI).
