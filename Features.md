@@ -2302,6 +2302,18 @@ PlayerMobs treat a dropped Disposable Camera as something worth picking up, and 
 
 Code: `mixin/PlayerMobCameraHolderMixin` (the mob as Exposure `CameraHolder` + `CameraOperator`), `compat/PlayerMobCameraBridge` (pickup predicate, gift reaction, equip-on-credit), `compat/PlayerMobPhotoGoal` (viewfinder → shot → print → hand-over → burn; priority 0), `compat/PhotoRequestPolicy`, `discord/PlayerMobPhotoReporter` + `SharedPhotos#queueMobPhotoPost`, `compat/PlayerMobDrops` + `event/StartingBookEvents` (the burn-on-drop exemption).
 
+## PlayerMobs and totems (PR #2982)
+
+PlayerMobs keep their best totem in the offhand, and every Dungeon Totem works on them as on a player: the save, then the curse, Morphing and Zombification included ([PR #2982](https://github.com/bh679/dungeon-train-mc/pull/2982), requires [Dungeon Totems 0.28.0](https://github.com/bh679/dungeontotems-mc/pull/39) and [PlayerMob 0.136.0](https://github.com/bh679/playermob-mc/pull/281)).
+
+- **Hands only.** Only a held totem saves the mob. A mob with a shield keeps blocking until it is below half health, then swaps in its totem, and takes the shield back once above three quarters.
+- **Kindest first.** Tier 1 Totem of Undying; 2 Hunger, Melon Diet, Restraint, Blindness, Morphing, Zombification; 3 Void, Feather, Boom, Fire, Slowness, Pacifism; 4 Lonely, Heartbreak, Rage, Weakness, Mining Fatigue, Insomnia; 5 Breathlessness. Totems are never sold; a loving mob gifts a spare, never its best.
+- **Breathlessness.** Held only while the mob has air left; once its air runs out it puts the totem away until fully recovered.
+- **Rules kept.** Melon Diet: eats only melon. Restraint: opens no chests or barrels. Pacifism: takes no new target.
+- **Void Totem.** Lands the mob on the nearest front pad of the train.
+
+Code: `compat/PlayerMobTotemTiers` (tier map), `compat/PlayerMobTotemBridge` (rank, hold rule, observer, rule keeper, mob rescue target). Dungeon Totems' `#dungeontotems:uses_totems` entity tag lists the mobs that use totems; PlayerMob's seam is `compat/PlayerMobTotemHooks`.
+
 ## Shared player photos (v0.1128.0)
 
 A photo printed by the Disposable Camera is sent to the relay (losslessly, 640 × 640) and can turn up for other players as a **found photograph** in train loot. Projected (outside-image) photos are never sent, and nothing is sent without the same network consent shared books use.
