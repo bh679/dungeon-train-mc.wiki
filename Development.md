@@ -740,6 +740,10 @@ One enumeration drives it — `editor/TemplateCopy` walks `TemplateSidecars.file
 
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
+## The perks page follows tree.json ([#2984](https://github.com/bh679/dungeon-train-mc/pull/2984))
+
+The website's perks page (Value Adders only) shows `src/main/resources/data/dungeontrain/perks/tree.json` from main: perk ids, names, descriptions, tiers, classes, links and positions. `perks-tree-sync.yml` pushes it to the relay on every merge that touches it, and goes red hourly if the relay serves anything else. The page keeps only its own dev notes, work stage, reviewed flag and icon. When the owner edits names or text on the site, that edit becomes one PR on `auto/perks-tree-from-site`. Edit locally with `scripts/perks/editor/serve.py`.
+
 ## Community item trade values
 
 **Live chat relay env (v0.1257.0):** the Discord live chat bridge needs `LIVE_CHAT_CHANNEL_ID` and `LIVE_CHAT_WEBHOOK_URL` on the relay (plus `LIVE_CHAT_DEV_CHANNEL_ID` / `LIVE_CHAT_DEV_WEBHOOK_URL` for the dev cap), and the relay bot must be able to read that channel. Unset, the routes answer 503 and the mod stays quiet. For a local test, a throwaway bot needs the Message Content **and** Presence intents or the gateway closes with 4014.
