@@ -83,6 +83,14 @@ Step-by-step guides live in the repo, not the wiki:
   Add `-f dry_run=true` to preview, or `-f unpin=true` to roll back.
 - `check-relations.py` fails CI on a required Modrinth dependency with no pin.
 
+**Optional stays optional ([PR #2988](https://github.com/bh679/dungeon-train-mc/pull/2988)):**
+- The app also installs the required dependencies *of* each required dependency.
+- Ragdoll Patch requires Ragdoll Corpse on Modrinth. So while DT listed Patch as required (#2780 to
+  #2988), mod-page installs got Corpse: a corpse for every mob and two bodies per player death.
+- Patch is now optional on Modrinth. The pack still ships it.
+- The pin step also turns any required dependency the config marks `dependency_type: optional`
+  into an optional one, which is how live v0.2114.0 was corrected.
+
 **Not covered:**
 - "Update all" in the app still takes the newest versions.
 - An instance that already has a newer copy keeps it.
