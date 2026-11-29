@@ -4,6 +4,19 @@ Notes on interactions with [Sable](https://github.com/ryanhcode/sable) (the sub-
 
 For the archived Forge 1.20.1 / VS 2.4.11 notes, see [Compatibility (VS legacy)](Compatibility-VS-Legacy).
 
+## Sable 2.0.6+mc1.21.1 (current, DT v0.2111.0+)
+
+DT pins Sable to **exactly 2.0.6** (`sable_mod_version`, `[2.0.6]` in `neoforge.mods.toml`); [PR #2980](https://github.com/bh679/dungeon-train-mc/pull/2980). Moving from 2.0.5 was needed because the Modrinth app updates Sable on its own, and DT's exact pin then refused to load.
+
+- **Jar diff 2.0.5 → 2.0.6:** one class changed. `TheFasterEntityCollisionContext.canStandOnFluid` had a single wrong-argument instruction fixed. The nested `sable_rapier` jar differs only in its manifest and `fabric.mod.json`, and the Sodium floor (`0.8.12-alpha.2`) is unchanged. Every DT Sable mixin target is byte-identical, so the "Bytecode-verified against" stamps simply moved to 2.0.6.
+- **Sable: Ragdolls 0.8.1 + Ragdoll Patch 1.9.2:** the Modrinth app installs these alongside 2.0.6, so the modpack pins moved with it. Patch 1.9.2 requires Ragdolls ≥ 0.8.1.
+  - 0.8.1 removed only the `UUID` overload of `RagdollAPI.isRagdollSubLevel`. DT calls the `SubLevel` overload, which is still there.
+  - The death body behaves the same as on 0.7.5: spawned, thrown, all 6 parts.
+  - 0.8.x does not ragdoll mobs by default.
+  - CurseForge still only carries Ragdolls 0.7.2, and the floor stays there.
+- **Siblings:** Sable Mob Paths and Sable Fence & Trapdoor Fix declare `[2.0.5,)`, and their mixin-target scripts pass against 2.0.6, so neither needed a release.
+- **Not Sable:** the crash players saw after *downgrading* to 2.0.5 was Vista 5.6.6+ removing `getFFmpegFuture()`, fixed separately in #2983.
+
 ## Sable 2.0.2+mc1.21.1
 
 All entries below apply to `dev.ryanhcode:sable:2.0.2+mc1.21.1` running on NeoForge 1.21.1 (21.1.228). (Upgraded from `1.2.1` in DT v0.319.0; the public API DT consumes is unchanged, so the earlier notes still apply.)
