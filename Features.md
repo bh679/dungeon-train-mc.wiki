@@ -435,6 +435,17 @@ Vanilla stops armor helping at 80% of a hit blocked: `CombatRules.getDamageAfter
 
 [PR #2475](https://github.com/bh679/dungeon-train-mc/pull/2475). The Attack Damage line only sums attribute modifiers (vanilla's and the ones AIS rolls), while enchantments add their damage at hit time, so enchants never reached the number. Now Sharpness adds to the Attack Damage number, and Smite, Bane of Arthropods and Impaling get their own line (`+7.5 vs Undead`), so the main number stays true for every mob. Amounts are read from each enchantment's data. Display only: `client/EnchantDamageTooltip` edits tooltip lines from `ItemTooltipEvent` and leaves the stack's attributes alone, so nothing counts twice in combat. Power and Protection are unchanged.
 
+
+## Enchantments past their max never top out
+
+[PR #3014](https://github.com/bh679/dungeon-train-mc/pull/3014). Enchant Max, Enchant Bonus and deep-train loot put enchantments past their vanilla max, where several vanilla formulas stop improving, reach a hard 100%, or break. Now every effect either keeps rising or climbs toward a limit it never reaches. Levels I to the vanilla max are exactly vanilla.
+
+- **Protection** (all kinds, plus Feather Falling): past vanilla's 20-point cap (80% blocked) damage taken is `0.2 x 20 / points`, the same shape as the Resistance soft cap. 40 points let 10% through, 80 points 5%. Hook: `mixin/CombatRulesMagicAbsorbMixin`.
+- **Lure:** vanilla Lure VI+ never gets a bite. Past III the wait left after Lure III is scaled by `3 / level`, so it is always shorter and never zero. Hook: `mixin/FishingHookLureMixin`.
+- **Flame:** a target burns 5 s per level. Hook: `mixin/AbstractArrowFlameMixin`.
+- **Data overrides** (`data/minecraft/enchantment/`, vanilla files with one value swapped for a `lookup` of the vanilla levels plus a `fraction` fallback): Swift Sneak climbs toward walking speed; Depth Strider past III adds `neoforge:swim_speed` toward 2x; Thorns' chance climbs toward 100% and its max damage keeps rising; Breach, Fire Protection's burn time and Blast Protection's knockback climb toward 100%; Quick Charge's time falls toward 0; Frost Walker's radius climbs toward 16.
+
+Curves: `difficulty/EnchantSoftCurves`. Tests: `EnchantSoftCurvesTest`, `EnchantmentOverrideJsonTest`. Known limits only at extreme levels: Quick Charge rounds to whole ticks (instant from about XXXI), and Efficiency/Respiration reach their 1024 attribute ceilings around level 32.
 ## Loyalty tridents always come back
 
 **Since:** v0.1711.0 ([PR #2546](https://github.com/bh679/dungeon-train-mc/pull/2546))
