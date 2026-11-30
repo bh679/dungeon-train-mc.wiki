@@ -2616,6 +2616,15 @@ Perks are still test-world only (`PerksGate`). Archivist tier 2 (`fav-author`), 
 - **Menu rows:** face, name, "K found this life" (per-life attachment `PERK_FOLLOW_FINDS`) or "No more books" (relay `exhausted`), Unfollow. The Follow box autocompletes from players whose books and photos this life found; an unknown name shows in red with Remove. Book counts are never shown.
 - **Relay:** follows are read at login and again when the client's network consent arrives (it lands after login), every 5 min, and when the menu opens; no relay traffic while perks are off. Pool rows carry an opaque `authorToken`, never a uuid. Packets `follows_sync` / `follow_request`, protocol 226.
 
+## Enchant Max at the enchanting table (PR #3021)
+
+Perks are still test-world only (`PerksGate`). The table can't reach every enchantment's vanilla max (a book tops out at power 36; Sharpness V needs 45, Thorns III 50), so Enchant Max used to lift Protection but never Sharpness or Thorns. Now a roll on the **highest level the table can reach for that item** climbs by the perk's group bonus (`perks/effects/crafter/EnchantTableReach`).
+
+- **Bookshelves gate it.** Shelf power is summed like vanilla but without vanilla's cap of 15. 16 allows +1, then +1 per 4 more (20 +2, 24 +3, 28 +4, a full 32-shelf ring +5), capped by the perk's bonus. Higher-power modded shelves count by their enchant power.
+- **Hint.** While the shelves hold the perk back, the table shows a small bookshelf icon at the top right; hovering says "Add more bookshelves to get perk max enchants" (`gui.dungeontrain.enchant.more_shelves`). The flag rides one extra menu data slot (protocol 230).
+- **Groups.** Sculk Smite and Reverberation (melee damage), Lunge (knockback) and Catalysis (Unbreaking) joined the perk groups; they were the only multi-level enchantments in none.
+- The anvil cap (vanilla max + bonus) needs no shelves.
+
 ## Perks grant command (PR #2932)
 
 Perks are still test-world only (`PerksGate`).
