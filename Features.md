@@ -2468,6 +2468,7 @@ PlayerMobs, Miners and mobs with a rolled dig tier dig through to a target they 
   - **Fallback:** two stuck windows in a row where the mob did not move (wedged, not circling), or where walking at the gap timed out. Then a carpet in front is mined.
 - **Floor is never dug.** Floor is judged by height, so a carriage deck reads correctly on a moving train. The `MobDigGoal start` debug line carries `mobY`, `cellTop` and `targetY` to check this.
 - **Known limit:** a mob coming at a door diagonally may still mine the wall beside it, because the travel direction is the main axis only.
+- **Drops follow the tool (v0.2138.0, [PR #3012](https://github.com/bh679/dungeon-train-mc/pull/3012)).** A dug block drops only when the mob's tool could harvest it, as for a player, so stone dug bare-handed drops nothing. The drop is rolled with that tool, so Silk Touch and Fortune count. This holds on carriages (`PlayerBlockBreakOff.breakOff` with breaker, tool and drop flag) and off the train. A container's contents still spill. PlayerMob's own train dig of soft fill (`playermob-mc`, `DungeonTrainEnvironment`) is separate and still always drops.
 
 ## Creeper Overhaul creepers on the train (PR #2581)
 
