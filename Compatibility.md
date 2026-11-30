@@ -12,7 +12,7 @@ DT pins Sable to **exactly 2.0.6** (`sable_mod_version`, `[2.0.6]` in `neoforge.
 - **Sable: Ragdolls 0.8.1 + Ragdoll Patch 1.9.2:** the Modrinth app installs these alongside 2.0.6, so the modpack pins moved with it. Patch 1.9.2 requires Ragdolls ≥ 0.8.1.
   - 0.8.1 removed only the `UUID` overload of `RagdollAPI.isRagdollSubLevel`. DT calls the `SubLevel` overload, which is still there.
   - The death body behaves the same as on 0.7.5: spawned, thrown, all 6 parts.
-  - 0.8.x does not ragdoll mobs by default.
+  - 0.8.x turns every mob a player kills into a ragdoll corpse. Mobs must never leave corpses, so the pins were held at 0.7.5 ([PR #3003](https://github.com/bh679/dungeon-train-mc/pull/3003)) until [PR #3011](https://github.com/bh679/dungeon-train-mc/pull/3011) added `compat/RagdollMobCorpseBlocker`. It cancels Ragdolls' own `MobRagdollStartEvent`, which every mob launch posts first: the kill path, the on-hit path and the admin `spawnMobless` command. Mobs then die as in vanilla, with drops and no body. Player ragdolls and DT's death body never post that event, so they are untouched. Re-check the event before moving the Ragdolls pin.
   - CurseForge still only carries Ragdolls 0.7.2, and the floor stays there.
 - **Siblings:** Sable Mob Paths and Sable Fence & Trapdoor Fix declare `[2.0.5,)`, and their mixin-target scripts pass against 2.0.6, so neither needed a release.
 - **Not Sable:** the crash players saw after *downgrading* to 2.0.5 was Vista 5.6.6+ removing `getFFmpegFuture()`, fixed separately in #2983.
@@ -2657,5 +2657,5 @@ The death body (`ship/sable/DeathBodyRagdoll`) is a Sable: Ragdolls playerless r
 - **`RagdollBridge.probe()`** runs on `ServerStartingEvent`. It loads, without initialising, the Ragdolls classes DT's paths reach (`RagdollExpireHelper`, `RagdollBlockOwnership`). If one fails, death bodies are off for the session and one WARN names the class. A missing class (renamed upstream) is skipped.
 - It has to happen before any body spawns. Ragdolls expires DT's bodies itself (`PlayerlessDespawnRule.afterTicks`), in its own tick, where DT can't catch anything.
 - Every bridge call catches any `Error` except `VirtualMachineError`, as a second line of defence.
-- **Matching pairs:** Ragdolls 0.7.5 + Patch 1.9.1 (the modpack pins), or Ragdolls 0.8.1 + Patch 1.9.2.
+- **Matching pairs:** Ragdolls 0.7.5 + Patch 1.9.1, or Ragdolls 0.8.1 + Patch 1.9.2 (the modpack pins since PR #3011).
 - **Not covered:** a Patch failure in a Ragdolls class DT doesn't probe, and a player ragdolling themselves (Ragdolls' own feature) on a broken pair.
