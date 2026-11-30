@@ -890,6 +890,15 @@ Every player-written [community book](Feature-Community-Books) ends with a **vir
 
 → [Read more](Feature-Book-Voting)
 
+## Replying to books and the mailbox ("Got Mail?")
+
+[PR #3010](https://github.com/bh679/dungeon-train-mc/pull/3010), relay [PR #1405](https://github.com/bh679/dp-relay/pull/1405). The last page of a player-written [community book](Feature-Community-Books) has a **Book and Quill icon button** beside Done (tooltip *Reply*; greyed out without a Book and Quill). Pressing it closes the book and opens the player's Book and Quill with line 1 set to the original author's name and a comma, cursor on line 2 (`client/BookReplyButton`, `narrative/reply/ReplyStart`). Only one book of a stacked Book and Quill becomes the draft, and while it is a draft it is visibly named *Reply to <original>*.
+
+- **Titles:** signing names the book `Re:"<original>"`, then `Re:"<original>" 2`, `3`... for later replies by the same player. A reply to a reply always names the original (`ReplyTitle`). The relay assigns the final number and refuses an unknown parent.
+- **Finding replies:** replies never enter the open pool. A reply can turn up in loot (20% share, `ReplyLoot`) only once the reader has read the book just before it in the chain, ordered by relay id (`POST /books/replies/unlocked`).
+- **Mail:** replies to books a player wrote are their mail (`GET /books/mail?uuid=`, `ReplyMail`). While they have unheld mail, a copper **mailbox** turns up on the train, in copper, weathered or oxidized finish, with a lamp lit while it holds mail ([PR #3016](https://github.com/bh679/dungeon-train-mc/pull/3016), [PR #3018](https://github.com/bh679/dungeon-train-mc/pull/3018)).
+- Packets `BookReplyStartPacket`, `OpenReplyEditorPacket`, `MailHeldSyncPacket`, `MailHeldNotifyPacket`; protocol 231.
+
 ## Priority Books: the thank-you a donation carries
 
 v0.1361.0 ([PR #2122](https://github.com/bh679/dungeon-train-mc/pull/2122), relay [PR #835](https://github.com/bh679/dp-relay/pull/835)). The Stripe tier gifts ($10 / $30 / $70 AUD) were always sold as the "Dungeon Train Priority Book" unit, and the relay granted `book_credit_grants` per payment; now the mod spends them. A Priority Book makes one of the giver's own community books turn up **far more often** in other players' trains (relay `books.withPriority`, a bounded 10× boost **within** the book's weight tier, never a jump ahead of the free corpus or operator curation).
