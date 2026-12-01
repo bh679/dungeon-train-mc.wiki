@@ -161,3 +161,22 @@ got an oak twin. `CarriagePlacer` now records the stage in scope beside the port
 `PortalExitCopyTiler` copies (which were previously stamped with no scope at all) — reads it back.
 A pair with no record (a world saved under an older build) is given one from its entry carriage's
 live X before its base stamp; the formula is the last fallback only.
+
+## Track Stage blocks
+
+**Since:** next release ([PR #3063](https://github.com/bh679/dungeon-train-mc/pull/3063))
+
+The same 69-slot catalogue under the `trackstage_` prefix (`block/stage/PlaceholderBlockSet` holds the catalogue; `StagePlaceholderBlocks` and `TrackStagePlaceholderBlocks` are its two sets). Tiles carry an amber rail stripe; the assets are generated from the Stage ones by `scripts/assets/gen-trackstage-placeholder-assets.py` (`--check` to verify).
+
+**Bands, not stages.** A Track Stage block resolves by `template/TrackStage`, chosen from the phase at the spot: NETHER is Nether, DEEPER_DARK is Deeper Dark, every other phase is Default. A Nether crossfade resolves each half in its own band.
+
+**Palettes.** `data/dungeontrain/track_stages.json` (`editor/TrackStageStore`: bundled, per-install override at `<config>/dungeontrain/track_stages.json`, promoted to source in editor dev mode). `editor/TrackStagePaletteBaker` derives each band with the Stage rules from the blocks of the track-side templates whose gate allows one of the band's phases; overrides and locked families survive a re-bake.
+
+**Where it resolves.** Track tiles and pillars (`TrackGenerator` tile/pillar paints), stairs and stairs entrances, tunnels at worldgen and in Test the Carriage (`track/TrackStageResolution`). Editor plots stay unresolved, so a save keeps the placeholders. A Track Stage block in a carriage build resolves through the Default band.
+
+**Editor.**
+- The **Track Stage Blocks** creative tab is filled only while the resident editor category is Tracks & Tunnels (`EditorResidentCategoryPacket` → `client/ClientEditorCategory`).
+- On Tracks, the X menu's **Stages** tab lists Default, Nether and Deeper Dark: Palette, Stone and Blocks pages, override a cell with a held block (empty hand clears), re-bake from the overview.
+- `/dungeontrain editor stage trackbake <default|nether|deeper_dark>` re-bakes a band.
+- `/dungeontrain debug track-stage-placeholders [radius]` counts Track Stage blocks left in loaded chunks near you (expected 0 outside the editor plots).
+

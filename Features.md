@@ -221,6 +221,14 @@ Editor blocks that stand in for "whatever this stage is built from" — ten most
 
 → [Read more](Feature-Stage-Placeholder-Blocks)
 
+## [Track Stage blocks](Feature-Stage-Placeholder-Blocks#track-stage-blocks)
+
+**Since:** next release ([PR #3063](https://github.com/bh679/dungeon-train-mc/pull/3063))
+
+A second set of the 69 stage placeholder blocks (`dungeontrain:trackstage_*`, amber rail stripe on every tile) for track, pillar, stairs and tunnel templates. They resolve by **track band**, not carriage stage: Default, Nether and Deeper Dark, the same bands where the tracks and tunnels change look. Each band has its own palette in `data/dungeontrain/track_stages.json`, baked from that band's templates. The **Track Stage Blocks** creative tab shows only while the editor is on Tracks & Tunnels, and there the Stages tab lists the three bands to edit. Both stage block tabs list the numbered blocks last.
+
+→ [Read more](Feature-Stage-Placeholder-Blocks#track-stage-blocks)
+
 ## Dungeon Train flags
 
 **Since:** next release ([PR #2749](https://github.com/bh679/dungeon-train-mc/pull/2749))
