@@ -1402,22 +1402,6 @@ Screens that write world settings straight to the server never went through DT's
 - Only an integrated server's host is ever asked. On a dedicated server every hook passes through (its players reach these only via already-gated commands).
 - Still caught after the fact, with nothing to hold: a world created with *Allow Cheats*, `/op` from the console, `ops.json`, and a mod switching a player's own game mode directly.
 
-## Free Play from the server side (console commands, easier settings)
-
-*Since v0.2165.0 ([PR #3053](https://github.com/bh679/dungeon-train-mc/pull/3053)).*
-
-Two world-level sources that never clear, in the same shape as keepInventory (a one-way flag on `DungeonTrainWorldData`, mirrored to a static, announced to everyone online and on every join, with the cause in the badge tooltip):
-
-- **Server-side commands** ([`ServerCommandIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/ServerCommandIntegrity.java)), dedicated servers only. A command run from the console, RCON or a command block that `CommandAllowlist.taintsFromServer` classes as a cheat (`give`, `effect`, `tp`, `gamerule <rule> <value>`, `time`, `data`, `locate`, other mods' admin commands…) runs, and the world goes Free Play (cause: "The server ran %s in this world."). There is no prompt, because nobody is there to answer one. Clean: everything a player may run, plus `stop`, `save-*`, `say`, `tellraw`, `title`, `list`, `kick`, `ban*`, `pardon*`, `whitelist`, `op`/`deop`, `reload`, `seed`, `setidletimeout`, `perf`, `jfr`, `difficulty`, `neoforge`/`forge`, `spark`, `debug start|stop` and a bare `gamerule <name>` query. Lines that fail to parse are skipped. The console is told apart from another mod dispatching with the server source by `DedicatedServerConsoleInputMixin` (on `DedicatedServer#handleConsoleInputs`).
-- **Easier world settings** ([`WorldSettingsIntegrity`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/cheat/WorldSettingsIntegrity.java)). Live values, checked at server start and every 20 ticks:
-  - **Game rules, in every world:** `doMobSpawning`, `doPatrolSpawning`, `doWardenSpawning`, `doInsomnia`, `fallDamage`, `fireDamage`, `drowningDamage`, `freezeDamage` and `mobGriefing` set to false, or `disableRaids` set to true.
-  - **`server.properties`, dedicated servers only:** `spawn-monsters=false`, or `gamemode=creative|spectator`.
-  - Cause: "This world has %s set easier than normal."
-  - Not watched: `allow-flight` (Sable riders need it), `pvp`, difficulty (DT's own system), and the cosmetic rules.
-  - Editor, builder and perf-test worlds are skipped.
-- A world that already runs a watched setting goes Free Play on its first load.
-
-
 ## Free Play is world-wide (one player in Free Play puts the whole world in Free Play)
 
 *Since v0.1484.0, [PR #2272](https://github.com/bh679/dungeon-train-mc/pull/2272).*
