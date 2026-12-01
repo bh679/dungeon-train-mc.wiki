@@ -521,6 +521,8 @@ v0.1407.0 ([PR #2173](https://github.com/bh679/dungeon-train-mc/pull/2173)). Dee
 - **Nothing in a calm**: Windy's streak density, DT's fallback streaks and the blown snowflakes are multiplied by `WindFeelMath.calmFade`, zero at push 0.0002 (Windy 0.01) and unchanged from 0.002.
 - The F3+8 wind HUD adds a `Felt:` line (wind on you and the felt level).
 
+**Calmer below the train** (v0.2156.0, [PR #3038](https://github.com/bh679/dungeon-train-mc/pull/3038)). The wind is full at the train's base (`trainY`) and above; below it, it fades smoothly toward nothing: `1 / (1 + (depth/8)^1.2)`, so 50% at 8 blocks down, 30% at 16, 16% at 32 and 8% at 64. `WindZones.depthFactor` is folded into the per-position factor `WindZones.positionFactor` (the post-Nether caves times depth), so the server push, client push, sound, streaks, mob arrow aim and the F3+8 panel all agree. Tune it with `DEPTH_HALF_BLOCKS` and `DEPTH_POWER`. The F3+8 Zone line shows `below train %`. `WindField` and the tuner are unchanged.
+
 ## [Auto-generating static tracks beneath the train](Feature-Track-Generation)
 
 **Since:** [v0.20.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.20.0) · latest: [v0.46.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.46.0)
