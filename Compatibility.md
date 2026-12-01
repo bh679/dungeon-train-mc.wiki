@@ -672,6 +672,19 @@ Dungeon Totems locks a Zombified player's 27 main-inventory slots (`curse/Zombie
 
 Same change, Dungeon Totems side: curse hints on the wide effect list used to hit-test vanilla's list position, which Edible Backpacks moves above or beside its right panel, so hovering backpack items showed the Zombified cure hint. Totems now records the rows where they are drawn (`DrawnEffectRows`, via a read-only `@ModifyArg` on `renderBackgrounds`' `blitSprite` y that composes with EB's `topPos` redirect).
 
+### PlayerMobs and the Creaking on carriages (PlayerMob 0.139.0)
+
+**Since:** DT ([PR #3043](https://github.com/bh679/dungeon-train-mc/pull/3043)), requiring [PlayerMob 0.139.0](https://github.com/bh679/playermob-mc/pull/285) (`playermob_min_version` raised: DT reads `PlayerMobConfig.creakingHunt()` in `cheat/PlayerMobConfigCheck`, so turning it off moves a world to Free Play).
+
+PlayerMob decides how a mob handles a Creaking by aggression (Fight/Flight) first, then reaction speed: 6-10 engage (fight, break visible pale oak wood, or dig to the heart by reaction tier), 3-5 sprint through its room into the next carriage, 0-2 hide in the room before it and slip past when the way is clear. A timid mob with Building reaction above 3 and blocks to tower with may go over the top: dig through the ceiling, walk the roof, and break back in one room past the Creaking.
+
+Sable notes:
+- All of it works in the carriage block frame (`TrainConfinement.toBlockFrame`): the heart, logs and roof are read and broken in the carriage's sub-level. Scans visit loaded chunks only and never load one (plot chunks outside the carriage don't exist).
+- The carriage's stone-brick shell is normally protected as track material; only the roof route may break it, and only overhead (ceiling and roof), never at or below the mob's feet.
+- The roof route stays hidden when the Creaking's room is the last in its carriage group, so a mob never tries to cross a group gap on the roof.
+- The pass only runs while the mob stands on the carriage. A mob outside beside the train still resolves to that carriage's frame but stands on the world; it is left to PlayerMob's train recovery.
+- Tested on a parked train (all behaviours) and a moving one (digging to the heart); the roof route on a moving train is untested.
+
 ### PlayerMob's wild-spawn items are switched off in Dungeon Train (v0.1845.0)
 
 **Since:** DT v0.1845.0 ([PR #2684](https://github.com/bh679/dungeon-train-mc/pull/2684)), pinning [PlayerMob 0.123.0](https://github.com/bh679/playermob-mc/pull/254). The floor stays where it was: the install is guarded, so an older PlayerMob simply has no such items.
