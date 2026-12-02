@@ -154,6 +154,20 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Fix:** [`RunwayZone`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/RunwayZone.java) clears only entities whose centre is ahead of the leading face and within the train's lateral span (height by box overlap, so a mob on the track bed ahead still goes). The sweep also requires [`ContentsDespawnController.isAboard`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsDespawnController.java): Sable carrying the mob on that carriage, or its centre in the box with feet at deck level. Anything on the ground beside or under the train is now left alone; only the runway ahead is cleared.
 
+### Contents-despawn snapshots are written off the server thread (v0.2188.0, [#3082](https://github.com/bh679/dungeon-train-mc/pull/3082))
+
+**Symptom:** player lag reports caught the server thread frozen for 1 to 24 s inside `NbtIo.writeCompressed` while the despawn gate swept a carriage's mobs to disk (slow disks hurt most).
+
+**Fix:** [`ContentsSnapshotWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsSnapshotWriter.java) writes them on one worker thread (`.tmp` + move, newest operation per file wins).
+- **Source of truth until written:** the queued snapshot is what `ContentsSnapshotStore.read` returns (a deep copy) until its file lands.
+- **A failed write is held in memory,** never dropped. While a write has failed, or more than 8 are queued, no new carriage is swept, so those mobs stay live.
+- **Deletes and clears use the same queue,** so a restore or cull can never be overtaken by a late write.
+- **Shutdown:** `ServerStopped` flushes the queue (30 s cap), so pets in a queued snapshot still reach their owner after Save and Quit.
+- **Capture stays on the server thread:** `saveAsPassenger` costs about 1 ms per villager warm, and more on a cold JIT. A tick stops sweeping once sweeps have cost 25 ms.
+
+**Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk.
+- **Reuse a test world with care:** a reused test world keeps the mobs earlier runs summoned in its entity files. They load again near the same spot, and that looks like duplication. Use a fresh world when counting mobs.
+
 ### Mobs in a moving carriage slid to the back: Sable's pose read-back is single precision (v0.1398.0)
 
 **Symptom:** mobs and armor stands standing inside a moving carriage slowly drifted toward the back of the train. The drift grew with distance from X=0: about 1e-4 blocks a tick near spawn, and 0.11 to 0.17 blocks a second at X≈494,000 (speed 2). Players were never affected, because their carry is worked out client-side from the exact poses the server sends.
