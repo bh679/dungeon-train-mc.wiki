@@ -1220,6 +1220,12 @@ A run only ends properly through the death screen; a client **crash** (OOM, driv
 
 Detection is a dead-man's-switch file, not crash-log parsing: `<gameDir>/dungeontrain/session/run-state.json` is written on joining a singleplayer Dungeon Train play world (`CrashRunTracker`) and deleted on every clean exit — quit to title / fresh world / Abandon (`LoggingOut`), closing the window (`GameShuttingDownEvent`), and the narrative death screen opening. Surviving a restart means the last session crashed. The offer is skipped when the save is gone, and when the run was **already Free Play** (`SaveFreePlayProbe` reads `allowCommands`, the `run_cheated` attachment and the game mode from both `playerdata/` and the owner copy embedded in `level.dat`). Salvage pre-answers vanilla's "experimental settings" card (`ExperimentalWarningSeal` sets the same `level.dat` flag as *I know what I'm doing!*) so the reopen goes straight in. Inside a salvage session a top-centre banner keeps the reminder up and the pause menu gains **Start a Fresh Run**, which rolls a new world via `launchWorld` rather than the kill-the-player Abandon path. Train Editor / builder worlds and multiplayer are never tracked. Client-only; no packets, mixins or save-format changes.
 
+## Online backups of your Ender Chest and inventory
+
+**Since:** [PR #3096](https://github.com/bh679/dungeon-train-mc/pull/3096) (v0.2197.0)
+
+With internet features on, your Ender Chest and inventory are backed up to the community relay each time you leave a world, and 30 s after your Ender Chest changes (at most every 2 minutes). If a bug or crash costs you items, support can put them back. Nothing changes in-game. Admin details: [Development → Player backups](Development#player-backups-ender-chest--playerdata-on-the-relay-v021970--relay-03910).
+
 ## [Title screen panorama](Feature-Title-Screen-Panorama)
 
 **Since:** [v0.102.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.102.0) ([PR #140](https://github.com/bh679/dungeon-train-mc/pull/140))

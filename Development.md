@@ -1684,6 +1684,22 @@ What the game does (`player/InventoryRestoreEvents`, `player/InventoryRestore`):
 
 Test locally against a local relay by running `runServer` and `runClient` with `-PrelayBaseUrl=http://127.0.0.1:<port>/<CAP>`.
 
+## Player backups: Ender Chest + playerdata on the relay (v0.2197.0 + relay 0.391.0)
+
+Since [PR #3096](https://github.com/bh679/dungeon-train-mc/pull/3096) (relay [dp-relay #1425](https://github.com/bh679/dp-relay/pull/1425)) the game keeps a copy of each player's gear on the relay, so a restore no longer needs the player to send their save.
+
+**When a backup is taken** (`backup/PlayerBackupEvents`), only with internet consent:
+- `logout` / `server_stop`: Save & Quit in singleplayer, leaving a server, or a server stopping. Consent is read at HIGHEST of `PlayerLoggedOutEvent` (before `NetworkConsentMirror` forgets the player), the backup taken at LOWEST, after ECP's own logout save.
+- `echest_change`: 30 s after the player's live Ender Chest last changed (each change restarts the countdown), never within 2 min of their previous backup; changes in that window wait for it (`backup/BackupDebounce`). Loading the chest at login is not a change.
+
+**What it holds** (`backup/PlayerBackupSnapshot`, `schemaVersion` 1.0): inventory with full item NBT, XP level, the live Ender Chest and its ECP slot key (`survival|easy`, `creative`, ...), every slot in ECP's store file, and the full playerdata NBT. Free Play runs are backed up too, marked `freePlay`.
+
+**Delivery** (`backup/PlayerBackupSpool`): one file per player in `dungeontrain/backup-spool/<uuid>.json`, newest replaces the waiting one, sent off-thread to `POST /backups`. Offline, 5xx, 404, 408 and 429 keep the file for the next server start; other 4xx drop it.
+
+**On the relay** (`player-backups.js`): identical item contents are deduped (only `seenTs` moves). Kept per player: the newest 20, the newest 10 logout/server-stop copies, and one per day for 30 days. 45 uploads per player per hour, 1.5 MB body cap. `/health` → `playerBackups`.
+
+**Restoring one:** Data Explorer → player page → **🗄 Backups**. Pick a backup, check the preview, and queue it as a one-time restore through the same path as the section above. A restore built from a backup can carry the Ender Chest too: it is served only to jars that ask with `?ec=1`, and is placed only if the player's current ECP slot matches the backup's (otherwise the chest half is skipped and the inventory still goes back). Displaced chest stacks go into a **Before restore** chest like inventory ones; the ack records `chestPlaced`.
+
 ## Editor template stores: `ThreeTierStore` (v0.1580.0)
 
 Every editor template and sidecar store reads the same three tiers: the active package (then every enabled package), the bundled classpath copy, then absent. Since v0.1580.0 that logic lives once, in `editor/ThreeTierStore`. A store is a typed facade that builds one from a `StoreDescriptor`:
