@@ -1353,6 +1353,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Progress without a count**: since v0.1635.0 ([PR #2453](https://github.com/bh679/dungeon-train-mc/pull/2453)). One hidden collection advancement is made of one criterion per item it collects, so its tooltip title bar fills as the player goes, but the `x/y` count is never drawn: both the vanilla and Better Advancements widget mixins return no progress text for it ([`HiddenAdvancementCount`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/HiddenAdvancementCount.java)). The old single criterion sits in every requirement group, so players who had already earned it keep it. Partial progress carries across worlds like other multi-criteria advancements.
 
+**Hidden advancements on the train**: since v0.2193.0 ([PR #3090](https://github.com/bh679/dungeon-train-mc/pull/3090)). Hidden advancements whose check depends on blocks near the player also look inside the train's carriages, which Sable keeps in their own space, so a moving train counts like the ground does. New advancements outside The Secrete Menu count towards the Everything Burrito ([guide](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/newadvancement.md)).
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings
