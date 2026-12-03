@@ -168,6 +168,18 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 **Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk.
 - **Reuse a test world with care:** a reused test world keeps the mobs earlier runs summoned in its entity files. They load again near the same spot, and that looks like duplication. Use a fresh world when counting mobs.
 
+### Riding Trader: the contents sweep is not a despawn (v0.2197.0, [#3080](https://github.com/bh679/dungeon-train-mc/pull/3080))
+
+**Symptom:** walking away from a Riding Trader's carriage ended every open visit with them, and the offers the seller was deciding went back, even though the trader came back with the same id when the player returned.
+
+**Cause:** the contents sweep removes mobs with `RemovalReason.DISCARDED` and restores them from the snapshot later. `BrokerEvents.onLeaveLevel` treated every discard as the trader leaving for good.
+
+**Fix:**
+- **A swept trader keeps its visits.** A discard whose carriage snapshot holds the trader (or whose carrier is unknown) is recorded as SWEPT in the world's `dungeontrain_market_traders` data ([`MarketVisits`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/market/MarketVisits.java)); the trader joining the level again clears it.
+- **When a swept trader counts as gone:** its snapshot no longer holds it, or the server restarted since (every start clears contents snapshots).
+- **Off the train:** a trader standing off every carriage (`ContentsDespawnController.isAboard` against all Sable sub-levels) for 30 s leaves for good, which ends its visits.
+- **Visits survive death:** the visit tag lives under `Player.PERSISTED_NBT_TAG`.
+
 ### Mobs in a moving carriage slid to the back: Sable's pose read-back is single precision (v0.1398.0)
 
 **Symptom:** mobs and armor stands standing inside a moving carriage slowly drifted toward the back of the train. The drift grew with distance from X=0: about 1e-4 blocks a tick near spawn, and 0.11 to 0.17 blocks a second at X≈494,000 (speed 2). Players were never affected, because their carry is worked out client-side from the exact poses the server sends.
