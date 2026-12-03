@@ -168,7 +168,7 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 **Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk.
 - **Reuse a test world with care:** a reused test world keeps the mobs earlier runs summoned in its entity files. They load again near the same spot, and that looks like duplication. Use a fresh world when counting mobs.
 
-### Riding Trader: the contents sweep is not a despawn (v0.2197.0, [#3080](https://github.com/bh679/dungeon-train-mc/pull/3080))
+### Riding Trader: the contents sweep is not a despawn (v0.2199.0, [#3080](https://github.com/bh679/dungeon-train-mc/pull/3080))
 
 **Symptom:** walking away from a Riding Trader's carriage ended every open visit with them, and the offers the seller was deciding went back, even though the trader came back with the same id when the player returned.
 
