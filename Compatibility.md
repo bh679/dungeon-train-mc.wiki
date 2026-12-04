@@ -180,6 +180,16 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 - **Off the train:** a trader standing off every carriage (`ContentsDespawnController.isAboard` against all Sable sub-levels) for 30 s leaves for good, which ends its visits.
 - **Visits survive death:** the visit tag lives under `Player.PERSISTED_NBT_TAG`.
 
+### New chunks skip fluid ticks that cannot change anything (v0.2212.0, [#3111](https://github.com/bh679/dungeon-train-mc/pull/3111))
+
+When a freshly generated chunk starts ticking, vanilla's `LevelChunk.postProcessGeneration` ticks every fluid position that worldgen marked. That is 2,000 to 3,000 per ocean chunk, and DT's `FlowingFluid*Mixin` vetoes make each tick cost 5 to 18 µs. Under a train it froze the server for up to 21 s.
+
+`LevelChunkPostProcessFluidMixin` (`@WrapOperation` on `FluidState.tick`) skips any vanilla water or lava source whose four sides and the block below are each a same-type source or a solid block that is not a fluid container. `world/InertFluidSource` holds the no-op proof. The skip covers about 99.5% of the marks.
+
+- **Sable:** its `fluids_on_sub_levels` hook only vetoes, and only when the block below is air, so it never sees a skipped position.
+- **Other mods:** modded fluids always tick. A mod that *adds* spreads through a `FlowingFluid` hook, rather than only vetoing them, would miss its spread at those positions; none is known.
+- **Dev A/B:** `/dungeontrain debug postprocess-fluid on|off|status`.
+
 ### Mobs in a moving carriage slid to the back: Sable's pose read-back is single precision (v0.1398.0)
 
 **Symptom:** mobs and armor stands standing inside a moving carriage slowly drifted toward the back of the train. The drift grew with distance from X=0: about 1e-4 blocks a tick near spawn, and 0.11 to 0.17 blocks a second at X≈494,000 (speed 2). Players were never affected, because their carry is worked out client-side from the exact poses the server sends.
