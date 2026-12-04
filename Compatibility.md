@@ -159,13 +159,17 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 **Symptom:** player lag reports caught the server thread frozen for 1 to 24 s inside `NbtIo.writeCompressed` while the despawn gate swept a carriage's mobs to disk (slow disks hurt most).
 
 **Fix:** [`ContentsSnapshotWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsSnapshotWriter.java) writes them on one worker thread (`.tmp` + move, newest operation per file wins).
-- **Source of truth until written:** the queued snapshot is what `ContentsSnapshotStore.read` returns (a deep copy) until its file lands.
+- **Source of truth until written:** the queued snapshot is what `ContentsSnapshotStore.load` returns until its file lands.
+- **Reads are off the server thread too** (v0.2222.0, [#3119](https://github.com/bh679/dungeon-train-mc/pull/3119)):
+  - **Restore:** loads a landed file on its own reader thread ([`ContentsSnapshotReader`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsSnapshotReader.java)). It returns `RESTORE_LOADING` until the read is done, and that wait doesn't count toward forcing a restore.
+  - **Market and trader checks, and pet rescue:** answered from a memory index of each snapshot's mob ids and pets ([`ContentsSnapshotIndex`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsSnapshotIndex.java)), kept in step with the write queue.
+  - **Only exception:** the bootstrap wipe still reads a previous session's files from disk.
 - **A failed write is held in memory,** never dropped, and retried in the background (5 s, doubling to 60 s; [#3109](https://github.com/bh679/dungeon-train-mc/pull/3109)). While a write has failed, or more than 8 are queued, no new carriage is swept, so those mobs stay live; sweeping resumes on its own once the retry lands. A failed delete keeps the group reading as gone and is retried the same way.
 - **Deletes and clears use the same queue,** so a restore or cull can never be overtaken by a late write.
 - **Shutdown** (v0.2211.0, [#3109](https://github.com/bh679/dungeon-train-mc/pull/3109)): only pets survive a restart (the next start wipes the folder and hands pets back), so `ServerStopped` turns every queued snapshot with no pet into a delete, then waits for the rest with no fixed cap. It gives up only after 5 min in which no write finished, after 3 retries of a failing write; anything unwritten is logged as an ERROR with its pet count. (The 30 s cap in #3082 lost pets on a slow disk.)
 - **Capture stays on the server thread:** `saveAsPassenger` costs about 1 ms per villager warm, and more on a cold JIT. A tick stops sweeping once sweeps have cost 25 ms.
 
-**Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk.
+**Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk (slow also delays reads; reads are never failed).
 - **Reuse a test world with care:** a reused test world keeps the mobs earlier runs summoned in its entity files. They load again near the same spot, and that looks like duplication. Use a fresh world when counting mobs.
 
 ### Riding Trader: the contents sweep is not a despawn (v0.2199.0, [#3080](https://github.com/bh679/dungeon-train-mc/pull/3080))
