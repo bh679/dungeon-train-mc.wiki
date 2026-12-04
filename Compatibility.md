@@ -160,9 +160,9 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Fix:** [`ContentsSnapshotWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/ContentsSnapshotWriter.java) writes them on one worker thread (`.tmp` + move, newest operation per file wins).
 - **Source of truth until written:** the queued snapshot is what `ContentsSnapshotStore.read` returns (a deep copy) until its file lands.
-- **A failed write is held in memory,** never dropped. While a write has failed, or more than 8 are queued, no new carriage is swept, so those mobs stay live.
+- **A failed write is held in memory,** never dropped, and retried in the background (5 s, doubling to 60 s; [#3109](https://github.com/bh679/dungeon-train-mc/pull/3109)). While a write has failed, or more than 8 are queued, no new carriage is swept, so those mobs stay live; sweeping resumes on its own once the retry lands. A failed delete keeps the group reading as gone and is retried the same way.
 - **Deletes and clears use the same queue,** so a restore or cull can never be overtaken by a late write.
-- **Shutdown:** `ServerStopped` flushes the queue (30 s cap), so pets in a queued snapshot still reach their owner after Save and Quit.
+- **Shutdown** (v0.2211.0, [#3109](https://github.com/bh679/dungeon-train-mc/pull/3109)): only pets survive a restart (the next start wipes the folder and hands pets back), so `ServerStopped` turns every queued snapshot with no pet into a delete, then waits for the rest with no fixed cap. It gives up only after 5 min in which no write finished, after 3 retries of a failing write; anything unwritten is logged as an ERROR with its pet count. (The 30 s cap in #3082 lost pets on a slow disk.)
 - **Capture stays on the server thread:** `saveAsPassenger` costs about 1 ms per villager warm, and more on a cold JIT. A tick stops sweeping once sweeps have cost 25 ms.
 
 **Testing:** in dev builds, `/dungeontrain debug contentsdespawn disk <normal|slow ms|fail>` fakes a slow or failing disk.
