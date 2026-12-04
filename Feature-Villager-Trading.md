@@ -85,6 +85,27 @@ their contents tag) — not player progress:
 Config (`dungeontrain-server.toml` → `difficulty`): `villagerTradeScalingEnabled`,
 `villagerTradeScalingMinCarriage` (30), `villagerTradeScalingTiersPerStep` (5).
 
+## Riding Trader prices: emeralds and emerald blocks (v0.2215.0, [#3112](https://github.com/bh679/dungeon-train-mc/pull/3112))
+
+A Riding Trader listing can ask an emerald **price** beside its item ask rows, up to 4,608 emeralds
+(8 slots x 64 emerald blocks).
+
+- **Setting it:** putting emeralds or emerald blocks in an ask slot sets the price. Scrolling changes
+  it, stopping at what fits in the free slots (scrolling up never lowers it).
+- **Shown as real stacks:** up to 64 emeralds, then 64-block stacks, the remaining blocks, then the
+  loose emeralds ([`EmeraldPrice`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/trader/consign/EmeraldPrice.java)).
+  The buyer sees them as ghosts in the payment slots.
+- **Paying:** any mix of emeralds and emerald blocks that adds up pays. Item rows must still match
+  stack for stack ([`PaymentCheck`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/trader/consign/PaymentCheck.java)).
+  More money or extra stacks is an overpay; less is an offer. Ghost fill uses the shown kind and
+  falls back to the other kind at the same value.
+- **The fee is separate:** only the seller pays the Riding Trader's listing fee, taken straight from
+  the inventory by value (emerald blocks accepted, change given back). A refunded fee comes back as
+  blocks past a stack.
+- **Relay:** dp-relay stores `price` and checks payment by value (`paysPrice`); a price that does
+  not fit beside the asked stacks is refused with `bad_price`. An older mod sees a priced listing as
+  note-only and can still send offers. Packet change: `PROTOCOL_VERSION` 238.
+
 ## Notes
 
 - Offers are pre-baked once per villager (`dungeontrain_trades_rerolled` tag) — no restock.
