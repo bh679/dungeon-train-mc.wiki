@@ -2231,6 +2231,26 @@ deleting the world's `Distant_Horizons.sqlite` rebuilds them clean. Verified in 
 Sodium, with and without Iris 1.8.14 + Complementary Unbound.
 
 
+### The lag tip reads DH's own settings ([PR #3114](https://github.com/bh679/dungeon-train-mc/pull/3114))
+
+The Distant Horizons line in the lag tips (the bug-report card and Options ▸ Dungeon Train ▸ Performance) used to say
+"Turn off DH" whenever DH was installed, even with its rendering already off. [`DistantHorizonsRendering`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/DistantHorizonsRendering.java)
+now reads **Enable Rendering** and **Distant Generator Plan** through DH's API (reached only when DH is installed),
+and `LagTips.dhState` picks one of three tips:
+
+| DH state | Tip | Right side |
+|---|---|---|
+| Rendering on | DH is on, and it's the biggest cost | **Turn off DH** |
+| Rendering off, generation on | still building distant terrain, set Distant Generator Plan to Disabled | **DH Settings** |
+| Rendering off, generation disabled | still costs CPU even with rendering off | "Remove it in your launcher" |
+
+Every installed state still counts as a tip worth showing, because DH keeps working with rendering off. Measured
+(Dec 2026, DH 3.3.3, one 2-minute train ride on the same copied world, JFR thread CPU): DH's own threads took about
+**19%** of the machine with rendering off and generation on, about **9%** with generation disabled too (its Render
+Loader thread runs whatever the settings say), and 0 without DH. Settings DT cannot read count as DH's defaults.
+DH ships its UI in English only, so the translated tips keep "Distant Generator Plan" and "Disabled" in English.
+
+
 ### A handle to a culled carriage kept all of its chunks (v0.813.0)
 
 **Symptom:** Server memory climbs for the whole session on a long ride — roughly 400 MB an hour — and after five or six hours the server thread stalls for seconds at a time and logs `Can't keep up! … N ticks behind`. Restarting clears it; nothing in the world looks wrong.
