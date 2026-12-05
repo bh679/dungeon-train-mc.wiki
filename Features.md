@@ -368,6 +368,12 @@ How it works: items are marked `fresh` where they come into being (carriage roll
 
 The echo a Love Note or a Death Note sends now arrives wearing its author's real skin and arm model, not the default skin their UUID happens to map to. When the author dies, `event/AuthorSkinCapture` reads the skin texture URL + `slim`/`wide` model off their authenticated profile (no network — the same read PlayerMob's own reincarnation does) and `DeathNoteEvents` sends it as the note's `authorSkinRef` (`narrative/AuthorSkinRef`, `slim;<url>` / `wide;<url>`; the relay field already existed). `DeathNoteEchoSpawner.bakeSkin` then puts that URL into the echo's `SourceProfileSkin` ref and sets the slim flag. A note with no captured skin — uploaded before this build, or signed by an offline/dev profile — falls back to the old default-skin look.
 
+## Killing your own Love Note echo costs a Vow of Peace
+
+**Since:** v0.2228.0 ([PR #3125](https://github.com/bh679/dungeon-train-mc/pull/3125))
+
+If the player a Love Note echo was sent to kills it, they take Dungeon Totems' **Vow of Peace** for 5 minutes. It is put on the way a Totem of Pacifism save leaves it: hurting anything during the vow drops you to half a heart (and restarts the vow at Dungeon Totems' 4-minute after-save time) instead of killing you. Anyone else killing the echo, and every Death Note echo, takes no vow. `event/LoveNoteVow` decides; `compat/DungeonTotemsBridge#vowOfPeace` calls `DungeonTotemsApi.curseAsSaved` (Dungeon Totems 0.31.0+, now the floor). Without Dungeon Totems, or with an older one, nothing happens.
+
 ## Your pets are safe from you
 
 **Since:** v0.1356.0 ([PR #2115](https://github.com/bh679/dungeon-train-mc/pull/2115))
