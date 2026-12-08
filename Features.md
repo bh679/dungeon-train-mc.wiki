@@ -359,6 +359,7 @@ Holding Shift over armour, a weapon, a tool, a shield, elytra or a rare vault fi
 - **Vault number:** `Vault find #N` for ominous and green vault finds.
 - **Carriage:** the [carriage id](Development#carriage-ids-v017680) of the carriage it was rolled in, when it was rolled in one.
 - **Older items:** gear that reaches a player without having been marked as new (owned before this update, or from `/give` or creative) gets one of 14 lines such as *"Older than the train's ledger. / First entry: Alex."*, picked at random.
+- **Fair play mark:** an item the game has marked for fair play shows it at the top of this section, on any item (since v0.2244.0, [PR #3142](https://github.com/bh679/dungeon-train-mc/pull/3142)). The mark stays with the item and is never shown without Shift.
 
 How it works: items are marked `fresh` where they come into being (carriage rolls inside `ProvenanceScope`, vault rewards, any loot table via `FreshLootModifier`, mob drops, crafts, trades). The first real player to hold one is written in once a second by `ProvenanceSweep`. Everything lives in `CUSTOM_DATA.dungeontrain_provenance`; `client/ProvenanceTooltip` only reads it.
 
