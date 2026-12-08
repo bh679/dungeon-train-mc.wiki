@@ -184,6 +184,10 @@ Bumps `PROTOCOL_VERSION` 20 → 21 with one new packet:
 - Authoring tools for new welcome messages (drop a JSON in the folder, run reload).
 - Lightning strike at arbitrary positions (always 2 blocks in front of the player).
 
+## Tiers
+
+Since [PR #3141](https://github.com/bh679/dungeon-train-mc/pull/3141). the 12 top-level welcome books carry a `tier` (T1 Questions, T2 Answers, T3 the eight middle books, T4 The Game and Dungeon Train). Each strike draws only from the lowest tier that still holds a book the player hasn't read, so a tier opens once every book before it is read; with all read it is the old weighted roll. A book counts as read when any variant is closed. Progress is per player per installation (`PlayerPlayedMarker` `welcome_books_read`), so it carries across each life's new world. Context folders (new world, Nether, End…) are unaffected. Dev: `startingbook list` shows tiers and read marks; `reset` clears them.
+
 ## Related
 
 - [Feature: Random Books](Feature-Random-Books) — sibling chest-loot flavour-book system; shares the `RandomBookFile` schema and codec
