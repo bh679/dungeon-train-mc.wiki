@@ -2255,6 +2255,32 @@ Loader thread runs whatever the settings say), and 0 without DH. Settings DT can
 DH ships its UI in English only, so the translated tips keep "Distant Generator Plan" and "Disabled" in English.
 
 
+### Leaving a world froze for 5 s in DH's pool shutdown ([PR #3167](https://github.com/bh679/dungeon-train-mc/pull/3167))
+
+Leaving a run froze the death screen for about 7 s with DH installed, about 1 s without. Six of the seven
+seconds were DH's. On disconnect (`ClientPacketListener.close`, before any "Saving world" screen is set) DH's
+`PriorityTaskPicker.shutdownNow` calls `awaitTermination(5 s)` on each pool **on the render thread**, while a
+"DH-Render Loader" worker sits in `LodRenderSection.uploadRenderDataToGpuAsync().join()`, waiting for a GPU
+upload only the render thread can run. Neither side moves until the 5 s runs out. Reproduced 5 of 5 on DH 3.3.3.
+
+`mixin/client/distanthorizons/DhPoolShutdownWaitMixin` (`@Pseudo`, `require = 0`, same config and plugin as
+the GL guard) redirects that one `awaitTermination` to `client/DistantHorizonsShutdownWait`. On the render
+thread it waits in 50 ms slices and gives up once, after 150 ms, every busy DH worker has been parked on two
+looks in a row. Workers that are really working keep DH's full wait (seen once: 1.8 s). Off the render thread
+it is DH's own call. Log lines: `Distant Horizons pool shutdown wait applied to …PriorityTaskPicker` and
+`Distant Horizons pool shutdown: the workers of <pool> are waiting on the render thread; not waiting the
+remaining N ms for them`. Off switch: `-Ddungeontrain.dh_shutdown_wait=false`.
+
+DT's own second went too: the leaving message opens on the click (`client/LeavingRunScreen`) and polls the
+server's part, and the Sable train drain (`ship/TrainSubLevelDrain`, shared with `ShipShutdownEvents`) ends
+when Sable has dropped the sub-levels instead of pumping a fixed second per dimension.
+
+Gate 2 (DH 3.3.3, headless frame-gap probe, 32 leaves): longest freeze 6.3 to 7.3 s before, 0.7 to 1.4 s
+after in 30 of 32. What is left is DH closing its SQLite databases (`AbstractDhRepo`, "Closing all [4]
+databases..."), which is not patched; right after a world is created it took 3.6 s once.
+
+DH 2.x can no longer load beside DT: Vista requires `distanthorizons` 3.3.1 or newer.
+
 ### A handle to a culled carriage kept all of its chunks (v0.813.0)
 
 **Symptom:** Server memory climbs for the whole session on a long ride — roughly 400 MB an hour — and after five or six hours the server thread stalls for seconds at a time and logs `Can't keep up! … N ticks behind`. Restarting clears it; nothing in the world looks wrong.
