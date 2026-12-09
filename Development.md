@@ -349,6 +349,12 @@ volume on every launch**, even with an established `run/options.txt`. `build.gra
 ./gradlew runClient -PmuteSound=false   # keep the saved volume, even from an agent shell
 ```
 
+The mute is applied in memory only and is never saved at mod setup. Until
+[PR #3146](https://github.com/bh679/dungeon-train-mc/pull/3146) it saved `options.txt` there, before mod key mappings had
+read their saved keys, so every muted launch wrote **every mod's keybinds** (JEI, TrashSlot, Weapon Master,
+Ragdolls…) back to their defaults. If a dev client's mod keys keep reverting, look for an `options.save()` during
+`FMLClientSetupEvent`. Release builds never ran this code.
+
 ### File-driven in-game screenshots for headless Gate 2 (dev builds only)
 
 **Since:** [PR #2469](https://github.com/bh679/dungeon-train-mc/pull/2469)

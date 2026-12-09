@@ -46,6 +46,19 @@ When the game starts, Dungeon Train checks whether the Java it runs on is expose
 
 DT's own decoding of relayed Base64 already avoids the flaw (`StrictBase64`, [#2726](https://github.com/bh679/dungeon-train-mc/pull/2726)); this card covers everything else in the player's JVM.
 
+## Mods tab in the options (JEI off by default)
+
+**Since:** v0.2249.0 ([PR #3146](https://github.com/bh679/dungeon-train-mc/pull/3146)).
+
+**Options > Dungeon Train > Mods** gathers Dungeon Train's settings for the other mods in the pack. Every row whose mod is missing greys out with a "Needs <mod>" tooltip.
+
+- **JEI (recipe viewer)**: off by default (`[mods] jeiEnabled` in `dungeontrain-client.toml`). Off hides the item list and bookmarks and blocks the recipe screen; Ctrl+O can't bring it back ([`compat/jei/JeiGate`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/jei/JeiGate.java)). The modpack keeps JEI opt-in.
+- **Trash slot**: shows or hides TrashSlot's bin on the inventory screens through TrashSlot's own save state (`compat/TrashSlotToggle`). Off by default, as the modpack seeds it.
+- **Trash slot keys / Weapon Master key**: "Set in Controls" buttons. They open vanilla Controls scrolled to those keys and outline them (`client/ModKeysLink`). The keys ship unassigned (`TrashSlotKeybindDefault`, `WeaponMasterKeybindDefault`) and stay that way until the player sets them.
+- **Mod Block Tabs / Mod Blocks in Search**: moved here from the Editor tab; shown only while the player is in Creative.
+- **Other advancement tabs / cards, Book File Buttons, Insert Page Button**: moved here from General.
+- **Mod settings**: one button per installed bundled client-side mod that has its own settings screen (`client/ModSettingsButtons`, a curated list: nothing Dungeon Train checks for Free Play).
+
 ## A crashed run comes back as a nap
 
 If the game really crashes mid-run, the run is turned into a nap at the title screen and the player reboards into it. *([#2904](https://github.com/bh679/dungeon-train-mc/pull/2904))*
