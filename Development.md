@@ -500,6 +500,25 @@ Full field table: `scripts/perf/README.md`. Source: `perf/ServerLoadSampler`.
 
 **Inside the train handler (`[stuck.timing]`, v0.1701.0):** `kill=` is now only the runway sweep; the carriage floor ejector has its own `wedged=`, and `killed=` counts what the sweep removed. On older logs `kill=` includes both. To tell a server-thread stall from a whole-process pause, compare `tickMaxMs` with `max=` on the `[frame]` line covering the same moment: if the client kept drawing, only the server thread stopped.
 
+## Where a slow tick's time went (`tickMs`, `[mspt.phases]`) and stall vs pause ([#3159](https://github.com/bh679/dungeon-train-mc/pull/3159), v0.2260.0)
+
+The `[mspt]` line now ends `tickMs= entMs= beMs= chunkMs= evMs= otherDimsMs= restMs=`: mean ms per tick
+over the same 40-tick window as the other fields. `TickPhaseClock` keeps one exclusive clock for the whole
+server tick, fed by observation-only mixins at vanilla's profiler labels, so the phases add up to `tickMs`
+(`restMs` near 0; a large value means a probe did not apply or the timers are off).
+
+A slow window (`tickMs >= 40` or `tickMaxMs >= 100`) also writes `[mspt.phases]` with every phase, entity
+time split `entPlayers` / `entCarriage` / `entWorld`, and `top=` the three costliest entity types.
+Physics and synchronous chunk waits are taken out of whichever phase they ran inside.
+
+Both stall watchdogs print `watchdogLateMs=` and `gcMs=` on their dump and "recovered" lines in
+`latest.log`. Lateness near 0 = only that thread stalled; lateness near the stall length = the whole
+process stopped (GC if `gcMs` matches, otherwise the OS). A watchdog wake 500 ms late is logged alone as
+`process paused ~N ms`, and a real stall the dump budget held back leaves a one-line note naming the frame.
+
+`/dungeontrain debug ticktimers <on|off|status>` toggles the clock; `ticktimers stall <ms>` (dev builds)
+sleeps the server thread to exercise the watchdog. Field reference: `scripts/perf/README.md`.
+
 ## Sable Pathfinder: presence line + `-PnoSablePathfinder` A/B seam (v0.1069.0)
 
 Sable Pathfinder is `optional` in `neoforge.mods.toml` (required on Modrinth, not listed on
