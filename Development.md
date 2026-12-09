@@ -592,6 +592,38 @@ It also writes `<gameDir>/dungeontrain/session/shutdown-trace.txt` with plain `j
 
 Reproduce a hang in a dev build with `./gradlew runClient -PshutdownHangMs=90000` (or `runServer`): a stopping listener sleeps that long, and the dumps name `onServerStoppingDevHang`.
 
+## Autosave writes `level.dat` off the server thread ([#3158](https://github.com/bh679/dungeon-train-mc/pull/3158))
+
+**Symptom:** a freeze at every autosave on a slow or busy drive. Stall watchdog stacks sit in `FileDispatcherImpl.write0`, `SetEndOfFile` or `MoveFileEx` under `LevelStorageAccess.saveDataTag → NbtIo.writeCompressed`: 27 stalls from 7 players in the lag reports of 25 Nov to 9 Dec 2026, most from one slow drive.
+
+**Cause:** vanilla writes `level.dat` at the end of every save on the server thread, and `NbtIo.writeCompressed(tag, path)` opens the file with `SYNC`, so every buffer waits for the disk.
+
+**Fix:** [`LevelStorageAccessAsyncLevelDataMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/LevelStorageAccessAsyncLevelDataMixin.java) wraps the one `saveLevelData(tag)` call in `saveDataTag`. Inside the periodic autosave it copies the tag and hands vanilla's own write (temp file, synced write, swap into place) to [`LevelDataWriter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/world/LevelDataWriter.java). The bytes and the crash safety are vanilla's; only the thread differs.
+
+| Rule | Why |
+|---|---|
+| One write at a time, in order | An older copy can never land after a newer one |
+| A waiting write is replaced by a newer one | Only the newest autosave matters |
+| Every other save waits for the writer, then writes in place | Save and Quit, stop, `/save-all`, the pause save, `MarketSave` and `NapWakeSave` must be on disk when they return |
+| The worker is not a daemon and exits when idle | A normal JVM exit finishes the write; an idle writer never holds the JVM open |
+
+Any new code that reads or writes the live world's `level.dat` while the server is up must call `LevelDataWriter.shared().drain()` first (`NapBoundWorld.holdsLife` does).
+
+**Reading the log:** the autosave total line now ends with the `level.dat` step:
+
+```
+[DT-AutoSave] autosave took 85 ms (pacer on); level.dat 0 ms on the server thread, written off-thread (previous write 4005 ms)
+[DT-AutoSave] level.dat written off the server thread in 4003 ms
+```
+
+The second line is WARN from 1 s, so a slow drive still shows in `latest.log` without freezing the game. `written in place` means the writer is off.
+
+**Switches:** `-Ddungeontrain.levelData.async=false` turns it off; `/dungeontrain debug chunk-saves leveldata on|off` flips it in a running game, and `/dungeontrain debug chunk-saves` prints `level.dat writer on: wrote N, replaced M, last X ms`.
+
+**Reproducing a slow drive (dev builds):** `./gradlew runServer -PserverDir=run-server -PlevelDataWriteDelayMs=4000` makes every `level.dat` write sleep 4 s first. `tick sprint 6100` over RCON runs the server to its next autosave. Measured that way: 4,100 ms per autosave with the writer off, 50 to 87 ms with it on.
+
+**Not covered:** player data files use the same synced write (`PlayerDataStorage.save`) and Sable's `pruneCache` closes empty storage files with an fsync on every save. Both are on the board.
+
 ## Client frame line (`[frame]`, v0.1300.0)
 
 Every 10 s while a world is loaded, the client writes one `[frame]` line to `debug.log` on the perf logger
