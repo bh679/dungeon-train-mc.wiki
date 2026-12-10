@@ -804,6 +804,22 @@ The relay re-sends the Live Feed to DT's Twitch (plus simulcasts to YouTube, Kic
 - **Discord live post:** links DT's Twitch only while the push runs. **Event countdown (old jars):** a link to one of DT's own channels falls back to the update page while that output is paused.
 - A relay that sends nothing (older) changes nothing in the mod. Streamer shout-outs ("Their channel", "Their Twitch") are unaffected.
 
+## Live Eye stage effects
+
+**Since:** v0.2281.0 ([PR #3186](https://github.com/bh679/dungeon-train-mc/pull/3186); relay [PR #1461](https://github.com/bh679/dp-relay/pull/1461))
+
+While a player streams, their Live effect shows how safe the stream is from a takeover. Only one shows at a time:
+
+| Effect | When | What it means |
+|---|---|---|
+| **Live** | Protected (first 10 min, plus the Safe Duration perk's holder share) | You're live. Viewers see what you see. |
+| **Live: Vote** | Community Vote (to 20 min, plus the perk's whole extra) | If someone else puts on a Live Eye, it opens a vote. |
+| **Live: Open** | After that | The next person to put on a Live Eye takes over. |
+
+- The relay's claim reply carries `tenureMs` (on-air time carried across re-wears), `holderVoteMs` and `takeoverMinMs`. The client sends "time until Vote / Open" in the LIVE `LiveClaimResultPacket` (protocol 241), and the server swaps the effect as each deadline passes ([`LiveStage`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/LiveStage.java), [`LiveEffectEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LiveEffectEvents.java)).
+- A relay that sends none of the fields: 10 + 20 min counted from going live. The second channel (Two Streams) always shows Live.
+- An AFK offer that drops the holder's tenure isn't reflected until their next claim.
+
 ## Live Eyes and TVs in train loot
 
 v0.1213.0 ([PR #1915](https://github.com/bh679/dungeon-train-mc/pull/1915)). The Loot, Iron Loot, Starter, Vase and Writing pools carry a **Live Eye slot** (`dungeontrain:random_live_headpiece`) and a **TV** (`vista:television`). Loot is baked with no player present, so the slot bakes a *pending* Live Eye that resolves for the **first player who sees it** — opening the container, breaking it, looking at it with **Jade** (`compat/jade/LiveEyeJadePlugin`, a server data provider that runs ahead of Jade's storage tooltip), or the stack reaching their inventory ([`LiveEyeLootResolver`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LiveEyeLootResolver.java)). It stays a Live Eye unless the player already holds one (inventory, worn or ender chest), saw one in a container in the last **15 minutes** (`live_eye_seen_at` attachment, game ticks), is a Kid with Livestreaming off, or **someone is live on the Live Feed** and the 10% keep roll fails — then it becomes a TV. TVs are never limited. "Someone is live" is the relay's public `/live/status`, polled by the server every 30 s while players are online (`player/ServerLiveStatus`), or a streamer on the same server. Drifting shared carriages resolve only on pickup, so a resolution never syncs to other worlds. Expected rates (Overworld, levels 1–30): ~1.8 Live Eyes and ~0.5 TVs per 100 carriages with no one streaming; ~0.18 and ~2.1 while someone is. Since v0.1221.0 ([PR #1925](https://github.com/bh679/dungeon-train-mc/pull/1925)) the TV is also listed in the **Dungeon Train — Narrative** creative tab, after the Live Eye.
