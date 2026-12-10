@@ -90,6 +90,16 @@ Replies are fetched every time you open the editor, so one written while you wer
 
 Before this, the only way out of the AI queue was to rewrite a line that needed nothing, so an honest pass through the list met the same lines on every visit.
 
+#### Translator notes: **since v0.2301.0** ([PR #3202](https://github.com/bh679/dungeon-train-mc/pull/3202))
+
+Under the translation box there is a **Note** box for saying why you chose the wording: a word kept from the English, a counter word, a tone you were going for. It is optional, takes up to 2000 characters, and is saved with the line, so it is sent along when you submit.
+
+- **Size it:** drag the handle between the two boxes. Up gives the note more room; all the way down hides the note box completely (the note is kept). The size you leave it at lasts until you restart the game.
+- **Who reads it:** the reviewer on the relay's translations page, the AI review (as context only: a note never excuses a broken placeholder or a changed meaning), and the Discord review post when a line is flagged.
+- **Later translators:** an approved note ships in the mod (`assets/dungeontrain/localization_notes/<locale>.json`, written by `scripts/localization/import-approved-translations.py`). It shows in gold under the English, with the translator's name, for as long as their wording is the shipped one. When someone changes the line, the old note stops showing.
+
+Changing only the note on a line you already submitted, with the same text, does not send it again.
+
 ## 2. Translating narrative content (data pack)
 
 **Since:** v0.445.0 ([PR #735](https://github.com/bh679/dungeon-train-mc/pull/735))
