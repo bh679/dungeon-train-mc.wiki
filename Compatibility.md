@@ -128,6 +128,14 @@ Anything that's *not* a `TrainTransformProvider` is some other Sable user (or a 
 
 **Fix:** [`PlayerJoinEvents.resolveTrainCenter`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerJoinEvents.java) calls `getCanonicalPos()` first and only falls back to the spawn anchor if the driver hasn't ticked yet.
 
+### Only Sable's plot grid is carriage space: the track ran out at ±10M (#3178)
+
+**Symptom:** The track and tunnels stopped at X = -10,000,000 and +10,000,000. The world kept going without them.
+
+**Cause:** `TrackGenerator.isShipyardChunk` still held the Valkyrien Skies 2 rule that every chunk past ±10M on X or Z belongs to ships, so track, tunnels, corridor cleanup and the growth guards all skipped those chunks. Sable keeps its sub-levels in one plot grid: `ServerSubLevelContainer(level, 7, 7, 10000, 10000)`, which is blocks 20,480,000 to 20,742,143 on both X and Z, positive only.
+
+**Fix:** `isShipyardChunk` now tests exactly that grid (`SABLE_LOG_PLOT_SIZE`, `SABLE_LOG_SIDE_LENGTH`, `SABLE_ORIGIN`). `ShipyardChunkTest` pins the constants to Sable's `SubLevelContainer`, so a Sable bump that moves the grid fails the build. Chunks that were already generated past ±10M keep their missing track; new chunks get it.
+
 ### Carriage-contents entities live at shipyard-absolute coords — kill-ahead must spare them
 
 **Symptom:** After a Dungeon Train ran for ~30 seconds, animals, villagers, and armor stands stopped showing up in newly visible carriages. Soak diagnostics ([PR #180](https://github.com/bh679/dungeon-train-mc/pull/180)) revealed every armor stand was discarded at `ageTicks=0` — same tick it spawned.
