@@ -991,6 +991,9 @@ Certain carriage slots become community-authored spaces that live on the mod's r
 
 Every drifting carriage carries a Drifting Engine Block built into its wall. It burns one coal each time the carriage drifts into a new world, and a carriage that leaves a world with none left is retired from the pool for good. Coal or charcoal put in during a world can be taken back out until the carriage leaves; what it arrived with is banked and locked. Anyone can mine one, at obsidian speed, and it always drops itself. Its screen names the carriage it's in by an ID that stays the same in every world ([PR #2647](https://github.com/bh679/dungeon-train-mc/pull/2647)). Under that it names the world the engine came from: "From Steve's world", or "From your world" for one you placed, wherever it travels. The name is only recorded with the placer's network consent; engines with no known placer leave the line blank ([PR #2850](https://github.com/bh679/dungeon-train-mc/pull/2850)).
 
+
+**A cold engine holds its carriage** (v0.2280.0, [PR #3182](https://github.com/bh679/dungeon-train-mc/pull/3182)). Stepping into a drifting carriage or room picks its chat line by fuel: a fresh build with no coal says it sits cold, one that arrived on its last coal says so, and fuelled builds keep the usual lines. Feeding a cold engine through its screen tells the player feeding it that the engine catches. Edits and gifts left in a drifting build only count toward advancements once it has fuel, since a cold build never reaches another world. When the tracked fuel is unknown, the coal in the build's engines stands in.
+
 → [Read more](Feature-Drifting-Engine-Block)
 
 ## [Whole carriages — rooms and groups you build as one piece](Feature-Whole-Carriages)
