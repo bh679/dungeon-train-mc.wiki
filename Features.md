@@ -2716,3 +2716,14 @@ Perks are still test-world only (`PerksGate`). The 3D Engine Star (the cosmic ap
 - **Lift and own 3D place:** a perk may carry `lift` (height on top of its class tilt) and `at3d` (`[east, up, south]`, its 3D place outright). Only the Engine Star reads them; the 2D editor's Save and site drafts keep them.
 - **Lines:** the Engine Star draws dashed (cross) links like solid ones, since both carry cosmic points; the dash only matters to unlock points, which the 2D menu shows.
 - **3D editor:** `python3 scripts/perks/editor/serve.py`, then `/dungeontrain/perks/3d/`. Draws the star exactly as the game does (`layout.js` is held to `EngineStarLayout` by a shared golden), with a Unity-style move gizmo, move without children (Shift), move relative to centre (Cmd), a Tier 1 ring tool, and the six layouts (alternatives view-only). Save writes only the moved stars and regenerates the nap sky. Layout designs: `scripts/perks/editor/engine-star/gen-presets.mjs` (`--check` in CI).
+
+## Look inside shulkers at the Riding Trader (PR #3205, relay #1467)
+
+At a Riding Trader, any shulker box or bundle on offer can be opened and looked through, read-only.
+
+- **Listings (Buy pane):** in a listing's detail view, click the shulker in the result slot. The pane becomes a 3×9 grid in the box's true slot order (empty slots stay empty). Every item shows its full tooltip: enchantments, attack damage and speed, durability, AIS stats.
+- **Offers made to you (Sell pane):** click an offer row on one of your listings to open it. The view shows the buyer's card, every offered stack as the real item, Accept/Reject (for offers shown this visit, as before) and Back. Any shulker in the offer opens in the same grid.
+- **Nested boxes:** a shulker inside a shulker opens with a click. A breadcrumb ("Red Shulker Box > Purple…") and Back/Done step out; Esc steps out one level at a time.
+- **Nothing can be taken:** the grid is drawn, not made of slots, so clicks, drags and number keys do nothing. While it covers the Buy pane, the payment slots are hidden and shift-clicks from the inventory are ignored.
+- **How offers reach the client:** the `SELECT_OFFER` action makes the server read the relay's `/market/offer-items`, which answers only the listing's seller (anyone else gets `not_yours`; held offers stay hidden). The stacks travel in the trader window's state as `offerSel` (`ConsignmentView.OfferDetail`). If the state would be too large, or the relay is older, the detail view falls back to icons. Protocol 242.
+- Code: `client/consign/ContainerPreview`, `trader/consign/PeekContents`, `SellPane#drawOfferDetail`.
