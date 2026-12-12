@@ -2729,3 +2729,13 @@ At a Riding Trader, any shulker box or bundle on offer can be opened and looked 
 - **Nothing can be taken:** the grid is drawn, not made of slots, so clicks, drags and number keys do nothing. While it covers the Buy pane, the payment slots are hidden and shift-clicks from the inventory are ignored.
 - **How offers reach the client:** the `SELECT_OFFER` action makes the server read the relay's `/market/offer-items`, which answers only the listing's seller (anyone else gets `not_yours`; held offers stay hidden). The stacks travel in the trader window's state as `offerSel` (`ConsignmentView.OfferDetail`). If the state would be too large, or the relay is older, the detail view falls back to icons. Protocol 242.
 - Code: `client/consign/ContainerPreview`, `trader/consign/PeekContents`, `SellPane#drawOfferDetail`.
+
+## Riding Trader deliveries use the backpack (PR #3236)
+
+Items a Riding Trader deal hands over on the spot (your purchase, an accepted offer's payment, a withdrawn offer, a cancelled listing) go into the inventory first, then into empty **unlocked** Edible Backpack slots (a closed panel still counts), and only then fall at the player's feet.
+
+- **Room:** `MarketGive.freeSlots` counts empty main-inventory slots plus empty unlocked backpack slots, so a lot is claimed from the relay only when one of those has space.
+- **No room anywhere:** the lot stays in the Collect box as before, and a gray chat line says so (`chat.dungeontrain.broker.left_with_trader`). The Collect button keeps its in-window "Make room" message instead.
+- **Creative:** deliveries fill the inventory directly, not through `Inventory.add`, which in creative deletes a stack that doesn't fit.
+- Refunds and emerald change overflow into the backpack the same way.
+- Code: `compat/BackpackRoom`, `market/MarketGive`, `market/MarketDelivery#leftForLackOfRoom`, `market/MarketService#tellLeft`.
