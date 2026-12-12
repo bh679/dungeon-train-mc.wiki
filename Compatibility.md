@@ -2697,6 +2697,27 @@ server thread. In DT's world each candidate chunk samples DT's biome source, and
 - Other mods' compasses still search on the server thread: Deeper Darker's Ancient Compass and Piglin Proliferation's
   Traveler's Compass.
 
+### A search that finds nothing still lagged: the `StructureCheck` lock ([PR #3219](https://github.com/bh679/dungeon-train-mc/pull/3219))
+
+**What happened (v0.2311.0, Lyraluithin):** a train cartographer's ocean-monument map search never ended (about
+29 minutes). The server thread stalled 131 times, 1 to 9 s each, `BLOCKED` in
+`StructureCheck.handler$…$asynclocator$synchronizeOnStructureLoad`.
+
+**Why:**
+- ALR's `StructureCheckMixin` puts `checkStart` and `onStructureLoad` under one `synchronized(StructureCheck)`.
+- The background search calls `checkStart` for every candidate. A monument candidate samples DT's biome source in a
+  29-block radius, and there are up to about 40,000 candidates.
+- The server thread calls `onStructureLoad` for every chunk ahead of the train, so it waits on that lock.
+- ALR's `LocateTask.withTimeout`/`cancel` can't stop the search, because vanilla's loop never checks for interruption.
+
+**What DT does:**
+- `mixin/ChunkGeneratorSearchBudgetMixin` gives every off-thread `findNearestMapStructure` a 10 s limit
+  (`difficulty/StructureSearchBudget`). Successful searches in 21 days of reports took 0.3 to 8.4 s.
+- Once the limit is spent, `getStructureGeneratingAt` returns null, so the rest of the loop never takes the lock.
+- ALR then marks the trade out of stock and logs `Structure search for [...] near ... gave up after 10000 ms`.
+- To test the give-up path, set `-Ddungeontrain.structureSearchBudgetMs=300`.
+- Searches on the server thread are left as vanilla runs them.
+
 ## Luminous Monsters
 
 Required since PR #2520, floor `[1.3.1,)`, on both modpacks. Audit: `modpack/audits/luminous-monsters.md`. New mods follow `modpack/newmod.md`.
