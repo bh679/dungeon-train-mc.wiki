@@ -1260,6 +1260,10 @@ The mod ships 1.20.1 NBT, so each template vanilla loads is datafixed first (~0.
   - **To check a stream's sound:** `ffprobe` a `live.dungeon.training/main/<session>/segNNNNN.ts` for an `aac` stream. In a bug log, look for `carrying on without sound` and the `encoder:` line before it.
 - **Still open:** live video is served from `r2.dev`, which is often blocked in mainland China. A player there may install FFmpeg and still not receive streams.
 
+## Luminous Monsters — dead mobs stay dead (v0.2324.0, PR #3235)
+
+The Revenant Skeleton's life steal (`SpecialEffectsProcedure`, tag `luminous_monsters:steals_life`) heals the attacker whenever its damage lands, with no alive check. An arrow still in flight when the Revenant died brought it back at a few hearts, frozen mid-fall and red-tinted (vanilla never resets `deathTime`). `mixin/LivingEntityDeadHealthGuardMixin` + `combat/DeadMobHealthGuard` ignore any `setHealth` above 0 on a non-player whose `dead` flag is set. Totems and Save Ally are unaffected: they cancel the death before `dead` is set. A refused heal logs `Kept a dead mob dead` (first at INFO). Fingerprint of the old bug in logs: the Ragdoll blocker's DEBUG line repeating for one Revenant id.
+
 ## Effortless Building — editor mirroring (v0.996.0)
 
 Effortless Building writes blocks with raw `setBlock` / `destroyBlock` from its own packet handlers
