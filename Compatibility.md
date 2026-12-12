@@ -330,6 +330,18 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **General rule:** any block or block entity that measures distance to players from its own `BlockPos` (confirmed: vaults, creaking hearts; likely but unchecked: trial spawners) is blind on a carriage until it measures from `PlotWorldPositions` instead.
 
+### VanillaBackport spears on a moving train: plot-space ray hits and mixed speed frames (v0.2350.0, [#3264](https://github.com/bh679/dungeon-train-mc/pull/3264))
+
+**Symptom:** spear jabs often missed mobs on the train; spear charges toward the front of a moving train never did damage, and toward the back got a bonus.
+
+**Root cause (jab):** a spear finds its targets server-side with its own ray (`ProjectileUtils#getHitEntitiesAlong`): a block clip to full reach, then a search for mobs up to the clip's hit location. On a carriage, `level.clip` returns a carriage block's hit in plot coordinates (x ≈ 2.048e7), so with any carriage block behind the mob within reach (floor, wall) the ray was cut toward the plot and found nothing.
+
+**Root cause (charge):** `KineticWeapon#damageEntities` compares `KineticWeapon.getMotion` for attacker and target. A server player's reading is their client movement with Sable's carry left out (standing on a moving carriage reads 0); a riding mob's is its world position step, carry included. On a 2 blocks/s train a sprint-charge forward closed at about 3.6 blocks/s, under every spear's 4.6 damage threshold.
+
+**Fix:** `mixin/vanillabackport/SpearRayPlotHitMixin` reads the ray's cut point through `Sable.HELPER.projectOutOfSubLevel` (the returned block hit is untouched). `mixin/vanillabackport/SpearChargeTrainFrameMixin` passes both readings through `compat/SpearChargeFrame`, which puts each in world space, then in the attacker's carriage frame (trains are rotation-locked, so the carriage's position step is its velocity). Off a train both are no-ops. The spear's 2-block minimum reach still applies on and off the train.
+
+**General rule:** never cut a ray at a `level.clip` hit location on the train, and never compare a player's known movement with a mob's on a carriage without putting them in one frame. See also the Warlock Sacrificial Lightning fix (#2922).
+
 ### Autosaves and resumes woke every held carriage group at once (v0.1683.0, #2514)
 
 **Symptom:** about 0.3 s after each autosave or singleplayer resume, a burst of `re-pointed to resurfaced sub-level` lines, with extra carriage groups and about 1,100 extra chunks loaded for a few seconds.
