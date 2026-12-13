@@ -405,6 +405,10 @@ The echo a Love Note or a Death Note sends now arrives wearing its author's real
 
 If the player a Love Note echo was sent to kills it, they take Dungeon Totems' **Vow of Peace** for 5 minutes. It is put on the way a Totem of Pacifism save leaves it: hurting anything during the vow drops you to half a heart (and restarts the vow at Dungeon Totems' 4-minute after-save time) instead of killing you. Anyone else killing the echo, and every Death Note echo, takes no vow. `event/LoveNoteVow` decides; `compat/DungeonTotemsBridge#vowOfPeace` calls `DungeonTotemsApi.curseAsSaved` (Dungeon Totems 0.31.0+, now the floor). Without Dungeon Totems, or with an older one, nothing happens.
 
+### Totem of Insomnia phantoms wait while you're inside (PR #3282)
+
+Dungeon Totems 0.32.0 ([PR #46](https://github.com/bh679/dungeontotems-mc/pull/46)) makes a Totem of Insomnia's phantoms hunt the one who called them. They arrive with a loud screech and circle over that player, keeping up with the moving train. While the player is under cover they wait and screech every 15 to 25 seconds; after 1 second in the open they swoop, 8 to 12 seconds apart. At most 6 hunt one player. DT tells them what counts as cover: a rider inside a carriage (`TrainExposure.classifyCover` is `UNDER_COVER`), since carriages are Sable sub-levels the world's sky check can't see; anywhere else, Dungeon Totems' own test (no sky above the eyes). On pads, roofs and flatbeds you are in the open, and a swoop's knockback can throw you off the train. `compat/DungeonTotemsBridge#shelteredFromPhantoms`, registered through `DungeonTotemsApi.setPhantomShelter` (Dungeon Totems 0.32.0+, now the floor).
+
 ## Your pets are safe from you
 
 **Since:** v0.1356.0 ([PR #2115](https://github.com/bh679/dungeon-train-mc/pull/2115))
