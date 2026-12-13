@@ -1434,6 +1434,8 @@ Two custom advancement tabs — **Dungeon Train** (player milestones: riding, ex
 
 **Hidden advancements on the train**: since v0.2193.0 ([PR #3090](https://github.com/bh679/dungeon-train-mc/pull/3090)). Hidden advancements whose check depends on blocks near the player also look inside the train's carriages, which Sable keeps in their own space, so a moving train counts like the ground does. New advancements outside The Secrete Menu count towards the Everything Burrito ([guide](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/newadvancement.md)).
 
+**Archive Bot advancements**: since v0.2378.0 ([PR #3301](https://github.com/bh679/dungeon-train-mc/pull/3301)). Five Enchiridion advancements, one per Archive Bot program a player can unlock, chained in unlock order: **Filed Away** (Life stats), **Personal Records** (My stats), **Top of the Stacks** (Leaderboards), **Published** (My books), **Well Read** (My reads). All count towards the Everything Burrito. Each is granted when its program unlocks (`gameplay_action` `archive_unlock_<program>`, [`ArchiveAdvancements`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/archivebot/archive/ArchiveAdvancements.java)), and every Archive Bot open grants the advancement of every program already unlocked, so earlier unlocks (and ones a grant missed while AFK) catch up. Held-back programs (Wiki, Archive, Board) have none yet.
+
 → [Read more](Feature-Advancements)
 
 ## AIS data integrity — session Free Play on changed settings
