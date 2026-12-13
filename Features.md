@@ -386,7 +386,7 @@ Holding Shift over armour, a weapon, a tool, a shield, elytra or a rare vault fi
 
 - **Who:** `Found by X`, `Made by X` or `Bought by X`. A craft that AdventureItemNames already credited ("Crafted with Love by X") shows only the date.
 - **When:** the real-world day it was first held, in the viewer's language.
-- **Vault number:** `Vault find #N` for ominous and green vault finds.
+- **Vault number:** `Vault find #N` for ominous and green vault finds, and for tridents from plain trial vaults.
 - **Carriage:** the [carriage id](Development#carriage-ids-v017680) of the carriage it was rolled in, when it was rolled in one.
 - **Older items:** gear that reaches a player without having been marked as new (owned before this update, or from `/give` or creative) gets one of 14 lines such as *"Older than the train's ledger. / First entry: Alex."*, picked at random.
 - **Fair play mark:** an item the game has marked for fair play shows it at the top of this section, on any item (since v0.2244.0, [PR #3142](https://github.com/bh679/dungeon-train-mc/pull/3142)). The mark stays with the item and is never shown without Shift.
@@ -619,6 +619,8 @@ v0.1711.0 ([PR #2547](https://github.com/bh679/dungeon-train-mc/pull/2547), rela
 - No relay answer means no number. Free Play finds are never counted.
 
 v0.1771.0 ([PR #2607](https://github.com/bh679/dungeon-train-mc/pull/2607)) moves the number, puller and date out of the description into the item's [Shift details](#gear-remembers-where-it-came-from-shift). Older finds move theirs the first time a player holds them.
+
+v0.2357.0 ([PR #3276](https://github.com/bh679/dungeon-train-mc/pull/3276)) numbers tridents from plain trial vaults too. Their other rare finds (mace, heavy core, spawn eggs) still only count.
 
 v0.1735.0 ([PR #2568](https://github.com/bh679/dungeon-train-mc/pull/2568)) adds a **minimum stack size** to every loot entry.
 - The count cell reads `x2-5` once a min is set. Clicks still step the max.
