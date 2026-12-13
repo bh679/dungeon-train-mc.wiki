@@ -345,6 +345,14 @@ Opt-in, off by default: **Options › Dungeon Train › General › Record Death
 
 Code: `client/live/deathrec/` (`DeathRecorder`, `DeathRecEncoder`, `DeathRecRing`, `DeathVideoSaver`, `DeathScreenClip`); config `deathRecording.enabled` in `dungeontrain-client.toml`.
 
+## A gentler first run: echoes at Diff-Level 1, drifting carriages at Diff-Level 2
+
+> Added in v0.2354.0 ([#3272](https://github.com/bh679/dungeon-train-mc/pull/3272))
+
+A player who has never reached **Diff-Level 1** meets no PlayerMobs: no train group spawns (so none from behind either) and no PlayerMob cells in carriage or room variants. Until they first reach **Diff-Level 2**, nothing becomes drifting: no shared slot, Group carriage or dimensional room is leased or registered fresh (no Drifting effect, no upload), and a Drifting Engine Block doesn't convert a carriage. Builds already drifting in a world keep drifting. Death Note echoes and dev commands are not gated.
+
+Each unlock is reached once and kept for every later run (a new world each time). [`difficulty/ProgressionUnlocks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ProgressionUnlocks.java) saves it outside the world through `OneOffRewardMarkers` (`<gameDir>/dungeontrain/user/rewards/<uuid>.properties`, keys `playermobs_unlocked` and `drifting_unlocked`), reads it at login, and records it from `BoardingProgressEvents`. One unlocked player online unlocks both for the whole train. With nobody online, a singleplayer world checks its owner's saved unlock (the first train is built before the owner logs in); a dedicated server stays locked until someone joins. The drift gate is `SharedCarriageGate.canDriftNow()`. Delete the properties file to lock a player again.
+
 ## Echo Preview: the echo page on the death screen
 
 **Since:** v0.1903.0 ([PR #2751](https://github.com/bh679/dungeon-train-mc/pull/2751)); Reading and Trading corners since v0.1917.0 ([PR #2768](https://github.com/bh679/dungeon-train-mc/pull/2768))
