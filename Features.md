@@ -76,7 +76,11 @@ A nap is the only copy of a life: its world is deleted, and the nap is one file,
 
 - **How:** `NapStore.save` hands the written file to `backup/NapBackupUpload`, which spools it through `PlayerBackupSpool.naps()` (`dungeontrain/nap-backup-spool/`, one file per napId) and sends `POST /backup/nap`. Stored before sent, so an offline nap goes up at the next world start. Never sent: the install key or the nap list.
 - **Relay:** `nap-backups.js` keeps each player's newest 20 plus one a day for 60 days, mirrored to R2. Admins see them on the explorer player page under **💤 Naps**, with a download.
-- **A record, not a restore:** a copied nap file put back by hand does not wake, because the nap list only wakes the nap it registered (`NapStoreTest#copiedFileIntoFreshInstallIsRefused`). Bringing a life back from a relay copy would need a flow that re-registers it.
+- **Restoring a lost nap (admin only):** a copied nap file put back by hand still does not wake (`NapStoreTest#copiedFileIntoFreshInstallIsRefused`). To bring one back, an admin opens the player's page in the Data Explorer → **Naps** → **Restore to player**, then picks **Keep as saved** (Ranked or Free Play, as it was saved) or **Wake as Free Play**. Nothing is restored without that click.
+  - The next time the player opens the game with internet features on, it fetches the relay-signed copy and checks the SHA-256. Then it claims the restore once ([`NapRestoreClient`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/relay/NapRestoreClient.java)), re-seals the nap under this computer's key and shows a "Your Nap Is Back" card. Reboard then wakes it.
+  - [`NapRestore`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/nap/NapRestore.java) refuses the restore, and the panel shows the reason, if: the nap already woke here; the slot holds another nap, or this same nap while it can still wake; the nap's world still exists; or the file or SHA doesn't match.
+  - An admin can cancel a restore that is queued, or one the game claimed and never answered. If the original nap still exists on another computer, both copies could wake, so only restore a nap that is really lost.
+  - Relay: `nap-restores.js`; game routes `/nap-restore/pending|claim|ack`.
 
 ## Photos keep their pictures through a nap
 
