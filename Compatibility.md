@@ -102,6 +102,25 @@ The obvious fix — `pipeline.remove()` the distant carriages — **crashes** (b
 
 Why it read as *seconds* rather than a slow tick: in survival `ServerPlayerGameMode` counts break time in **server** ticks (`delayedDestroy`), so a 2–3× slow tick turns a 1.5 s dig into a 1.5–3 s late break; combat has no such amplifier and simply runs at tick rate. Creative hides the symptom. The `[mspt]` line now carries `physMs=` (mean native step per tick, from `RapierPipelineTimingMixin`), `substeps=` and `blockChanges=` — read those before reaching for jstack, and `/dungeontrain debug substep-tuner off|on` gives a matched A/B in one ride (see [Development](Development#worldgen-perf-debugging-gentiming--band-early-outs)). Result of the fix on the reporting world: 14–20 ms steady, `physMs` 4–5, zero `Can't keep up` in 23 min (nine in six minutes before).
 
+### World blocks touching the train are left out of Sable's physics ([#3374](https://github.com/bh679/dungeon-train-mc/pull/3374))
+
+Worldgen clears the corridor exactly as wide as the train, so leaves, logs and stone stand flush against the carriages.
+Rapier rebuilt a contact for every touching pair of blocks on every step, then threw the result away, because a carriage
+has zero inverse mass (`ImmovableMassData`). In a dark oak forest that made `[mspt] physMs=` climb at a constant
+carriage count.
+
+- **Fix:** `ship/sable/TracksideColliderFilter` uploads those cells as empty, through
+  `RapierPipelineTracksideFilterMixin` on `Rapier3D.addChunk` and `Rapier3D.changeBlock`. The box is the train's
+  cross-section plus one block each side and one above, along the whole overworld track. Rails and bed stay in.
+- **Measured:** same parked train in the forest, 6.7 ms off and 2.4 ms on (median of 4 rounds).
+- **Still sees the blocks:** vanilla collision, the footprint sweep that breaks terrain, and player-built blocks
+  breaking off the train. None of them read the native scene.
+- **Cost:** other Sable bodies fall through the strip. A ragdoll on the edge of a hillside beside the track dropped about
+  8 blocks in testing.
+- **Toggle:** `/dungeontrain debug trackside on|off|status` re-uploads the sections beside the track, for an A/B on one
+  parked train. Compare rounds close together: `physMs` also rises a lot when the machine is busy.
+- Re-verify the mixin targets on any Sable bump.
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.
