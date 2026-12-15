@@ -13,9 +13,11 @@ On a server the vanilla **Disconnect** button keeps its slot (there is no run to
 
 ## What the player sees
 
-Press Esc and the old "Save and Quit to Title" is now a red **Abandon This Run**. Click it and your run ends immediately — the player is killed and the [narrative death screen](Feature-Death-Screen-Buttons) opens, exactly as if you'd died in-world (same recap, **Board anew** / **Leave the line**). Hold **Shift** and the red button splits into the familiar exits: **Exit to Title** (saves and returns to the title screen) and **Quit Game** (saves and closes Minecraft to desktop). Release Shift and the red Abandon button returns.
+Press Esc and the old "Save and Quit to Title" is now a red **Abandon This Run**. Click it and a **"Step off the train?"** screen shows what you would lose. Confirm with **Step off and die** and your run ends — the player is killed and the [narrative death screen](Feature-Death-Screen-Buttons) opens, exactly as if you'd died in-world (same recap, **Board anew** / **Leave the line**). Hold **Shift** and the red button splits into the familiar exits: **Exit to Title** (saves and returns to the title screen) and **Quit Game** (saves and closes Minecraft to desktop). Release Shift and the red Abandon button returns.
 
 ## Abandon This Run
+
+**Step off and die** counts down from 3 seconds before it works, so a misclick can't end a run. Players can turn the wait off with **Confirm Countdowns** in Options / Dungeon Train / General (on by default); hovering the button says so. The setting is `confirmations.countdowns` in `dungeontrain-client.toml` ([PR #3373](https://github.com/bh679/dungeon-train-mc/pull/3373)).
 
 The button closes the pause screen first — in singleplayer that **unpauses the integrated server** so it can act on the request — then sends the serverbound [`AbandonRunPacket`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/net/AbandonRunPacket.java). The server kills the sender with `player.kill()` (generic kill — bypasses invulnerability, so it ends a creative / [Free Play](Feature-Difficulty-Scaling) run too). That fires the normal `LivingDeathEvent`, so [`RunStatsEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/RunStatsEvents.java) builds and sends the `DeathStatsPacket` and the client opens the death screen — there is **no new death plumbing**, it reuses the existing in-run death flow.
 
