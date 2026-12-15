@@ -2804,3 +2804,12 @@ Perks are still test-world only (`PerksGate`).
 - **Second screens:** a perk can have a button at the right end of its card's stat row that swaps the details for a fuller screen. Back, Esc or picking another perk returns. Persuade Enemy shows a face per kind of enemy (hover for its gifts); Throwables shows a large icon per throwable with what it does and how much.
 - **Adding one:** implement `client/perks/PerkPane` and list it in `PerkPane.Panes`.
 - Code: `perks/effects/trader/PersuadeEnemy*`, `PersuadeGifts`, `client/perks/PerkPaneHost`, `PersuadeGiftsPane`, `ThrowablesPane`.
+
+## Dungeon Chest slot labels (PR #3350)
+
+[PR #3350](https://github.com/bh679/dungeon-train-mc/pull/3350). Hovering an empty slot in the Dungeon Chest shows a one or two word label for what goes there: Helmet, Chestplate, Leggings, Boots, Weapon, Pickaxe, Shovel, Hoe, one for each key, and Emeralds.
+
+- A filled slot keeps its normal item tooltip.
+- No label shows while the cursor is carrying an item, or over the player's own inventory slots.
+
+Code: `DungeonChestSlots#labelKey` and `DungeonChestScreen#renderTooltip`. Text keys: `gui.dungeontrain.dungeon_chest.slot.*`, in every locale.
