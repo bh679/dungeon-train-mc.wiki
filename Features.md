@@ -2830,3 +2830,11 @@ Perks are still test-world only (`PerksGate`). Three more throws for Warlock's T
 - **Something in the way:** the block moves to the nearest good spot in the room with its contents intact. Doors, beds and tall plants move whole.
 - **Chest already elsewhere in the room:** it stays there, and no second one is added.
 - **No empty space to move a block to:** nothing is moved, the chest is not added, and the log gets a warning.
+
+## Eating Speed replaces Sprint Hunger (PR #3371)
+
+[PR #3371](https://github.com/bh679/dungeon-train-mc/pull/3371). Perks are still test-world only (`PerksGate`).
+
+- **Eating Speed** is now a Speedster tier 2 perk, on Sprint Hunger's old star. Its id (`cooking-time`), numbers and any points in it are unchanged. Code: `perks/effects/speedster/EatingSpeed`.
+- **Sprint Hunger** is removed. Points spent on it come back when the player next joins (`PerkRetired`).
+- **Cooking Time** (`cook-time`) now opens from Healing or Craft Level Stats. Its line to Eating Speed is dashed.
