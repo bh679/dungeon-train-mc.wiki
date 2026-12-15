@@ -2822,3 +2822,11 @@ Perks are still test-world only (`PerksGate`). Three more throws for Warlock's T
 - **Nether brick** (the item): Blindness for the effect time. A blinded mob drops its target and can't take one more than 3 blocks away, then chases again after. Bosses are hurt but not blinded. Only this perk's blindness does it (`BlindedMobs`).
 - **Wither skeleton skull:** explodes like the fire charge, breaks blocks (train carriages too), and gives Wither II for 10 s to everything the blast reaches, the thrower included (`BlastReach`). Used on a block, it is placed as normal.
 - **Card icons:** `PerkStats.registerStatIcon` swaps a stat's word for an item on one perk's card; pointing at the chip names it. `PerkPane#detailsIcons` gives each of the card's leading icons its own hover (`HoverBox`).
+
+## Dungeon Chest is always in its place (PR #3367)
+
+[PR #3367](https://github.com/bh679/dungeon-train-mc/pull/3367). Each time a saved room that should have a Dungeon Chest appears, a missing chest is put back in its usual place.
+
+- **Something in the way:** the block moves to the nearest good spot in the room with its contents intact. Doors, beds and tall plants move whole.
+- **Chest already elsewhere in the room:** it stays there, and no second one is added.
+- **No empty space to move a block to:** nothing is moved, the chest is not added, and the log gets a warning.
