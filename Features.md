@@ -2850,3 +2850,13 @@ Perks are still test-world only (`PerksGate`). Three more throws for Warlock's T
 - **Eating Speed** is now a Speedster tier 2 perk, on Sprint Hunger's old star. Its id (`cooking-time`), numbers and any points in it are unchanged. Code: `perks/effects/speedster/EatingSpeed`.
 - **Sprint Hunger** is removed. Points spent on it come back when the player next joins (`PerkRetired`).
 - **Cooking Time** (`cook-time`) now opens from Healing or Craft Level Stats. Its line to Eating Speed is dashed.
+
+## Summon Mob and the Convert Mob swap (PR #3370)
+
+Perks are still test-world only (`PerksGate`). Summon Mob (Warlock, `summon-mob`, tier 3) replaces Teleport Player; points spent there come back. Convert Mob moved to tier 2. Code lives in `minion/`.
+
+- **Summoning:** place a mob or player head without sneaking. A player head with a profile gives a minion with that skin and name; every other minion gets a generated name. Sneak to place the head as a block. Dragon heads, Peaceful and a skull on soul sand also stay blocks.
+- **Limit:** one minion per active point. Past that, or when points are lost, the oldest goes. One second between summons. All go when the owner dies.
+- **Following:** `MinionKeeper` tracks each live minion directly, brings them along the train, through dimensions and long teleports, and saves them over logout. Distances are in `MinionFollowMath` (Convert Mob has its own, without teleporting).
+- **Fighting:** minions join the owner's fights. Owner and minions can't hurt each other, and the owner's shots and throws pass through them. Gear is rolled for the train level and never drops.
+- **Network:** `PROTOCOL_VERSION` 255, so client and server must match.
