@@ -2707,7 +2707,7 @@ Community events on the [update page](https://dungeon.training/update/) are coun
 Perks are still test-world only (`PerksGate`). The Lover class's last four perks are built; code lives in `perks/effects/lover/`.
 
 - **Share Hearts** (`share-hearts`): shift + right-click a friend with no food in hand to give them some of your health. A rank costs 1 or 2 health and gives more as it rises. You never go below one heart, and a friend only gets what they are missing. 2-second cooldown per friend.
-- **Aura** (`aura`): friends near you get buffs drawn per life from a pool of 10 (the first is Strength, Resistance or Absorption). Points add buffs, then range, then levels. Click a chip in the perks menu to switch a buff off. Never applies to you.
+- **Aura** (`aura`): friends near you get buffs drawn per life from a pool of 10 (the first is Strength, Resistance or Absorption). Points add buffs, then range, then levels. Click its icon in the perks menu to switch a buff off. Never applies to you.
 - **Spare Enemies** (`spare-enemies`): a hostile mob you hit below its flee line stops fighting, runs off and vanishes; you get its XP once. Bosses, Wardens, Elder Guardians and player mobs are never spared.
 - **Save Ally** (`save-ally`): a friend who dies within range of you is saved like a totem would, once every N minutes. Defers to Tank's totem perk. `/kill` and void deaths are not saved.
 
@@ -2804,6 +2804,18 @@ Perks are still test-world only (`PerksGate`).
 - **Second screens:** a perk can have a button at the right end of its card's stat row that swaps the details for a fuller screen. Back, Esc or picking another perk returns. Persuade Enemy shows a face per kind of enemy (hover for its gifts); Throwables shows a large icon per throwable with what it does and how much.
 - **Adding one:** implement `client/perks/PerkPane` and list it in `PerkPane.Panes`.
 - Code: `perks/effects/trader/PersuadeEnemy*`, `PersuadeGifts`, `client/perks/PerkPaneHost`, `PersuadeGiftsPane`, `ThrowablesPane`.
+
+### More second screens and aura icons (PR #3369)
+
+[PR #3369](https://github.com/bh679/dungeon-train-mc/pull/3369) adds five more screens:
+
+- **Enchant Max, Enchant Bonus:** the 11 groups of enchantments and the levels each one gains. Point at a group to list its enchantments; Enchant Max shows each one's old and new maximum.
+- **Good Gifter:** the chance to tame a cat with each kind of offer. Offers that aren't open yet say at how many points they open. Friendliness adds its own separate roll, which isn't counted here.
+- **Aura, Debuff Aura:** every effect the aura can draw, with its level and range. Effects not drawn this life are grey, and switched-off ones are struck through. On the death menu none are drawn, as the next life rolls its own.
+
+**Aura cards** show each effect as an icon with its level beside it. Point at one for its name, level and range; click it to switch it off or on. Fire Resistance, Water Breathing and Glowing never gain levels, so they have no number.
+
+- Code: `client/perks/EnchantGroupsPane`, `GoodGifterPane`, `AuraPane`, `AuraChips`, and `PaneCells` (the drawing they share). Hover boxes go through `HoverBox`.
 
 ## Dungeon Chest slot labels (PR #3350)
 
