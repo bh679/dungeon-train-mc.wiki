@@ -2777,3 +2777,14 @@ Items a Riding Trader deal hands over on the spot (your purchase, an accepted of
 - **Creative:** deliveries fill the inventory directly, not through `Inventory.add`, which in creative deletes a stack that doesn't fit.
 - Refunds and emerald change overflow into the backpack the same way.
 - Code: `compat/BackpackRoom`, `market/MarketGive`, `market/MarketDelivery#leftForLackOfRoom`, `market/MarketService#tellLeft`.
+
+## Persuade Enemy and perk second screens (PR #3354)
+
+Perks are still test-world only (`PerksGate`).
+
+- **Persuade Enemy** (`persuade-enemy`, Trader tier 2): right click an enemy with something it likes and it stops targeting and hurting that player for (10 + 5 × points) s × √(10 ÷ hearts left). One item is used up. Hitting it ends it, another gift restarts it, and other players aren't covered. Never the Ender Dragon, the Wither, PlayerMobs or Echoes.
+- **Gifts are tags:** `dungeontrain:persuade/<group>` as an entity type tag (who) and an item tag (what they take). A new group also needs a name in `PersuadeGifts.GROUP_NAMES` and a face in `client/perks/MobFaces`.
+- **A lit creeper** that takes a gift puts its fuse out.
+- **Second screens:** a perk can have a button at the right end of its card's stat row that swaps the details for a fuller screen. Back, Esc or picking another perk returns. Persuade Enemy shows a face per kind of enemy (hover for its gifts); Throwables shows a large icon per throwable with what it does and how much.
+- **Adding one:** implement `client/perks/PerkPane` and list it in `PerkPane.Panes`.
+- Code: `perks/effects/trader/PersuadeEnemy*`, `PersuadeGifts`, `client/perks/PerkPaneHost`, `PersuadeGiftsPane`, `ThrowablesPane`.
