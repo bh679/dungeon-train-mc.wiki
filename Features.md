@@ -2813,3 +2813,12 @@ Perks are still test-world only (`PerksGate`).
 - No label shows while the cursor is carrying an item, or over the player's own inventory slots.
 
 Code: `DungeonChestSlots#labelKey` and `DungeonChestScreen#renderTooltip`. Text keys: `gui.dungeontrain.dungeon_chest.slot.*`, in every locale.
+
+## Throwables: clay, nether bricks and wither skulls (PR #3365)
+
+Perks are still test-world only (`PerksGate`). Three more throws for Warlock's Throwables perk, each on top of its usual damage.
+
+- **Clay ball:** Mining Fatigue II for the perk's effect time.
+- **Nether brick** (the item): Blindness for the effect time. A blinded mob drops its target and can't take one more than 3 blocks away, then chases again after. Bosses are hurt but not blinded. Only this perk's blindness does it (`BlindedMobs`).
+- **Wither skeleton skull:** explodes like the fire charge, breaks blocks (train carriages too), and gives Wither II for 10 s to everything the blast reaches, the thrower included (`BlastReach`). Used on a block, it is placed as normal.
+- **Card icons:** `PerkStats.registerStatIcon` swaps a stat's word for an item on one perk's card; pointing at the chip names it. `PerkPane#detailsIcons` gives each of the card's leading icons its own hover (`HoverBox`).
