@@ -523,6 +523,22 @@ Code: `event/LoyaltyTridentRecall` (decision in `shouldRecall`, tested by `Loyal
 
 Bows mobs spawn holding roll it too. They scale from tier 1, not past the material cap like melee gear, because a bow has no material to improve. Tier 0 stays vanilla.
 
+## Max durability that grows with level
+
+[PR #3363](https://github.com/bh679/dungeon-train-mc/pull/3363), with [AIS 0.10.0](https://github.com/bh679/adventureitemstats-mc/pull/13). Gear found on the train rolls a random max durability, anywhere from vanilla up to a max that grows with level. It is never below vanilla, and level 0 and loot off the train stay vanilla.
+
+| New max | Level 10 | Level 50 | Level 100 |
+|---|---|---|---|
+| Armour and shields (+4% per level) | 1.4x | 3x | 5x |
+| Everything else (+2% per level) | 1.2x | 2x | 3x |
+
+- **Chests** use the level they are found at. **Trades** roll a few levels ahead, like their other stats.
+- **Vaults** multiply the part above vanilla by their stat boost. Dungeon Trial vaults also roll 2000 carriages further on.
+- **Mobs:** ordinary gear starts past level 58, with its other stats. Lucky mobs and held bows roll from level 1.
+- Crafted gear keeps its vanilla max. A netherite upgrade keeps the same multiple of the new item's own max.
+
+Rates: `ItemStatLevelScaling#maxDurabilityFactor`. The roll is AIS's `StatsModifier.applyMaxDurability`.
+
 ## Repairing armor keeps its trim (Keep Trim)
 
 **Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
