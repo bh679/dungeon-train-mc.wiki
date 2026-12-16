@@ -374,6 +374,12 @@ A dev-build client ([`client/DevShotRequest`](https://github.com/bh679/dungeon-t
 mkdir -p run/dev-shots && touch run/dev-shots/01-small-islands.request   # then wait for run/screenshots/01-small-islands.png
 ```
 
+### `-PsodiumExtra` loads Sodium from `run/mods` ([#3416](https://github.com/bh679/dungeon-train-mc/pull/3416))
+
+`./gradlew runClient -PsodiumExtra` runs the dev client with Sodium and Sodium Extra, to test DT's hook on Sodium Extra's coordinates overlay. Sodium Extra comes from the Gradle classpath, but Sodium cannot: its published jar is a library wrapped around the real mod jar, and both claim the mod id `sodium`. On the classpath the loader keeps the wrapper, drops the mod as a duplicate, and stops with "sodium is not installed". From the mods folder, Sodium's own locator loads the inner mod.
+
+So the `syncSodiumDevJar` task copies it to `run/mods/dev-sodium-extra-flag.jar` before the launch. The next `runClient` without the flag deletes that one file. Nothing else in `run/mods` is touched.
+
 ### `-PquickWorld` refuses a save that does not exist
 
 **Since:** [PR #2199](https://github.com/bh679/dungeon-train-mc/pull/2199)
