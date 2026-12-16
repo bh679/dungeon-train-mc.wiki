@@ -102,6 +102,17 @@ The obvious fix — `pipeline.remove()` the distant carriages — **crashes** (b
 
 Why it read as *seconds* rather than a slow tick: in survival `ServerPlayerGameMode` counts break time in **server** ticks (`delayedDestroy`), so a 2–3× slow tick turns a 1.5 s dig into a 1.5–3 s late break; combat has no such amplifier and simply runs at tick rate. Creative hides the symptom. The `[mspt]` line now carries `physMs=` (mean native step per tick, from `RapierPipelineTimingMixin`), `substeps=` and `blockChanges=` — read those before reaching for jstack, and `/dungeontrain debug substep-tuner off|on` gives a matched A/B in one ride (see [Development](Development#worldgen-perf-debugging-gentiming--band-early-outs)). Result of the fix on the reporting world: 14–20 ms steady, `physMs` 4–5, zero `Can't keep up` in 23 min (nine in six minutes before).
 
+### Slow physics lowers the substeps on short trains too ([#3394](https://github.com/bh679/dungeon-train-mc/pull/3394))
+
+`PhysicsSubstepTuner` used to look at carriage count only, so a train under 12 carriages kept two substeps however slow physics was. It now reads the measured native step (`physMs`) as well, over the same 40-tick windows.
+
+- **Lower to one substep:** 12 or more carriages (at once), or `physMs` of 15 or more for two windows in a row.
+- **Back to the baseline:** five windows in a row with 8 carriages or fewer and `physMs` of 4 or less. The wide gap stops it flipping, because one substep costs about three quarters of two, not half.
+- **Ragdoll bodies need two substeps.** They are dynamic bodies, unlike carriages. At one substep, hard landings pushed parts up to about 0.4 of a block into solid deck. While any body is in the level, a train that is not long keeps two substeps, or gets them back the tick the body appears. Long trains stay at one substep with bodies around, as before.
+- **Measured** on a busy Mac, dedicated server, short moving train, medians of 10 rounds each way: physics 29.6 to 22.5 ms, whole tick 39.2 to 35.2 ms. Trust the direction more than the size.
+- **Logs:** `[substep-tuner]` debug lines give the reason for each switch. `[mspt] substeps=` is now what that window ran with; before this change it was the next window's setting. `/dungeontrain debug substep-tuner status` shows `physMs` and the reason.
+- **Not tested live:** two players, and the return to two substeps once physics turns quiet (unit tests only).
+
 ### World blocks touching the train are left out of Sable's physics ([#3374](https://github.com/bh679/dungeon-train-mc/pull/3374))
 
 Worldgen clears the corridor exactly as wide as the train, so leaves, logs and stone stand flush against the carriages.
