@@ -557,6 +557,18 @@ The matching load funnel is `loadHoldingSubLevel` — both `snatchAndLoad` and `
 
 `/dungeontrain debug dupe-guard status` prints `leftover groups deleted=N`; each deletion logs `Deleting leftover carriage group`. Re-verify the mixin and `user_data` round trip on any `sable_version` bump.
 
+### Autosaves froze on slow disks: Sable syncs every empty storage file as it closes it ([#3391](https://github.com/bh679/dungeon-train-mc/pull/3391))
+
+**Symptom:** `[DT-SableSave] ... prune 1558` with serialise, write and sync near 0: a 1 to 2 s freeze per autosave on a slow disk.
+
+**Cause:** every save ends in `SubLevelStorage.pruneCache()`, which closes each empty storage file, and `SubLevelStorageFile.close()` always runs `force(true)`.
+
+**Fix:** on saves that are not flush saves, [`SubLevelStoragePruneMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/SubLevelStoragePruneMixin.java) hands the sync and channel close to one background thread ([`SableFileCloser`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/ship/sable/SableFileCloser.java), in order, at most 128 waiting). Padding the file stays on the server thread, because the path can be reopened while the old channel waits. Flush saves and `SubLevelStorage.close()` wait for the queue first.
+
+**Don't skip the prune instead:** the files are then synced at Save & Quit, or mid-play once Sable's 128-file cache fills.
+
+**Test it:** `-PsableSyncDelayMs=250` fakes a slow disk; `-PsableAsyncPrune=false` turns the fix off. Off switch for players: `-Ddungeontrain.sable.asyncPrune=false`. On a Sable bump, `SablePruneTargetsTest` fails if the hooked code moved.
+
 ### Singleplayer pause-save is throttled to once a minute
 
 **Since:** v0.1349.0 ([PR #2106](https://github.com/bh679/dungeon-train-mc/pull/2106)).
