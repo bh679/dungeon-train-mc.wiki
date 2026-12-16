@@ -355,6 +355,15 @@ read their saved keys, so every muted launch wrote **every mod's keybinds** (JEI
 Ragdolls…) back to their defaults. If a dev client's mod keys keep reverting, look for an `options.save()` during
 `FMLClientSetupEvent`. Release builds never ran this code.
 
+### Run folders with a saved internet "yes"
+
+**Since:** [PR #3381](https://github.com/bh679/dungeon-train-mc/pull/3381)
+
+A saved answer to the internet question only counts if the run folder carries this player's or this computer's
+owner mark (`config/dungeontrain-owner.json`). A test run folder prepared by writing a "yes" into
+`config/discordpresence-client.toml` has no mark, so its first launch clears the answer and shows the question.
+Launch it with `./gradlew runClient -Pbot=grant` instead. Dedicated servers don't run this check.
+
 ### File-driven in-game screenshots for headless Gate 2 (dev builds only)
 
 **Since:** [PR #2469](https://github.com/bh679/dungeon-train-mc/pull/2469)
