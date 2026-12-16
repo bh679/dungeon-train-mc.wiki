@@ -528,6 +528,26 @@ process stopped (GC if `gcMs` matches, otherwise the OS). A watchdog wake 500 ms
 `/dungeontrain debug ticktimers <on|off|status>` toggles the clock; `ticktimers stall <ms>` (dev builds)
 sleeps the server thread to exercise the watchdog. Field reference: `scripts/perf/README.md`.
 
+### What makes up `chunkTick` ([#3395](https://github.com/bh679/dungeon-train-mc/pull/3395))
+
+`[mspt.phases]` ends with two groups after `top=`. Field list: `scripts/perf/README.md`.
+
+| Fields | Meaning |
+|---|---|
+| `ctFilter` `ctCount` `ctSpawn` `ctBlocks` `ctCustom` `ctBroadcast` `ctTrack` `ctRest` | the parts of `chunkTick`, mean ms per tick; they add up to it |
+| `spTries` `spLookups` `spBuilt` `spAdded` `spRefused` and friends | natural spawning, totals over the window |
+
+`/dungeontrain debug ticktimers all` writes the line every window, slow or not; `slow` goes back to slow windows only.
+
+**Spawn tries under the bedrock.** The spawner picks a try's height between the bottom of the world and the
+surface. About 3 in 4 tries started in the sealed empty space under the bedrock, where `BasementSpawnGuard`
+refuses every natural spawn, and did most of the lookups. `SealedSpawnStarts` ends those tries at once, so
+`spLookupsSealed` should read 0. Switching it on mid-ride cut `chunkTick` by 46% to 65%, with the same number
+of mobs added.
+
+For an A/B in one ride, use `/dungeontrain debug sealedspawns off`, then `on`. It changes spawning, so using it
+puts the world into Free Play.
+
 ## Sable Pathfinder: presence line + `-PnoSablePathfinder` A/B seam (v0.1069.0)
 
 Sable Pathfinder is `optional` in `neoforge.mods.toml` (required on Modrinth, not listed on
