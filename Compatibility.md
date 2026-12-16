@@ -374,6 +374,16 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **General rule:** never cut a ray at a `level.clip` hit location on the train, and never compare a player's known movement with a mob's on a carriage without putting them in one frame. See also the Warlock Sacrificial Lightning fix (#2922).
 
+### Paintings on carriages drawn without their master cell ([#3415](https://github.com/bh679/dungeon-train-mc/pull/3415))
+
+**Symptom:** some Fast Paintings block paintings on spawned carriages lost their top-left cell: a 1x2 showed half, a 3x4 lost a corner, a 1x1 was invisible.
+
+**Root cause:** Sable marks a carriage's sections dirty while the chunk packet is still being handled. NeoForge only requests block-entity model data in `BlockEntity.onLoad`, on the next client tick, and does not mark the section dirty afterwards. A frame drawn in between meshed the master cell with no data, and nothing meshed it again. The other cells read the master's block entity directly, so only the master was lost.
+
+**Fix:** `mixin/client/LevelChunkModelDataMixin` requests the model data as soon as the client adds the block entity. It applies to every block entity, not only paintings.
+
+**General rule:** a block on a carriage can be meshed before its block entity's `onLoad` has run. Anything `onLoad` sets up that changes the mesh must be ready earlier, or mark the section dirty itself.
+
 ### Autosaves and resumes woke every held carriage group at once (v0.1683.0, #2514)
 
 **Symptom:** about 0.3 s after each autosave or singleplayer resume, a burst of `re-pointed to resurfaced sub-level` lines, with extra carriage groups and about 1,100 extra chunks loaded for a few seconds.
