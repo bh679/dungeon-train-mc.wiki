@@ -111,7 +111,9 @@ Why it read as *seconds* rather than a slow tick: in survival `ServerPlayerGameM
 - **Ragdoll bodies need two substeps.** They are dynamic bodies, unlike carriages. At one substep, hard landings pushed parts up to about 0.4 of a block into solid deck. While any body is in the level, a train that is not long keeps two substeps, or gets them back the tick the body appears. Long trains stay at one substep with bodies around, as before.
 - **Measured** on a busy Mac, dedicated server, short moving train, medians of 10 rounds each way: physics 29.6 to 22.5 ms, whole tick 39.2 to 35.2 ms. Trust the direction more than the size.
 - **Logs:** `[substep-tuner]` debug lines give the reason for each switch. `[mspt] substeps=` is now what that window ran with; before this change it was the next window's setting. `/dungeontrain debug substep-tuner status` shows `physMs` and the reason.
-- **Not tested live:** two players, and the return to two substeps once physics turns quiet (unit tests only).
+- **Return to two substeps, seen live:** with physics down at 2 to 4 ms and no player connected, it went back by itself and held for the next minute.
+- **Mobs, items and players do not depend on the substeps.** A cow, dropped items and a walking, jumping player landed at the same height with no drift at one and two substeps (3 runs each on a short train). Hard ragdoll landings went into the deck 12 of 12 times at one substep and 0 of 12 at two.
+- **Not tested live:** two players, and ragdolls on long trains, which still run one substep.
 
 ### World blocks touching the train are left out of Sable's physics ([#3374](https://github.com/bh679/dungeon-train-mc/pull/3374))
 
