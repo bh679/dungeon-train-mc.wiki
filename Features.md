@@ -2860,3 +2860,18 @@ Perks are still test-world only (`PerksGate`). Summon Mob (Warlock, `summon-mob`
 - **Following:** `MinionKeeper` tracks each live minion directly, brings them along the train, through dimensions and long teleports, and saves them over logout. Distances are in `MinionFollowMath` (Convert Mob has its own, without teleporting).
 - **Fighting:** minions join the owner's fights. Owner and minions can't hurt each other, and the owner's shots and throws pass through them. Gear is rolled for the train level and never drops.
 - **Network:** `PROTOCOL_VERSION` 255, so client and server must match.
+
+## Flower tributes in Live chat (v0.2476.0)
+
+When the Live chat tells of a viewer's death, the in-game line ends with an invitation, such as "Plant a flower to honour them" ([PR #3398](https://github.com/bh679/dungeon-train-mc/pull/3398), relay [dp-relay #1529](https://github.com/bh679/dp-relay/pull/1529)).
+
+1. Plant a flower with a TV or Live Eye on and the Live chat connected.
+2. Chat asks "Who do you plant this for?", with everyone whose death it told in the last 5 minutes as a clickable name (newest first, at most 8, never yourself).
+3. Click a name. Everyone in the room sees one line, such as "Alice offered an Allium to pay respects to Steve". It also goes to the website, Discord and Twitch.
+
+- **What counts:** any small or tall flower, modded ones included, planted or potted (block tag `dungeontrain:tribute_flowers`). Saplings, leaves and flowers grown with bone meal don't.
+- **Limits:** a new flower replaces the last question, names stay clickable for 2 minutes, and each death can be honoured once per player.
+- **Words:** the relay picks them at random, and each game shows the sentence in its own language. Older versions show it in English.
+- **Off switch:** the relay's death-lines switch on the Socials page turns tributes off too.
+
+Code: `event/FlowerTributeEvents`, `client/live/LiveHonourChat`, `client/live/LiveRecentDeaths`, and `live-chat-honour.js` on the relay.
