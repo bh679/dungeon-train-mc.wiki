@@ -108,12 +108,12 @@ Why it read as *seconds* rather than a slow tick: in survival `ServerPlayerGameM
 
 - **Lower to one substep:** 12 or more carriages (at once), or `physMs` of 15 or more for two windows in a row.
 - **Back to the baseline:** five windows in a row with 8 carriages or fewer and `physMs` of 4 or less. The wide gap stops it flipping, because one substep costs about three quarters of two, not half.
-- **Ragdoll bodies need two substeps.** They are dynamic bodies, unlike carriages. At one substep, hard landings pushed parts up to about 0.4 of a block into solid deck. While any body is in the level, a train that is not long keeps two substeps, or gets them back the tick the body appears. Long trains stay at one substep with bodies around, as before.
+- **A landing ragdoll needs two substeps.** Ragdolls are dynamic bodies, unlike carriages, and at one substep a hard landing can end inside solid deck: 2 of 24 varied falls on a long train, 0 of 24 with this rule. So a new ragdoll gives any lowered level its baseline back for 10 seconds (200 ticks), at any train length, from the tick it appears ([#3399](https://github.com/bh679/dungeon-train-mc/pull/3399)). Only while it lands: a body lies there until its player respawns, up to 15 minutes, and one at rest is fine at one substep. Cost: about 4 ms more physics per tick on a long train for those 10 seconds. v0.2471 to v0.2475 protected short trains only, for as long as the body existed.
 - **Measured** on a busy Mac, dedicated server, short moving train, medians of 10 rounds each way: physics 29.6 to 22.5 ms, whole tick 39.2 to 35.2 ms. Trust the direction more than the size.
 - **Logs:** `[substep-tuner]` debug lines give the reason for each switch. `[mspt] substeps=` is now what that window ran with; before this change it was the next window's setting. `/dungeontrain debug substep-tuner status` shows `physMs` and the reason.
 - **Return to two substeps, seen live:** with physics down at 2 to 4 ms and no player connected, it went back by itself and held for the next minute.
-- **Mobs, items and players do not depend on the substeps.** A cow, dropped items and a walking, jumping player landed at the same height with no drift at one and two substeps (3 runs each on a short train). Hard ragdoll landings went into the deck 12 of 12 times at one substep and 0 of 12 at two.
-- **Not tested live:** two players, and ragdolls on long trains, which still run one substep.
+- **Mobs, items and players do not depend on the substeps.** A cow, dropped items and a walking, jumping player landed at the same height with no drift at one and two substeps (3 runs each on a short train). Repeats of the same hard ragdoll landing went into the deck 12 of 12 times at one substep and 0 of 12 at two.
+- **Not tested live:** two players, a body still in the air after 10 seconds, and bodies thrown by explosions or arrows.
 
 ### World blocks touching the train are left out of Sable's physics ([#3374](https://github.com/bh679/dungeon-train-mc/pull/3374))
 
