@@ -95,6 +95,12 @@ A nap is the only copy of a life: its world is deleted, and the nap is one file,
   - An admin can cancel a restore that is queued, or one the game claimed and never answered. If the original nap still exists on another computer, both copies could wake, so only restore a nap that is really lost.
   - Relay: `nap-restores.js`; game routes `/nap-restore/pending|claim|ack`.
 
+## Soul campfires start unlit
+
+A soul campfire placed by a Survival or Adventure player lands unlit. Light it (flint and steel, a fire charge) and it gives Warmth Of The Fire, the slow heal, to hurt players within 2 blocks, on the ground or on the train. Normal campfires, soul campfires placed in Creative and the ones already built into rooms are unchanged.
+
+Code: `event/SoulCampfirePlacement` (the rule), `mixin/CampfirePlacedUnlitMixin` (applied where the block picks its placement state, on both sides), `event/SoulCampfireHealEvents` (the heal, lit fires only). On a drifting carriage, lighting alone is not uploaded (`SharedCarriageChangeFilter`), so one lit after placing shows unlit in other worlds.
+
 ## Photos keep their pictures through a nap
 
 A nap deletes the world, and an Exposure photo only names its picture in its world's store, so carried photos used to wake up blank. *([#2965](https://github.com/bh679/dungeon-train-mc/pull/2965))*
