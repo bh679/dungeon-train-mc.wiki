@@ -46,6 +46,19 @@ When the game starts, Dungeon Train checks whether the Java it runs on is expose
 
 DT's own decoding of relayed Base64 already avoids the flaw (`StrictBase64`, [#2726](https://github.com/bh679/dungeon-train-mc/pull/2726)); this card covers everything else in the player's JVM.
 
+## Low storage warnings
+
+When the drive holding the game is nearly full, the player gets a chat line and a corner popup: gold under 5 GB (once per session), red under 1 GB (repeats every 2 minutes). Options / Dungeon Train / Performance / **Low Storage Warning** picks which ones show:
+
+| Choice | Gold, under 5 GB | Red, under 1 GB |
+|---|---|---|
+| All (default) | chat + popup | chat + popup |
+| Under 1 GB | nothing | chat + popup |
+| Popup Only | popup | popup |
+| Off | nothing | nothing |
+
+The `[x]` ending each chat line opens that setting. The drive is checked and logged in every mode. Client config key: `lowDiskWarning`. A dedicated server's own message to its ops ignores this setting. To see the warnings in a dev build: `./gradlew runClient -PfakeFreeMB=800`.
+
 ## Mods tab in the options (JEI off by default)
 
 **Since:** v0.2249.0 ([PR #3146](https://github.com/bh679/dungeon-train-mc/pull/3146)).
