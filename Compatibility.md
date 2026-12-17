@@ -374,6 +374,16 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **General rule:** never cut a ray at a `level.clip` hit location on the train, and never compare a player's known movement with a mob's on a carriage without putting them in one frame. See also the Warlock Sacrificial Lightning fix (#2922).
 
+### Arrows and thrown items went through mobs near a carriage wall or floor ([#3428](https://github.com/bh679/dungeon-train-mc/pull/3428))
+
+**Symptom:** arrows passed through mobs with a carriage block close behind them. With a wall behind, 8 of 20 test arrows hit.
+
+**Root cause:** the same plot-space cut as the spear jab above. `AbstractArrow#tick` and `ProjectileUtil#getHitResult` clip blocks along one tick's movement, cut the path at the hit's location, then look for mobs along it. A carriage hit's location is in plot coordinates, so the path bent toward the plot.
+
+**Fix:** `mixin/AbstractArrowPlotHitMixin` and `mixin/ProjectileUtilPlotHitMixin` pass only the cut point through `ship/sable/ProjectileRayCut`. The block hit keeps its plot location, which Sable's `onHitBlock` redirects need to stick an arrow in a carriage. 20 of 20 after.
+
+**Still open:** about 8% of snowballs thrown toward the back of a moving train miss, with or without a wall. Parked: none.
+
 ### Paintings on carriages drawn without their master cell ([#3415](https://github.com/bh679/dungeon-train-mc/pull/3415))
 
 **Symptom:** some Fast Paintings block paintings on spawned carriages lost their top-left cell: a 1x2 showed half, a 3x4 lost a corner, a 1x1 was invisible.
