@@ -537,6 +537,12 @@ It goes into the owner's inventory, or is dropped at their feet when the invento
 
 Code: `event/LoyaltyTridentRecall` (decision in `shouldRecall`, tested by `LoyaltyTridentRecallTest`), owner UUID via `mixin/ProjectileOwnerAccessor`. Debug log: `[LoyaltyTridentRecall] returned trident to <name>`.
 
+## Channeling lightning counts as your kill
+
+[PR #3448](https://github.com/bh679/dungeon-train-mc/pull/3448). Vanilla's lightning damage names nobody, so a mob killed by a Channeling trident's bolt went uncredited unless you had already hit it. The bolt's thrower is now recorded as the last striker, so the kill, or a death from the fire the bolt leaves, counts towards the run's kills and gives XP and player-only drops. Storm lightning is still nobody's kill. Vanilla's per-mob "killed" statistic doesn't count these deaths.
+
+Code: `event/KillCredit` (`onStruckByLightning`, `onDeath`), tested by `KillCreditTest`.
+
 ## Bows and crossbows gain damage with depth
 
 [PR #2536](https://github.com/bh679/dungeon-train-mc/pull/2536), with [AIS 0.8.0](https://github.com/bh679/adventureitemstats-mc/pull/10). Bows and crossbows carry a rolled **Ranged Damage** stat, shown in green like a sword's Attack Damage: 6 on a plain bow, 7 on a plain crossbow. The number is what a full-power shot deals, and it adds 0.10 per difficulty tier wherever gear is rolled (chests, trades, mob gear). Power counts in the number. A partly drawn shot does proportionally less.
