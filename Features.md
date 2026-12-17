@@ -106,7 +106,7 @@ Code: `event/SoulCampfireHealEvents`. It scans every 40 ticks of the server's ow
 Both rules are still in the code. Set the constant to `true` to bring one back.
 
 - **Placed unlit** (PR #3445, `SoulCampfirePlacement.STARTS_UNLIT`): a soul campfire placed by a Survival or Adventure player lands unlit and has to be lit by hand. Applied by `mixin/CampfirePlacedUnlitMixin`. It shipped in v0.2524.0, so fires placed unlit while it was on stay unlit until lit. On a drifting carriage, lighting alone is not uploaded (`SharedCarriageChangeFilter`), so one lit after placing shows unlit in other worlds.
-- **Burning out** (PR #3449, `SoulCampfireBurnout.BURNS_OUT`): a soul campfire goes out, with a hiss and smoke, after healing 15 hearts (30 HP) in total, shared by everyone at the fire. Lighting it again gives a fresh 15 hearts. The total is saved in the campfire's block entity.
+- **Burning out** (PR #3449, `SoulCampfireBurnout.BURNS_OUT`): a soul campfire goes out, with a hiss and smoke, after healing 15 hearts (30 HP) in total, shared by everyone at the fire. Lighting it again gives a fresh 15 hearts. The total is saved in the campfire's block entity. It was on in v0.2528.0 only; fires that went out then stay out until lit.
 
 ## Photos keep their pictures through a nap
 
