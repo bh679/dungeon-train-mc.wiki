@@ -2899,5 +2899,6 @@ When the Live chat tells of a viewer's death, the in-game line ends with an invi
 - **Limits:** a new flower replaces the last question, names stay clickable for 2 minutes, and each death can be honoured once per player.
 - **Words:** the relay picks them at random, and each game shows the sentence in its own language. Older versions show it in English.
 - **Off switch:** the relay's death-lines switch on the Socials page turns tributes off too.
+- **Ride photo (v0.2517.0, [PR #3439](https://github.com/bh679/dungeon-train-mc/pull/3439)):** once the relay confirms the tribute and you close chat, the game takes a ride photo of you and the flower, tagged `tribute` in the gallery. The usual rules apply: one per cooldown, enough light, and only within about 15 seconds. The death screen's lives and community pages prefer these photos. Code: `SnapshotTag.TRIBUTE`, `SnapshotCamera`, `RideSnapshotDirector.cue`.
 
 Code: `event/FlowerTributeEvents`, `client/live/LiveHonourChat`, `client/live/LiveRecentDeaths`, and `live-chat-honour.js` on the relay.
