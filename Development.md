@@ -1786,11 +1786,17 @@ Since [PR #3096](https://github.com/bh679/dungeon-train-mc/pull/3096) (relay [dp
 
 **What it holds** (`backup/PlayerBackupSnapshot`, `schemaVersion` 1.0): inventory with full item NBT, XP level, the live Ender Chest and its ECP slot key (`survival|easy`, `creative`, ...), every slot in ECP's store file, and the full playerdata NBT. Free Play runs are backed up too, marked `freePlay`.
 
+**Progress** (`backup/PlayerProgressSnapshot`, since [PR #3431](https://github.com/bh679/dungeon-train-mc/pull/3431) + [dp-relay #1557](https://github.com/bh679/dp-relay/pull/1557)): an optional `progress` block with earned advancements and half-finished collections, kept apart per difficulty, plus the shared Train Editor ones. "On trust" advancements stay listed separately. A new earn also triggers a backup of its own, `progress_change`, 30 s later and within the same 2 min limit. If an upload is too big, the raw playerdata is dropped first, then the progress, never the items.
+
 **Delivery** (`backup/PlayerBackupSpool`): one file per player in `dungeontrain/backup-spool/<uuid>.json`, newest replaces the waiting one, sent off-thread to `POST /backups`. Offline, 5xx, 404, 408 and 429 keep the file for the next server start; other 4xx drop it.
 
 **On the relay** (`player-backups.js`): identical item contents are deduped (only `seenTs` moves). Kept per player: the newest 20, the newest 10 logout/server-stop copies, and one per day for 30 days. 45 uploads per player per hour, 1.5 MB body cap. `/health` → `playerBackups`.
 
 **Restoring one:** Data Explorer → player page → **🗄 Backups**. Pick a backup, check the preview, and queue it as a one-time restore through the same path as the section above. A restore built from a backup can carry the Ender Chest too: it is served only to jars that ask with `?ec=1`, and is placed only if the player's current ECP slot matches the backup's (otherwise the chest half is skipped and the inventory still goes back). Displaced chest stacks go into a **Before restore** chest like inventory ones; the ack records `chestPlaced`.
+
+**Restoring progress:** tick the progress box beside **Restore this**. It is served only to jars that ask with `?prog=1` (`player/ProgressRestore`) and only ever adds: nothing the player has is removed or lowered. Restored advancements count as "on trust", ones revoked from that player are left out, and it waits while the run is Free Play. The relay always keeps each player's fullest progress copy.
+
+**Seeing it:** the player page's **🧰 Ender Chest and advancements** section draws the newest backup as Minecraft screens, with one Peaceful / Easy / Normal / Hard / Free Play switch for both. The inventory shows only on the one they were last playing. Players on an older jar show the advancements the relay saw announced instead.
 
 ## Editor template stores: `ThreeTierStore` (v0.1580.0)
 
