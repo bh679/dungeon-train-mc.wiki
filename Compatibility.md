@@ -2750,6 +2750,14 @@ The F3+5 panel gained a `Restore:` line (centre-pixel depth before/after, bound 
 
 **Companion fix — never-saved groups no longer wait for the autosave.** `reconcileForceLoads` holds any group that has no serialization pointer (a cull before the first save is unrecoverable). A long backward catch-up therefore kept dozens of fresh groups pinned until the next autosave. When 6 or more such groups are held outside the player's window, DT now runs Sable's per-level `SubLevelHoldingChunkMap.saveAll()` early (30 s cooldown, same train hold as a world save) via `Shipyard.saveSubLevelsNow`, and the next reconcile releases them. Each early save measured 70–205 ms.
 
+### Sable carries mobs onto projectiles between ticks, so `AABB.clip` misses them ([PR #3440](https://github.com/bh679/dungeon-train-mc/pull/3440))
+
+A projectile tests one tick's path at a time. The train moves its mobs 0.1 blocks between two of those tests, so a shot
+toward the back of the train that stopped just short of a mob starts its next path inside the mob's box. `AABB.clip` only
+counts a path that crosses into the box, so about 3% of arrows and 7% of snowballs went straight through.
+`CarriedTargetSweep` adds the missing stretch, starting the path where it ended last tick as seen from the mob's carriage.
+It wraps the `clip` call in `ProjectileUtil.getEntityHitResult`, which Sable also redirects: re-check it on a Sable bump.
+
 ### Sable's client pose stack is not thread-safe — chunk-mesh workers crashed reading it (v0.1729.0)
 
 [PR #2563](https://github.com/bh679/dungeon-train-mc/pull/2563). **Symptom:** a rare client crash while riding: "Batching sections", `NullPointerException ... ObjectList.getLast() is null` (player report, 8 Nov 2026).
