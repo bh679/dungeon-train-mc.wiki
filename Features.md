@@ -95,17 +95,18 @@ A nap is the only copy of a life: its world is deleted, and the nap is one file,
   - An admin can cancel a restore that is queued, or one the game claimed and never answered. If the original nap still exists on another computer, both copies could wake, so only restore a nap that is really lost.
   - Relay: `nap-restores.js`; game routes `/nap-restore/pending|claim|ack`.
 
-## Soul campfires start unlit
+## Soul campfires heal nearby players
 
-A soul campfire placed by a Survival or Adventure player lands unlit. Light it (flint and steel, a fire charge) and it gives Warmth Of The Fire, the slow heal, to hurt players within 2 blocks, on the ground or on the train. Normal campfires, soul campfires placed in Creative and the ones already built into rooms are unchanged.
+A lit soul campfire gives Warmth Of The Fire to hurt players within 2 blocks, on the ground or on the train. It heals 1 heart every 4 seconds, in every dimension ([PR #3453](https://github.com/bh679/dungeon-train-mc/pull/3453)).
 
-Code: `event/SoulCampfirePlacement` (the rule), `mixin/CampfirePlacedUnlitMixin` (applied where the block picks its placement state, on both sides), `event/SoulCampfireHealEvents` (the heal, lit fires only). On a drifting carriage, lighting alone is not uploaded (`SharedCarriageChangeFilter`), so one lit after placing shows unlit in other worlds.
+Code: `event/SoulCampfireHealEvents`. It scans every 40 ticks of the server's own clock and each scan heals 1 HP, so `SCAN_PERIOD_TICKS` sets the speed. Don't time it with a counter in the level tick event: that runs once per dimension, which made the overworld heal 4 times too fast and the other dimensions not at all.
 
-### They burn out after 15 hearts (PR #3449)
+### Switched off for now
 
-A soul campfire goes out, with a hiss and smoke, once it has healed 15 hearts (30 HP) in total. Only health actually restored counts, and everyone at the fire shares it. Lighting it again gives a fresh 15 hearts. This applies to every soul campfire, including the ones built into rooms.
+Both rules are still in the code. Set the constant to `true` to bring one back.
 
-Code: `event/SoulCampfireBurnout`. The running total is saved in the campfire's block entity, so it survives restarts and travels with the carriage.
+- **Placed unlit** (PR #3445, `SoulCampfirePlacement.STARTS_UNLIT`): a soul campfire placed by a Survival or Adventure player lands unlit and has to be lit by hand. Applied by `mixin/CampfirePlacedUnlitMixin`. It shipped in v0.2524.0, so fires placed unlit while it was on stay unlit until lit. On a drifting carriage, lighting alone is not uploaded (`SharedCarriageChangeFilter`), so one lit after placing shows unlit in other worlds.
+- **Burning out** (PR #3449, `SoulCampfireBurnout.BURNS_OUT`): a soul campfire goes out, with a hiss and smoke, after healing 15 hearts (30 HP) in total, shared by everyone at the fire. Lighting it again gives a fresh 15 hearts. The total is saved in the campfire's block entity.
 
 ## Photos keep their pictures through a nap
 
