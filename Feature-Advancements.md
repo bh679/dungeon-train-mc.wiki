@@ -318,6 +318,14 @@ Only tabs the advancements screen would show count ([`AdvancementTabGate`](https
 
 The check runs on the client, because that tab setting lives there. [`ClientAdvancementsRevealMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/ClientAdvancementsRevealMixin.java) hands each applied advancement update to [`AdvancementRevealClient`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/AdvancementRevealClient.java). An update counts as an earn when it carries a completed advancement. Selection and wording live in [`AdvancementReveal`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/advancement/AdvancementReveal.java).
 
+## Advancements that wait for a first find (v0.2508.0, [PR #3434](https://github.com/bh679/dungeon-train-mc/pull/3434))
+
+Some advancements stay off the screen until you have come across the thing they are about, so the list does not give it away early. They appear quietly, with no toast or chat line, and you can see them from then on.
+
+- The reveal carries into your other worlds on the same difficulty. Free Play never banks it.
+- If you already had progress on one of them, it is shown again when you log in.
+- Each advancement's visibility rule is set in `advancement_tabs.json`, or with the Visibility choice in the in-repo editor (`scripts/advancements/editor`).
+
 ## No advancements while AFK, and its exemptions (v0.1339.0 / v0.1344.0, [PR #2087](https://github.com/bh679/dungeon-train-mc/pull/2087), [PR #2098](https://github.com/bh679/dungeon-train-mc/pull/2098))
 
 A displayed advancement is refused while the player counts as AFK: a pause screen is open, the mouse has been still for 30 seconds, or there has been no input for 5 minutes (`event/PlayerActivityTracker#isAfk`). `mixin/PlayerAdvancementsAfkGateMixin` asks `advancement/AfkAdvancementGate` at the head of `PlayerAdvancements.award`. Scan and threshold advancements just grant later, once the player is back.
