@@ -2921,3 +2921,14 @@ When the Live chat tells of a viewer's death, the in-game line ends with an invi
 - **Ride photo (v0.2517.0, [PR #3439](https://github.com/bh679/dungeon-train-mc/pull/3439)):** once the relay confirms the tribute and you close chat, the game takes a ride photo of you and the flower, tagged `tribute` in the gallery. The usual rules apply: one per cooldown, enough light, and only within about 15 seconds. The death screen's lives and community pages prefer these photos. Code: `SnapshotTag.TRIBUTE`, `SnapshotCamera`, `RideSnapshotDirector.cue`.
 
 Code: `event/FlowerTributeEvents`, `client/live/LiveHonourChat`, `client/live/LiveRecentDeaths`, and `live-chat-honour.js` on the relay.
+
+## Community event reminders: 12 hours, Kid mode, kids/adults tag (v0.2534.0)
+
+[PR #3455](https://github.com/bh679/dungeon-train-mc/pull/3455). The game reads the update page's `events.json` and says each event in chat 24 hours, **12 hours**, 1 hour and 10 minutes before, and when it starts. Each line is said once, and only during its own window.
+
+- **Who hears them:** everyone, Kid mode included, except players who turn off **Options > Dungeon Train > Event reminders**.
+- **Tag an event:** `"audience": "kids"` or `"audience": "adults"` in `events.json`. No tag means both. A word the game doesn't know counts as adults, so a typo never reaches a kid. The tag covers in-game lines only; the update page, Discord and socials show every event.
+- **Older versions:** the relay sends the same lines through the player's Discord thread to builds that can't say them (`event-countdown.js`, cutoff `AUDIENCE_SINCE` = 0.2534.0). Builds 0.1817.0 to 0.2533.0 ignore the tag and leave Kid players out, so the relay tells those Kid players itself.
+- **Login report:** the world-info report now waits up to 10 seconds for the player's own Adult/Kid setting instead of sending the fallback (`discord/PendingWorldInfo`). Before this, nearly every report read "kid".
+
+Code: `event/upcoming/UpcomingEvent` (`Audience`), `event/upcoming/EventCountdownTicker`, `discord/WorldInfoReporter`.
