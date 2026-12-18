@@ -2932,3 +2932,7 @@ Code: `event/FlowerTributeEvents`, `client/live/LiveHonourChat`, `client/live/Li
 - **Login report:** the world-info report now waits up to 10 seconds for the player's own Adult/Kid setting instead of sending the fallback (`discord/PendingWorldInfo`). Before this, nearly every report read "kid".
 
 Code: `event/upcoming/UpcomingEvent` (`Audience`), `event/upcoming/EventCountdownTicker`, `discord/WorldInfoReporter`.
+
+## Riding Traders hide at night (PR #3492)
+
+Riding Traders use the wandering trader's night cover: at night they drink a Potion of Invisibility (held in their crossed arms, with the vanilla drinking and disappearing sounds), and at dawn they drink a bucket of milk and reappear. Their coat, kit and Edible Backpack are hidden while they're invisible, and the market screen still opens if you right-click them. They don't swap their held item (idle book and emerald, or a waiting market item) while drinking, so the drink is never cut short. As with vanilla, there is no night in the Nether or the End.
