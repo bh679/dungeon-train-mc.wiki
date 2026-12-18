@@ -53,6 +53,17 @@ evidence, not proof (CI runs cold on Linux with `--no-daemon`), and the GitHub r
 still required for a Gate 3 merge. See `scripts/ci/README.md`
 ([PR #2467](https://github.com/bh679/dungeon-train-mc/pull/2467)).
 
+## Translation counts are generated, never committed from a branch ([PR #3477](https://github.com/bh679/dungeon-train-mc/pull/3477))
+
+The count fields in `localization_credits/<locale>.json`, `translation_contributors.json` and the
+`localization_provenance/` manifests are derived from the provenance sidecars. Every PR that added a
+lang key used to rewrite the same numbers in ~21 files, so parallel PRs conflicted and re-ran CI (8 of
+11 re-runs on 40 PRs). Now the build writes the jar's copies (`generateTranslationCounts` runs
+`stamp-provenance.py --refresh` into `build/generated/`), `version-bump.yml` refreshes main's committed
+copy after each merge (the relay reads that copy), and `check-generated-untouched.py` in `net-checks`
+fails a PR that edits them. After adding keys run `stamp-provenance.py --sync` as before; nothing else to
+commit. If the guard trips: `git checkout origin/main -- <the files it names>`.
+
 ## Releases and store pages (v0.1708.0)
 
 Step-by-step guides live in the repo, not the wiki:
