@@ -115,6 +115,21 @@ CI's build job went from ~14.7 to ~5.5 min.
 - An instance that already has a newer copy keeps it.
 - CurseForge can't pin dependency versions.
 
+## Perk code lives in Dungeon Perks (v0.2562.0, [#3464](https://github.com/bh679/dungeon-train-mc/pull/3464), [#3483](https://github.com/bh679/dungeon-train-mc/pull/3483))
+
+Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every perk effect) are the
+[Dungeon Perks](https://github.com/bh679/dungeonperks-mc) mod, jarJar'd into every Dungeon Train jar
+(`dungeonperks_version` in `gradle.properties`, required in `neoforge.mods.toml`).
+
+- Dungeon Train hosts the mod through four interfaces: `PerksHost`, `CarriageHost`, `PerksClientHost`, `SkyHost`.
+  The train's answers live in `trainperks/host` and `client/trainperks/host`, found through `META-INF/services`.
+  The log says `[DungeonPerks] PerksHost answered by ...TrainPerksHost` when it works.
+- Ids keep the `dungeontrain:` namespace, so saves need no migration.
+- Perk packets use the mod's own network channel.
+- **Changing a perk:** open a PR in `dungeonperks-mc`, release the mod, then bump `dungeonperks_version` here.
+- Dungeon Train keeps `tree.json` (the website syncs with it), lang, textures and tags. `PerksBundledTest`
+  fails if Dungeon Train's tree or Engine Star layouts drift from the mod's copy.
+
 ## The website and the relay addresses
 
 The website is `https://dungeon.training`; `www` redirects to it, and `brennan.games/dungeontrain/*` redirects page for page. It is the same static folder on the same Lightsail box as before (`htdocs/dungeontrain`, from dp-relay `public/dungeontrain/`).
