@@ -252,19 +252,20 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **Re-audit on any Sable bump:** the mixin depends on `updatePose`, `getPartialPhysicsTick` and `teleport` still writing `logicalPose()`.
 
-### Mobs crossing carriages: Sable Mob Paths on CurseForge, Sable Pathfinder on Modrinth (v0.1686.0, #2515)
+### Mobs crossing carriages: Sable Mob Paths everywhere (v0.1686.0, #2515; Modrinth too since v0.2563.0, #3487)
 
 Sable paths a mob around the one sub-level it or its target is on. It can't change frame: ground to deck, deck to ground, or one carriage group to the next. Sable Pathfinder solves this, but it's All Rights Reserved and not on CurseForge.
 
-[Sable Mob Paths](https://github.com/bh679/sablemobpaths-mc) is our clean-room equivalent, jarJar'd into every DT jar, with no listing or modpack entry. It turns itself off when Sable Pathfinder is loaded, so:
+[Sable Mob Paths](https://github.com/bh679/sablemobpaths-mc) is our clean-room equivalent, jarJar'd into every DT jar, with no listing or modpack entry. It turns itself off when Sable Pathfinder is loaded.
+
+Until v0.2563.0 ([#3487](https://github.com/bh679/dungeon-train-mc/pull/3487)) Modrinth required Sable Pathfinder. Now no platform does: it is out of the Modrinth dependencies and modpack, and stays `optional` in `neoforge.mods.toml` (so still on the Free Play whitelist) for older installs that have it.
 
 | Install | Pathing |
 |---|---|
-| CurseForge | Sable Mob Paths |
-| Modrinth | Sable Pathfinder |
-| Manual, without Sable Pathfinder | Sable Mob Paths |
+| CurseForge, Modrinth, manual | Sable Mob Paths |
+| Older install that still has Sable Pathfinder | Sable Pathfinder |
 
-The boot log says which is running. **Never open Sable Pathfinder's source or decompile its jar**, even to debug: see the mod's `CLEANROOM.md`. Compare by running both, with and without `-PnoSablePathfinder`.
+The boot log says which is running. **Never open Sable Pathfinder's source or decompile its jar**, even to debug: see the mod's `CLEANROOM.md`. Compare by running both: dev runs leave Pathfinder out, and `-PsablePathfinder` adds it back.
 
 Ground mobs, spiders and hostile targeting match Sable Pathfinder in headless trials. Boarding is 0.45 s slower and alighting 1 s slower. Amphibious mobs are untested.
 

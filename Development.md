@@ -588,10 +588,11 @@ of mobs added.
 For an A/B in one ride, use `/dungeontrain debug sealedspawns off`, then `on`. It changes spawning, so using it
 puts the world into Free Play.
 
-## Sable Pathfinder: presence line + `-PnoSablePathfinder` A/B seam (v0.1069.0)
+## Sable Pathfinder: presence line + A/B seam (v0.1069.0; flipped to `-PsablePathfinder` in v0.2563.0)
 
-Sable Pathfinder is `optional` in `neoforge.mods.toml` (required on Modrinth, not listed on
-CurseForge), so players split into two mob-pathing behaviours. Since
+Sable Pathfinder is `optional` in `neoforge.mods.toml`. It was required on Modrinth until v0.2563.0
+([#3487](https://github.com/bh679/dungeon-train-mc/pull/3487)) and is now required nowhere, but older
+installs still carry it, so players split into two mob-pathing behaviours. Since
 [PR #1714](https://github.com/bh679/dungeon-train-mc/pull/1714) every server start logs one INFO
 line from `compat/SablePathfinderPresence` (`ServerAboutToStartEvent`, integrated and dedicated):
 
@@ -602,8 +603,9 @@ line from `compat/SablePathfinderPresence` (`ServerAboutToStartEvent`, integrate
 
 Grep a Lag log for `Sable Pathfinder` before reasoning about mob behaviour on carriages.
 
-`./gradlew runServer -PnoSablePathfinder` (or `runClient`) boots the dev classpath without the
-jar, matching an absent player. The 2026-09-30 headless A/B (4 interleaved arms, 15 carriages, 40
+Dev runs leave the jar off the classpath by default, matching most players; `./gradlew runServer
+-PsablePathfinder` (or `runClient`) adds it, matching an older install that still has it. (Before
+v0.2563.0 it was the other way round: `-PnoSablePathfinder` took it out.) The 2026-09-30 headless A/B (4 interleaved arms, 15 carriages, 40
 wandering villagers, parked and moving) found **no measurable `avgTickMs` or `physMs` cost** from
 it; the shared >50 ms `tickMaxMs` spikes in that scenario were DT's own contents-despawn sweep.
 What it does change: villagers on a carriage resolve POIs placed in the carriage's shipyard plot
