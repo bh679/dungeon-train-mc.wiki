@@ -140,6 +140,21 @@ With no rider within 128 blocks, Sable culls the whole train; it keeps moving +X
 
 Now a player on the track line past that cap for 5 s gets one new group of the **same** `trainId` at their own carriage index (`RemoteSeed`, `TrainCarriageAppender#seedFarPlayers`), and the usual lanes rebuild around them. It is placed from the line fix's world **origin**: the sub-level's world AABB face sits about 0.5 block off it, which opened the seam where the two runs later meet to 0.9 instead of 0.4. The registry can now hold two runs, so the forward lane grows the run the player is in (`forwardRunTop`) instead of the registry maximum. The far run stays in Sable holding with its contents. Not yet handled: two players on two separate runs (each run then grows only one way).
 
+### A bed on a carriage pulls a respawned player back to the train ([#3493](https://github.com/bh679/dungeon-train-mc/pull/3493))
+
+A bed slept in on a moving carriage gives the player a Sable ship respawn point (a tracking point on the
+sub-level). On `PlayerList.respawn`, Sable queues a "freeze to sub-level" and sends the client a
+`ClientboundFreezePlayerPacket`. On the next tick, both server (`ServerPlayer.tick` → `sable$kick`) and
+client (`LocalPlayerMixin`) teleport the player onto that bed, which overrides any `teleportTo` made
+right after the respawn. When the tribute room respawn was overridden this way, the client stood on
+the train while the server had the player in the room, ~100k blocks apart. The next move packet then
+made the server collide across that whole distance (`handleMovePlayer → collide → getChunk`), freezing
+it for up to a minute.
+
+`portal/tribute/TributeRespawnPoint` clears the respawn point for the respawn itself (Sable drops its
+tracking point and queues no freeze), then sets it back silently on the new player, so the bed still
+works afterwards. Anything else that respawns a player and moves them elsewhere must do the same.
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.
