@@ -65,7 +65,7 @@ rest of the pause menu's layout, and adds nothing if `Mods` is absent. It opens 
 [Shaders page](Feature-Shaders-Menu) the title screen does, and appears in multiplayer too: a shader
 pack is a client-side choice and has nothing to do with whose world you are in.
 
-## Icon strip — Discord, Videos, Help Translate (v0.846.0)
+## Icon strip — Discord, Videos (now Socials), Help Translate (v0.846.0)
 
 [PR #1369](https://github.com/bh679/dungeon-train-mc/pull/1369) lays the title screen's icon column
 flat on the right end of the `Mods | Shaders` row: **Discord** (the invite, through the vanilla
@@ -87,3 +87,23 @@ its own. The strip is added by `client.menu.PauseMenuIconRow` at `EventPriority.
 `PauseMenuLayoutHandler` has halved the Mods slot), skips Train Builder worlds (their pause menu has
 its own Discord button under the same label), the widgetless F3+Esc pause, and any menu where `Mods` or
 `Shaders` cannot be found — no orphan icons.
+
+## Socials (v0.2558.0)
+
+**Since:** v0.2558.0 ([PR #3484](https://github.com/bh679/dungeon-train-mc/pull/3484))
+
+The strip's **Videos** icon became **Socials** (Videos is still on the title screen). The icon shows
+each of Dungeon Train's social logos in turn, a new one every second (`client.menu.SocialsToggleButton`);
+its tooltip reads *Socials* (`gui.dungeontrain.socials.button`). Clicking it shows or hides a row of
+nine icons under the menu's last button: YouTube, TikTok, Instagram, X, Facebook, Threads, Bluesky,
+Twitch and Kick (`client.menu.PauseMenuSocialsRow`). The row starts hidden each session and remembers
+the choice until the game closes. Each icon opens its profile through vanilla's link-confirm screen;
+hovering names the account, e.g. *TikTok @dungeontrain*. In a window too short to fit the row under
+the menu it is left out.
+
+The accounts live in `client.links.SocialLinks` (baked URLs, replaceable from the relay's links
+endpoint as `social_<id>` through `OfficialLinks#social`). The logos are white 24×24 sprites in
+`textures/gui/social/`, rendered from the homepage footer's Simple Icons SVGs (CC0) by
+`scripts/social-icons/render.py`; `SocialIconButton` paints each platform's colour behind them. Clicks
+are counted on the `pause_menu` surface under each platform id, plus `socials_show` / `socials_hide`
+([dp-relay #1598](https://github.com/bh679/dp-relay/pull/1598)).
