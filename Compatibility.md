@@ -134,6 +134,12 @@ carriage count.
   parked train. Compare rounds close together: `physMs` also rises a lot when the machine is busy.
 - Re-verify the mixin targets on any Sable bump.
 
+### A player far from the train gets it restarted beside them ([#3489](https://github.com/bh679/dungeon-train-mc/pull/3489))
+
+With no rider within 128 blocks, Sable culls the whole train; it keeps moving +X while held. The remote catch-up only reaches a player within 64 groups (~2,400 blocks, groups are ~37 blocks) of a registered group, so a player further away never saw it again (OscarCarogna, report 9Q1CFPZ7).
+
+Now a player on the track line past that cap for 5 s gets one new group of the **same** `trainId` at their own carriage index (`RemoteSeed`, `TrainCarriageAppender#seedFarPlayers`), and the usual lanes rebuild around them. It is placed from the line fix's world **origin**: the sub-level's world AABB face sits about 0.5 block off it, which opened the seam where the two runs later meet to 0.9 instead of 0.4. The registry can now hold two runs, so the forward lane grows the run the player is in (`forwardRunTop`) instead of the registry maximum. The far run stays in Sable holding with its contents. Not yet handled: two players on two separate runs (each run then grows only one way).
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.
