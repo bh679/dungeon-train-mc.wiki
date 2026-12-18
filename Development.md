@@ -63,6 +63,14 @@ Step-by-step guides live in the repo, not the wiki:
 
 `scripts/listing/listing.py` checks those rules and creates and edits Modrinth pages; anything public needs `--confirmed`. CurseForge has no API for pages, so they are edited in the browser. Tokens are read from `~/.config/dungeontrain/publish-tokens.env`, outside every checkout ([PR #2540](https://github.com/bh679/dungeon-train-mc/pull/2540)).
 
+### Release build skips tests CI already passed ([PR #3475](https://github.com/bh679/dungeon-train-mc/pull/3475))
+`release.yml` runs `scripts/release/find-green-ci.sh` before building. It steps back from the release commit over `[skip ci]`
+commits that only change the version or the last release's bookkeeping (`mod_version=`, `docs/version-history/`,
+`.github/release-notes/`, `update.json`, `.github/auto-release/state.json`) and looks for a green `build.yml` push run there.
+Found: `./gradlew build -x test` (every other check still runs). Anything else (no run, cancelled, a gh error, a sibling bump):
+the full build. The run summary says which. Same PR: `RelayOutboxTest`'s flood tests batch their enqueues (447 s to 6 s), so
+CI's build job went from ~14.7 to ~5.5 min.
+
 ### Modrinth dependency pins ([PR #2977](https://github.com/bh679/dungeon-train-mc/pull/2977))
 
 **The problem:**
