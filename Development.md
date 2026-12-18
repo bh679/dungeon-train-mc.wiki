@@ -840,6 +840,15 @@ One enumeration drives it — `editor/TemplateCopy` walks `TemplateSidecars.file
 
 The loader walks `config-dir → bundled jar resource → hardcoded legacyPlaceAt` at runtime — see [Storage — three-tier loader](Features#storage--three-tier-loader-v0250) on the Features page for the full chain.
 
+## The textures page ([#3467](https://github.com/bh679/dungeon-train-mc/pull/3467))
+
+`dungeon.training/textures/` lists every texture in the modpack so players can make texture packs. Players add their packs and see what is still missing; their packs and mod jars are read in the browser and never uploaded.
+
+- **The list:** `scripts/textures/build-catalog.py <dt jar> --out <dir>` reads the DT jar (and its jarJar'd siblings), every pinned modpack jar and the vanilla 1.21.1 client jar. It writes `catalog.json` (each texture's path, size, animated and editor-only flags).
+- **Pictures:** only our own mods' textures are hosted (with their `.mcmeta`, so animations play). Mojang's and other authors' are listed but never hosted; `scripts/textures/not-hosted.json` keeps out art inside our jars that isn't ours (Twemoji, brand logos).
+- **Editor-only textures:** matched by `scripts/textures/editor-textures.json` and hidden on the page by default. A new editor block needs a pattern there; the build fails on a pattern that matches nothing.
+- **Refresh:** `release.yml` runs `scripts/relay/sync-textures-catalog.sh` after each real release, which opens or updates one PR on dp-relay (`auto/textures-catalog`). Merge it, then deploy the public pages.
+
 ## The perks page follows tree.json ([#2984](https://github.com/bh679/dungeon-train-mc/pull/2984))
 
 The website's perks page (Value Adders only) shows `src/main/resources/data/dungeontrain/perks/tree.json` from main: perk ids, names, descriptions, tiers, classes, links and positions. `perks-tree-sync.yml` pushes it to the relay on every merge that touches it, and goes red hourly if the relay serves anything else. The page keeps only its own dev notes, work stage, reviewed flag and icon. When the owner edits names or text on the site, that edit becomes one PR on `auto/perks-tree-from-site`. Edit locally with `scripts/perks/editor/serve.py`.
