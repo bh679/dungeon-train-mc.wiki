@@ -1418,6 +1418,21 @@ Java 17.0.6+ and 21, 25 and 27 builds before the November 2026 fixes (17.0.21.1,
 
 ## NeoForge 1.21.1
 
+### Two NeoForge versions: the modpacks ship 21.1.268, the mod accepts 21.1.230+
+
+**Since [PR #3499](https://github.com/bh679/dungeon-train-mc/pull/3499).** Two settings in `gradle.properties`:
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `neo_version` | 21.1.230 | What DT compiles against, and the oldest NeoForge it accepts (`[21.1.230,)`) |
+| `modpack_neo_version` | 21.1.268 | What both modpacks install, and what `scripts/deptest` runs on |
+
+Raising `neo_version` makes everyone who installs the mod by itself update NeoForge, so move the packs on their own. `check-pins.py` fails if the packs fall below the minimum.
+
+- **Why 21.1.268:** Yes Steve Model above 2.2.2, a mod players add themselves, crashed a pack player's game at the loading screen on 21.1.230. A copy of the same pack loaded on 21.1.268. The cause is unconfirmed: Yes Steve Model turns itself off on a Mac, so the crash can't be reproduced there.
+- **Checked on 21.1.268:** all 25 deptest cases; the real Modrinth pack on a moving train, opening a world last saved on 21.1.230; and singleplayer save and reopen. Nothing differed from 21.1.230.
+- **Not checked:** Windows, several players at once, long sessions.
+
 ### `RegisterGuiOverlaysEvent` → `RegisterGuiLayersEvent`
 
 The 1.20.1 client-overlay event was renamed and slightly reshaped. `registerAboveAll` / `registerBelowAll` replace the per-id register call. Affects `VersionHudOverlay`. ([commit `288500f`](https://github.com/bh679/dungeon-train-mc/commit/288500f))
@@ -1479,8 +1494,8 @@ expired= dropped= pending=` line every 10 s per level; a large `expired` share i
 singleplayer session; `dropped` always 0.
 
 **Not covered:** third-party interaction predicates that read positions other than the six neighbours.
-**Maintenance:** `canInteract` is public NeoForge API and identical on 21.1.228 and the 21.1.230 builds
-players run; still re-verify the target on any NeoForge bump.
+**Maintenance:** `canInteract` is public NeoForge API and identical on 21.1.228, 21.1.230 and the
+21.1.268 build the modpacks ship; still re-verify the target on any NeoForge bump.
 
 ## Adventure Item Names (AIN)
 
