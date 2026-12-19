@@ -83,6 +83,17 @@ If the game really crashes mid-run, the run is turned into a nap at the title sc
 - **Java-side crashes too:** vanilla's emergency save disconnects before writing the crash report, which used to read as a clean exit and drop the run. `MinecraftEmergencyCrashMixin` marks the crash first, so the run is kept, and it is saved at the moment of the crash. *([#2907](https://github.com/bh679/dungeon-train-mc/pull/2907))*
 - **Falls back to Salvage** when there is no crash evidence, the slot already holds a nap, the save can't be read, the player was dead, or the world isn't a DT run world.
 
+## Resting at a bed: one click when you are backed up (PR #3521)
+
+Choosing **Main Menu** at a train bed used to ask everyone to confirm with "This feature is still in development". Now it only asks players the relay has no backup of, and says why. *([#3521](https://github.com/bh679/dungeon-train-mc/pull/3521))*
+
+- **Backup first:** the prompt takes a player backup as it opens (`NapService` → `PlayerBackupEvents.backUpNow`). If it is still on its way, Main Menu greys out for up to 3 s.
+- **Backed up:** one click saves and leaves.
+- **Not backed up:** "Dungeon Train Server can't be reached. Your stuff is only saved locally." with the items you carry and **Main Menu**, **Try Online Backup**, **Back**. It also retries quietly every 10 s while open.
+- **Internet features off:** says so instead, with Main Menu and Back, and never retries.
+- **A backup lands while that screen is up:** "Backup online successful", the items go green, and **Continue** saves and leaves. Escape goes back to the prompt.
+- **Code:** `client/nap/NapPromptScreen` (pages), `NapLeaveGate` (leave, wait or ask, and the retry timing), `NapBackupResultPacket`, `NapTryBackupPacket`. `PlayerBackupSpool.submit` takes a callback for how the first try at sending went; a newer backup nobody waits on answers for the one it replaced.
+
 ## Each nap is copied to the relay
 
 A nap is the only copy of a life: its world is deleted, and the nap is one file, `dungeontrain/naps/<uuid>-<slot>.dat`. With internet features on, DT now sends that file, byte for byte, to the relay when it saves a nap (bed naps and crash naps). *([#3274](https://github.com/bh679/dungeon-train-mc/pull/3274), relay [#1489](https://github.com/bh679/dp-relay/pull/1489))*
