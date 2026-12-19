@@ -108,6 +108,16 @@ Both rules are still in the code. Set the constant to `true` to bring one back.
 - **Placed unlit** (PR #3445, `SoulCampfirePlacement.STARTS_UNLIT`): a soul campfire placed by a Survival or Adventure player lands unlit and has to be lit by hand. Applied by `mixin/CampfirePlacedUnlitMixin`. It shipped in v0.2524.0, so fires placed unlit while it was on stay unlit until lit. On a drifting carriage, lighting alone is not uploaded (`SharedCarriageChangeFilter`), so one lit after placing shows unlit in other worlds.
 - **Burning out** (PR #3449, `SoulCampfireBurnout.BURNS_OUT`): a soul campfire goes out, with a hiss and smoke, after healing 15 hearts (30 HP) in total, shared by everyone at the fire. Lighting it again gives a fresh 15 hearts. The total is saved in the campfire's block entity. It was on in v0.2528.0 only; fires that went out then stay out until lit.
 
+## Recipes stay unlocked between runs
+
+[PR #3497](https://github.com/bh679/dungeon-train-mc/pull/3497). Crafting recipes a player unlocks stay in their recipe book for every new run. Vanilla saves the book inside the world, so each new run used to start empty.
+
+- **Where:** `<gameDir>/dungeontrain/stats/<uuid>-recipes.json` (`player/GlobalRecipesKnown`), one file for all difficulties. It only grows; the Video Tools profile reset clears it with advancements.
+- **How:** unlocks are saved as they happen, and put back just before the book is sent on joining (`player/RecipeCarryOver`, `mixin/ServerRecipeBookMixin`), with no pop-ups or "new" glow.
+- **Free Play, creative and perks test worlds** add nothing, but do get the saved recipes.
+- **Older worlds:** a player with no file yet starts it from the first world they open. Other older worlds keep their own book but don't add to the file.
+- **Trader asks:** the list of items a player can ask a trader for includes recipes they know, so it starts longer in new runs.
+
 ## Photos keep their pictures through a nap
 
 A nap deletes the world, and an Exposure photo only names its picture in its world's store, so carried photos used to wake up blank. *([#2965](https://github.com/bh679/dungeon-train-mc/pull/2965))*
