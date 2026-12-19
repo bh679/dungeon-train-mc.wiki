@@ -918,6 +918,21 @@ The relay re-sends the Live Feed to DT's Twitch (plus simulcasts to YouTube, Kic
 - **Discord live post:** links DT's Twitch only while the push runs. **Event countdown (old jars):** a link to one of DT's own channels falls back to the update page while that output is paused.
 - A relay that sends nothing (older) changes nothing in the mod. Streamer shout-outs ("Their channel", "Their Twitch") are unaffected.
 
+## Live Eye status card
+
+**Since:** v0.2591.0 ([PR #3517](https://github.com/bh679/dungeon-train-mc/pull/3517))
+
+What the streamer sees while wearing the Live Eye: frame corners, one small card top-left, and the stream preview top-right. Viewers only see the white name pill.
+
+![Live Eye status card beside short and long name pills](images/live-eye-status-card-2026-12.png)
+
+- **On the card:** a blinking red dot, LIVE, the viewer count, and the mic. With the mic off, a hint says which key turns it on.
+- **Mic bars:** five bars, each the loudness of 60 ms of your voice, newest on the right (`client/live/audio/VoiceBars`). They are measured before the automatic gain, so quiet and loud speech look different.
+- **When space is tight** the card gives things up in order: 12,345 becomes 12k, then LIVE goes, then the eye, then the mic bars. Only then does it drop below the name pill.
+- **With a screen open** the mic is a button. After death, End Stream joins it on the death pages.
+- **Preview box:** starts at its smallest size while streaming. Click it to resize.
+- Code: `client/live/LiveHudLayout` decides where everything goes and has no drawing in it, so `LiveHudLayoutTest` can check every language for overlaps. `LiveRecOverlay` draws it.
+
 ## Live Eye stage effects
 
 **Since:** v0.2281.0 ([PR #3186](https://github.com/bh679/dungeon-train-mc/pull/3186); relay [PR #1461](https://github.com/bh679/dp-relay/pull/1461))
