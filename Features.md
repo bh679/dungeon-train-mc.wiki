@@ -868,6 +868,23 @@ A Live Eye stream now picks its bitrate from how well the streamer's own upload 
 - **Off switch:** `adaptiveQuality = false` in `dungeontrain-live-client.toml` streams at `bitrateKbps` as before.
 - **Testing:** `scripts/live/stub-relay.py --throttle-kbps N` (or `GET /ctl?throttle=N` while running) plays a slow streamer; `/report` lists recent segment sizes and lateness.
 
+## Tipped arrows in train loot
+
+[PR #3502](https://github.com/bh679/dungeon-train-mc/pull/3502) adds Healing and Regeneration to the pool. A loot entry for a tipped arrow with no potion stored gets its effect when the chest rolls. All of them within the same 50 carriages share one effect, picked with even odds per world:
+
+| Carriages | Arrow |
+|---|---|
+| 0–49 | Weakness |
+| 50–99 | Slowness or Healing |
+| 100–149 | Poison or Regeneration |
+| 150–199 | Harming or Healing |
+| 200–249 | Poison II or Regeneration |
+| 250+ | Harming II, Healing II or Regeneration II, picked again every 50 carriages |
+
+Healing is there because it damages skeletons and zombies, which Harming heals. Neighbouring stretches never share an effect. Table: `ContainerContentsRoller#ARROW_EFFECT_TIERS`.
+
+---
+
 ## Lucky loot — Luck potions add bonus items to train chests
 
 v0.850.0 ([PR #1372](https://github.com/bh679/dungeon-train-mc/pull/1372)). DT's train loot is not vanilla loot-table machinery — `ContainerContentsRoller` bakes a chest's `Items` NBT at carriage placement, before any player exists — so vanilla Luck (`quality` weighting) never touched it. Now every chest and barrel also pre-rolls a set of **bonus candidates from its own pool** at placement ([`LuckyBonusRoller`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/editor/LuckyBonusRoller.java), stored as `NeoForgeData.dt_lucky_bonus` on the block entity so it survives Sable moves, carriage snapshots and save/load; book placeholders excluded). The **first open** spends them ([`LuckyLootEvents`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LuckyLootEvents.java), `RightClickBlock` in plot space): an opener with Luck gets several extra items dropped into **empty slots only** — stronger Luck, more items — with an action-bar "Lucky!" line; an opener without Luck gets nothing. Either way the bonus is consumed, so an already-looted chest can't be revisited with a potion. Base loot is never replaced and the base roll stays deterministic per seed — only whether the bonus is claimed depends on who opens the chest. Bad Luck costs items (see below); shulkers, dispensers and furnaces carry no bonus.
