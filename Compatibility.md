@@ -2802,6 +2802,21 @@ It wraps the `clip` call in `ProjectileUtil.getEntityHitResult`, which Sable als
 
 **Fix:** [`SablePoseLookupThreadGuardMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/client/SablePoseLookupThreadGuardMixin.java) (client, `@WrapOperation`, `remap = false`) wraps the `sable$getPose` call in **both** `projectOutOfSubLevel` overloads (a bare method name matched only one; list both descriptors). Off the render thread it returns `subLevel.logicalPose()`, the stack's bottom entry; on the render thread nothing changes. A/B stress test: without it the client crashed in 3 s with the player's exact stack; with it, 1.73 billion push/pops over ~3.5 min, no crash. Bytecode-verified against `sable-2.0.5+mc1.21.1`; re-verify on any `sable_version` bump. Not yet reported upstream.
 
+### A pet that jumped a long way froze out of sight ([PR #3500](https://github.com/bh679/dungeon-train-mc/pull/3500))
+
+On 1.21.1 the client slides every entity teleport over three ticks. A pet that jumped hundreds of blocks to its owner
+took the first step, a third of the way, into chunks the client had not loaded. It stopped ticking there, so it stayed
+unseen while the server's pet kept following and fighting. Newer Minecraft skips the slide past 64 blocks.
+
+- `client/FarTeleportSnap` applies the same 64-block rule to living entities, measured in world space, so a target in
+  Sable plot coordinates is converted first. It clears the mob's plot position and lets Sable work it out again.
+- The hook sits at `syncPacketPositionCodec` in `ClientPacketListener#handleTeleportEntity`, ahead of **both** smoothers:
+  vanilla's `lerpTo` and Sable's own plot lerp. Either one could leave the mob stranded. Recheck Sable's
+  `ClientPacketListenerMixin` on a Sable bump.
+- Left alone: mobs already in plot space (PR #2454), and targets whose carriage the client does not have, which
+  `PlotLerpRecovery` handles.
+- In a log, look for `Placed wolf (id N) at once after a N block jump`.
+
 ## Async Locator Refined: explorer maps without a freeze (required, [PR #2908](https://github.com/bh679/dungeon-train-mc/pull/2908))
 
 Vanilla finds an explorer map's target (`TreasureMapForEmeralds.getOffer` → `findNearestMapStructure`, 100 chunks) on the
