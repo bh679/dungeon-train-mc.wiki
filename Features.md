@@ -69,7 +69,7 @@ The `[x]` ending each chat line opens that setting. The drive is checked and log
 - **Trash slot**: shows or hides TrashSlot's bin on the inventory screens through TrashSlot's own save state (`compat/TrashSlotToggle`). Off by default, as the modpack seeds it.
 - **Trash slot keys / Weapon Master key**: "Set in Controls" buttons. They open vanilla Controls scrolled to those keys and outline them (`client/ModKeysLink`). The keys ship unassigned (`TrashSlotKeybindDefault`, `WeaponMasterKeybindDefault`) and stay that way until the player sets them.
 - **BetterNether Tabs**: on by default (`[creative] betterNetherTabs`). Shows BetterNether's creative tabs and lists their blocks in creative search, so the Respawner Statue, Cincinnasite Anvil and the rest are easy to find. Disabled gear stays out either way. Creative only, also in the editor X menu. *(v0.2354.0, [PR #3270](https://github.com/bh679/dungeon-train-mc/pull/3270))*
-- **Mod Block Tabs / Mod Blocks in Search**: moved here from the Editor tab; shown only while the player is in Creative. Since #3270 they cover the other bundled mods' tabs (BetterEnd, Biomes O' Plenty, VanillaBackport, Exposure, Creeper Overhaul), still off by default.
+- **Mod Block Tabs / Mod Blocks in Search**: moved here from the Editor tab; shown only while the player is in Creative. Since #3270 they cover the other bundled mods' tabs (BetterEnd, Biomes O' Plenty, VanillaBackport, Exposure, Creeper Overhaul), still off by default. Since #3509, turning **Mod Block Tabs** on also puts those tabs' blocks in creative search, whatever **Mod Blocks in Search** says.
 - **Other advancement tabs / cards, Book File Buttons, Insert Page Button**: moved here from General.
 - **Mod settings**: one button per installed bundled client-side mod that has its own settings screen (`client/ModSettingsButtons`, a curated list: nothing Dungeon Train checks for Free Play).
 
@@ -283,6 +283,8 @@ A custom world preset whose overworld floor sits at y=32 instead of vanilla y=-6
 **Since:** [v0.864.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.864.0) ([PR #1390](https://github.com/bh679/dungeon-train-mc/pull/1390))
 
 Editor blocks that stand in for "whatever this stage is built from" — ten most-used solid slots, stairs/slabs/button/plate, a 13-block wood set and a 28-block stone set — and are swapped for the stage's real blocks when the carriage spawns, so one build serves every stage. Each stage's answers are baked into `stages.json`; the Stage Palette panel (families × block types) shows them per stage and lets you override any slot or lock the wood/stone family from a held block. In the editor the blocks render as the selected stage's target with their own tile ghosted over. Since v0.1046.0 the stage fence and stage stone walls carry the vanilla `wooden_fences` / `walls` tags, so they join each other (and vanilla fences/walls) in the editor and on the train.
+
+The **Stage Pedestal** ([PR #3509](https://github.com/bh679/dungeon-train-mc/pull/3509)) becomes the pedestal that suits the stage's stone or wood, and holds one item of loot. See [Stage Pedestal](Feature-Stage-Placeholder-Blocks#stage-pedestal).
 
 → [Read more](Feature-Stage-Placeholder-Blocks)
 
@@ -710,6 +712,8 @@ v0.1756.0 ([PR #2588](https://github.com/bh679/dungeon-train-mc/pull/2588)) lets
 - Container rows get a **Contents** cell: click it holding a loot prefab to fill that item from the prefab, or with anything else to clear it.
 - Saved as `"contents": "<prefab id>"`, written only when set, so older pools load unchanged.
 - The fill is fixed per outer roll and differs per slot. It is one level deep (containers inside roll empty), and a missing prefab gives an empty item.
+
+[PR #3509](https://github.com/bh679/dungeon-train-mc/pull/3509) makes **BetterEnd pedestals** and the [Stage Pedestal](Feature-Stage-Placeholder-Blocks#stage-pedestal) loot containers. Each holds one rolled item, always a count of 1. Infusion and Eternal Pedestals are left out.
 
 → [Read more](Feature-Container-Contents-Menu)
 
