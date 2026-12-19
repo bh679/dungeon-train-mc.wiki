@@ -135,6 +135,15 @@ Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every
 - Dungeon Train keeps `tree.json` (the website syncs with it), lang, textures and tags. `PerksBundledTest`
   fails if Dungeon Train's tree or Engine Star layouts drift from the mod's copy.
 
+## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
+
+Veil (bundled in Sable) reprints every core shader as it loads, and drops the brackets round a conditional:
+`(a > 0.0 ? a : b) * c` reaches the driver as `a > 0.0 ? a : b * c`. It compiles, so nothing is logged and only
+the picture is wrong. Use an `if` instead. To see what the driver was really given, read it back with
+`glGetShaderSource`.
+
+`block_tear` exists in both Dungeon Train and Dungeon Perks, and Dungeon Train's copy wins, so change both.
+
 ## The website and the relay addresses
 
 The website is `https://dungeon.training`; `www` redirects to it, and `brennan.games/dungeontrain/*` redirects page for page. It is the same static folder on the same Lightsail box as before (`htdocs/dungeontrain`, from dp-relay `public/dungeontrain/`).
