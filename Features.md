@@ -1310,7 +1310,7 @@ A **Shaders** page on the title screen (between `Mods` and `Options`) and in the
 
 When the relay posts one of a player's photo tributes or passenger-log deaths as an Instagram or Facebook story, the player is told: a chat line `[Dungeon Train] Your death at carriage 412 is on our Instagram story! [View it]` (`client/social/PublicPostNotifier`, polls `GET /public-posts/featured` at join and every 5 minutes, then acks) and an inbox note whose trailing link the menu chat shows as a clickable **[View it]** (`ChatMessageList`). Instagram links the story's permalink; Facebook links the Page, since a Page story has no public link.
 
-A **Public posts** switch (consent card and Options → General; on for Adult, off for Kid) opts out. It is synced to the server with the content-mode sync (`ContentModeMirror.isPublicPostsOn`, protocol 182) and to the relay (`POST /public-posts`, every login and on change). Off: the relay never picks the player for a story or the weekly highlights, and withholds their top-level death and photo-tribute posts from Discord, including someone else's tribute of their photo; the mod also skips the public passenger-log post and own-photo tributes. The report in the player's own Discord thread still posts. The consent card moved to version 3 (everyone sees it once more) and to a two-column layout in Discord Presence 0.75.0 with one-line tips, so seven lines fit a small window.
+A **Public posts** switch (consent card and Options → Account → Socials; on for Adult, off for Kid) opts out. It is synced to the server with the content-mode sync (`ContentModeMirror.isPublicPostsOn`, protocol 182) and to the relay (`POST /public-posts`, every login and on change). Off: the relay never picks the player for a story or the weekly highlights, and withholds their top-level death and photo-tribute posts from Discord, including someone else's tribute of their photo; the mod also skips the public passenger-log post and own-photo tributes. The report in the player's own Discord thread still posts. The consent card moved to version 3 (everyone sees it once more) and to a two-column layout in Discord Presence 0.75.0 with one-line tips, so seven lines fit a small window.
 
 ## [Community Videos page — every Dungeon Train video, from the main menu](Feature-Community-Videos)
 
@@ -2946,3 +2946,25 @@ Code: `event/upcoming/UpcomingEvent` (`Audience`), `event/upcoming/EventCountdow
 ## Riding Traders hide at night (PR #3492)
 
 Riding Traders use the wandering trader's night cover: at night they drink a Potion of Invisibility (held in their crossed arms, with the vanilla drinking and disappearing sounds), and at dawn they drink a bucket of milk and reappear. Their coat, kit and Edible Backpack are hidden while they're invisible, and the market screen still opens if you right-click them. They don't swap their held item (idle book and emerald, or a waiting market item) while drinking, so the drink is never cut short. As with vanilla, there is no night in the Nether or the End.
+
+## Socials: choose which platforms you appear on (PR #3495)
+
+[PR #3495](https://github.com/bh679/dungeon-train-mc/pull/3495), relay [dp-relay #1605](https://github.com/bh679/dp-relay/pull/1605) and [#1606](https://github.com/bh679/dp-relay/pull/1606). **Options → Dungeon Train... → Account → Socials** has a switch per platform, all on by default.
+
+| Platform | Streams | Posts |
+|---|---|---|
+| Twitch, Kick | yes | |
+| YouTube, Facebook, Instagram, TikTok | yes | yes |
+| Threads, Bluesky, Discord | | yes |
+
+- **Streams** is our live broadcast there. **Posts** is everything else: stories, Reels, photos, deaths, Discord live alerts, and clips cut from a stream later.
+- **Public posts** is the master switch for Posts only. Streams keep their own switches.
+- A platform with everything off fades. Its icon still opens our page there.
+- The Stream tab's **Where you stream** line lists where the stream goes; **Choose...** opens Socials.
+- Switching a platform off mid-stream applies within about a minute, and every platform's stream drops for a few seconds.
+- **Off wins across computers.** The relay holds the choices, and the game takes over any that are off there. Turning one back on needs proof of the Minecraft account (`SwitchSync`); without it the switch goes back to OFF with a message.
+- **Two streamers live:** one video feeds every platform, so if one of them is off somewhere we send to, our channels show only the other.
+- **Daily Reel:** anyone with a Reel platform off is left out. If that leaves under 5 good shots, the day becomes one cut per group of platforms.
+- Not covered: posts already up, dungeon.training, and in-game TVs.
+
+Code: `client/social/SocialPlatform`, `SocialSwitches`, `SwitchSync`, `PublicPostsRelay`, `client/SocialPlatformRow`; relay `public-posts.js`, `daily-reel-cuts.js`.
