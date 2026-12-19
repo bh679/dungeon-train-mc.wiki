@@ -124,6 +124,11 @@ Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every
 - Dungeon Train hosts the mod through four interfaces: `PerksHost`, `CarriageHost`, `PerksClientHost`, `SkyHost`.
   The train's answers live in `trainperks/host` and `client/trainperks/host`, found through `META-INF/services`.
   The log says `[DungeonPerks] PerksHost answered by ...TrainPerksHost` when it works.
+- **When the two don't match** (Dungeon Perks 0.5.0, [#3507](https://github.com/bh679/dungeon-train-mc/pull/3507)), usually a newer
+  Dungeon Perks jar in `mods/`, the game runs with perks off until it restarts. The log names what is missing
+  (`gave no PerksHost.someMethod`), the title screen shows a card, and servers tell players in chat. It still refuses
+  to load with Dungeon Train older than 0.2562.0 or with no usable `PerksHost`.
+- `TrainHostsTest` fails the build if Dungeon Train stops answering something the mod asks.
 - Ids keep the `dungeontrain:` namespace, so saves need no migration.
 - Perk packets use the mod's own network channel.
 - **Changing a perk:** open a PR in `dungeonperks-mc`, release the mod, then bump `dungeonperks_version` here.
