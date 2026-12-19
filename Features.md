@@ -2212,6 +2212,15 @@ Known gap: JEI's search overlay is not a screen child, so terms typed into it ca
 
 **Status icons sit below the Live box.** The box pinned top-right (streaming or watching) used to hide every status-effect icon. While the box is on screen, `client/live/HudEffectsBelowViewer` draws vanilla's effects layer 2 px under it, double the icons' own 1 px spacing (`LiveHeadViewer.hudBottom`). The position is worked out every frame, so the icons follow the box through all four sizes. The shift also applies in the broadcast, where the box is never drawn.
 
+## Live viewer on/off, and a hint while it is hidden (PR #3510)
+
+[PR #3510](https://github.com/bh679/dungeon-train-mc/pull/3510). The box pinned top-right while you wear a Live Eye or a TV can be hidden with the **Toggle Live Viewer** key (O). That choice is remembered in every world, so a player who pressed O once saw nothing on a TV later and took it for a fault.
+
+- **Option:** Options / Dungeon Train / Stream / **Live viewer**, On or Off. It is the same saved setting the key flips (`headViewerEnabled` in the live client config).
+- **Hint:** with the box hidden, putting on a TV or Live Eye, or joining a world with one on, posts one chat line: "Live viewer hidden. Press O to show it, or turn it on in Options / Dungeon Train / Stream / Live viewer." It names the player's own key, leaves the key out when none is set, and the path is a link to the option.
+- It waits until no screen is open, and stays silent while the box is on or **Watch live feeds** is off.
+- A head that is bare for under a second (respawn, a Live Eye turning into a TV) does not repeat it (`client/live/LiveHeadViewerHint`).
+
 ## Passing the Live Eye on: `/offereye` (v0.1500.0)
 
 [PR #2286](https://github.com/bh679/dungeon-train-mc/pull/2286), relay [dp-relay #929](https://github.com/bh679/dp-relay/pull/929). While live with the Live Eye, the streamer can offer it to **any** viewer watching through a TV. The 12-minute auto-prompt ("X joins via a TV, they have never had the Live Eye") only offers never-streamed viewers.
