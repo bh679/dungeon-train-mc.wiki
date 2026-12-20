@@ -151,6 +151,25 @@ The title screen's ✦ button asks first, every time (`client/trainperks/LiveCop
 - **Chest left alone, with a chat line:** Free Play starts, and a live chest file that won't read.
 - The preview is drawn with no world open, so an enchantment from another mod shows as a plain glint. The copy itself is complete.
 
+### Rehearse launch ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535))
+
+The third button clears Test, then copies live, so a first run with perks can be played before launch (`trainperks/LaunchRehearsal`). Live data is only read.
+
+| In Test | Starts as |
+|---|---|
+| Perks, perk book, Dungeon Chest | Blank |
+| Advancements | Exactly the live ones |
+| Ender Chest | Live one for that difficulty, marked as older items |
+| Tribute room and Tribute Chest | Live copy, or the default room |
+| Waiting nap | Live copy for that difficulty; it wakes in Test and the live nap still waits |
+
+- **First-time intros play again**, remembered in memory only (`client/SeenOnceMarker`).
+- **Test naps never reach the relay** (`nap/NapWakeReports`, `backup/NapBackupUpload`).
+- **Test deaths no longer add to the live games count** (`event/RunStatsEvents`), in every Test world.
+- **Still shared with live:** which welcome and story books have been seen, and the count of worlds started.
+- **A live file that won't read** is skipped, and a chat line says the rehearsal isn't complete.
+- **Not covered:** the online switch, multiplayer, reopening an old world with no nap, changing difficulty.
+
 ## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
 
 Veil (bundled in Sable) reprints every core shader as it loads, and drops the brackets round a conditional:
