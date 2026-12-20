@@ -48,6 +48,12 @@ ground cover and plants, not island shape. Weights and Diff-Levels are authored 
 2. The site is judged: three of five probe columns must have standable ground at about one height.
    That single rule turns away the two samples nobody wants — the void, where nothing is solid, and
    open ocean, whose seabed has water on it rather than air. Up to 24 sites are tried.
+   If none will do, the pair moves on to 24 new ones, up to six runs
+   ([`PortalChunkRetry`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/portal/PortalChunkRetry.java)),
+   and after that the room stands as its plain template
+   ([#3531](https://github.com/bh679/dungeon-train-mc/pull/3531)). Before, the same 24 were tried again
+   every tick and the carriage never connected. Measured on one seed, 200 rooms of each type: 4% of 3x3
+   BetterEnd rooms, 2% of 3x3 BetterNether and 1% of one-chunk BetterEnd fail the first run; none needed a third.
 3. The carvers, one structure and every feature the biome grows run in a `WorldGenRegion` built over
    that same throwaway chunk, ringed by blank ones.
 4. A 16 × 32 × 16 window is cut out and written into the room.
