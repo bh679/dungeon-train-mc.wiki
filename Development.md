@@ -135,6 +135,15 @@ Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every
 - Dungeon Train keeps `tree.json` (the website syncs with it), lang, textures and tags. `PerksBundledTest`
   fails if Dungeon Train's tree or Engine Star layouts drift from the mod's copy.
 
+## Past lives on the perks death screen ([#3542](https://github.com/bh679/dungeon-train-mc/pull/3542), Dungeon Perks 0.14.0)
+
+A player who already had advancements before perks gets one extra line on their first perks death screen, "8 advancements, past lives.", between this life's count and the unlock points.
+
+- **The count** is every advancement credited on any difficulty, each once, minus the ones earned this life (`AdvancementCredit.before`). It travels in `DeathStatsPacket` (network version 264).
+- **The points line adds both up.** Some advancements pay more than 1 point, so 8 advancements can pay 13.
+- **Shown once:** only when the death story has never played to its end and no perk is unlocked.
+- **Other hosts:** `PerksClientHost#pastEarnings` is `null` by default, which hides the line.
+
 ## Starting a live run with perks early ([#3540](https://github.com/bh679/dungeon-train-mc/pull/3540))
 
 Perks testers and dev builds: hold Shift on the title screen and New World starts a real live run with perks on, as if they had launched.
