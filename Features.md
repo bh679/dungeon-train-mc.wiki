@@ -3024,3 +3024,18 @@ Riding Traders use the wandering trader's night cover: at night they drink a Pot
 - Not covered: posts already up, dungeon.training, and in-game TVs.
 
 Code: `client/social/SocialPlatform`, `SocialSwitches`, `SwitchSync`, `PublicPostsRelay`, `client/SocialPlatformRow`; relay `public-posts.js`, `daily-reel-cuts.js`.
+
+## Dungeon Chest sets and gear prices (PR #3524)
+
+[PR #3524](https://github.com/bh679/dungeon-train-mc/pull/3524). Perks are still test-world only (`PerksGate`).
+
+- **Sets:** the Dungeon Chest holds sets of 9 gear slots, one per page. Emeralds and keys are shared by every set. You start with one; the rest cost 250, 1,000, 15,000 and 150,000 banked emeralds, in order.
+- **Next set:** only one locked set shows at a time, once your last set is full or the bank covers its price.
+- **Free level:** gear is free from a level below the one it was found at: `round(L × 0.8 / (1 + 0.5 × ln(1 + L / 80))) − 5`, never under 0. Found at 40 is free at 22, 150 at 74, 500 at 196.
+- **Old gear** with no recorded level has it worked out from its stats (`ItemStatLevelScaling#levelFromStats`).
+- **Taking it early** costs half of what a villager values it at on level 0, falling evenly to nothing at its free level, and at least 1 emerald until then. Putting it back refunds it.
+- **Always free:** arrows, totems, keys, emeralds, and gear put in during this life.
+- **Confirmation:** a price over 5% of the bank is asked about first.
+- **Known gap:** Trade Everything ignores a bow's strength, so even a strong bow costs about 1 emerald.
+
+Code: `block/dungeonchest/DungeonChestLevels`, `DungeonChestMenu`, `client/dungeonchest/DungeonChestScreen`.
