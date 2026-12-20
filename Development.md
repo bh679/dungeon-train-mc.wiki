@@ -150,6 +150,10 @@ Perks testers and dev builds: hold Shift on the title screen and New World start
 
 - **It stays on.** The yes is kept per player in `config/dungeontrain-early-perks.json` (`trainperks/EarlyPerks`), so all their later live runs on that computer have perks, with or without Shift. There is no button to go back.
 - **Singleplayer only.** `EarlyPerks` is asked when a world's server starts, for the world's owner. Other people's servers still follow the relay's answer.
+- **A backup comes first** ([#3544](https://github.com/bh679/dungeon-train-mc/pull/3544)). `PerksStartBackupScreen` waits until the relay has every Ender Chest, every advancement profile and the perk unlocks (`backup/PerksStartBackup`, trigger `perks_start`), then opens the world. No answer in 30 seconds, or no internet consent: Try again, Start anyway or Back.
+  - All or nothing: a file that doesn't read is never reported as saved.
+  - Unsent copies wait in `dungeontrain/perks-start-backup-spool/`, one per start, and go up when a world next starts.
+  - The relay never deletes a player's first one. It shows as "Before perks" on the player page, where an admin restores it.
 - **`-PperksLive=false`** still turns perks off in a dev client.
 - **The ✦ perks test world button is gone**, and with it the live copy ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530)) and "Rehearse launch" ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535)). Their classes (`LiveCopyScreen`, `trainperks/PendingLiveCopy`, `trainperks/LaunchRehearsal`) are still in the code, but nothing opens them.
 
