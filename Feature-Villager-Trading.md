@@ -45,6 +45,8 @@ emerald blocks in your inventory to cover the cost; change stays as emeralds.
 
 **Bookshelves** (Trade Everything 0.14.0, DT [PR #1758](https://github.com/bh679/dungeon-train-mc/pull/1758)) trade **four for 1 emerald**. DT values one at 5.5 sixteenths — set in 256ths (88) through `TradeEverythingApi.setItemOverride256ths`, because no whole sixteenth quotes a 4 → 1 row (5 gives 9 → 2, 6 gives 11 → 3; the pricer skips a batch that rounds away more than 10%). A villager that pays in goods pays the same value in those goods — a librarian gives 4 paper per shelf. This raised DT's Trade Everything floor to 0.14.0.
 
+**Televisions** (DT [PR #3543](https://github.com/bh679/dungeon-train-mc/pull/3543)) trade **two for 1 emerald**. DT values one at 171/256 of an emerald (`TradeEverythingBridge.TELEVISION_VALUE_256THS`), half an emerald after the payout margin. Before this, Trade Everything priced a TV from its recipe, which includes a diamond.
+
 **Hand-set villager stock** (DT [PR #1760](https://github.com/bh679/dungeon-train-mc/pull/1760)). With buy-back now a ceiling, things villagers sell pay their *value* — and most default to next to nothing (a 36-emerald bell sold back for about a twentieth of an emerald). `TradeEverythingBridge.VILLAGER_STOCK_VALUES_256THS` sets nine by hand; prices are emeralds each, after the 75% margin:
 
 | Item | Price | Row at an emerald-paying villager |
