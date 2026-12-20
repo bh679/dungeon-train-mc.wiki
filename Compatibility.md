@@ -2932,3 +2932,7 @@ The death body (`ship/sable/DeathBodyRagdoll`) is a Sable: Ragdolls playerless r
 - Every bridge call catches any `Error` except `VirtualMachineError`, as a second line of defence.
 - **Matching pairs:** Ragdolls 0.7.5 + Patch 1.9.1, or Ragdolls 0.8.1 + Patch 1.9.2 (the modpack pins since PR #3011).
 - **Not covered:** a Patch failure in a Ragdolls class DT doesn't probe, and a player ragdolling themselves (Ragdolls' own feature) on a broken pair.
+
+### Iris' "Reload Shaders" key is unbound by default
+
+Iris binds "Reload Shaders" to R. DT clears that key once, at the first title screen, then writes `config/dungeontrain/iris_reload_keybind_defaulted.marker` and never touches it again, so a key the player binds afterwards survives every update. A key already moved off R is left alone. Iris' other keys keep their defaults. Same helper as TrashSlot and YDM's Weapon Master ([PR #3537](https://github.com/bh679/dungeon-train-mc/pull/3537)).
