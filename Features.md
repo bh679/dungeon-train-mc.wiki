@@ -3033,8 +3033,9 @@ Code: `client/social/SocialPlatform`, `SocialSwitches`, `SwitchSync`, `PublicPos
 - **Next set:** only one locked set shows at a time, once your last set is full or the bank covers its price.
 - **Free level:** gear is free from a level below the one it was found at: `round(L × 0.8 / (1 + 0.5 × ln(1 + L / 80))) − 5`, never under 0. Found at 40 is free at 22, 150 at 74, 500 at 196.
 - **Old gear** with no recorded level has it worked out from its stats (`ItemStatLevelScaling#levelFromStats`).
-- **Taking it early** costs half of what a villager values it at on level 0, falling evenly to nothing at its free level, and at least 1 emerald until then. Putting it back refunds it.
-- **Always free:** arrows, totems, keys, emeralds, and gear put in during this life.
+- **Taking it early** costs half of what a villager values it at on level 0, falling evenly to nothing at its free level, and at least 1 emerald until then.
+- **Always free:** arrows, totems, keys, emeralds, and anything put in during this life, something paid for included. So putting it back does not return the payment ([PR #3528](https://github.com/bh679/dungeon-train-mc/pull/3528)).
+- **Short numbers:** a price or emerald count over 999 is drawn short on its slot (4k) and in full in its tooltip.
 - **Confirmation:** a price over 5% of the bank is asked about first.
 - **Known gap:** Trade Everything ignores a bow's strength, so even a strong bow costs about 1 emerald.
 
