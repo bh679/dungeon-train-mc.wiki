@@ -135,40 +135,14 @@ Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every
 - Dungeon Train keeps `tree.json` (the website syncs with it), lang, textures and tags. `PerksBundledTest`
   fails if Dungeon Train's tree or Engine Star layouts drift from the mod's copy.
 
-## Copying live progress into a perks test world ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530))
+## Starting a live run with perks early ([#3540](https://github.com/bh679/dungeon-train-mc/pull/3540))
 
-The title screen's ✦ button asks first, every time (`client/trainperks/LiveCopyScreen`): copy live progress into Test, or start without it.
+Perks testers and dev builds: hold Shift on the title screen and New World starts a real live run with perks on, as if they had launched.
 
-| | What the copy does |
-|---|---|
-| Advancements | Adds every difficulty's, half-finished ones too, to the Test profile |
-| Ender Chest | Replaces Test's with the live one for the next run's difficulty |
-| Live data | Only read |
-
-- **Once only:** `trainperks/PendingLiveCopy` keeps the answer for one brand-new test world. Rejoining, reopening and "Board anew" never copy.
-- **"Board anew" still wipes the Test Ender Chest** (`LoseAllOnDeath`), so press ✦ to copy again.
-- **Not copied:** Dungeon Chest contents, perk unlocks, carried items. Sophisticated backpacks arrive empty, because a copy with the same storage id would be the same backpack.
-- **Chest left alone, with a chat line:** Free Play starts, and a live chest file that won't read.
-- The preview is drawn with no world open, so an enchantment from another mod shows as a plain glint. The copy itself is complete.
-
-### Rehearse launch ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535))
-
-The third button clears Test, then copies live, so a first run with perks can be played before launch (`trainperks/LaunchRehearsal`). Live data is only read.
-
-| In Test | Starts as |
-|---|---|
-| Perks, perk book, Dungeon Chest | Blank |
-| Advancements | Exactly the live ones |
-| Ender Chest | Live one for that difficulty, marked as older items |
-| Tribute room and Tribute Chest | Live copy, or the default room |
-| Waiting nap | Live copy for that difficulty; it wakes in Test and the live nap still waits |
-
-- **First-time intros play again**, remembered in memory only (`client/SeenOnceMarker`).
-- **Test naps never reach the relay** (`nap/NapWakeReports`, `backup/NapBackupUpload`).
-- **Test deaths no longer add to the live games count** (`event/RunStatsEvents`), in every Test world.
-- **Still shared with live:** which welcome and story books have been seen, and the count of worlds started.
-- **A live file that won't read** is skipped, and a chat line says the rehearsal isn't complete.
-- **Not covered:** the online switch, multiplayer, reopening an old world with no nap, changing difficulty.
+- **It stays on.** The yes is kept per player in `config/dungeontrain-early-perks.json` (`trainperks/EarlyPerks`), so all their later live runs on that computer have perks, with or without Shift. There is no button to go back.
+- **Singleplayer only.** `EarlyPerks` is asked when a world's server starts, for the world's owner. Other people's servers still follow the relay's answer.
+- **`-PperksLive=false`** still turns perks off in a dev client.
+- **The ✦ perks test world button is gone**, and with it the live copy ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530)) and "Rehearse launch" ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535)). Their classes (`LiveCopyScreen`, `trainperks/PendingLiveCopy`, `trainperks/LaunchRehearsal`) are still in the code, but nothing opens them.
 
 ## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
 
