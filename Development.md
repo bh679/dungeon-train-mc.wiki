@@ -135,6 +135,22 @@ Perks (the menu, the sky constellation, the Engine Star, cosmic apples and every
 - Dungeon Train keeps `tree.json` (the website syncs with it), lang, textures and tags. `PerksBundledTest`
   fails if Dungeon Train's tree or Engine Star layouts drift from the mod's copy.
 
+## Copying live progress into a perks test world ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530))
+
+The title screen's ✦ button asks first, every time (`client/trainperks/LiveCopyScreen`): copy live progress into Test, or start without it.
+
+| | What the copy does |
+|---|---|
+| Advancements | Adds every difficulty's, half-finished ones too, to the Test profile |
+| Ender Chest | Replaces Test's with the live one for the next run's difficulty |
+| Live data | Only read |
+
+- **Once only:** `trainperks/PendingLiveCopy` keeps the answer for one brand-new test world. Rejoining, reopening and "Board anew" never copy.
+- **"Board anew" still wipes the Test Ender Chest** (`LoseAllOnDeath`), so press ✦ to copy again.
+- **Not copied:** Dungeon Chest contents, perk unlocks, carried items. Sophisticated backpacks arrive empty, because a copy with the same storage id would be the same backpack.
+- **Chest left alone, with a chat line:** Free Play starts, and a live chest file that won't read.
+- The preview is drawn with no world open, so an enchantment from another mod shows as a plain glint. The copy itself is complete.
+
 ## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
 
 Veil (bundled in Sable) reprints every core shader as it loads, and drops the brackets round a conditional:
