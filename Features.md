@@ -407,6 +407,17 @@ Opt-in, off by default: **Options › Dungeon Train › General › Record Death
 
 Code: `client/live/deathrec/` (`DeathRecorder`, `DeathRecEncoder`, `DeathRecRing`, `DeathVideoSaver`, `DeathScreenClip`); config `deathRecording.enabled` in `dungeontrain-client.toml`.
 
+## Clean HUD for filming (PR #3527)
+
+Press **U** (rebindable, Dungeon Train category) to clear the screen for a shot and keep the hotbar. Press it again to bring everything back. It is also listed on the Video Tools page.
+
+- **Hidden:** chat, the dev read-out, F3 and the F3+4 / F3+5 / F3+8 panels, toasts and advancement plaques, Jade's box, and the Free Play and Test effect icons.
+- **Kept:** hotbar, held item, crosshair, hearts, hunger, XP, boss bars, titles, action bar and every other effect icon.
+- Opening chat still shows it. Popups that arrive while it is on are dropped; the advancements still count.
+- Client only and never saved: it turns off on leaving the world, and does not affect Free Play.
+
+Code: `client/videotools/CleanHud`. Advancement Plaques queues its toasts without firing `ToastAddEvent`, so those are stopped in `ClientAdvancementsCardGateMixin`.
+
 ## A gentler first run: echoes at Diff-Level 1, drifting carriages at Diff-Level 2
 
 > Added in v0.2354.0 ([#3272](https://github.com/bh679/dungeon-train-mc/pull/3272))
