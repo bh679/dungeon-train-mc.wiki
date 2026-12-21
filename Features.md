@@ -2858,6 +2858,16 @@ Perks are still test-world only (`PerksGate`). The Lover class's last four perks
 
 **Shared aura machinery** (`perks/aura/`): `AuraDef` + `Auras.register` lets another perk (Knight's Debuff Aura) declare its own pool, ladder, targets, timings, chip colour and lang group. Draws are per life (`PERK_AURA_DRAWS`), switched-off buffs persist (`PERK_AURA_TOGGLES`). Packets `perk_aura_sync` / `perk_aura_toggle`, protocol 220. Chips: `client/perks/AuraChips`.
 
+## Bonus Blocks perk ([PR #3576](https://github.com/bh679/dungeon-train-mc/pull/3576))
+
+A Builder perk: each drifting carriage gets one Bonus Blocks chest by its door, once per carriage per life. Code lives in `trainperks/builder/BonusBlocks*`.
+
+- **Pays out in:** other players' carriages, newly spawned ones, and your own when they come back.
+- **Not in:** a carriage you made this life by placing a Drifting Engine (`BonusBlocksEvents.markMade`). It pays out in your next life.
+- **The engine's coal does not matter.**
+- **Remembered by name id** (`BonusBlocks.carriageKey`), which a carriage keeps from first spawn through upload and return. Older saves hold relay ids, and those still count.
+- **Used on first touch:** `BonusBlocksLedger` holds the shares still waiting. Quitting rebuilds the train, so a chest nobody touched is put out again. One taken from or broken is not.
+
 ## Alchemist perks (PR #2917)
 
 Perks are still test-world only (`PerksGate`). Alchemist is a new class (`calchemist`, cyan, between Lover and Warlock); code lives in `perks/effects/alchemist/`, designs in `docs/design/perks-alchemist.md`.
