@@ -3074,11 +3074,13 @@ Code: `client/social/SocialPlatform`, `SocialSwitches`, `SwitchSync`, `PublicPos
 - **Sets:** the Dungeon Chest holds sets of 9 gear slots, one per page. Emeralds and keys are shared by every set. You start with one; the rest cost 250, 1,000, 15,000 and 150,000 banked emeralds, in order.
 - **Next set:** only one locked set shows at a time, once your last set is full or the bank covers its price.
 - **Free level:** goes by what a villager values the gear at undamaged, never where it was found: `20 × ln(1 + emeralds / 10)`. Worth 25 is free at level 25, 1,000 at 92, 10,000 at 138 ([PR #3555](https://github.com/bh679/dungeon-train-mc/pull/3555)).
-- **Taking it early** costs half of that value at level 0, times the share of the levels still to go to the power of 4: about a third of the starting price a quarter of the way there, a sixteenth halfway. At least 1 emerald until it is free ([PR #3570](https://github.com/bh679/dungeon-train-mc/pull/3570)).
+- **Taking it early** costs that value less the material's discount at level 0, times the share of the levels still to go to the power of 4: about a third of the starting price a quarter of the way there, a sixteenth halfway. At least 1 emerald until it is free ([PR #3570](https://github.com/bh679/dungeon-train-mc/pull/3570)).
+- **Discounts** ([PR #3578](https://github.com/bh679/dungeon-train-mc/pull/3578)): wood and leather 80%; stone, copper and turtle helmets 70%; gold and chainmail 65%; iron, bows and crossbows 60%; diamond and tridents 50%; netherite, maces, shields and anything else 40%. The free level ignores them (`DungeonChestDiscounts`).
+- **Elytra** can't be stored. One already in a chest can be taken out.
 - **Always free:** arrows, totems, keys, emeralds, and anything put in during this life, something paid for included. So putting it back does not return the payment ([PR #3528](https://github.com/bh679/dungeon-train-mc/pull/3528)).
 - **Short numbers:** a price or emerald count over 999 is drawn short on its slot (4k) and in full in its tooltip.
 - **Confirmation:** a price over 5% of the bank is asked about first.
-- **Bows, crossbows, spears, tridents, maces and shields** cost more the stronger they are, since [PR #3532](https://github.com/bh679/dungeon-train-mc/pull/3532) (see "Gear priced by its stats"). Unenchanted, found at 300, at level 0: bow about 33, crossbow 28, shield 7, trident 42, mace 30.
+- **Bows, crossbows, spears, tridents, maces and shields** cost more the stronger they are, since [PR #3532](https://github.com/bh679/dungeon-train-mc/pull/3532) (see "Gear priced by its stats").
 
 Code: `block/dungeonchest/DungeonChestLevels`, `DungeonChestMenu`, `client/dungeonchest/DungeonChestScreen`.
 
