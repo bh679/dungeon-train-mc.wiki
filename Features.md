@@ -3071,3 +3071,14 @@ Code: `client/social/SocialPlatform`, `SocialSwitches`, `SwitchSync`, `PublicPos
 - **Bows, crossbows, spears, tridents, maces and shields** cost more the stronger they are, since [PR #3532](https://github.com/bh679/dungeon-train-mc/pull/3532) (see "Gear priced by its stats"). Unenchanted, found at 300, at level 0: bow about 33, crossbow 28, shield 7, trident 42, mace 30.
 
 Code: `block/dungeonchest/DungeonChestLevels`, `DungeonChestMenu`, `client/dungeonchest/DungeonChestScreen`.
+
+## Tribute rooms you find on the train
+
+A dimensional carriage that rolls a tribute room can stand another player's (since v0.2649.0). Look, don't touch: nothing in it can be taken, and its chests are always empty.
+
+- **Whose rooms:** players signed in to their Minecraft account, with internet features on. A player on their own meets a stranger's room 3 times in 4. On a server, each room saved there counts one share against the strangers' three.
+- **Same difficulty:** a room built on Hard is met on Hard, and a Free Play room in Free Play.
+- **Checked first:** signs, books and item names are read, and each photo is approved, before anyone sees them.
+- **Keep yours private:** Options > Dungeon Train > General > **Share My Tribute Room** (on by default).
+
+Code: `portal/tribute/FoundTributeRooms`, `FoundRoomLock`, `TributeRoomPlacement`, `TributeRecap`; relay `tribute-rooms.js`, `tribute-room-clean.js`.
