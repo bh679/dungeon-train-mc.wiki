@@ -155,6 +155,7 @@ Perks testers and dev builds: hold Shift on the title screen and New World start
   - Unsent copies wait in `dungeontrain/perks-start-backup-spool/`, one per start, and go up when a world next starts.
   - The relay never deletes a player's first one. It shows as "Before perks" on the player page, where an admin restores it.
 - **`-PperksLive=false`** still turns perks off in a dev client.
+- **`-Ppermissions=save_list`** acts as if the relay allows this player the save list button on the title screen (hold Shift). Without it the button is hidden, dev builds included, unless the player is ticked under Permissions on their dashboard page ([#3565](https://github.com/bh679/dungeon-train-mc/pull/3565)).
 - **The ✦ perks test world button is gone**, and with it the live copy ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530)) and "Rehearse launch" ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535)). Their classes (`LiveCopyScreen`, `trainperks/PendingLiveCopy`, `trainperks/LaunchRehearsal`) are still in the code, but nothing opens them.
 
 ## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
