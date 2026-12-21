@@ -78,7 +78,7 @@ The `[x]` ending each chat line opens that setting. The drive is checked and log
 If the game really crashes mid-run, the run is turned into a nap at the title screen and the player reboards into it. *([#2904](https://github.com/bh679/dungeon-train-mc/pull/2904))*
 
 - **What counts as a crash:** a `crash-reports/crash-*.txt` or a JVM `hs_err_pid*.log` written after the run started (`client/crash/CrashEvidence`). A force-quit or power cut leaves neither and gets the older Salvage card, so killing the game is never a save that needs no bed.
-- **What is kept:** the nap is built from the crashed save without reopening it (`nap/CrashNapBuilder`). It keeps the player as last saved (inventory, effects, attachments), the last X they stood at on the train (`NapGateData`), the world's carriage depth and band place, the difficulty offset, advancements, stats and narrative progress. The nap-save count is not raised.
+- **What is kept:** the nap is built from the crashed save without reopening it (`nap/CrashNapBuilder`). It keeps the player as last saved (inventory, effects, attachments), the last X they stood at on the train (`NapGateData`), the world's carriage depth and band place, the difficulty offset, advancements, stats, narrative progress and the echo's record. The nap-save count is not raised.
 - **What the player sees:** "Your game crashed, but we saved your inventory and your place on the train. Reboard to keep playing." OK returns to the title screen, where New World reads **Reboard**. The crashed world is deleted like any napped world.
 - **Java-side crashes too:** vanilla's emergency save disconnects before writing the crash report, which used to read as a clean exit and drop the run. `MinecraftEmergencyCrashMixin` marks the crash first, so the run is kept, and it is saved at the moment of the crash. *([#2907](https://github.com/bh679/dungeon-train-mc/pull/2907))*
 - **Falls back to Salvage** when there is no crash evidence, the slot already holds a nap, the save can't be read, the player was dead, or the world isn't a DT run world.
@@ -140,6 +140,15 @@ A nap deletes the world, and an Exposure photo only names its picture in its wor
 - **Ride photos:** the ride gallery is copied to `dungeontrain/nap-ride-snapshots/<world>/` when the napped run is left, and put back when the woken world sends `NapWokePacket` (PROTOCOL 229).
 - **Older naps:** camera shots whose picture never came are dropped on wake, so the photo page shows no "photo lost" tiles.
 - **Not covered:** crash naps (`CrashNapBuilder`) still leave photos blank.
+
+## The echo remembers the whole run through a nap
+
+PlayerMob keeps its record of a life in the world save (`data/playermob_lives.dat`), so a nap used to leave it behind and the echo was made only from what happened after waking. *([#3558](https://github.com/bh679/dungeon-train-mc/pull/3558))*
+
+- **What is carried:** how the player treated PlayerMobs, their reflexes, reading and writing, the animals they tamed and their trades. Crash naps carry it too, as of the last save.
+- **How:** `compat/EchoLifeCarry` takes the player's entries out of PlayerMob's saved data, the nap holds them as `echoLife` (`nap/NapSnapshot`), and `PlayerMobLifeBridge#restoreLife` puts them in the new world before login. Other players' records are left alone.
+- **Pets:** last-seen times are stored relative to the nap, because the new world's clock starts again.
+- **If it can't be read:** a warning is logged and the nap still works, without the record. Naps saved before this wake the same way.
 
 ## Animated logo on the main menu and loading screens
 
