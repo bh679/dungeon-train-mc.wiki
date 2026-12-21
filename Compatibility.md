@@ -2944,3 +2944,9 @@ The death body (`ship/sable/DeathBodyRagdoll`) is a Sable: Ragdolls playerless r
 ### Iris' "Reload Shaders" key is unbound by default
 
 Iris binds "Reload Shaders" to R. DT clears that key once, at the first title screen, then writes `config/dungeontrain/iris_reload_keybind_defaulted.marker` and never touches it again, so a key the player binds afterwards survives every update. A key already moved off R is left alone. Iris' other keys keep their defaults. Same helper as TrashSlot and YDM's Weapon Master ([PR #3537](https://github.com/bh679/dungeon-train-mc/pull/3537)).
+
+### Worlds that closed without a finished save (#3572)
+
+A singleplayer run whose game was force-closed, froze or lost power keeps what it was when the world is reopened: Ranked stays Ranked, and Free Play stays Free Play. Between 16 and 21 December 2026 every such world became Free Play; those runs are Ranked again once opened on a version with #3572. See `UncleanWorld`.
+
+The train itself is never restored from the old session: `DriverlessCarriageReaper` removes the old carriages as the world opens and a new train is built. Storage blocks used on the ground are saved in step with the player (`WorldStorageSave`).
