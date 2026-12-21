@@ -1535,6 +1535,14 @@ On deviation the session runs in [Free Play](Features#ais-data-integrity--sessio
 
 PlayerMob's combat/scavenging settings and Edible Backpacks' `resetOnDeath`/`maxSlots` are held to their defaults by the DT config check. Edible Backpacks' settings are a NeoForge config that in-game editors (Configured) can change live; PlayerMob's apply from the next launch. See [DT config integrity](Features#dt-config-integrity--free-play-on-changed-balance-settings).
 
+## Edible Backpacks — effect card spacing
+
+**Since:** DT 0.2637.0 ([PR #3563](https://github.com/bh679/dungeon-train-mc/pull/3563), Edible Backpacks 0.34.0 / [EB #31](https://github.com/bh679/ediblebackpacks-mc/pull/31), Dungeon Perks 0.16.0 / [DP #20](https://github.com/bh679/dungeonperks-mc/pull/20))
+
+Vanilla squeezes the inventory's effect cards together once more than five effects are active, counting hidden ones and ignoring the screen height. Edible Backpacks now counts only the cards that are shown, and overlaps them only when they no longer fit the height of the screen.
+
+Dungeon Perks (drawing and hover) and DT's Live box (`StreamerBoxOcclusion`) both ask `BackpackEffectPlacement.list(screen)` where the cards are, so never work the position out separately. That call is why Edible Backpacks' floor is 0.34.0.
+
 ## Edible Backpacks — ground pickups
 
 **Since:** DT 0.1275.0 ([PR #1988](https://github.com/bh679/dungeon-train-mc/pull/1988), Edible Backpacks 0.20.0 / [EB #14](https://github.com/bh679/ediblebackpacks-mc/pull/14))
