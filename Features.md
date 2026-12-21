@@ -1428,6 +1428,8 @@ Since [PR #1737](https://github.com/bh679/dungeon-train-mc/pull/1737) (v0.1086.0
 
 Since [PR #2208](https://github.com/bh679/dungeon-train-mc/pull/2208) (v0.1428.0) the `/bug` and `/feedback` survey **pauses the run** while it is open: in singleplayer the integrated server stops ticking behind it, and on a server the player is reported paused (`ClientActivityReporter` → `PlayerPausedPacket`) so the train-time clocks stop, exactly as the pause menu does. Opened from the death screen it still does not pause, so the engine keeps sounding there. Code: `mixin/client/SurveyScreenPauseMixin` (makes Discord Presence's `SurveyScreen` a pause screen when its parent is nothing or itself a pause screen).
 
+Since [PR #3561](https://github.com/bh679/dungeon-train-mc/pull/3561) the bug question in `/bug` and `/feedback` has a **chest button** at the end of its text box: it opens the inventory ("Which items is this about?") to tick any number of items, then shows the first one with a count. The report's Discord post gains an **Items** line, and `items.txt.gz` (each item's full data) travels with the logs, so `scripts/relay/bug-report.sh <id>` fetches it. Only slot numbers leave the client; the server reads the stacks. Hidden on *No* and not on the death screen; a *Hack Report* answer carries the picks into that form's picker. Code: `client/bug/`, `client/widget/InventoryPickGrid` (shared with the hack picker), `net/BugReportItemsPacket`, `discord/BugReportItems`.
+
 → [Read more](Feature-Death-Screen-Buttons)
 
 ## Crash recovery — salvage a crashed run into the Ender Chest
