@@ -491,6 +491,12 @@ If the player a Love Note echo was sent to kills it, they take Dungeon Totems' *
 
 Dungeon Totems 0.32.0 ([PR #46](https://github.com/bh679/dungeontotems-mc/pull/46)) makes a Totem of Insomnia's phantoms hunt the one who called them. They arrive with a loud screech and circle over that player, keeping up with the moving train. While the player is under cover they wait and screech every 15 to 25 seconds; after 1 second in the open they swoop, 8 to 12 seconds apart. At most 6 hunt one player. DT tells them what counts as cover: a rider inside a carriage (`TrainExposure.classifyCover` is `UNDER_COVER`), since carriages are Sable sub-levels the world's sky check can't see; anywhere else, Dungeon Totems' own test (no sky above the eyes). On pads, roofs and flatbeds you are in the open, and a swoop's knockback can throw you off the train. `compat/DungeonTotemsBridge#shelteredFromPhantoms`, registered through `DungeonTotemsApi.setPhantomShelter` (Dungeon Totems 0.32.0+, now the floor).
 
+
+### Holy Senity (PR #3593)
+
+Dungeon Totems 0.36.0 ([PR #50](https://github.com/bh679/dungeontotems-mc/pull/50)) adds **Holy Senity**, the one totem you craft. The recipe has a Totem of Undying in the middle, Void Totems above, below and on both sides of it, and a Feather, a Boom, a Fire and any one curse totem in the corners, in any order. It unlocks in the recipe book once you hold a Void Totem.
+
+It saves you from every death except `/kill`, with the vanilla totem's pop (Regeneration, Absorption, Fire Resistance), and leaves no curse. On a void death it lands you on the train's nearest front pad, the same as the Void Totem (`compat/DungeonTotemsBridge` rescue target). It is never found as loot. Trade Everything values it at 496 sixteenths (about 31 emeralds).
 ## Your pets are safe from you
 
 **Since:** v0.1356.0 ([PR #2115](https://github.com/bh679/dungeon-train-mc/pull/2115))
