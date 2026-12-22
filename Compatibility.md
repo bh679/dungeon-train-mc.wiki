@@ -395,6 +395,10 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 **General rule:** never cut a ray at a `level.clip` hit location on the train, and never compare a player's known movement with a mob's on a carriage without putting them in one frame. See also the Warlock Sacrificial Lightning fix (#2922).
 
+### Water on a carriage in the Nether placed instead of sizzling ([#3590](https://github.com/bh679/dungeon-train-mc/pull/3590))
+
+`BucketItemMixin` makes water evaporate in the Nether core by testing the clicked block's X. A carriage block's X is its plot X (around 20.48M), never in the band, so water placed normally on the train. It now takes a carriage block's world position from `Sable.HELPER.getContaining(level, pos).logicalPose().transformPosition(...)` at the moment of the pour (both sides; the client tests the same `netherRamp >= 0.5` edge). A train crossing the edge sizzles on the blocks already inside the Nether and places water on the rest. Any location check (band, biome, distance) on a carriage block needs this world position, not the plot one.
+
 ### Arrows and thrown items went through mobs near a carriage wall or floor ([#3428](https://github.com/bh679/dungeon-train-mc/pull/3428))
 
 **Symptom:** arrows passed through mobs with a carriage block close behind them. With a wall behind, 8 of 20 test arrows hit.
