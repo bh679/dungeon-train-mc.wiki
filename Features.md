@@ -129,6 +129,14 @@ Both rules are still in the code. Set the constant to `true` to bring one back.
 - **Older worlds:** a player with no file yet starts it from the first world they open. Other older worlds keep their own book but don't add to the file.
 - **Trader asks:** the list of items a player can ask a trader for includes recipes they know, so it starts longer in new runs.
 
+## Selling a renamed item asks first
+
+[PR #3588](https://github.com/bh679/dungeon-train-mc/pull/3588). Taking a villager or wandering trader trade whose payment holds an item the player renamed on an anvil opens a small card over the trade screen: the item and "Sell <name>?" on one row, then **Keep it** / **Sell it**. Hovering the item shows its tooltip; hovering **Sell it** shows the payout in that slot.
+
+- **Who renamed it:** the anvil stamps `dungeontrain:renamed_by` (the renamer's UUID) on the result when the player types a new name, and removes it when the name is cleared (`trader/RenamedItems`, `mixin/AnvilRenamedByMixin`). The mark lives on the item, so it carries across worlds, chests and backups. Names the game gives items (generated gear names, albums) never ask, and nor do items renamed before this was added.
+- **What asks:** any take of the trade result (click, shift-click, number key, Q) while a cost slot or DT's extra-cost grid holds an item the same player renamed (`client/trade/RenamedSellPrompt`, `mixin/client/ContainerScreenSellConfirmMixin`, `MerchantScreenSellConfirmMixin`). Esc or the inventory key closes the card and leaves the trade screen open. Client only: **Sell it** sends the ordinary container click.
+- **Not covered:** the Broker's consignment listings.
+
 ## Photos keep their pictures through a nap
 
 A nap deletes the world, and an Exposure photo only names its picture in its world's store, so carried photos used to wake up blank. *([#2965](https://github.com/bh679/dungeon-train-mc/pull/2965))*
