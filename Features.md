@@ -314,6 +314,8 @@ Editor blocks that stand in for "whatever this stage is built from" — ten most
 
 The **Stage Pedestal** ([PR #3509](https://github.com/bh679/dungeon-train-mc/pull/3509)) becomes the pedestal that suits the stage's stone or wood, and holds one item of loot. See [Stage Pedestal](Feature-Stage-Placeholder-Blocks#stage-pedestal).
 
+The **Stage Chair, Stool, Bar Stool and Shelf** ([PR #3599](https://github.com/bh679/dungeon-train-mc/pull/3599)) become BetterNether / BetterEnd furniture and a VanillaBackport shelf in the stage's wood, in every stage. See [Stage furniture and shelf](Feature-Stage-Placeholder-Blocks#stage-furniture-and-shelf).
+
 → [Read more](Feature-Stage-Placeholder-Blocks)
 
 ## [Track Stage blocks](Feature-Stage-Placeholder-Blocks#track-stage-blocks)

@@ -66,6 +66,26 @@ Known limitation: after clearing a pedestal's loot, the old preview may keep cyc
 
 Code: `StagePalette#pedestal`, `StageWoodFamily#pedestalStone`, `StagePedestalBlockEntity`, `StagePedestalRenderer`, `ContainerContentsRoller#rollEndPedestal`.
 
+## Stage furniture and shelf
+
+**Since:** [PR #3599](https://github.com/bh679/dungeon-train-mc/pull/3599)
+
+Four blocks that become furniture in the stage's wood when the carriage spawns:
+
+| Block | Becomes |
+|---|---|
+| Stage Chair (`stage_chair`, two blocks tall) | BetterNether / BetterEnd `<wood>_chair` |
+| Stage Stool (`stage_taburet`) | `<wood>_taburet` |
+| Stage Bar Stool (`stage_bar_stool`) | `<wood>_bar_stool` |
+| Stage Shelf (`stage_shelf`) | VanillaBackport `minecraft:<wood>_shelf` |
+
+- **Which wood:** the stage's palette wood, so every stage gets them. BetterNether makes furniture for the vanilla woods and its own, BetterEnd for its own. Pale oak, poplar, bamboo mosaic and the Biomes O' Plenty woods borrow the closest colour, and so do BetterNether / BetterEnd woods for the shelf, which only VanillaBackport's woods have.
+- **Placing:** the chair puts its back half above itself, and the two halves go together. Facing, and the shelf's powered / side_chain / waterlogged, carry over to the real block.
+- **Changing it:** four cells (Chair, Stool, Bar stool, Shelf) at the end of the Wood row on the Stage Palette pages.
+- **Where:** a row of their own on the Stage Blocks tab. No Track Stage versions.
+
+Code: `StageWoodFamily#furniture`, `StageWoodFamily#shelf`, `StageChairBlock`, `StageSeatBlock`, `StageShelfBlock`.
+
 ## Per-stage palettes
 
 What each slot becomes is **baked** into the stage record in `stages.json` as a `palette` object
