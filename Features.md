@@ -587,6 +587,12 @@ Vanilla stops armor helping at 80% of a hit blocked: `CombatRules.getDamageAfter
 - **Data overrides** (`data/minecraft/enchantment/`, vanilla files with one value swapped for a `lookup` of the vanilla levels plus a `fraction` fallback): Swift Sneak climbs toward walking speed; Depth Strider past III adds `neoforge:swim_speed` toward 2x; Thorns' chance climbs toward 100% and its max damage keeps rising; Breach, Fire Protection's burn time and Blast Protection's knockback climb toward 100%; Quick Charge's time falls toward 0; Frost Walker's radius climbs toward 16.
 
 Curves: `difficulty/EnchantSoftCurves`. Tests: `EnchantSoftCurvesTest`, `EnchantmentOverrideJsonTest`. Known limits only at extreme levels: Quick Charge rounds to whole ticks (instant from about XXXI), and Efficiency/Respiration reach their 1024 attribute ceilings around level 32.
+
+### Unbreaking past III
+
+[PR #3620](https://github.com/bh679/dungeon-train-mc/pull/3620), Dungeon Perks [#29](https://github.com/bh679/dungeonperks-mc/pull/29) (0.25.0). Tools keep vanilla's curve (skip L/(L+1) of their wear). Armour follows vanilla to III (20%, 26.7%, 30%), then skips `80% - 16/(L+29)`: each level adds less than the one before, and it never reaches 80% (IV 31.5%, X 39%, 50 59.7%, 100 67.6%, 255 74.4%). The data override is `data/minecraft/enchantment/unbreaking.json`, the same curve is `EnchantSoftCurves.unbreakingArmourSkip`, and `GearValueFormula` prices armour with it.
+
+Higher levels come from anvil merging while Enchant Max is active. Vanilla prices double with every anvil use, so Enchant Max also raises the anvil's Too Expensive limit with every point: `max(40, 3 x 2^b)`, where `b = (sqrt(8 x points + 1) - 1) / 2` (40 up to 8 points, 96 at 15, 192 at 21, 384 at 28; capped at 32767 because the price syncs as a short). This is `CrafterPerks.anvilLimit` in Dungeon Perks. Enchantment levels past X show as Roman numerals in every language (`ClientLanguageEnchantLevelMixin`), since vanilla's lang files stop at X. The only ceiling is Minecraft's 255 limit on stored levels.
 ## Loyalty tridents always come back
 
 **Since:** v0.1711.0 ([PR #2546](https://github.com/bh679/dungeon-train-mc/pull/2546))
