@@ -155,6 +155,23 @@ it for up to a minute.
 tracking point and queues no freeze), then sets it back silently on the new player, so the bed still
 works afterwards. Anything else that respawns a player and moves them elsewhere must do the same.
 
+### Moving a whole train back in one tick ([#3613](https://github.com/bh679/dungeon-train-mc/pull/3613))
+
+`TrainMotionFreeze.rewind` moves every carriage of a train back along the line at once: a per-train
+"rewound ticks" count that `TrainTransformProvider` subtracts after the elapsed-time clamp, so carriages
+appended long ago and just now move by exactly the same amount. A one-tick jump of hundreds of blocks
+meets three Sable behaviours:
+
+- **Landing in unloaded chunks.** Sable parks a sub-level whose pose lands in an unloaded chunk, then
+  both Sable and DT bring it back ("Failed to load sub-level ... Plot already exists"). Load the landing
+  chunks synchronously, with a short ticket, before the jump.
+- **Riders are not reliably carried.** Loose items and mobs stay where they stood (in front of the train,
+  where kill-ahead removes them), and the player may stay behind or be flung: Sable's inherited velocity
+  reads the jump as speed (469+ blocks in testing). Move loose riders in the same tick as the rewind;
+  a few ticks later put the player on their spot with `SableEntityCarry.shed` on the server and on the
+  client, and zero the client's inherited velocity for 2 s after.
+- **The jitter tripwire.** The jump is deliberate, so the carriage re-baselines instead of tripping.
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.
