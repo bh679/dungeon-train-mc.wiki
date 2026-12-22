@@ -3096,3 +3096,12 @@ A dimensional carriage that rolls a tribute room can stand another player's (sin
 - **Keep yours private:** Options > Dungeon Train > General > **Share My Tribute Room** (on by default).
 
 Code: `portal/tribute/FoundTributeRooms`, `FoundRoomLock`, `TributeRoomPlacement`, `TributeRecap`; relay `tribute-rooms.js`, `tribute-room-clean.js`.
+
+## Tribute Chest: "Available from carriage X"
+
+Hovering an item in the Tribute Chest shows, under its name, the first carriage whose Tribute Vault pays it out without a Trial Key. A vault's keyless cap is 50 emeralds plus 2 per 5 carriages from spawn, so the line shows the first 5-carriage step whose cap covers one of that item (a shulker box or bundle counts its contents). Items worth 50 emeralds or less get no line: every vault pays them.
+
+- **Server side:** `tribute/TributeChestMenu#broadcastChanges` works out each slot with `TributeVaultPayout.keylessCarriage(TributeChests.unitValue(stack))` whenever the chest's items change and sends `TributeChestAvailabilityPacket` (protocol 269). The chest uses vanilla's 9x3 screen, so it can't carry the numbers as menu data slots.
+- **Client side:** `client/TributeChestAvailabilityTooltip` adds the grey line on the Tribute Chest screen (matched by title) for the chest's own slots.
+
+Added in PR #3582 (v0.2654.0).
