@@ -637,6 +637,10 @@ Bows mobs spawn holding roll it too. They scale from tier 1, not past the materi
 
 Rates: `ItemStatLevelScaling#maxDurabilityFactor`. The roll is AIS's `StatsModifier.applyMaxDurability`.
 
+## Repairing with a material doesn't raise later anvil costs
+
+[PR #3625](https://github.com/bh679/dungeon-train-mc/pull/3625). Repairing an item with its material on an anvil (diamonds on a diamond pickaxe) leaves its prior-work penalty as it was, like a plain rename, with or without a new name (`mixin/AnvilMaterialRepairCostMixin`). Combining two items and adding enchanted books still raise it, the repair itself still costs levels, and the Too Expensive limit still applies. `/dungeontrain debug hack-check` checks each kind of job on a real anvil (`command/AnvilCostDebug`).
+
 ## Repairing armor keeps its trim (Keep Trim)
 
 **Since:** v0.839.0 ([PR #1359](https://github.com/bh679/dungeon-train-mc/pull/1359))
