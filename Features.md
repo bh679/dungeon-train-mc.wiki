@@ -501,6 +501,11 @@ Dungeon Totems 0.32.0 ([PR #46](https://github.com/bh679/dungeontotems-mc/pull/4
 Dungeon Totems 0.36.0 ([PR #50](https://github.com/bh679/dungeontotems-mc/pull/50)) adds **Holy Senity**, the one totem you craft. The recipe has a Totem of Undying in the middle, Void Totems above, below and on both sides of it, and a Feather, a Boom, a Fire and any one curse totem in the corners, in any order. It unlocks in the recipe book once you hold a Void Totem.
 
 It saves you from every death except `/kill`, with the vanilla totem's pop (Regeneration, Absorption, Fire Resistance), and leaves no curse. On a void death it lands you on the train's nearest front pad, the same as the Void Totem (`compat/DungeonTotemsBridge` rescue target). It is never found as loot. Trade Everything values it at 496 sixteenths (about 31 emeralds).
+
+### Zombified players are always hungry (PR #3636)
+
+Dungeon Totems 0.37.0 ([PR #51](https://github.com/bh679/dungeontotems-mc/pull/51)) gives every Zombified player **Hunger** until they are cured: half a drumstick every 40 seconds. Milk does not lift it, and it comes back if a totem save clears it. Raw meat and rotten flesh still fill the bar and add no extra Hunger. Any other Hunger, the Totem of Hunger's curse included, is left alone. Code: `curse/ZombieHunger` in Dungeon Totems.
+
 ## Your pets are safe from you
 
 **Since:** v0.1356.0 ([PR #2115](https://github.com/bh679/dungeon-train-mc/pull/2115))
