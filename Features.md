@@ -473,6 +473,7 @@ Holding Shift over armour, a weapon, a tool, a shield, elytra or a rare vault fi
 - **Who:** `Found by X`, `Made by X` or `Bought by X`. A craft that AdventureItemNames already credited ("Crafted with Love by X") shows only the date.
 - **When:** the real-world day it was first held, in the viewer's language.
 - **Vault number:** `Vault find #N` for ominous and green vault finds, and for tridents from plain trial vaults.
+- **Echo drop number:** `Echo drop #N` on gear an echo dropped: which drop of that echo it came from, counted on the relay across all players. Gear dropped again gets a new number; no relay answer means no number. Not on gifts, stackable items or items inside a box. *([#3643](https://github.com/bh679/dungeon-train-mc/pull/3643))*
 - **Carriage:** the [carriage id](Development#carriage-ids-v017680) of the carriage it was rolled in, when it was rolled in one.
 - **Older items:** gear that reaches a player without having been marked as new (owned before this update, or from `/give` or creative) gets one of 14 lines such as *"Older than the train's ledger. / First entry: Alex."*, picked at random.
 - **Fair play mark:** an item the game has marked for fair play shows it at the top of this section, on any item (since v0.2244.0, [PR #3142](https://github.com/bh679/dungeon-train-mc/pull/3142)). The mark stays with the item and is never shown without Shift.
