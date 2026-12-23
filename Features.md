@@ -2886,13 +2886,13 @@ Community events on the [update page](https://dungeon.training/update/) are coun
 Perks are still test-world only (`PerksGate`). The Lover class's last four perks are built; code lives in `perks/effects/lover/`.
 
 - **Share Hearts** (`share-hearts`): shift + right-click a friend with no food in hand to give them some of your health. A rank costs 1 or 2 health and gives more as it rises. You never go below one heart, and a friend only gets what they are missing. 2-second cooldown per friend.
-- **Aura** (`aura`): friends near you get buffs drawn per life from a pool of 10 (the first is Strength, Resistance or Absorption). Points add buffs, then range, then levels. Click its icon in the perks menu to switch a buff off. Never applies to you.
+- **Aura** (`aura`): friends near you get the buffs you choose from a pool of 10. Strength is on to begin with. Points set how many can be on at once (1 at 1 point, 2 at 5, 3 at 8, then one more every 3, all 10 at 29), then add range, then levels. Never applies to you. See [Choosing aura effects](#choosing-aura-effects-pr-3630).
 - **Spare Enemies** (`spare-enemies`): a hostile mob you hit below its flee line stops fighting, runs off and vanishes; you get its XP once. Bosses, Wardens, Elder Guardians and player mobs are never spared.
 - **Save Ally** (`save-ally`): a friend who dies within range of you is saved like a totem would, once every N minutes. Defers to Tank's totem perk. `/kill` and void deaths are not saved.
 
 "Friend" = another player, a pet owned by a player, or a player mob that likes you (`LoverFriends`).
 
-**Shared aura machinery** (`perks/aura/`): `AuraDef` + `Auras.register` lets another perk (Knight's Debuff Aura) declare its own pool, ladder, targets, timings, chip colour and lang group. Draws are per life (`PERK_AURA_DRAWS`), switched-off buffs persist (`PERK_AURA_TOGGLES`). Packets `perk_aura_sync` / `perk_aura_toggle`, protocol 220. Chips: `client/perks/AuraChips`.
+**Shared aura machinery** (`perks/aura/`): `AuraDef` + `Auras.register` lets another perk (Knight's Debuff Aura) declare its own pool, starting effect, level order, ladder, targets, timings and lang group. What the player has on is kept in `PERK_AURA_PICKS` and in their perk file, so it outlives the life and the world.
 
 ## Bonus Blocks perk ([PR #3576](https://github.com/bh679/dungeon-train-mc/pull/3576))
 
@@ -2919,7 +2919,7 @@ Chips can preview their next step several points ahead ("Bottle slots 1 → 2 at
 Perks are still test-world only (`PerksGate`). Built to the confirmed designs in `docs/design/perks-unbuilt-designs.md`.
 
 - **Chest Sense** (Hoarder, `chest-sense`): on a timer, every unopened, non-empty chest, trapped chest, barrel, shulker box and vase (vanilla and Deeper Darker's gloomslate pot) within range glows through walls for 15 s, with a chime and a ring of particles out to the range. Range 5 + 1 per point; interval 6, 5, 4.8, 4.6, 4.5, 4.3, 4.2, 4.1, 4 min over points 1 to 9, then 0.1 min less a point to a 1 min floor. Right-clicking a container stamps `dungeontrain:opened` on its block entity (both halves of a double chest), and stamped containers never glow again. Carriage containers are found in Sable plots and their outlines follow the train's render pose. Packet `chest_sense`.
-- **Debuff Aura** (Knight, `debuff-aura`): runs on the shared aura machinery (`perks/aura/`, see Lover perks). Pool of 5 drawn per life: Weakness, Slowness, Poison, Wither, Glowing, each with its own range. A new debuff enters at 1 block and grows a block a point until it matches the others, then +1 to all, then the next debuff; with all five, +1 to all alternates with a level round (Glowing takes no levels). Hits hostile mobs and PlayerMobs that don't like the Knight; neutral mobs only while angry at them; never bosses (Wither, Ender Dragon, Warden, `c:bosses`). Aura Wither stops at half a heart (vanilla Poison already does). Red chips, click to switch a debuff off.
+- **Debuff Aura** (Knight, `debuff-aura`): runs on the shared aura machinery (`perks/aura/`, see Lover perks). The player chooses from 4: Weakness, Slowness, Harm (Poison, Wither or Healing, whichever hurts the mob) and Glowing, each with its own range. Weakness is on to begin with. See [Choosing aura effects](#choosing-aura-effects-pr-3630). Each new space enters at 2 blocks and grows a block a point until it matches the others, then +1 to all, then the next space; with all four, +1 to all alternates with a level round. Hits hostile mobs and PlayerMobs that don't like the Knight; neutral mobs only while angry at them; never bosses (Wither, Ender Dragon, Warden, `c:bosses`). Aura Wither stops at half a heart (vanilla Poison already does).
 - **Reroll Trades** (Trader, `reroll-trades`): a die button on the villager trade screen rolls the villager's trades again at its level, with full stock. Points = rerolls per villager per life; floor(points / 10) are free and used first; paid rerolls cost 1 emerald, doubling each time for that villager. The button shows rerolls left and the price (or FREE) and greys out when you can't pay. Rolls go through `difficulty/VillagerOfferRoll`, the same roll train villagers get at spawn (carriage gear scaling, no Mending). Packets `reroll_trades_status` / `reroll_trades_request`, protocol 223.
 
 When both Restock Villager and Reroll Trades are active, their buttons replace the trade screen's "Trades" heading (`MerchantScreenTradesTitleMixin`).
@@ -3000,11 +3000,25 @@ Perks are still test-world only (`PerksGate`).
 
 - **Enchant Max, Enchant Bonus:** the 11 groups of enchantments and the levels each one gains. Point at a group to list its enchantments; Enchant Max shows each one's old and new maximum.
 - **Good Gifter:** the chance to tame a cat with each kind of offer. Offers that aren't open yet say at how many points they open. Friendliness adds its own separate roll, which isn't counted here.
-- **Aura, Debuff Aura:** every effect the aura can draw, with its level and range. Effects not drawn this life are grey, and switched-off ones are struck through. On the death menu none are drawn, as the next life rolls its own.
+- **Aura, Debuff Aura:** these screens were removed in PR #3630, as the card itself now shows every effect. Aura keeps its Helps screen.
 
-**Aura cards** show each effect as an icon with its level beside it. Point at one for its name, level and range; click it to switch it off or on. Fire Resistance, Water Breathing and Glowing never gain levels, so they have no number.
+**Aura cards** show every effect the aura has. See [Choosing aura effects](#choosing-aura-effects-pr-3630).
 
-- Code: `client/perks/EnchantGroupsPane`, `GoodGifterPane`, `AuraPane`, `AuraChips`, and `PaneCells` (the drawing they share). Hover boxes go through `HoverBox`.
+- Code: `client/perks/EnchantGroupsPane`, `GoodGifterPane`, `AuraChips`, and `PaneCells` (the drawing they share). Hover boxes go through `HoverBox`.
+
+### Choosing aura effects (PR #3630)
+
+Aura (Lover) and Debuff Aura (Knight) no longer draw effects at random. Every effect is on the perk's card, and the player clicks the ones they want.
+
+- **On and off:** an effect that is on has a green background. One that is off has none, and its icon is dark. The count at the right ("2 of 3") is gold while there is room for more.
+- **How many:** the points decide. Debuff Aura has 1, 2, 3 and all 4 at 1, 3, 6 and 10 points; Aura's steps are listed under Lover perks.
+- **When full:** turning one on turns the oldest off. Pointing at one that is off fades the one that would go.
+- **Range:** follows the order they were turned on. The longest on reaches furthest. Glowing grows like the others.
+- **Levels:** go round in a fixed order, whether an effect is on or not. Debuff Aura: Weakness, Slowness, Harm. Aura: Strength, Resistance, Absorption, Regeneration, Speed, Haste, Jump Boost, Slow Falling. Glowing, Fire Resistance and Water Breathing never gain levels.
+- **Kept:** choices carry over to the next life and to new worlds, and can be changed on the death menu. Echoes carry the choices of the player they came from. Lives and echoes from before this keep the effects they had on.
+- **Small windows:** boxes show the icon alone; point at one for its name and range.
+
+Code (Dungeon Perks 0.26.0): `perks/aura/AuraPicks` (the click rules), `AuraTicker` (gives the effects), `client/perks/AuraChips` (the card). The server checks each click and works out the limit itself.
 
 ## Dungeon Chest slot labels (PR #3350)
 
