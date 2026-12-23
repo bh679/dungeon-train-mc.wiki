@@ -94,6 +94,16 @@ Choosing **Main Menu** at a train bed used to ask everyone to confirm with "This
 - **A backup lands while that screen is up:** "Backup online successful", the items go green, and **Continue** saves and leaves. Escape goes back to the prompt.
 - **Code:** `client/nap/NapPromptScreen` (pages), `NapLeaveGate` (leave, wait or ask, and the retry timing), `NapBackupResultPacket`, `NapTryBackupPacket`. `PlayerBackupSpool.submit` takes a callback for how the first try at sending went; a newer backup nobody waits on answers for the one it replaced.
 
+## Resting needs a safe spot (PR #3668)
+
+Beds, respawn anchors and other rest spots refuse to work while hostile mobs are within 12 blocks (5 up or down), with Minecraft's own "monsters nearby" message. *([#3668](https://github.com/bh679/dungeon-train-mc/pull/3668))*
+
+- **Beds:** the monsters vanilla counts, day and night, on the train or off it. Vanilla's own range is 8.
+- **Anchors and other rest spots:** every hostile mob, magma cubes and ghasts included, plus any mob that is after the player. Calm endermen and zombified piglins don't count.
+- **A refused anchor does nothing:** it no longer sets the spawn point.
+- **Checked twice:** the rest prompt doesn't pause the game, so mobs are checked again when an anchor's or other rest spot's prompt is accepted.
+- **Code:** `nap/NapEligibility` (`restBlocked`, `monstersNearby`, `hostilesNearby`), `RespawnAnchorBlockMixin`, `NapBedEvents.onTrySleep`.
+
 ## Each nap is copied to the relay
 
 A nap is the only copy of a life: its world is deleted, and the nap is one file, `dungeontrain/naps/<uuid>-<slot>.dat`. With internet features on, DT now sends that file, byte for byte, to the relay when it saves a nap (bed naps and crash naps). *([#3274](https://github.com/bh679/dungeon-train-mc/pull/3274), relay [#1489](https://github.com/bh679/dp-relay/pull/1489))*
