@@ -160,8 +160,10 @@ fine; they just take longer.
 Every stat the game kept used to be about *riding*: carriages reached, distance, deaths, books. An
 evening in the Train Builder counted for nothing. It is now tracked as a stat of its own.
 
-- **What counts.** Time in a **Train Builder world**, and time up at the **editor plots** in an
-  ordinary world. Both feed one figure; standing on the train does not.
+- **What counts** ([PR #3669](https://github.com/bh679/dungeon-train-mc/pull/3669)). Being at a
+  **building frame** or within 6 blocks of it, **testing** a carriage, its contents, a piece of track
+  or a dimensional carriage, and the **X menu** anywhere in a Train Builder or Train Editor world.
+  All of it feeds one figure. Standing elsewhere in those worlds, or high up in an ordinary one, does not.
 - **Where it lives.** `config/dungeontrain-stats/<uuid>.json`, under `building` — the same
   cross-world file that already holds lifetime carriages, distance and deaths, so it follows you
   between worlds rather than resetting with a save.
@@ -169,7 +171,11 @@ evening in the Train Builder counted for nothing. It is now tracked as a stat of
   the builds a player authored, submitted to the train, and had approved — builds captured
   automatically off a running train are not counted, because nobody authored those.
 
-There is no idle cutoff: a builder world left open counts the whole time it is open.
+The clock stops while the game is paused or the player is AFK: mouse still for 30 seconds, or no other
+input for 5 minutes. Before PR #3669 neither was checked, so older totals include that time.
+
+From 2026-08-29 to 2026-12-23 the relay dropped a flag and *Longest Building* stayed empty. It was fixed
+and refilled from saved reports ([relay #1658](https://github.com/bh679/dp-relay/pull/1658)).
 
 Reporting is on the same footing as every other relay figure — the server's `worldInfoToRelay`
 setting plus the player's own network consent. A player who has not consented sends nothing and
