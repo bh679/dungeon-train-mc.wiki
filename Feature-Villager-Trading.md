@@ -24,6 +24,11 @@ rewrites itself live: `N × your item → M × something the villager buys`.
 - **Durability** scales value 10%→100% (full at ≥90% durability); **enchantments** add
   `2^(level−1)` per enchant (Sharpness V = 16× Sharpness I); DT values narrative books flat
   via the TE API
+- **Weapons, tools, armor, shields and elytras** skip the two rules above: DT prices them from
+  their stats ([`GearValueFormula`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/compat/GearValueFormula.java)).
+  Max durability above the item's normal adds half of what it would by the formula's square root
+  (`EXTRA_DURABILITY_SHARE`, [PR #3644](https://github.com/bh679/dungeon-train-mc/pull/3644)): a
+  sword at 4× its normal max is worth 1.5× a plain one, not 2×. Elytras are set prices
 - Payout ladder: villager's buy-item → **emeralds** → **emerald blocks** when one input item
   exceeds a stack of the payout; payout items the villager itself trades are valued at the
   **villager's own exchange rate**

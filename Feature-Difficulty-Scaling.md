@@ -84,6 +84,18 @@ Eligible mobs ([`Enemy`](https://github.com/bh679/dungeon-train-mc/blob/main/src
 - PlayerMobs continue to scale off the **full** tier (strong from tier 1); regular hostiles use the post-cap tier. Controlled by [`DifficultyApplier.StatScaling`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/DifficultyApplier.java) (`NONE` / `FULL` / `PAST_MATERIAL_CAP`).
 - Toggle with `difficultyScaleHostileGearPastCap` (default `true`); set `false` to restore the pre-v0.416.0 behaviour where hostile gear stops improving at netherite.
 
+## Max durability by level
+
+Gear rolls a max durability between the item's normal max and a top that rises with the level ([`ItemStatLevelScaling.maxDurabilityFactor`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/difficulty/ItemStatLevelScaling.java)). The top grows by **1%** of normal per level, and by **2%** for armor and shields. Both rates were halved in [PR #3644](https://github.com/bh679/dungeon-train-mc/pull/3644).
+
+| Level | Weapons, tools and the rest | Armor and shields |
+|---|---|---|
+| 50 | 1.5× | 2× |
+| 100 | 2× | 3× |
+| 300 | 4× | 7× |
+
+Loot, trades, PlayerMob gear and gear made with the Craft Level Stats perk all use it. Regular hostiles use the post-cap tier above, so their gear starts climbing later. Existing items keep the durability they rolled. For what it does to prices, see [Villager Trading](Feature-Villager-Trading).
+
 ## Experience rewards (v0.796.0)
 
 [v0.796.0](https://github.com/bh679/dungeon-train-mc/pull/1300) ([PR #1300](https://github.com/bh679/dungeon-train-mc/pull/1300)) closes the other half of the plateau: gear and buffs kept climbing, but the **experience** a monster dropped never did, so the reward curve flattened exactly where the difficulty curve steepened — a fully-kitted netherite zombie with deep enchants and four infinite buffs paid the same 5 XP as a naked one on carriage one.
