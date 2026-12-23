@@ -498,7 +498,7 @@ Dungeon Totems 0.32.0 ([PR #46](https://github.com/bh679/dungeontotems-mc/pull/4
 
 ### Holy Senity (PR #3593)
 
-Dungeon Totems 0.36.0 ([PR #50](https://github.com/bh679/dungeontotems-mc/pull/50)) adds **Holy Senity**, the one totem you craft. The recipe has a Totem of Undying in the middle, Void Totems above, below and on both sides of it, and a Feather, a Boom, a Fire and any one curse totem in the corners, in any order. It unlocks in the recipe book once you hold a Void Totem.
+Dungeon Totems 0.36.0 ([PR #50](https://github.com/bh679/dungeontotems-mc/pull/50)) adds **Holy Senity**, the one totem you craft. The recipe has a Totem of Undying in the middle, Void Totems above, below and on both sides of it, and a Feather, a Boom, a Fire and any one curse totem in the corners, in any order. It unlocks in the recipe book once you hold a Void Totem. Since Dungeon Totems 0.38.0 ([PR #52](https://github.com/bh679/dungeontotems-mc/pull/52), DT PR #3638) the recipe book gives each corner totem its own corner, so it shows, asks for and fills in one of each.
 
 It saves you from every death except `/kill`, with the vanilla totem's pop (Regeneration, Absorption, Fire Resistance), and leaves no curse. On a void death it lands you on the train's nearest front pad, the same as the Void Totem (`compat/DungeonTotemsBridge` rescue target). It is never found as loot. Trade Everything values it at 496 sixteenths (about 31 emeralds).
 
