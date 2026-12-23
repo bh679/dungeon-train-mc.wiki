@@ -1879,6 +1879,16 @@ Since [PR #3096](https://github.com/bh679/dungeon-train-mc/pull/3096) (relay [dp
 
 **Seeing it:** the player page's **🧰 Ender Chest and advancements** section draws the newest backup as Minecraft screens, with one Peaceful / Easy / Normal / Hard / Free Play switch for both. The inventory shows only on the one they were last playing. Players on an older jar show the advancements the relay saw announced instead.
 
+## Kept-chest files are read through a checked copy (PR #3664)
+
+Since [PR #3664](https://github.com/bh679/dungeon-train-mc/pull/3664) the Dungeon Chest, Tribute Chest, Ender Chest and older-items files are read through `player/CheckedNbtCache`, so a close, save or backup no longer unzips a file that hasn't changed.
+
+- **Every use checks the file.** The copy counts only while the file's time, size and id still match. Any mismatch is a fresh read, because `/dtrestore` and Ender Chest Persistence also write these files.
+- **Just-written files aren't trusted.** A file read within 2.5 s of its own timestamp is not kept, as another write could share that timestamp. Our own writes are stamped before the move and kept.
+- **Never edit what `read` returns.** It is shared. Copy it first.
+- **Read chest files through their store** (`DungeonChestStore`, `TributeChestStore`, `EnderChestFile.shared`), not with `NbtIo`.
+- **Buying a set still saves twice** when emeralds were just banked, or on a tribute visit. One save could leave a free set after a crash.
+
 ## Editor template stores: `ThreeTierStore` (v0.1580.0)
 
 Every editor template and sidecar store reads the same three tiers: the active package (then every enabled package), the bundled classpath copy, then absent. Since v0.1580.0 that logic lives once, in `editor/ThreeTierStore`. A store is a typed facade that builds one from a `StoreDescriptor`:
