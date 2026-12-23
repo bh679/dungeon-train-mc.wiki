@@ -416,6 +416,10 @@ Vanilla scans for exit-portal space from the level's top down, so over a band's 
 
 `BucketItemMixin` makes water evaporate in the Nether core by testing the clicked block's X. A carriage block's X is its plot X (around 20.48M), never in the band, so water placed normally on the train. It now takes a carriage block's world position from `Sable.HELPER.getContaining(level, pos).logicalPose().transformPosition(...)` at the moment of the pour (both sides; the client tests the same `netherRamp >= 0.5` edge). A train crossing the edge sizzles on the blocks already inside the Nether and places water on the rest. Any location check (band, biome, distance) on a carriage block needs this world position, not the plot one.
 
+### Wet sponges on a carriage in the Nether never dried ([#3660](https://github.com/bh679/dungeon-train-mc/pull/3660))
+
+Same cause as the water bucket above: the check read the block's plot X. `WetSpongeBlockMixin` now dries a wet sponge as soon as it appears in the Nether core (placed, pushed or just soaked), judged at its world position by `NetherSpongeDrying`. Wet sponges also take random ticks, so ones that ride in on the train dry over a few minutes. They stay wet in the Deeper Dark and in dimensional carriage rooms.
+
 ### Arrows and thrown items went through mobs near a carriage wall or floor ([#3428](https://github.com/bh679/dungeon-train-mc/pull/3428))
 
 **Symptom:** arrows passed through mobs with a carriage block close behind them. With a wall behind, 8 of 20 test arrows hit.
