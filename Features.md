@@ -178,9 +178,10 @@ The website's twisted-ring logo is drawn live in the game by a core shader (`cli
 
 ## Loading Changelog: what's new on the loading screen
 
-Options, Dungeon Train, General, **Loading Changelog** picks what the loading screen's story line shows. *([#3604](https://github.com/bh679/dungeon-train-mc/pull/3604), [#3671](https://github.com/bh679/dungeon-train-mc/pull/3671))*
+Options, Dungeon Train, General, **Loading Changelog** picks what the loading screen's story line shows. *([#3604](https://github.com/bh679/dungeon-train-mc/pull/3604), [#3671](https://github.com/bh679/dungeon-train-mc/pull/3671), [#3675](https://github.com/bh679/dungeon-train-mc/pull/3675))*
 
 - **Default:** the usual stories until all 14 have been shown twice on this computer, then the same as On. Stories shown the fewest times come first, so it takes 28 loads. Counts are in `dungeontrain/story-reads.json` (`client/loadingnews/StoryReads`).
+- **Regular players:** with more than 60 plays on the relay (all time), every story added over two weeks ago counts as already shown twice, so only the newest are left to show. The game asks once per computer, only with internet consent, and the relay answers yes or no, never the number (`client/loadingnews/RegularPlayer`). With no answer, stories count as normal.
 - **Off:** always the stories.
 - **On:** each change since the version last played, once, then the stories again.
 - **Only:** always the changelog, unseen changes first, then looping.
