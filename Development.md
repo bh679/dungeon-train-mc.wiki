@@ -144,19 +144,15 @@ A player who already had advancements before perks gets one extra line on their 
 - **Shown once:** only when the death story has never played to its end and no perk is unlocked.
 - **Other hosts:** `PerksClientHost#pastEarnings` is `null` by default, which hides the line.
 
-## Starting a live run with perks early ([#3540](https://github.com/bh679/dungeon-train-mc/pull/3540))
+## Perks launch code removed ([#3711](https://github.com/bh679/dungeon-train-mc/pull/3711))
 
-Perks testers and dev builds: hold Shift on the title screen and New World starts a real live run with perks on, as if they had launched.
+Perks are always on (`PerksLaunch.LAUNCHED`), so the launch-day code is gone:
 
-- **It stays on.** The yes is kept per player in `config/dungeontrain-early-perks.json` (`trainperks/EarlyPerks`), so all their later live runs on that computer have perks, with or without Shift. There is no button to go back.
-- **Singleplayer only.** `EarlyPerks` is asked when a world's server starts, for the world's owner. Other people's servers still follow the relay's answer.
-- **A backup comes first** ([#3544](https://github.com/bh679/dungeon-train-mc/pull/3544)). `PerksStartBackupScreen` waits until the relay has every Ender Chest, every advancement profile and the perk unlocks (`backup/PerksStartBackup`, trigger `perks_start`), then opens the world. No answer in 30 seconds, or no internet consent: Try again, Start anyway or Back.
-  - All or nothing: a file that doesn't read is never reported as saved.
-  - Unsent copies wait in `dungeontrain/perks-start-backup-spool/`, one per start, and go up when a world next starts.
-  - The relay never deletes a player's first one. It shows as "Before perks" on the player page, where an admin restores it.
-- **`-PperksLive=false`** still turns perks off in a dev client.
+- **Early perks with Shift + New World** (`EarlyPerks`, `PerkTesterStatus`, `PerksStartBackupScreen`, `PerksStartBackup`). Shift + New World is a plain New World.
+- **The relay "are perks live?" check** (`PerksLiveFetcher`, `PerksLiveAnswer`) and the `-PperksLive` option. Gradle ignores the option if passed.
+- **Live copy and "Rehearse launch"** (`LiveCopyScreen`, `PendingLiveCopy`, `LaunchRehearsal`).
+- **Still there:** the launch card, existing perks test worlds, and the upload of any "Before perks" backup still waiting in `dungeontrain/perks-start-backup-spool/`. The relay keeps every "Before perks" backup; an admin restores one from the player page.
 - **`-Ppermissions=save_list`** acts as if the relay allows this player the save list button on the title screen (hold Shift). Without it the button is hidden, dev builds included, unless the player is ticked under Permissions on their dashboard page ([#3565](https://github.com/bh679/dungeon-train-mc/pull/3565)).
-- **The ✦ perks test world button is gone**, and with it the live copy ([#3530](https://github.com/bh679/dungeon-train-mc/pull/3530)) and "Rehearse launch" ([#3535](https://github.com/bh679/dungeon-train-mc/pull/3535)). Their classes (`LiveCopyScreen`, `trainperks/PendingLiveCopy`, `trainperks/LaunchRehearsal`) are still in the code, but nothing opens them.
 
 ## No `?:` in our core shaders (v0.2590.0, [#3516](https://github.com/bh679/dungeon-train-mc/pull/3516))
 
