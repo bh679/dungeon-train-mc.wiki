@@ -1741,6 +1741,8 @@ Items move between players, so a per-player taint leaked: whoever confirmed `/gi
 
 Tested on a dedicated server and on a LAN world (a guest's confirmed `/give` put the host into Free Play).
 
+**Dedicated servers (since v0.2796.0):** Free Play there follows each player's own run instead of the whole world. Singleplayer and LAN worlds work as described above.
+
 ## Free Play Ender Chest — Expand to 114 slots
 
 **Since:** v0.883.0 ([PR #1412](https://github.com/bh679/dungeon-train-mc/pull/1412))
