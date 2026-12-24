@@ -942,6 +942,10 @@ amount(R) = ceil(base(R) × Π over other rewards O: 1 + (factor[O→R] − 1) �
 
 **Tier buttons:** the $10/$30/$70 tier row shows only while the relay's `/links` carries `payment_checkout` (env `PAYMENT_CHECKOUT_URL`). A local test relay without it shows Any Amount and Patreon instead.
 
+### Live on TikTok
+
+The Dungeon Train TikTok is fed by hand from TikTok LIVE Studio, which shows the relay's Live screen page. While a player's stream is the one on that page and TikTok says the account is live, the relay's presign reply carries `outputs.tiktok: "live"` and the streamer sees one chat line per stream: "You are also live on [TikTok logo]" ([`LiveStreamController`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/live/LiveStreamController.java), [`LiveWatchLinks`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/live/LiveWatchLinks.java)). TikTok viewers are added to the viewer count. With the TikTok Streams switch off (Options, Account, Socials) TikTok gets the off-air train clips and no line is said. The TikTok read is unofficial; when it fails there is no count and no line.
+
 ## Two Streams: a second Live Feed channel
 
 **Since:** v0.1507.0 ([PR #2290](https://github.com/bh679/dungeon-train-mc/pull/2290); relay [PR #931](https://github.com/bh679/dp-relay/pull/931) adds the second slot, [PR #933](https://github.com/bh679/dp-relay/pull/933) the side-by-side Live page and Twitch restream)
