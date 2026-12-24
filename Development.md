@@ -1931,3 +1931,9 @@ Every carriage has an id that rebuilds it exactly in a world with the same seed 
 
 Shared builds rebuild the locally generated carriage, and admin forcing only warns. Players see ids in the [Shift details](Features#gear-remembers-where-it-came-from-shift) of gear.
 
+
+## POI read-ahead and the move guard (PR #3702)
+
+In 1.21.1 the first touch of a chunk column's POI data waits for a file read on the server thread. DT reads it ahead instead (`world/PoiColumnPrefetch`): with every chunk load, and for carriage plots at server start, on sub-level load and ahead of new carriages (`ship/sable/PlotPoiWarmup`). A read that still waited is counted in debug.log as `[poi.cold] reads= totalMs= slowCallers={...}`. Off: `-Ddungeontrain.poiPrefetch=false`.
+
+A move packet whose path is over 512 blocks, or touches a chunk that is not loaded, is refused and the client is put back (`world/MoveSweepGuard`); the log gets one `Refused move for <player>: TOO_FAR|UNLOADED` warning. Off: `-Ddungeontrain.moveGuard=false`. Vehicle moves are not guarded.
