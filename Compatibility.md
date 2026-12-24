@@ -1463,6 +1463,19 @@ Java 17.0.6+ and 21, 25 and 27 builds before the November 2026 fixes (17.0.21.1,
 - **Can't see VBMI:** Java can't detect VBMI directly, so `UseAVX` 3 stands in for it. AVX-512 CPUs without VBMI (Skylake-X, Cascade Lake) are still warned; the workaround costs nothing.
 - **Mojang's bundled runtime:** Microsoft shipped fixed 17/21 builds on 17-18 Nov 2026. Until Mojang updates the Minecraft Launcher's bundled runtime (`java-runtime-delta`), launcher-managed players should use the argument.
 
+## Joining friends on another version ([PR #3727](https://github.com/bh679/dungeon-train-mc/pull/3727))
+
+Two builds can play together only when their packet code is identical. A player who is refused now sees both Dungeon Train versions and who should update.
+
+- **What decides it:** `DungeonTrainNet.PROTOCOL_VERSION`, a hash the build computes from every packet file. Same hash joins, any difference is refused.
+- **Who checks:** Dungeon Train itself, at login (`net/handshake/VersionHandshake`). NeoForge's own channel version is fixed (`WIRE_VERSION`), so NeoForge no longer refuses first with its channel table.
+- **What the joiner sees:** `client/version/VersionMismatchScreen`: "You have X. The host has Y.", one instruction, and a button to the host's version on their launcher's store.
+- **What the host sees:** a chat line naming the player and both versions (world owner and operators, once per 30 s per player). The server log has `[DungeonTrain] Refused ...` with the packet files that differ.
+- **How often joins still break:** as often as before. Over 18 to 24 Dec 2026 the packet code changed about 2.4 times a day across about 11 releases a day: builds one release apart joined 78% of the time, five apart 29%, twenty apart never.
+- **Builds from before this change:** a build without the handshake and a build with it still refuse each other with NeoForge's own screen.
+- **Never change:** the two hello packets' layout (`HelloPacketTest` pins the bytes; new data goes in the spare block) and `WIRE_VERSION`.
+- **Testing it:** the two-build join test in `scripts/net/README.md`.
+
 ## NeoForge 1.21.1
 
 ### Two NeoForge versions: the modpacks ship 21.1.268, the mod accepts 21.1.230+
