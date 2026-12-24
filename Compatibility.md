@@ -2999,3 +2999,12 @@ Iris binds "Reload Shaders" to R. DT clears that key once, at the first title sc
 A singleplayer run whose game was force-closed, froze or lost power keeps what it was when the world is reopened: Ranked stays Ranked, and Free Play stays Free Play. Between 16 and 21 December 2026 every such world became Free Play; those runs are Ranked again once opened on a version with #3572. See `UncleanWorld`.
 
 The train itself is never restored from the old session: `DriverlessCarriageReaper` removes the old carriages as the world opens and a new train is built. Storage blocks used on the ground are saved in step with the player (`WorldStorageSave`).
+
+### Autosaves write Sable's train files in the background (#3694)
+
+On slow disks a plain write to Sable's storage files held the server thread for seconds. On saves that are not flush saves (the autosave, the singleplayer pause save, plain `/save-all`) DT copies each header and data write and makes it on a background thread, in the order Sable made them (`SableWrites`, `SableFileCloser`, `SubLevelStorageFileAsyncWriteMixin`). Save & Quit, a server stop and `/save-all flush` wait for that queue and then write in place, so they still end with everything on disk.
+
+- **Only on the Sable DT knows:** `SableWriteShape` compares the loaded Sable's storage file with the list of file calls the mixin was written for. If it differs, DT logs `this Sable's storage file is not the one DT knows` once and writes on the server thread as before. `SableWriteShapeTest` fails on a `sable_version` bump until the mixin is re-verified.
+- **Off switch:** `-Ddungeontrain.sable.asyncWrite=false`.
+- **Log:** the `[DT-SableSave]` line ends with `N writes queued, waited M ms for them`.
+- **After a hard kill** while writes are queued, Sable may log `Failed to load sub-level` or `Couldn't find sub-level at index` on reopen, as it does after any kill in mid-save. The train is rebuilt on reopen either way.
