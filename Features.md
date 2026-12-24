@@ -819,6 +819,7 @@ Our own addresses are clickable in game chat, Live chat and title-screen chat. E
 
 - **What links:** `dungeon.training`, `brennan.games` and `brennanhatton.com` (subdomains included), and our own mod and modpack pages on CurseForge and Modrinth. `OwnAddresses` checks the parsed host and path, so look-alikes don't link. The project list is `own_projects.json`.
 - **On air:** `PatternCensor` hides web addresses in chat while a stream is live, but leaves ours readable.
+- **Typing on air:** while a Live Eye streamer has a text box open (chat, a sign, a menu search box), viewers see a chat-style bar bottom left above the hotbar, "Name is typing" with three dots (`client/live/StreamTypingBar`). It is drawn on the viewers' copy only, uses the Name on stream setting ("Typing" with no name or in Kid mode), and what is typed still never goes out.
 - **Links to a setting:** a line holding `Options / Dungeon Train / General / Difficulty` draws that path as a link, in the reader's language, that opens the Options screen at the setting. Leaving the setting off opens the tab.
 - **`/options dungeontrain <tab> [setting]`** sends that line. Only the Developer can run it: on the Live page, in #live-eye (everyone in that stream's chat gets it), or in a player's Discord thread (only that player). Each step autocompletes, and an unknown name is never sent.
 - **Settings list:** `options_catalog.json`. `OptionsCatalogTest` fails when it no longer matches the Options screen; run it with `DT_UPDATE_OPTIONS_CATALOG=1` to refresh it. Each release copies it to the relay.
