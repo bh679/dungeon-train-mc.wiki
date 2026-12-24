@@ -176,6 +176,17 @@ The website's twisted-ring logo is drawn live in the game by a core shader (`cli
 - **Loading screens:** the progress bar is eight carriages filling in. At 100% a portal opens, the train drives in, and the last four carriages come out of a second portal and circle into the logo, slowing to its speed over 20 s.
 - **Setting:** *Main Menu Backdrop* (Dungeon Train settings, General): live + photos (default), photos only, or none, which keeps Minecraft's own panorama. Stored in `dungeontrain-menu-client.toml`.
 
+## Tribute room button on the main menu (PR #3723)
+
+[PR #3723](https://github.com/bh679/dungeon-train-mc/pull/3723). A square button wearing the Dungeon Chest sits right of **New World** on the title screen. One press opens a new world with the player standing in their tribute room, alive and empty handed: no run to play and no death screens first.
+
+- **When it shows:** perks are on, a room is saved for the next run's kind (its difficulty, or Free Play), and no run is waiting to reboard. First-time players and players with "Reboard" on the button never see it. With Shift held and the world-list permission, the cog takes its square.
+- **In the room:** the TV shows the perks menu, as there is no death recap. The same now holds for a room a player is put back in after a crash.
+- **Leaving:** a tube starts a new run; the pause menu's Main Menu goes back to the title screen. The world the button made is deleted either way.
+- **How:** the client sets a one-shot flag (`portal/tribute/PendingMenuVisit`) that the integrated server honours only for a brand-new world. `portal/tribute/TributeMenuVisit` keeps the owner off the train (no placement, intro or starting book) and stands their room through `TributeRoomVisitService#beginFromMenu`, the path that stands a player back in a room after a cut-short visit. If the room cannot stand, the player starts a normal run on the train.
+
+Code: `client/TributeRoomMenuButton`, `client/TributeRoomMenuAccess` (the rule), `client/DevQuickWorldHandler`. Tests: `TributeRoomMenuAccessTest`, `PendingMenuVisitTest`, `TributeRoomStoreHasRoomTest`.
+
 ## Loading Changelog: what's new on the loading screen
 
 Options, Dungeon Train, General, **Loading Changelog** picks what the loading screen's story line shows. *([#3604](https://github.com/bh679/dungeon-train-mc/pull/3604), [#3671](https://github.com/bh679/dungeon-train-mc/pull/3671), [#3675](https://github.com/bh679/dungeon-train-mc/pull/3675))*
