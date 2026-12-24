@@ -190,6 +190,25 @@ meets three Sable behaviours:
   client, and zero the client's inherited velocity for 2 s after.
 - **The jitter tripwire.** The jump is deliberate, so the carriage re-baselines instead of tripping.
 
+### Low blocks on a carriage drop players into a crawl ([#3724](https://github.com/bh679/dungeon-train-mc/pull/3724))
+
+Kept as a feature, with a per-player off switch (Train Crawl, see [Features](Features)). Where it comes from:
+
+- **Sable's pose check is tighter than its collision.** `player_standup/PlayerMixin` adds
+  `CanFallAtleastHelper` to vanilla's "does this pose fit" test: 0.05 of side margin, judged against the
+  sub-level's last pose (0.1 block behind at 2 blocks/s). Collision leaves up to 1/16 of sideways overlap,
+  so brushing the side of an overhead block mid-jump counts as being inside it.
+- **Singleplayer: the server judges the pose after its own move.** Sable skips sub-level collision for
+  `ServerPlayer`, so a jump is judged 0.4 to 0.6 inside a 2-high ceiling and the crawl is synced to everyone.
+- **Dedicated server: the server-side pose never changes on a train.** The player sits 0.078 into the
+  floor there, every pose fails, and the pose stays standing; the crawl is drawn by the player's own game.
+
+For a player with the option off, `ship/sable/SubLevelPoseFit` answers the fit test instead (head of
+`Player#canPlayerFitWithinBlocksAndEntitiesWhen`): judged where the client last confirmed the player,
+exact in height, 0.1 of side margin, and refused only if the block overlaps at both the last and the
+current pose. It copies about 40 lines of Sable's block walk, so re-measure on a Sable bump. Left over:
+about one crawl tick in 12 s of jumping at a ceiling edge.
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.

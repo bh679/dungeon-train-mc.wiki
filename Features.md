@@ -560,6 +560,16 @@ A player's own punches, sword sweeps, arrows, tridents and thrown potions no lon
 
 It's per player, on by default: **Options > Dungeon Train > General > Protect My Pets** (client config `[pets] protectOwnPets`). The client sends the choice to the server on login and on every toggle (`PetProtectionSyncPacket` → `event/PetProtectionMirror`). A player whose choice hasn't arrived yet counts as protected. Rule: `event/OwnPetProtectionEvents`.
 
+## Train Crawl option
+
+**Since:** v0.2808.0 ([PR #3724](https://github.com/bh679/dungeon-train-mc/pull/3724))
+
+Low blocks on the train can drop a player into a crawl: jump under a 2-high ceiling, or run at a low block, and you go flat for a moment. It is kept as a feature. Each player can turn it off: **Options > Dungeon Train > General > Train Crawl** (client config `trainCrawl`, on by default). With it off the player stays standing whenever they fit; a 1-high gap still forces a crawl and a 1.5-high gap a crouch.
+
+The client sends the choice to the server on login and on every toggle (`TrainCrawlSyncPacket` → `event/TrainCrawlMirror`). A player whose choice hasn't arrived yet counts as on. Rule for players who turned it off: `ship/sable/SubLevelPoseFit` (why it is needed: [Compatibility](Compatibility)).
+
+A bug report whose comment mentions "crawl" gets one extra chat line saying it is a feature, with a link that opens the setting (`client/bugresponse/CrawlReportHint`; words in `bug_response/keywords.json`). It only shows while that player still has the option on.
+
 ## Pets stay with you
 
 **Since:** v0.1548.0 ([PR #2351](https://github.com/bh679/dungeon-train-mc/pull/2351))
