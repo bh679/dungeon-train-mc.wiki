@@ -365,6 +365,18 @@ Eight editor-only placeholder blocks, **Dungeon Train Flag 1 to 8** (`dungeontra
   - dressing room: Flag 1 on all four banners, plus Flags 2/3 and 4/5.
 - **Code:** `block/flag/FlagRoll` (design pick), `FlagPlaceholders` (swap), and `train/FlagPlaceholderProcessor`. Placeholder art comes from `scripts/flags/build-placeholder-assets.py`.
 
+## Cushions in block variants
+
+**Since:** v0.2781.0 ([PR #3708](https://github.com/bh679/dungeon-train-mc/pull/3708))
+
+Cushions are entities with no spawn egg, so their own item adds them: hold a cushion and Z + right-click a block to add a **cushion** row to that cell (nothing is placed in the plot). It spawns like a mob row.
+
+- **Colours:** a white cushion row has the same **Colours** pill as a white bed (16 swatches, one colour rolled per cushion), plus a **Stage** row with **1** and **2**: the stage's accent and second accent, the colours stage glass uses. Other cushion colours stay as added.
+- **Stage Cushions:** **Stage Cushion (Primary)** and **(Secondary)**, at the end of the furniture row in the Stage Blocks tab, are editor items that add a cushion row set to that stage colour. They are not placeable blocks.
+- **On the train:** cushions a carriage spawns are carried with it and keep their footing while it moves; players can sit on them. A cushion a player places on a carriage by hand is not carried and pops off.
+- **Saved as:** `{"entity": "minecraft:cushion", "colours": ["red", "blue", "stage_primary"]}` (fixed colours keep `"nbt": "{color:\"red\"}"`).
+- **Code:** `editor/VariantCushions`, `editor/VariantBedColours` (stage bits), `item/StageCushionItem`, `train/TrainStaticContentsCarrier`.
+
 ## Signs in block variants
 
 **Since:** next release ([PR #2840](https://github.com/bh679/dungeon-train-mc/pull/2840), lock in [PR #2848](https://github.com/bh679/dungeon-train-mc/pull/2848))
