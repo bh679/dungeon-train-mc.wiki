@@ -1316,13 +1316,17 @@ Triggers on every PR and every push to `main`. Steps:
 
 Alongside it run three stdlib-Python guard jobs (`modpack-checks`, `localization-checks`, `net-checks`) — no Gradle, so they finish in seconds.
 
-#### `net-checks` — packet layout changes must bump `PROTOCOL_VERSION` (v0.912.0, [PR #1456](https://github.com/bh679/dungeon-train-mc/pull/1456))
+#### `net-checks`: the build works out `PROTOCOL_VERSION` (v0.2771.0, [PR #3699](https://github.com/bh679/dungeon-train-mc/pull/3699))
 
-`DungeonTrainNet.PROTOCOL_VERSION` (passed to `PayloadRegistrar.versioned`) is the **only** thing that keeps an older client off a newer server: NeoForge negotiates payload *types*, not their layouts, so a packet that gains a field still passes the login handshake and then kicks the client mid-session when the server reads past the end of the old buffer (`IndexOutOfBoundsException`). PR #1449 shipped exactly that — `EditorPlotActionPacket` gained a trailing `boolean centre` with the version left at "72".
+`DungeonTrainNet.PROTOCOL_VERSION` (passed to `PayloadRegistrar.versioned`) is the only thing that keeps an older client off a newer server: NeoForge negotiates payload types, not their layouts, so a packet that gains a field would pass the login handshake and then kick the client mid-session. Mismatched versions get the standard NeoForge mod-mismatch screen at login instead.
 
-**Rule:** any change to a packet's `encode`/`decode` body — a new field, a widened one, a reordered one, a new packet — bumps `PROTOCOL_VERSION` by one. A bump is always safe (mismatched pairs get the standard NeoForge mod-mismatch screen at login, naming both versions); a missed one is not.
+**Nobody bumps it.** `scripts/net/protocol-version.py` hashes the registrar plus every `src/main/java` file that mentions `StreamCodec` (comments stripped, whitespace collapsed, files sorted by path) and takes the first 12 hex characters of the SHA-256. The Gradle task `generateProtocolVersion` (`gradle/protocol-version.gradle`) writes it to `GeneratedProtocolVersion.VALUE` before `compileJava`. Until this change it was one hand-bumped number, which every packet PR edited, so open packet PRs conflicted with each other.
 
-`scripts/net/check-protocol-version.py` enforces it on pull requests: it diffs the PR against its base over `src/main/java/games/brennan/dungeontrain/net/` and fails when any added/removed line touches a codec idiom (`buf.readX`/`buf.writeX`, `ByteBufCodecs.X`, `StreamCodec.of`/`composite`) in a file other than `DungeonTrainNet.java` while the `PROTOCOL_VERSION = "…"` line is not in the diff. Comment, handler and refactor edits don't trip it. There is no opt-out — if a flagged diff is genuinely wire-compatible, bump anyway. Run it locally with `python3 scripts/net/check-protocol-version.py [--base origin/main] [--head HEAD]`.
+- A comment or formatting edit keeps the version. Any code edit to a hashed file changes it, layout or not.
+- The HTTP relay clients in `net/relay/` are not hashed. Cascade micro-releases touch no packet code, so they keep the version.
+- Not covered: a wire layout that lives in a file with no `StreamCodec` mention, or in a sibling mod. Touch a packet file to force a new version.
+
+`net-checks` runs `python3 scripts/net/protocol-version.py --check` (every payload registered in `DungeonTrainNet` has its file in the hash, and nobody wrote `PROTOCOL_VERSION = "…"` by hand) and `scripts/net/test_protocol_version.py`. Other modes: no argument prints the version, `--list` prints the hashed files.
 
 ### `release.yml` — tag-driven releases
 
