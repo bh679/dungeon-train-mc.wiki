@@ -2248,6 +2248,17 @@ The Live chat room never closes now ([PR #2338](https://github.com/bh679/dungeon
 - **Moderation:** a TV wearer's masked words count as strikes off air too. The server checks the head slot (`LiveModerationScope.clientStrikeActive`).
 - **Turning it off:** TV wearers have always been able to leave the room with Options → Stream → **Live chat**.
 
+## Live chat by looking at a TV
+
+A player with no TV on their head is in the Live chat while their crosshair is on a placed TV that is switched on and tuned to the Live Feed, out to 32 blocks ([PR #3720](https://github.com/bh679/dungeon-train-mc/pull/3720)). Code: [`LiveTvLook`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/live/LiveTvLook.java), wired into `LiveChatBridge` through `LiveChatRules.granted`.
+
+- **Leaving:** looking away leaves at once. While the chat box is open the player stays in, so a line being typed is not cut off.
+- **Which room:** with two streams on air, the stream that TV is tuned to. The Stream 1 / Stream 2 picker stays hidden.
+- **Quiet glances:** the "Live chat connected" line and the relay join (`POST /live/chat/join`) go out once per session for looks, not at every glance.
+- **The tip:** the first line sent this way at each TV is followed by `[Live] Put a TV on your head to stay in Live chat wherever you go.` Once the player has ever worn a TV it never shows again (`wornTvOnce` in the live client config).
+- **Off switches:** Options → Stream → **Live chat**, and Kid mode. A switched-off TV or a tribute room's own TV does nothing.
+- **Not the same as a worn TV:** Part Of the Community still needs a TV on the head, and the server counts word-filter strikes only for a worn TV (the words are still masked for a looker).
+
 ## Twitch chat in the live chat (v0.1259.0)
 
 The same live chat now carries the Twitch channel's chat too ([PR #1968](https://github.com/bh679/dungeon-train-mc/pull/1968), relay [dp-relay #756](https://github.com/bh679/dp-relay/pull/756)). While a stream is on air, Twitch viewers' lines appear in the streamer's and TV wearers' chat as `[Live] Name: text` and are mirrored into #👁️-live-eye as `Name (Twitch)`; every non-command line typed in game is posted into Twitch chat by the **dungeontrainbot** account (a moderator of twitch.tv/brennanhattongames) as `Name: text`. Discord lines are not forwarded to Twitch. Names are coloured by room — Discord aqua, Twitch light purple, another world green — and the connected line and the Options → Stream → Live chat hint now say "Discord and Twitch". Relay side: `live-twitch-chat.js` keeps one IRC socket open only while the cap `TWITCH_SOURCE_CAP_LABEL` is on air (closed 30 s after it goes dark), posts through Helix "Send Chat Message" with a per-30 s send window, and skips the bot's own lines; `twitch-user-token.js` refreshes the bot's user token. `/health.liveChat.twitch` shows the socket, counts and token freshness.
