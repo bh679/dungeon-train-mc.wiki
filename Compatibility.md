@@ -552,6 +552,10 @@ Both Jade mixins log `Mixing compatibility.jade.* into snownee.jade.*` with **ze
 
 **Status:** **Resolved in v0.517.0** — see the banner at the top of this section. The modpack now bundles Jade Sable Compat and ships Jade enabled by default; on-train tooltips render correctly. (Previously: known limitation, documented-not-fixed, Jade recommended for off-train use only.)
 
+### Jade shows the real book title on chiseled bookshelves (PR #3696)
+
+Jade names the book in the shelf slot you aim at. Community books are chosen per player, and used to be chosen only once a player held the book, so the shelf showed a stand-in title. A chiseled bookshelf now chooses its books when it is filled or loaded ([`narrative/ShelfBookLoader`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/narrative/ShelfBookLoader.java)), so the title Jade shows is the book you take. The book counts as found only when taken. A shelf that unloads and loads again chooses new books. One exception: with Kid mode or the political filter on, a book that does not suit the taker is swapped as they take it. Chests, pots and drops are unchanged. Tested on a moving Sable train.
+
 ### Jade hides infested blocks behind their host block in survival (v0.1425.0)
 
 **Since:** [PR #2204](https://github.com/bh679/dungeon-train-mc/pull/2204).
