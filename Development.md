@@ -1318,11 +1318,12 @@ Alongside it run three stdlib-Python guard jobs (`modpack-checks`, `localization
 
 **Nobody bumps it.** `scripts/net/protocol-version.py` hashes the registrar plus every `src/main/java` file that mentions `StreamCodec` (comments stripped, whitespace collapsed, files sorted by path) and takes the first 12 hex characters of the SHA-256. The Gradle task `generateProtocolVersion` (`gradle/protocol-version.gradle`) writes it to `GeneratedProtocolVersion.VALUE` before `compileJava`. Until this change it was one hand-bumped number, which every packet PR edited, so open packet PRs conflicted with each other.
 
-- A comment or formatting edit keeps the version. Any code edit to a hashed file changes it, layout or not.
+- A comment or formatting edit keeps the version. So does an `import` line, and any edit inside a handler (a method that takes an `IPayloadContext`): what a packet does on arrival is not what it sends ([PR #3725](https://github.com/bh679/dungeon-train-mc/pull/3725)). Any other code edit to a hashed file changes it: records, codecs, read/write methods, enums, constants and helper methods.
+- Hashing codec code alone was measured and rejected: over 40 packet merges it would have missed a JSON string payload gaining a key in a helper method (#3205).
 - The HTTP relay clients in `net/relay/` are not hashed. Cascade micro-releases touch no packet code, so they keep the version.
-- Not covered: a wire layout that lives in a file with no `StreamCodec` mention, or in a sibling mod. Touch a packet file to force a new version.
+- Not covered: a wire layout that lives in a file with no `StreamCodec` mention, or in a sibling mod. Nor is a handler that starts reading a JSON or NBT payload differently. Touch the packet's codec or a helper in its file to force a new version.
 
-`net-checks` runs `python3 scripts/net/protocol-version.py --check` (every payload registered in `DungeonTrainNet` has its file in the hash, and nobody wrote `PROTOCOL_VERSION = "…"` by hand) and `scripts/net/test_protocol_version.py`. Other modes: no argument prints the version, `--list` prints the hashed files.
+`net-checks` runs `python3 scripts/net/protocol-version.py --check` (every payload registered in `DungeonTrainNet` has its file in the hash, handler bodies are still being found, and nobody wrote `PROTOCOL_VERSION = "…"` by hand) and `scripts/net/test_protocol_version.py`. Other modes: no argument prints the version, `--list` prints the hashed files.
 
 ### `release.yml` — tag-driven releases
 
