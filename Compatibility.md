@@ -134,6 +134,24 @@ carriage count.
   parked train. Compare rounds close together: `physMs` also rises a lot when the machine is busy.
 - Re-verify the mixin targets on any Sable bump.
 
+### The physics step waits for CPU: slow steps on busy machines ([#3690](https://github.com/bh679/dungeon-train-mc/pull/3690))
+
+Sable's native library runs every `Rapier3D.step` on a rayon worker pool, one thread per logical core, and the server
+thread sleeps until the workers finish. When the cores are busy the step takes longer with no extra work in it.
+Sable also steps every dimension each tick, sub-levels or not: 7 native steps a tick (overworld at 1 substep, the
+Nether, the End and Deeper Dark at 2 each, since the substep tuner only touches the train's level).
+
+- **Seen in player logs (16-24 Dec 2026, trains of 5-20 carriages):** train step 3.5 ms when the empty dimensions' steps
+  take under 0.6 ms, 13 ms at 2-4 ms, 30 ms at 8-16 ms. 94% of steps over 20 ms come with slow empty-dimension steps.
+- **Hardware:** physics p90 of 28 ms on 8 or fewer logical cores, 11 ms on 10-12, 6 ms on 16 or more.
+- **`physMs` is every dimension together.** The train's own step is `physMs` minus `otherDimsPhysMs`, or `phys` on the
+  `[mspt.phases]` line.
+- **Fields:** `physCpuMs` (CPU the server thread used inside the steps; far below `physMs` means waiting), `physSteps`,
+  `physMaxMs`, `otherDimsPhysMs`, `procCores`, `sysLoad`, `cores` on `[mspt]`; `dims=name:tickMs/physMs` on
+  `[mspt.phases]`. In older logs `otherDimsMs` is the gauge: under 1 ms healthy, 2 ms or more short of CPU.
+- **Not fixed.** The fields only record it. Not tested on Windows; a one-thread pool (`RAYON_NUM_THREADS=1`) was no better.
+- Do not A/B physics on a machine other sessions are loading: check its load first.
+
 ### A player far from the train gets it restarted beside them ([#3489](https://github.com/bh679/dungeon-train-mc/pull/3489))
 
 With no rider within 128 blocks, Sable culls the whole train; it keeps moving +X while held. The remote catch-up only reaches a player within 64 groups (~2,400 blocks, groups are ~37 blocks) of a registered group, so a player further away never saw it again (OscarCarogna, report 9Q1CFPZ7).
