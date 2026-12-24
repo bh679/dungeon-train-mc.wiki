@@ -395,6 +395,10 @@ v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)). The
 
 **What stays vanilla:** checking the key, taking it, and remembering who has been rewarded.
 
+**Saved clocks are dropped.** [PR #3714](https://github.com/bh679/dungeon-train-mc/pull/3714). A vault saved in a template carries `server_data.state_updating_resumes_at`, the editor world's game time, and ignores players until the world it is placed in reaches it. `VaultLoot.writeVault` removes it, so a placed vault wakes at once. The rest of `server_data` is kept.
+
+**Linked cell or linked option.** Same PR. A tribute vault needs something stored to pay out. A cell linked to `tribute_vault` in its `containers/*.contents.json` always places one, dark until then. A vault that is one option in a variant cell and carries the link itself (`lootPrefab`) becomes a trial vault instead while nothing is stored (`ContainerContentsPlacement.placesTribute`).
+
 **No pool:** a vault with no pool takes the trial default **always**, never at the 20% block-default chance.
 
 **Storage:** `vaultKey` is written to the store, loot prefabs (`"vaultKey"`) and the clipboard (`vkey`) only when it isn't the default trial key. Shared carriages treat `vault_state` flips as transient.
