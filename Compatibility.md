@@ -3057,3 +3057,18 @@ On a LAN, Essential or e4mc world the host is still the singleplayer owner of an
 - **Run summaries:** each life carries `multiplayer`, true once the life was shared at any point (`ModDataAttachments.SHARED_LIFE`, set by `event/SharedLifeEvents`; always true on a dedicated server). The relay does not read it yet.
 - **Not decided:** party wipes, revives, checkpoints and shared tribute rooms. Nothing here assumes a model for them.
 - **Untested:** Essential and e4mc hosting (LAN and dedicated were tested with two clients).
+
+## Joining a server: internet use and Adult or Kid (PR #3749)
+
+A server tells a joining player what it is before they enter the world. The exchange runs in the connection's configuration phase (`net/join/JoinConfigurationTask`), so nothing about the player is sent anywhere first.
+
+- **What a server is:** `event/ServerProfiles` gives `{serverId, internet, mode}`. On a dedicated server both answers come from `config/dungeontrain-multiplayer-server.toml` (`internet = true`, `contentMode = "ADULT"` by default; a copy in the world's `serverconfig/` overrides it; edits are picked up without a restart). On a LAN, Essential or e4mc world they are the host's own answers. The `serverId` is saved with the world (`data/dungeontrain_server_id.txt`).
+- **Internet:** joining a server that uses the internet is agreeing to that for that server. A player whose own setting is off sees "Join this server?" (Back / Join). Accepting is remembered per server (`config/dungeontrain-accepted-servers.json`) and does not change their own setting unless they tick "Use these settings everywhere". A player whose setting is on sees no card.
+- **Adult or Kid:** a server is for one mode. A player in the other mode gets "Can't join this server" with Back only, in both directions. The server checks the client's answer too and disconnects a mismatch.
+- **LAN hosts:** the Adult/Kid row in Options is locked while guests are connected.
+- **What a server uploads:** everything about a player goes through `event/UploadConsent.allowed(player)`: the machine's answer and that player's answer, both. "This is a dedicated server" is never a yes on its own (`UploadConsentSourceTest`).
+- **`internet = false` is not fully silent:** the server uploads nothing about its players and posts nothing to Discord, but it still downloads shared content (book and photo pools, rooms) and still asks the relay what is waiting for a player at login.
+- **Who a report is from:** a player's own game can hand the server a one-hour voucher from the relay (`client/ServerVoucherClient`, `net/relay/PlayerVouchers`, memory only). The server attaches it to that player's run summaries, hack reports and chest reports, and the relay records them as backed by a server. It is refused everywhere else (restores, rooms, backups, the market, build secrets).
+- **Offline-mode servers:** player ids there are made from names, so nothing can be proven. Runs still upload and are marked not proven. The relay's `LEADERBOARD_PROOF_REQUIRED` switch (off) would keep such runs off the boards.
+- **Needs:** Discord Presence 0.77.0 (`config/NetworkGate`) and relay 0.405.213.
+- **Untested live:** the voucher end to end (needs a real Microsoft account), "Use these settings everywhere", the LAN host lock, Essential and e4mc hosting.
