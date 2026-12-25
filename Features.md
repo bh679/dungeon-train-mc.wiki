@@ -282,6 +282,28 @@ No late phantoms under the End/void or Nether sky box (vanilla has none in eithe
 - **Time of day:** the real End has none, so in BoP and BetterEnd columns the sky stops counting for endermen. [`EndBandSpawnRules`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/EndBandSpawnRules.java) lets them spawn wherever block light is 0, and [`EnderManEndBandMixin`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/mixin/EnderManEndBandMixin.java) stops them teleporting away in the sun or despawning faster in bright light. The vanilla End band keeps vanilla's rules.
 - **Mobs:** BoP's End biomes list no mobs, so endermen spawn only from the vanilla patches, and a BoP column admits nothing else.
 
+## Old-version bands wear that version's textures
+
+([PR #3743](https://github.com/bh679/dungeon-train-mc/pull/3743)) In the legacy bands, blocks are drawn with the textures of the Minecraft version the band comes from. The blocks are unchanged; only the look differs, and only in the world of that band.
+
+| Band | Build |
+|---|---|
+| Beta, Far Lands, Skylands | Beta 1.7.3 |
+| Alpha | Alpha 1.1.2_01 |
+| Infdev, Indev floating | Infdev 20100618 (Mojang hosts no Indev build) |
+| Classic | Classic 0.30 |
+| Caves of Chaos | 1.12.2 |
+
+Amplified, Superflat, Void and Lost City stay modern.
+
+- **Download.** Only with internet consent. [`OldTextureDownload`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/oldtextures/OldTextureDownload.java) fetches each build from Mojang's own servers at a SHA-1 pinned address, checks the hash in memory, cuts out the pictures and drops the rest. No `.jar` is written to disk and nothing of Mojang's ships in our jar.
+- **Tables.** `assets/dungeontrain/old_textures/<era>.json` maps a modern texture name to a tile of the old `terrain.png`, or to a 1.12 file name. A block the old version never had has no row and stays modern.
+- **Pack.** The cut pictures live in `<game dir>/dungeontrain/old_textures`, a hidden always-on resource pack ([`OldTexturePack`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/oldtextures/OldTexturePack.java)). Textures fetched this session show from the next resource load, in practice the next launch. Delete the folder to fetch again.
+- **Swap.** [`OldVersionTextures`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/oldtextures/OldVersionTextures.java) is called from the same two meshing mixins as the upside-down flip (vanilla and Sodium). The era of a block is `LegacyBands.kindOfChunk`, the same per-chunk answer the terrain uses, so the look changes on hard chunk edges exactly where the terrain does.
+- **Never swapped:** the train (Sable sub-level blocks) and dimensional rooms and hallways (twin space). The track is world blocks, so it does change. Water, lava, chests, signs and mobs stay modern.
+- **Tint.** Alpha, Infdev and Classic painted grass and leaves green themselves, so their biome tint is dropped. Beta keeps biome tint.
+- No consent, offline or first launch: modern textures everywhere.
+
 ## Comets in the spheres band
 
 v0.1579.0 ([PR #2365](https://github.com/bh679/dungeon-train-mc/pull/2365)). Over the spheres band's void, comets fall on the train. A comet is a full-bright magma block that spins on its own tilted axis and trails flame and sparks. It roars louder as it nears, explodes on whatever it meets (carriage or sphere, power 3, with fire), and shakes the screen and rolls thunder when it lands close.
