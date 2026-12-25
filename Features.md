@@ -570,6 +570,26 @@ The client sends the choice to the server on login and on every toggle (`TrainCr
 
 A bug report whose comment mentions "crawl" gets one extra chat line saying it is a feature, with a link that opens the setting (`client/bugresponse/CrawlReportHint`; words in `bug_response/keywords.json`). It only shows while that player still has the option on.
 
+## Away players in multiplayer (PR #3742)
+
+Since v0.2811.0 ([PR #3742](https://github.com/bh679/dungeon-train-mc/pull/3742)). A multiplayer world cannot pause, so the singleplayer pause and train rollback do nothing there. A player who is away is taken out of the game instead.
+
+| Who is away | 4 minutes | 5 minutes |
+|---|---|---|
+| A guest, or anyone on a dedicated server | Warning | Disconnected. Saved on the server, rejoins on the train |
+| The host, alone on a world open to LAN | Warning | Bed save (a nap), then the title screen |
+| The host, with guests online | Nothing yet | Nothing yet (a world pause is planned) |
+| Singleplayer, not shared | Unchanged | Unchanged |
+
+- **The clock:** the server's own presence clock ([`PlayerActivityTracker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerActivityTracker.java)): looking around, clicks, keys and input in screens. It counts game ticks, so a lagging server gives more real time, never less. Riding the train does not count.
+- **The warning** goes to chat and the action bar, and is drawn along the bottom of any open screen, because chat behind a screen is blurred ([`AfkWarningNotice`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/AfkWarningNotice.java)). There is always a full minute between the warning and leaving.
+- **A lone host's bed save** follows every rule a bed has. If a bed would refuse (a monster nearby, another player saved in the world, off the train), the world is saved and closed and nothing is deleted.
+- **Not affected:** Free Play, spectators, dead players, editor and Train Builder worlds, tribute room visits.
+- **No setting.** The 5 minutes is fixed, for operators too.
+- **A world open to LAN no longer counts as pausable:** no forced pause menu that pauses nothing, and no train rollback.
+- **Code:** rules and timers in [`MultiplayerAfk`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/MultiplayerAfk.java); the one place a player is disconnected is [`SafeLeave`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/SafeLeave.java).
+- **Untested:** Essential worlds.
+
 ## Pets stay with you
 
 **Since:** v0.1548.0 ([PR #2351](https://github.com/bh679/dungeon-train-mc/pull/2351))
