@@ -26,6 +26,19 @@ On first entry to a world the player now spawns **standing on a flatbed of the m
 
 → [Read more](Feature-Spawn-Cinematic)
 
+## Server Test: servers are being tested (PR #3722)
+
+Every dedicated server is in **Server Test** for now.
+
+- Players see a blue "Server Test" badge and one chat line on joining.
+- Nothing on a server counts towards Ranked: no leaderboards, stats or banked advancements.
+- Advancements, the Ender Chest, the Dungeon Chest and tribute rooms there are saved apart from both Ranked and Free Play.
+- Free Play still applies on top, for example for an operator.
+- A world started on a server during testing stays Server Test for good, also when copied to singleplayer.
+- Singleplayer, Open to LAN and Essential worlds are unchanged.
+
+Running a server: see the [server guide](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/server.md).
+
 ## Java safety check (Java4Shell)
 
 **Since:** v0.1904.0 ([PR #2754](https://github.com/bh679/dungeon-train-mc/pull/2754)). Since v0.1912.0 ([PR #2763](https://github.com/bh679/dungeon-train-mc/pull/2763)) it comes from the bundled sibling mod [MC Java Safety Check](https://github.com/bh679/mcjavasafetycheck-mc) (`mcjavasafetycheck`, jarJar'd). DT names itself the sender (`compat/MCJavaSafetyCheckBridge`), so the card reads the same.

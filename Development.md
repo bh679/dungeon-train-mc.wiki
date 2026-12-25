@@ -64,6 +64,14 @@ copy after each merge (the relay reads that copy), and `check-generated-untouche
 fails a PR that edits them. After adding keys run `stamp-provenance.py --sync` as before; nothing else to
 commit. If the guard trips: `git checkout origin/main -- <the files it names>`.
 
+## Dedicated servers: server pack, boot check, Server Test ([PR #3722](https://github.com/bh679/dungeon-train-mc/pull/3722))
+
+- **Owner's guide:** [`docs/guides/server.md`](https://github.com/bh679/dungeon-train-mc/blob/main/docs/guides/server.md).
+- **Server pack:** every release attaches `dungeontrain-server-pack.zip` to its GitHub Release. It holds an installer (`java Install.java`) and the list of the modpack's server-side files, no jars. Built by `scripts/modpack/build-serverpack.py` in `release-modpack-modrinth.yml`.
+- **Boot check:** `scripts/serverpack/boot-check.sh` installs the pack and boots a real NeoForge server on the built jar. CI runs it on every PR as the `server-boot` job. It allows 600 s to reach "Done", which a heavily loaded machine can miss.
+- **Server Test:** while `cheat/ServerTest.ACTIVE` is true, a dedicated server marks every world it loads, for good. Gates ask `cheat/OffRecordWorld`, never `PerksGate.isTestWorld()` directly (a unit test scans for strays). The boot check requires the `[DungeonTrain] Server Test world` log line. Ending testing is one release: set `ACTIVE` false, drop that boot check line, update the guide.
+- **Joining a pack-built server from a dev client:** the client needs the pack's both-sides mods in `run/mods` (Potion Level Fix among them), or it is kicked with a packet error.
+
 ## Releases and store pages (v0.1708.0)
 
 Step-by-step guides live in the repo, not the wiki:
