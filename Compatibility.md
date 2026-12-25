@@ -3040,3 +3040,9 @@ On slow disks a plain write to Sable's storage files held the server thread for 
 - **Off switch:** `-Ddungeontrain.sable.asyncWrite=false`.
 - **Log:** the `[DT-SableSave]` line ends with `N writes queued, waited M ms for them`.
 - **After a hard kill** while writes are queued, Sable may log `Failed to load sub-level` or `Couldn't find sub-level at index` on reopen, as it does after any kill in mid-save. The train is rebuilt on reopen either way.
+
+### Vista's gaze ray never loads chunks (#3737)
+
+Vista checks whether a player is watching a mob through a TV or mirror with a 64 block ray along the player's view. A vanilla ray loads any chunk it crosses, so a ray that left the loaded area made the server generate chunks on the spot (a 47 s freeze in one player report). DT shortens that ray to the stretch that is already loaded (`GazeRedirectNoSyncLoadMixin`, `LoadedRaySpan`). Rays inside loaded chunks, and all client rays, are untouched.
+
+- **Re-verify on a `vista_version` bump:** `GazeRedirect.clip(Level, Player, Vec3, Vec3, double)` must still be the only caller of `Level.clip` in `GazeRedirect`. If its signature changes, the game fails at startup with a mixin error.
