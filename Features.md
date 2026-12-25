@@ -605,7 +605,7 @@ The client sends the choice to the server on login and on every toggle (`TrainCr
 
 A bug report whose comment mentions "crawl" gets one extra chat line saying it is a feature, with a link that opens the setting (`client/bugresponse/CrawlReportHint`; words in `bug_response/keywords.json`). It only shows while that player still has the option on.
 
-## Away players in multiplayer (PR #3742)
+## Away players in multiplayer (PRs #3742, #3755)
 
 Since v0.2811.0 ([PR #3742](https://github.com/bh679/dungeon-train-mc/pull/3742)). A multiplayer world cannot pause, so the singleplayer pause and train rollback do nothing there. A player who is away is taken out of the game instead.
 
@@ -613,7 +613,7 @@ Since v0.2811.0 ([PR #3742](https://github.com/bh679/dungeon-train-mc/pull/3742)
 |---|---|---|
 | A guest, or anyone on a dedicated server | Warning | Disconnected. Saved on the server, rejoins on the train |
 | The host, alone on a world open to LAN | Warning | Bed save (a nap), then the title screen |
-| The host, with guests online | Nothing yet | Nothing yet (a world pause is planned) |
+| The host, with guests online | Warning | The world pauses for everyone until the host is back |
 | Singleplayer, not shared | Unchanged | Unchanged |
 
 - **The clock:** the server's own presence clock ([`PlayerActivityTracker`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/PlayerActivityTracker.java)): looking around, clicks, keys and input in screens. It counts game ticks, so a lagging server gives more real time, never less. Riding the train does not count.
@@ -623,6 +623,9 @@ Since v0.2811.0 ([PR #3742](https://github.com/bh679/dungeon-train-mc/pull/3742)
 - **No setting.** The 5 minutes is fixed, for operators too.
 - **A world open to LAN no longer counts as pausable:** no forced pause menu that pauses nothing, and no train rollback.
 - **Code:** rules and timers in [`MultiplayerAfk`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/MultiplayerAfk.java); the one place a player is disconnected is [`SafeLeave`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/player/SafeLeave.java).
+- **World pause** (v0.2827.0, [PR #3755](https://github.com/bh679/dungeon-train-mc/pull/3755)): Minecraft's own tick freeze, so time, the train and mobs all stop while the server and chat keep running. Guests get a "World paused" screen with chat already open and a Disconnect button; the host gets Back to Game, and any key or click works. Nobody can attack, break, use or be hurt while it is held. A player who joins mid-pause gets the same screen.
+- **The pause ends** when the host is back, the host or the last guest leaves, or someone unfreezes the world with `/tick unfreeze`. If the guests all leave, the lone-host rule takes over.
+- **Pause code:** [`HostAwayPause`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/HostAwayPause.java) on the server, [`WorldPauseClient`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/client/WorldPauseClient.java) for the screens. Walking during the pause is stopped by the screen only, not by the server.
 - **Untested:** Essential worlds.
 
 ## Pets stay with you
