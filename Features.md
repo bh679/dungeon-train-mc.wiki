@@ -1207,6 +1207,17 @@ v0.1939.0 ([PR #2795](https://github.com/bh679/dungeon-train-mc/pull/2795)), rew
 
 Mirror, Frame and Auto fly persist with the world (`DungeonTrainWorldData`) and sync to clients by `EditorQuickTogglesPacket`; protocol 201 → 202 → 203. Code: `client/menu/editorscreen/EditorQuickMenu`, `editor/EditorQuickToggles`.
 
+### Editor Settings follow the player ([PR #3750](https://github.com/bh679/dungeon-train-mc/pull/3750))
+
+The Train Editor button makes a new world each time, so world-saved Settings used to start on defaults, and Editor Menus (memory only) reset on every rejoin. The client now keeps every editor Settings choice in `dungeontrain-client.toml` → `editorSettings` and sends it at login.
+
+- **Yours anywhere** (any world or server): Editor Menus mode, the mode Menus returns to from Off, and the Welcome Panel.
+- **Only in worlds you host** (singleplayer or LAN host): Mirror, Frame, Place by Weight, and Observers, Fluid Flow, Auto Fly, Redstone, TNT and Mobs (editing and test values). On someone else's server the world keeps its own.
+- An empty `editorSettings` changes nothing: the first world opened seeds it from that world. Shared rows are recorded only while hosting, so a friend's world never overwrites yours.
+- The Welcome Panel is recorded when you open or close it, not seeded from a world.
+
+Flow: `EditorPrefsPacket` (client to server at login) → `editor/EditorPrefsService` applies through the existing setters → `EditorPrefsAckPacket` → `client/EditorPrefsSyncClient` compares the client mirrors with the saved line once a second and writes changes. Format and rules: `editor/EditorPrefs` (`EditorPrefsTest`).
+
 ## [In-world command menu](Feature-Command-Menu)
 
 **Since:** [v0.39.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.39.0) · latest: [v0.116.0](https://github.com/bh679/dungeon-train-mc/releases/tag/v0.116.0) ([PR #157](https://github.com/bh679/dungeon-train-mc/pull/157))
