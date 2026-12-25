@@ -212,6 +212,13 @@ Options, Dungeon Train, General, **Loading Changelog** picks what the loading sc
 - **What it remembers:** a change counts as seen once it is on screen, and the next load carries on from there (`dungeontrain/played-versions.json`). A new version drops the unseen ones and starts again from the version just played.
 - **Older installs:** Off used to be the default, so a saved Off becomes Default once. An Off chosen after that stays.
 
+## Loading Text Speed
+
+Options, Dungeon Train, General, **Loading Text Speed** sets how fast the loading screen's stories and updates play: 50% to 300% in steps of 25, 100% by default. *([#3760](https://github.com/bh679/dungeon-train-mc/pull/3760))*
+
+- **When it applies:** read once per login, so a change shows from the next loading screen (`client/loadingnews/LoadingTextSpeed`, saved as `loadingTextSpeedPercent` in the client config).
+- **The wait:** the screen stays until the text finishes once the world is ready, so slower text can mean a longer wait. Space skips it.
+
 ## End exit portal returns you to the train
 
 **Since:** v0.924.0 ([PR #1473](https://github.com/bh679/dungeon-train-mc/pull/1473))
