@@ -602,6 +602,16 @@ A player's own punches, sword sweeps, arrows, tridents and thrown potions no lon
 
 It's per player, on by default: **Options > Dungeon Train > General > Protect My Pets** (client config `[pets] protectOwnPets`). The client sends the choice to the server on login and on every toggle (`PetProtectionSyncPacket` → `event/PetProtectionMirror`). A player whose choice hasn't arrived yet counts as protected. Rule: `event/OwnPetProtectionEvents`.
 
+## Sword sweeps miss your friends (PR #3762)
+
+A sword sweep passes over any PlayerMob who counts as your friend: no damage, no knockback, no cooled feeling. Hitting them directly still hurts them. *([#3762](https://github.com/bh679/dungeon-train-mc/pull/3762), 0.2835.0)*
+
+- **Who counts:** a PlayerMob whose feeling toward you is above 6 out of 10, the same line the death screen uses. Everyone else is swept as usual.
+- **Always on.** Arrows, potions and TNT are unchanged.
+- **How:** `mixin/PlayerSweepFriendMixin` adds `event/FriendlySweep` to the ally check in vanilla's sweep loop, before the knockback is applied.
+
+---
+
 ## Train Crawl option
 
 **Since:** v0.2808.0 ([PR #3724](https://github.com/bh679/dungeon-train-mc/pull/3724))
