@@ -311,6 +311,16 @@ When a freshly generated chunk starts ticking, vanilla's `LevelChunk.postProcess
 - **Other mods:** modded fluids always tick. A mod that *adds* spreads through a `FlowingFluid` hook, rather than only vetoing them, would miss its spread at those positions; none is known.
 - **Dev A/B:** `/dungeontrain debug postprocess-fluid on|off|status`.
 
+### Mobs shot up through ceilings when pushed hard into a wall ([#3767](https://github.com/bh679/dungeon-train-mc/pull/3767))
+
+A mob knocked into a carriage wall, or running into one at high Speed, could rise 2 or more blocks in one tick and come out through the roof or wall.
+
+- **Cause:** Sable's `SubLevelEntityCollision.collide` runs up to 10 sub-steps with 4 passes each, and every pass may step the mob up by `maxUpStep()` (0.6). Nothing added those lifts together.
+- **Fix:** `SubLevelEntityCollisionStepCapMixin` with `StepUpBudget` limits the total lift in one `collide` call to `maxUpStep()`. Mobs only; players are unchanged.
+- **Why not turn step-up off:** mobs then cannot climb slabs or stairs on the train at all.
+- **Measured on a moving train, fix off and on:** launched over 1 block 115 of 1081 and 1 of 1076 (a normal hop onto a ledge); out of a sealed room 17 of 388 and 1 of 403. That last one was a Speed VIII zombie pushed sideways through a fence line.
+- **On a Sable bump:** re-check that `tryStepUp` and `collide` still exist with the same shape.
+
 ### Mobs in a moving carriage slid to the back: Sable's pose read-back is single precision (v0.1398.0)
 
 **Symptom:** mobs and armor stands standing inside a moving carriage slowly drifted toward the back of the train. The drift grew with distance from X=0: about 1e-4 blocks a tick near spawn, and 0.11 to 0.17 blocks a second at X≈494,000 (speed 2). Players were never affected, because their carry is worked out client-side from the exact poses the server sends.
