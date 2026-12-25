@@ -1936,3 +1936,9 @@ Shared builds rebuild the locally generated carriage, and admin forcing only war
 In 1.21.1 the first touch of a chunk column's POI data waits for a file read on the server thread. DT reads it ahead instead (`world/PoiColumnPrefetch`): with every chunk load, and for carriage plots at server start, on sub-level load and ahead of new carriages (`ship/sable/PlotPoiWarmup`). A read that still waited is counted in debug.log as `[poi.cold] reads= totalMs= slowCallers={...}`. Off: `-Ddungeontrain.poiPrefetch=false`.
 
 A move packet whose path is over 512 blocks, or touches a chunk that is not loaded, is refused and the client is put back (`world/MoveSweepGuard`); the log gets one `Refused move for <player>: TOO_FAR|UNLOADED` warning. Off: `-Ddungeontrain.moveGuard=false`. Vehicle moves are not guarded.
+
+## Two clients on one machine (`-PclientDir`, PR #3746)
+
+`./gradlew runClient -PclientDir=run-guest -PclientUsername=Guest -PquickJoin=127.0.0.1:<port>` runs a second client in its own game folder (`run-guest/`, gitignored), so it does not share options, logs or saves with the first one in `run/`. Copy `options.txt` and the client configs across first.
+
+For a LAN test in dev the host world must be in offline mode or the guest is refused: from code, `server.setUsesAuthentication(false)` before `server.publishServer(GameType.SURVIVAL, false, port)`. Publishing with cheats on opens the Free Play prompt. After killing a client, delete `<gameDir>/dungeontrain/session/run-state.json` or the next launch stops at the crash recovery card.

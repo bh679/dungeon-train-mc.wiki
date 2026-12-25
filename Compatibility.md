@@ -3046,3 +3046,14 @@ On slow disks a plain write to Sable's storage files held the server thread for 
 Vista checks whether a player is watching a mob through a TV or mirror with a 64 block ray along the player's view. A vanilla ray loads any chunk it crosses, so a ray that left the loaded area made the server generate chunks on the spot (a 47 s freeze in one player report). DT shortens that ray to the stretch that is already loaded (`GazeRedirectNoSyncLoadMixin`, `LoadedRaySpan`). Rays inside loaded chunks, and all client rays, are untouched.
 
 - **Re-verify on a `vista_version` bump:** `GazeRedirect.clip(Level, Player, Vec3, Vec3, double)` must still be the only caller of `Level.clip` in `GazeRedirect`. If its signature changes, the game fails at startup with a mixin error.
+
+## A host with guests on dies like any other player (PR #3746)
+
+On a LAN, Essential or e4mc world the host is still the singleplayer owner of an integrated server, so every "end the run" path used to treat the host's death as a singleplayer death: shut the world down, delete the save, open a new one. Guests were disconnected and lost their gear.
+
+- **The rule:** `player/SharedRun.endsWorld(server, player)` is true only for the owner of an integrated server with nobody else on (`othersHere`: more than one player, or an open remote connection). Anything that ends or deletes a world, or starts a new run, asks it instead of `isSingleplayer() && isSingleplayerOwner()`. The client wrapper is `DeathScreenLayoutHandler.ownsWorld()`.
+- **With a guest on:** the host gets the server death flow (Respawn, tribute room, back on the train). No new world, no new-run loss warnings, no finished-run Ender Chest wipe, and `/new-world` is refused.
+- **Saves:** a save that holds another player's `playerdata` is never deleted automatically, by the death screen or by the title-screen dead-run sweep (`RunWorldCleanup`). Same rule as naps (`NapGuests.othersSaved`).
+- **Run summaries:** each life carries `multiplayer`, true once the life was shared at any point (`ModDataAttachments.SHARED_LIFE`, set by `event/SharedLifeEvents`; always true on a dedicated server). The relay does not read it yet.
+- **Not decided:** party wipes, revives, checkpoints and shared tribute rooms. Nothing here assumes a model for them.
+- **Untested:** Essential and e4mc hosting (LAN and dedicated were tested with two clients).
