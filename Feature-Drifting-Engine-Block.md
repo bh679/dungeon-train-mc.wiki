@@ -26,6 +26,8 @@ The next line names the world the engine came from ([PR #2850](https://github.co
 
 Below that, the input slot (a faded coal outline when empty, drawn from the game's own coal texture) sits beside a gauge: banked fuel in ember, this world's input in a lighter ember after it. Under them: *Fuel for N more worlds*, or *No fuel, end of the line*.
 
+Your Edible Backpacks slots show beside the screen, as at a furnace ([PR #3768](https://github.com/bh679/dungeon-train-mc/pull/3768), v0.2841.0). Shift-click works both ways: coal in the inventory or backpack goes into the engine, and whatever doesn't fit stays where it was. Coal taken out goes to the inventory, then to the backpack when the inventory is full. The engine is Dungeon Train's own menu, so `EngineMenu` adds the slots itself with `BackpackSlotAppender`; any new container menu of ours has to do the same.
+
 An engine that isn't in a drifting carriage (placed on the ground, say) reads *Carriage: not found*, and *It recognises no carriage here* takes the place of the fuel lines: fuel only matters to a carriage.
 
 ### Fresh carriages and older ones
