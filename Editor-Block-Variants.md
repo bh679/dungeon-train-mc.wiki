@@ -76,6 +76,22 @@ with an icon of the block turned that way. To add another facing, turn the block
 - Locked (not Rot Free) groups and plain references behave as before: one per
   group, the group's own facing.
 
+## Buttons, levers and grindstones on any surface
+
+Since [PR #3769](https://github.com/bh679/dungeon-train-mc/pull/3769), the rotation buttons on a button, lever or grindstone row choose
+which surface it sits on:
+
+| Direction | Sits on |
+|---|---|
+| **YU** | the floor |
+| **YD** | the roof |
+| **XU / XD / ZU / ZD** | a wall, pointing that way |
+
+- **L** keeps one surface. **O** rolls between the ones you tick.
+- **R** keeps the surface it was placed on.
+- On a floor or roof, the way a lever leans stays as it was placed.
+- You choose the surfaces: the menu doesn't check for a block to attach to.
+
 ## Empty space (the "air" entry)
 
 Add an entry with an empty hand and the pool gets an *empty space* entry — it
