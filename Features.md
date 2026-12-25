@@ -603,6 +603,8 @@ Low blocks on the train can drop a player into a crawl: jump under a 2-high ceil
 
 The client sends the choice to the server on login and on every toggle (`TrainCrawlSyncPacket` → `event/TrainCrawlMirror`). A player whose choice hasn't arrived yet counts as on. Rule for players who turned it off: `ship/sable/SubLevelPoseFit` (why it is needed: [Compatibility](Compatibility)).
 
+**Third choice, FIXED** ([#3754](https://github.com/bh679/dungeon-train-mc/pull/3754), on trial until players have tested it; client config `trainCrawlFixed`, off by default). The button cycles ON / OFF / FIXED. FIXED does everything ON does and adds more places to crawl: start a sprint right beside a foot-height gap in the train and you crawl under it, from any side, riding the train or standing off it. A sprint that was already running adds nothing new. It must never refuse a crawl that ON gives. The rule is `ship/sable/TrainCrawlEntry`; `client/TrainCrawlEntryClient` watches the player and tells the server (`TrainCrawlEntryPacket`), which follows the crawl its client reports.
+
 A bug report whose comment mentions "crawl" gets one extra chat line saying it is a feature, with a link that opens the setting (`client/bugresponse/CrawlReportHint`; words in `bug_response/keywords.json`). It only shows while that player still has the option on.
 
 ## Away players in multiplayer (PRs #3742, #3755)

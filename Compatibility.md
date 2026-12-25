@@ -209,6 +209,8 @@ exact in height, 0.1 of side margin, and refused only if the block overlaps at b
 current pose. It copies about 40 lines of Sable's block walk, so re-measure on a Sable bump. Left over:
 about one crawl tick in 12 s of jumping at a ceiling edge.
 
+**FIXED** ([#3754](https://github.com/bh679/dungeon-train-mc/pull/3754)): left to Sable, sprinting at a one-block hole mostly stops the player flush against the block above it. FIXED refuses the upright poses for a moment when a sprint starts beside such a hole, so the player drops into a crawl; every other case is still Sable's. A player pressed against a block never reads as sprinting (the game cancels the sprint on the tick it collides), so holding sprint and forward counts as one.
+
 ### Carriages share `trainId` UUIDs, not `shipId`
 
 Don't key per-train state on `ManagedShip.id()` — that's the per-sub-level id. The grouping key is `TrainTransformProvider.getTrainId()` (a `UUID` shared across all sub-levels of the same train). [`Trains.byTrainId(level)`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/train/Trains.java) is the canonical aggregation helper.
