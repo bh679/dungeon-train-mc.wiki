@@ -1614,6 +1614,8 @@ Since [PR #2208](https://github.com/bh679/dungeon-train-mc/pull/2208) (v0.1428.0
 
 Since [PR #3561](https://github.com/bh679/dungeon-train-mc/pull/3561) (v0.2634.0) the bug question in `/bug` and `/feedback` has a **chest button** at the end of its text box: it opens the inventory ("Which items is this about?") to tick any number of items, then shows the first one with a count. The report's Discord post gains an **Items** line, and `items.txt.gz` (each item's full data) travels with the logs, so `scripts/relay/bug-report.sh <id>` fetches it. Only slot numbers leave the client; the server reads the stacks. Hidden on *No* and not on the death screen; a *Hack Report* answer carries the picks into that form's picker. Code: `client/bug/`, `client/widget/InventoryPickGrid` (shared with the hack picker), `net/BugReportItemsPacket`, `discord/BugReportItems`.
 
+Since [PR #3765](https://github.com/bh679/dungeon-train-mc/pull/3765) (v0.2839.0) both report item pickers also show the player's **unlocked backpack slots**, in side panels laid out like the inventory screen's. Where the window is too narrow for them, an arrow swaps between the inventory and the backpack. Slots 0 to 40 are the inventory and 41 to 148 the backpack; locked slots give nothing. Code: `compat/CarriedSlots`, `client/widget/PickGridLayout`.
+
 → [Read more](Feature-Death-Screen-Buttons)
 
 ## Crash recovery — salvage a crashed run
