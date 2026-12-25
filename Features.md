@@ -3312,3 +3312,11 @@ Hovering an item in the Tribute Chest shows, under its name, the first carriage 
 - **Client side:** `client/TributeChestAvailabilityTooltip` adds the grey line on the Tribute Chest screen (matched by title) for the chest's own slots.
 
 Added in PR #3582 (v0.2654.0).
+
+## Empty chest note: your items are on another difficulty (PR #3757)
+
+[PR #3757](https://github.com/bh679/dungeon-train-mc/pull/3757). Each difficulty keeps its own Dungeon Chest and Tribute Chest, so they look wiped after a switch. An empty one now shows a note above it naming the difficulties where that same chest holds something.
+
+- **When:** only while the chest's own slots are empty; it goes as soon as an item goes in. Banked emeralds count as something in the Dungeon Chest. No note in Free Play or test worlds.
+- **Server side:** `tribute/OtherDifficultyChestHint` reads the other difficulties' files when the chest opens and never writes them. A file it can't read counts as empty.
+- **Client side:** `client/OtherDifficultyChestHintClient` draws it in `ContainerScreenEvent.Render.Background`. Chest screens do not fire `ScreenEvent.BackgroundRendered`.
