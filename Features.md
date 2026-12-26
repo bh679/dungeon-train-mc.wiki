@@ -775,6 +775,7 @@ Bows mobs spawn holding roll it too. They scale from tier 1, not past the materi
 - **Chests** use the level they are found at. **Trades** roll a few levels ahead, like their other stats.
 - **Vaults** multiply the part above vanilla by their stat boost. Dungeon Trial vaults also roll 2000 carriages further on.
 - **Mobs:** ordinary gear starts past level 58, with its other stats. Lucky mobs and held bows roll from level 1.
+- **PlayerMobs:** each piece rolled for one also gets a random current durability, spread evenly from two uses left to new ([PR #3793](https://github.com/bh679/dungeon-train-mc/pull/3793)). Echoes keep the wear their player's gear had. Code: `difficulty/GearWear`.
 - Crafted gear keeps its vanilla max. A netherite upgrade keeps the same multiple of the new item's own max.
 
 Rates: `ItemStatLevelScaling#maxDurabilityFactor`. The roll is AIS's `StatsModifier.applyMaxDurability`.
