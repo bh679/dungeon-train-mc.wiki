@@ -397,7 +397,7 @@ v0.1523.0 ([PR #2320](https://github.com/bh679/dungeon-train-mc/pull/2320)). The
 
 **Saved clocks are dropped.** [PR #3714](https://github.com/bh679/dungeon-train-mc/pull/3714). A vault saved in a template carries `server_data.state_updating_resumes_at`, the editor world's game time, and ignores players until the world it is placed in reaches it. `VaultLoot.writeVault` removes it, so a placed vault wakes at once. The rest of `server_data` is kept.
 
-**Linked cell or linked option.** Same PR. A tribute vault needs something stored to pay out. A cell linked to `tribute_vault` in its `containers/*.contents.json` always places one, dark until then. A vault that is one option in a variant cell and carries the link itself (`lootPrefab`) becomes a trial vault instead while nothing is stored (`ContainerContentsPlacement.placesTribute`).
+**A tribute vault needs something to give.** [PR #3786](https://github.com/bh679/dungeon-train-mc/pull/3786). When a carriage spawns, a tribute vault that could pay nobody becomes a trial vault, in every room, rooms built around one included. "Could pay" means one item in the chest fits the value cap at that carriage with a Trial Key, for anyone online. The first carriages spawn before anyone joins, so then every saved chest counts (`TributeChests.canPayAnyone`). `ContainerContentsPlacement.poolToPlace` decides; every pass that rolls a pool into a placed block must call it, including the ones for vaults saved in a template's `.nbt`. Editor previews keep the tribute vault.
 
 **No pool:** a vault with no pool takes the trial default **always**, never at the 20% block-default chance.
 

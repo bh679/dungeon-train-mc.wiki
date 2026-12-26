@@ -3329,6 +3329,13 @@ Hovering an item in the Tribute Chest shows, under its name, the first carriage 
 
 Added in PR #3582 (v0.2654.0).
 
+## Tribute Vault: how much comes out
+
+[PR #3786](https://github.com/bh679/dungeon-train-mc/pull/3786). An empty hand gets 1 or 2 stacks, a Trial Key 3 or 4, each a different item and never two stacks of the same one. The value cap still applies, so fewer can come out.
+
+- **A key always pays an item that needed it**, and is refused when nothing in the chest does.
+- **Code:** `tribute/TributeVaultPayout.draw` picks the stacks first, then fills them up to the cap.
+
 ## Empty chest note: your items are on another difficulty (PR #3757)
 
 [PR #3757](https://github.com/bh679/dungeon-train-mc/pull/3757). Each difficulty keeps its own Dungeon Chest and Tribute Chest, so they look wiped after a switch. An empty one now shows a note above it naming the difficulties where that same chest holds something.
