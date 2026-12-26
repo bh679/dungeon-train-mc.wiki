@@ -261,6 +261,11 @@ From the second cycle on, phantoms come for riders whether or not they have slep
 
 No late phantoms under the End/void or Nether sky box (vanilla has none in either dimension), read from [`BandSky`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/worldgen/BandSky.java), the same End/Nether sky intensities the client sky and the train wind use (refused at 0.5 or above); none in a dimensional carriage (`PortalTwinSpace.isInside`, `PortalCarriageEvents.isInsidePortalStructure`, for the player and the spawn point) and none spawned inside a carriage box. Roofed stretches (upside-down lid, stacks, the sunk approach) fall out of the sky test. Vanilla insomnia phantoms are untouched and still come on top. Every check logs at DEBUG with its chance or the rule that refused it.
 
+### Phantom Skies effect
+
+While late-run phantoms can spawn on you, a **Phantom Skies** effect shows, with the Phantom Membrane as its icon ([PR #3797](https://github.com/bh679/dungeon-train-mc/pull/3797)). It goes about 2 seconds after you're safe. The effect and the spawner ask the same rule ([`LatePhantomSpawner.canSpawnOn`](https://github.com/bh679/dungeon-train-mc/blob/main/src/main/java/games/brennan/dungeontrain/event/LatePhantomSpawner.java)), so they always agree.
+
+The inside of a carriage counts as cover, open-topped ones included: no late phantoms spawn on you there. On a roof, a flatbed or a coupling pad they do. None spawn in Peaceful. Phantoms already in the air stay when you go inside.
 
 ## Structures and native mobs in the BetterEnd band
 
