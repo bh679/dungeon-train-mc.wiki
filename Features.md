@@ -3319,6 +3319,7 @@ A dimensional carriage that rolls a tribute room can stand another player's (sin
 - **Checked first:** signs, books and item names are read, and each photo is approved, before anyone sees them.
 - **Keep yours private:** Options > Dungeon Train > General > **Share My Tribute Room** (on by default).
 - **Explosions do nothing to a tribute room**, yours or anyone's: its blocks, chests and decorations stay ([PR #3776](https://github.com/bh679/dungeon-train-mc/pull/3776)).
+- **Building past the edge:** only the room's own box is saved, 8 blocks up from the grass. Blocks still go down past it, and the room's borders turn red for the builder until 3 seconds after the last one ([PR #3794](https://github.com/bh679/dungeon-train-mc/pull/3794)).
 
 Code: `event/TributeRoomGuard`, `portal/tribute/FoundTributeRooms`, `FoundRoomLock`, `TributeRoomPlacement`, `TributeRecap`; relay `tribute-rooms.js`, `tribute-room-clean.js`.
 
