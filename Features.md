@@ -3074,6 +3074,8 @@ Perks are still test-world only (`PerksGate`). The Lover class's last four perks
 
 A Builder perk: each drifting carriage gets one Bonus Blocks chest by its door, once per carriage per life. Code lives in `trainperks/builder/BonusBlocks*`.
 
+- **What's in it** ([PR #3796](https://github.com/bh679/dungeon-train-mc/pull/3796)): random full building blocks the carriage does not have, read when the chest fills. Overworld blocks always; Nether and End blocks once you are past the whole first Nether or End band (`BonusBlocksPool`). The lists are the block tags `dungeontrain:bonus_blocks/overworld`, `nether` and `end`.
+- **How many:** 3 kinds plus 1 per point. The kinds are fixed per carriage and player, so rejoining does not reroll them.
 - **Pays out in:** other players' carriages, newly spawned ones, and your own when they come back.
 - **Not in:** a carriage you made this life by placing a Drifting Engine (`BonusBlocksEvents.markMade`). It pays out in your next life.
 - **The engine's coal does not matter.**
