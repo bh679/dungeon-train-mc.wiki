@@ -339,6 +339,14 @@ So the carriage's blocks jumped forward past its mobs by the float rounding erro
 
 **Re-audit on any Sable bump:** the mixin depends on `updatePose`, `getPartialPhysicsTick` and `teleport` still writing `logicalPose()`.
 
+### Saddled mounts were stuck on the train ([#3780](https://github.com/bh679/dungeon-train-mc/pull/3780), own mod in [#3787](https://github.com/bh679/dungeon-train-mc/pull/3787))
+
+Sable's client keeps a stored on-board spot for every living entity and puts it back there each tick. Only server position packets move that spot, and vanilla ignores those for a mount this client steers, so a saddled horse was pulled back every step.
+
+- **Fix:** while you steer a mount, its stored spot follows it. It lives in [Sable Mount Fix](https://github.com/bh679/sable-mount-fix-mc), jarJar'd into every DT jar, client side only.
+- **On a Sable bump:** run its `scripts/verify-sable-targets.sh`, then ride a horse on the train.
+- **Still open:** on a badly lagging server a mount can be put back about 2.4 blocks and slide off the train. The server logs `moved wrongly` for it.
+
 ### Mobs crossing carriages: Sable Mob Paths on CurseForge, Sable Pathfinder on Modrinth (v0.1686.0, #2515)
 
 Sable paths a mob around the one sub-level it or its target is on. It can't change frame: ground to deck, deck to ground, or one carriage group to the next. Sable Pathfinder solves this, but it's All Rights Reserved and not on CurseForge.
