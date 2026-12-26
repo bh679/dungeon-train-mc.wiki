@@ -216,7 +216,8 @@ Options, Dungeon Train, General, **Loading Changelog** picks what the loading sc
 
 Options, Dungeon Train, General, **Loading Text Speed** sets how fast the loading screen's stories and updates play: 50% to 300% in steps of 25, 100% by default. *([#3760](https://github.com/bh679/dungeon-train-mc/pull/3760))*
 
-- **When it applies:** read once per login, so a change shows from the next loading screen (`client/loadingnews/LoadingTextSpeed`, saved as `loadingTextSpeedPercent` in the client config).
+- **From the loading screen:** move the mouse over the story or update and a small `− 1× +` fades in below it. Click, or scroll over the text, to go from 0.5× to 3×. It is hidden until the mouse moves, and while an update is paused (`client/loadingnews/SpeedHover`). *([#3788](https://github.com/bh679/dungeon-train-mc/pull/3788))*
+- **When it applies:** right away, without moving the line on screen. Text runs on its own clock, real time × speed (`client/loadingnews/LoadingTextClock`). Saved as `loadingTextSpeedPercent` in the client config.
 - **The wait:** the screen stays until the text finishes once the world is ready, so slower text can mean a longer wait. Space skips it.
 
 ## End exit portal returns you to the train
